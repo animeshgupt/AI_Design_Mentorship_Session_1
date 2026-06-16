@@ -1,0 +1,61 @@
+INTERVIEW ANALYSIS PROMPT — Jazz Saxophone Daily Coach
+=======================================================
+
+## Context
+
+I'm building a personal practice coaching system for jazz saxophone learners. It generates daily practice plans based on logged sessions, detects neglected or avoided topics, and surfaces relevant YouTube videos.
+
+I'm conducting user research to validate two quality risks before building further:
+
+PRIMARY RISK — Repetition/Avoidance:
+The system's prioritization logic may resurface the same weak items daily until ratings improve, causing boredom and silent disengagement. I want to know whether this is a real, recognized pain point for learners — and how they currently deal with it.
+
+SECONDARY RISK — Logging Consistency:
+The system depends on users logging each practice session (what they practiced, a 1–5 rating). If logging doesn't stick, the system has no signal to work from. I want to understand whether learners are willing and able to maintain consistent logging habits.
+
+---
+
+## Your Task
+
+Analyze the interview transcript below and extract structured insights focused on these two risks. Do not summarize the conversation — pull out the specific signals that confirm or challenge each risk.
+
+---
+
+## Output Format
+
+### 1. Participant Snapshot
+- Who they are (brief: experience level, practice frequency, tools/resources they use)
+
+### 2. Primary Risk — Repetition / Avoidance
+- **Signal strength:** Strong / Moderate / Weak / Not present
+- **Did it come up unprompted?** Yes / No
+- **How they described it:** (direct quote or close paraphrase)
+- **How they currently handle it:** (what they do now to avoid repetition or push through avoidance)
+- **Where their current approach falls short:** (the gap your system might fill)
+- **Relevant quotes:** (2–3 direct quotes from the transcript)
+
+### 3. Secondary Risk — Logging Consistency
+- **Signal strength:** Strong / Moderate / Weak / Not present
+- **Current tracking behavior:** (do they log anything now? how? how consistently?)
+- **Attitude toward logging:** (willing / resistant / neutral — and what language they used)
+- **Conditions that would make logging stick or break:** (what they said, implied, or avoided saying)
+- **Relevant quotes:** (1–2 direct quotes from the transcript)
+
+### 4. Next Best Alternative
+- What they currently use or do to manage their practice (tools, habits, approaches)
+- What it does well
+- Where it falls short
+- Whether they'd consider switching — and what would need to be true for that
+
+### 5. Surprises or Assumption Challenges
+- Anything that contradicted what you expected to find
+- Any signal that wasn't covered by the two risks but felt important
+
+### 6. One-Line Takeaway
+A single sentence summarizing the most important thing this conversation revealed.
+
+---
+
+## Transcript
+
+[PASTE TRANSCRIPT OR NOTES HERE]
