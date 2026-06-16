@@ -14,7 +14,7 @@ Animesh is a Product Designer at Dell with 8 years of UX experience and a solid 
 
 ## Project Phase
 
-Ideation → moving into prototyping
+Prototyping
 
 ## Key Files to Read
 
@@ -22,6 +22,9 @@ Ideation → moving into prototyping
 - `docs/problem_definition.md` — the problem, assumptions, solution hypotheses, selected solution, and experiment design
 - `docs/decisions.md` — choices made and reasoning behind them
 - `docs/session_log.md` — what happened in recent sessions
+- `docs/evaluation_design_report.md` — quality risks, test case methodology, 13 test cases across plan generation, feedback loop, and chat
+- `docs/user_research_plan.md` — quality risk focus, recruitment plan, conversation guide, outreach messages
+- `data/evaluations_data.csv` — 13 executable test cases (5 repetition risk, 4 feedback loop, 4 session chat)
 
 ## Working Preferences
 
@@ -58,7 +61,7 @@ Ideation → moving into prototyping
 
 ## Current Focus
 
-Session 1 homework complete. Next: run the testing prompt (`prompts/testing_prompt.md`) with real practice data, then connect to GitHub.
+Spike built and running at `/spike`. Core loop is live: Notion → plan generation → session chat → feedback logging → Supabase recording. Next: run the 13 evaluation test cases in `data/evaluations_data.csv`, complete user research conversations (Step 5 of user_research workflow), and remove the raw JSON debug display from the spike page in favour of a proper UI.
 
 ## Quality Standards
 
@@ -69,3 +72,5 @@ Good enough to actually use — not just to demo. Clear structure, minimal frict
 - Guiding with questions (Socratic approach) works better for Animesh than prescribing solutions
 - Apprehension about habit formation (logging, starting on time) is a design signal — it points toward higher autonomy in the system
 - The simplest testable version first, then evolve toward the ambitious one
+- Notion property names are case-sensitive and must match exactly — mismatches produce silent blank values, not errors
+- The spike is intentionally disposable — its job is to surface real problems (property mismatches, API errors) before they become product problems
