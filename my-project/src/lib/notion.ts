@@ -10,16 +10,6 @@ export type PracticeLogEntry = {
   notes: string;
 };
 
-export async function fetchRawNotionProperties(): Promise<Record<string, unknown>> {
-  const notion = new Client({ auth: process.env.NOTION_API_KEY });
-  const response = await notion.databases.query({
-    database_id: process.env.NOTION_DATABASE_ID!,
-    page_size: 1,
-  });
-  if (!response.results.length) return {};
-  return (response.results[0] as any).properties;
-}
-
 export async function fetchPracticeLog(): Promise<PracticeLogEntry[]> {
   const notion = new Client({ auth: process.env.NOTION_API_KEY });
 
