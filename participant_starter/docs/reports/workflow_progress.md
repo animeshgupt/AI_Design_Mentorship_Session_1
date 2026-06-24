@@ -7,7 +7,7 @@ Claude updates this file automatically after each step confirm. Check here to re
 | orientation | not started | — |
 | ideation | not started | — |
 | evaluation_dataset | not started | — |
-| user_research | not started | — |
+| user_research | complete | Step 5 |
 | evaluation_at_scale | not started | — |
 | user_experience | not started | — |
 | implementation | not started | — |

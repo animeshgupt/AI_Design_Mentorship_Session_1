@@ -5,16 +5,16 @@
 ## quality_risk_focus_for_user_research
 
 **current_quality_risk:**
-Repetition risk — the prioritization rules will naturally resurface the same weak items daily until ratings improve, causing boredom and silent disengagement over time. This is the highest-impact risk identified in the evaluation design, almost certain to occur given how the generation logic works.
+Session structure risk — the system generates a list of items but not a structured session. Without sequencing, time allocation, within-session variety, and day-to-day freshness, the user still has to make decisions mid-practice. This risk surfaced during a real practice session (not mock testing): there was no clear answer to "what's next and for how long," which left the session feeling unstructured and draining.
 
 **why_user_validation:**
-This risk was identified through prompt testing with mock data — not real users. Before building a freshness rule into the generation logic, user research should confirm:
-- Whether repetition/boredom is a real and recognized pain point for jazz learners (not just Animesh's personal experience)
-- How learners currently handle feeling stuck on the same material
-- What their next best alternative looks like, and where it falls short on this dimension
-- In what specific moment the current approach breaks down (what triggers disengagement)
+This risk was felt firsthand but not yet tested with other learners. Before building session structure into the generation logic, user research should confirm:
+- Whether the lack of session structure (sequencing + time-boxing) is a real pain point for other learners, or something they naturally solve themselves
+- How learners currently decide the order and duration of what they work on
+- What their next best alternative looks like, and how it handles within-session structure and cross-day variety
+- At what specific moment the lack of structure causes them to lose momentum or make a decision mid-practice
 
-The goal is not to validate the Daily Coach solution — it's to test the assumption that repetition is a real problem worth solving for the target user.
+The goal is not to validate the Daily Coach solution — it's to test whether session structure is a real and shared problem worth solving.
 
 ---
 
