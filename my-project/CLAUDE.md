@@ -14,7 +14,7 @@ Animesh is a Product Designer at Dell with 8 years of UX experience and a solid 
 
 ## Project Phase
 
-Prototyping
+Building — POC (Session 4)
 
 ## Key Files to Read
 
@@ -23,7 +23,9 @@ Prototyping
 - `docs/decisions.md` — choices made and reasoning behind them
 - `docs/session_log.md` — what happened in recent sessions
 - `docs/evaluation_design_report.md` — quality risks, test case methodology, 13 test cases across plan generation, feedback loop, and chat
-- `docs/user_research_plan.md` — quality risk focus, recruitment plan, conversation guide, outreach messages
+- `docs/user_research_findings.md` — self-interview synthesis, confirmed quality risk, and build implications
+- `docs/implementation_design.md` — interaction model, data flow, POC scope, what's cut/parked
+- `docs/specs/poc_specs.md` — build specs for the first POC version
 - `data/evaluations_data.csv` — 13 executable test cases (5 repetition risk, 4 feedback loop, 4 session chat)
 
 ## Working Preferences
@@ -59,9 +61,52 @@ Prototyping
 - Default to the complex solution when a simple one exists
 - Lecture — keep it tight
 
+## Primary Quality Risk
+
+**Session structure** — the system generates a list, not a session. Without sequencing, time allocation, within-session variety, and day-to-day freshness, the user still makes decisions mid-practice. Confirmed in a live practice session (not mock testing). Three specific problems:
+1. No session structure — no ordering or time-boxing per item
+2. No variation injection — user only knows patterns the teacher wrote; system doesn't offer alternatives
+3. No inventory visibility — everything learned before the last 3 exercises is invisible; no sense of progress
+
+## What We're Building First (POC)
+
+A **session brief** that replaces the list: sequenced items, time per item, one variation suggestion per technique item, one YouTube link for the weakest flagged item.
+
+**Core loop:** Notion (source + journal) → plan generation → session chat → log back to Notion (dated entry per item page) + Supabase (item state for future plans)
+
+**Interaction model:**
+- Pre-session: open app → chat to build/update inventory → receive session brief → approve/adjust → practice
+- Mid-session: optional chat (inventory building via `add_practice_topic` tool, or coaching)
+- Post-session (2–3 min): check off items, rate each 1–5, optional note → submit → auto write-back to Notion + Supabase
+
+**Key connection decisions:**
+- Notion API: read inventory + append dated session entry to each practiced item's own page
+- Supabase: server-side only, service role key, all calls in API routes — never imported in client components
+- Claude API: two uses — plan generation (structured output) + session chat (tool calls + coaching)
+- YouTube Data API v3: one call per plan generation, returns a direct link for the weakest item (not a search query)
+
+## What's Cut or Simplified
+
+- Inventory seeded via chat (not bulk import or form) — fits the existing chat interface
+- One YouTube link per session (weakest item only), not one per item
+- Notion write-back appends to existing item pages — no new page structure needed
+
+## Parked Beyond Class
+
+- Proactive notifications / reminders (Level 3 autonomy)
+- Audio analysis (tempo detection, pitch accuracy)
+- Multi-user support
+- Teacher plan integration
+- Progress dashboard with trends
+- Automated plateau detection
+
 ## Current Focus
 
-Spike built and running at `/spike`. Core loop is live: Notion → plan generation → session chat → feedback logging → Supabase recording. Next: run the 13 evaluation test cases in `data/evaluations_data.csv`, complete user research conversations (Step 5 of user_research workflow), and remove the raw JSON debug display from the spike page in favour of a proper UI.
+Session 4 — building the POC. App shell is running at localhost:3000. Build order:
+1. Update plan generation to output a structured session brief (sequence + time + variations)
+2. Add YouTube Data API call returning a direct link for the weakest item
+3. Add Notion write-back on session submit (append dated entry to each practiced item's page)
+4. Verify inventory chat tool (`add_practice_topic`) works end-to-end with the new brief
 
 ## Quality Standards
 
