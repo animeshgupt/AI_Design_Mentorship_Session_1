@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
 
 type Recording = {
   name: string;
@@ -80,19 +79,20 @@ export default function RecordingControls() {
 
     const blob = new Blob(chunks.current, { type: mimeType });
 
-    const { error: uploadError } = await supabase.storage
-      .from('Recordings')
-      .upload(fileName, blob, { contentType: mimeType, upsert: false });
+    const form = new FormData();
+    form.append('file', blob, fileName);
+    form.append('fileName', fileName);
 
-    if (uploadError) {
-      setError(`Upload failed: ${uploadError.message}`);
+    const res = await fetch('/api/upload-recording', { method: 'POST', body: form });
+    const json = await res.json();
+
+    if (!res.ok) {
+      setError(`Upload failed: ${json.error}`);
       setState('idle');
       return;
     }
 
-    const { data } = supabase.storage.from('Recordings').getPublicUrl(fileName);
-
-    setRecordings(r => [...r, { name: fileName, url: data.publicUrl, duration }]);
+    setRecordings(r => [...r, { name: fileName, url: json.url, duration }]);
     setState('idle');
     setSeconds(0);
   }
