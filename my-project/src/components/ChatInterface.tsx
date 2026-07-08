@@ -1,43 +1,144 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { Music, User, Check, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { PracticeLogEntry } from '@/lib/notion';
+import type { PlanProposal } from '@/lib/planProposal';
 
-type Message = { role: 'user' | 'assistant'; content: string };
+type ProposalStatus = 'pending' | 'accepted' | 'rejected';
+
+type Message = {
+  role: 'user' | 'assistant';
+  content: string;
+  proposal?: PlanProposal;
+  proposalStatus?: ProposalStatus;
+};
+
+function Avatar({ role }: { role: 'user' | 'assistant' }) {
+  return (
+    <span
+      className={`flex size-6 shrink-0 items-center justify-center rounded-full ${
+        role === 'user' ? 'bg-foreground text-background' : 'bg-primary text-primary-foreground'
+      }`}
+    >
+      {role === 'user' ? <User className="size-3.5" /> : <Music className="size-3.5" />}
+    </span>
+  );
+}
+
+function TypingDots() {
+  return (
+    <span className="flex items-center gap-1 rounded-2xl rounded-bl-md bg-muted px-3 py-2.5">
+      {[0, 1, 2].map(i => (
+        <span
+          key={i}
+          className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60"
+          style={{ animationDelay: `${i * 120}ms`, animationDuration: '900ms' }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function proposalSummary(p: PlanProposal): string {
+  switch (p.action) {
+    case 'add':
+      return `Add "${p.newTopic}"${p.minutes ? ` (${p.minutes} min)` : ''} to today's plan`;
+    case 'remove':
+      return `Remove "${p.targetTopic}" from today's plan`;
+    case 'adjust_minutes':
+      return `Change "${p.targetTopic}" to ${p.minutes} min`;
+    case 'swap':
+      return `Swap "${p.targetTopic}" for "${p.newTopic}"${p.minutes ? ` (${p.minutes} min)` : ''}`;
+    default:
+      return 'Proposed change';
+  }
+}
+
+function ProposalCard({
+  proposal,
+  status,
+  onAccept,
+  onReject,
+}: {
+  proposal: PlanProposal;
+  status: ProposalStatus;
+  onAccept: () => void;
+  onReject: () => void;
+}) {
+  return (
+    <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-border bg-card p-3 text-sm">
+      <p className="font-medium text-foreground">{proposalSummary(proposal)}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">{proposal.reason}</p>
+      {status === 'pending' ? (
+        <div className="mt-2 flex gap-2">
+          <Button size="sm" onClick={onAccept}>
+            <Check />
+            Accept
+          </Button>
+          <Button size="sm" variant="outline" onClick={onReject}>
+            <X />
+            Reject
+          </Button>
+        </div>
+      ) : (
+        <p className={`mt-2 text-xs font-medium ${status === 'accepted' ? 'text-primary' : 'text-muted-foreground'}`}>
+          {status === 'accepted' ? 'Applied to today\'s plan' : 'Dismissed'}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function ChatInterface({
   log,
   plan,
+  onApplyProposal,
 }: {
   log: PracticeLogEntry[];
   plan: string;
+  onApplyProposal?: (proposal: PlanProposal) => void;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, thinking]);
+
+  function resolveProposal(index: number, status: ProposalStatus) {
+    setMessages(m => {
+      const target = m[index];
+      if (!target?.proposal || target.proposalStatus !== 'pending') return m;
+      if (status === 'accepted') onApplyProposal?.(target.proposal);
+      const next = [...m];
+      next[index] = { ...target, proposalStatus: status };
+      return next;
+    });
+  }
 
   async function send() {
     const text = input.trim();
     if (!text || streaming) return;
 
+    const history = messages.map(({ role, content }) => ({ role, content }));
     const next: Message[] = [...messages, { role: 'user', content: text }];
     setMessages(next);
     setInput('');
     setStreaming(true);
+    setThinking(true);
 
-    // Placeholder for streaming response
     setMessages(m => [...m, { role: 'assistant', content: '' }]);
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: next, log, plan }),
+        body: JSON.stringify({ messages: [...history, { role: 'user', content: text }], log, plan }),
       });
 
       if (!res.body) throw new Error('No response body');
@@ -45,15 +146,33 @@ export default function ChatInterface({
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let accumulated = '';
+      let buffer = '';
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        accumulated += decoder.decode(value, { stream: true });
-        setMessages(m => [
-          ...m.slice(0, -1),
-          { role: 'assistant', content: accumulated },
-        ]);
+        buffer += decoder.decode(value, { stream: true });
+
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line);
+          if (event.type === 'text') {
+            if (accumulated === '') setThinking(false);
+            accumulated += event.text;
+            setMessages(m => [...m.slice(0, -1), { role: 'assistant', content: accumulated }]);
+          } else if (event.type === 'proposal') {
+            setThinking(false);
+            setMessages(m => [
+              ...m,
+              { role: 'assistant', content: '', proposal: event.proposal, proposalStatus: 'pending' },
+              { role: 'assistant', content: accumulated },
+            ]);
+            accumulated = '';
+          }
+        }
       }
     } catch {
       setMessages(m => [
@@ -62,6 +181,7 @@ export default function ChatInterface({
       ]);
     } finally {
       setStreaming(false);
+      setThinking(false);
     }
   }
 
@@ -73,68 +193,53 @@ export default function ChatInterface({
   }
 
   return (
-    <div style={{ marginTop: '2rem', fontFamily: 'monospace' }}>
-      <h2>Session Chat</h2>
-      <p style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: 0 }}>
-        Ask questions, adjust the plan, or add items mid-session.
-      </p>
-
-      <div
-        style={{
-          border: '1px solid #e5e7eb',
-          borderRadius: '8px',
-          padding: '1rem',
-          minHeight: '200px',
-          maxHeight: '400px',
-          overflowY: 'auto',
-          background: '#fafafa',
-          marginBottom: '0.75rem',
-        }}
-      >
+    <div className="flex flex-col gap-3 h-full min-h-0">
+      <div className="flex-1 min-h-0 overflow-y-auto rounded-md border border-border bg-muted/30 p-3">
         {messages.length === 0 && (
-          <p style={{ color: '#9ca3af', fontSize: '0.85rem' }}>
-            Your coach is here. Ask anything about today's plan.
+          <p className="text-sm text-muted-foreground">
+            Your coach is here. Ask anything about today&apos;s plan.
           </p>
         )}
-        {messages.map((m, i) => (
-          <div
-            key={i}
-            style={{
-              marginBottom: '1rem',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: m.role === 'user' ? 'flex-end' : 'flex-start',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '0.75rem',
-                color: '#9ca3af',
-                marginBottom: '2px',
-              }}
-            >
-              {m.role === 'user' ? 'You' : 'Coach'}
-            </span>
+        {messages.map((m, i) => {
+          const isLast = i === messages.length - 1;
+          const showDots = m.role === 'assistant' && isLast && thinking && !m.content && !m.proposal;
+          if (m.role === 'assistant' && isLast && !m.content && !m.proposal && !thinking && !streaming) {
+            return null;
+          }
+          if (!m.content && !m.proposal && !showDots) return null;
+          return (
             <div
-              style={{
-                background: m.role === 'user' ? '#1d4ed8' : '#f3f4f6',
-                color: m.role === 'user' ? 'white' : 'black',
-                padding: '0.5rem 0.75rem',
-                borderRadius: '8px',
-                maxWidth: '80%',
-                whiteSpace: 'pre-wrap',
-                fontSize: '0.9rem',
-                lineHeight: '1.5',
-              }}
+              key={i}
+              className={`mb-4 flex items-end gap-2 ${m.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
             >
-              {m.content || (streaming && i === messages.length - 1 ? '…' : '')}
+              <Avatar role={m.role} />
+              {m.proposal ? (
+                <ProposalCard
+                  proposal={m.proposal}
+                  status={m.proposalStatus ?? 'pending'}
+                  onAccept={() => resolveProposal(i, 'accepted')}
+                  onReject={() => resolveProposal(i, 'rejected')}
+                />
+              ) : showDots ? (
+                <TypingDots />
+              ) : (
+                <div
+                  className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+                    m.role === 'user'
+                      ? 'rounded-br-md bg-primary text-primary-foreground'
+                      : 'rounded-bl-md bg-muted text-foreground'
+                  }`}
+                >
+                  {m.content}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
         <div ref={bottomRef} />
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
+      <div className="flex gap-2">
         <textarea
           value={input}
           onChange={e => setInput(e.target.value)}
@@ -142,31 +247,11 @@ export default function ChatInterface({
           placeholder="Ask your coach… (Enter to send)"
           disabled={streaming}
           rows={2}
-          style={{
-            flex: 1,
-            padding: '0.6rem',
-            fontFamily: 'monospace',
-            fontSize: '0.9rem',
-            border: '1px solid #e5e7eb',
-            borderRadius: '6px',
-            resize: 'none',
-          }}
+          className="flex-1 resize-none rounded-md border border-input bg-background p-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
         />
-        <button
-          onClick={send}
-          disabled={!input.trim() || streaming}
-          style={{
-            padding: '0 1.25rem',
-            background: input.trim() && !streaming ? '#1d4ed8' : '#9ca3af',
-            color: 'white',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: input.trim() && !streaming ? 'pointer' : 'default',
-            fontFamily: 'monospace',
-          }}
-        >
+        <Button onClick={send} disabled={!input.trim() || streaming} className="self-end">
           Send
-        </button>
+        </Button>
       </div>
     </div>
   );

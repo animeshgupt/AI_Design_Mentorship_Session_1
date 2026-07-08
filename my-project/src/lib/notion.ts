@@ -8,6 +8,7 @@ export type PracticeLogEntry = {
   lastPracticed: string;
   selfRating: number;
   notes: string;
+  sheetMusicUrl: string;
 };
 
 export async function fetchPracticeLog(): Promise<PracticeLogEntry[]> {
@@ -27,8 +28,54 @@ export async function fetchPracticeLog(): Promise<PracticeLogEntry[]> {
       lastPracticed: props['Last Practiced']?.date?.start ?? '',
       selfRating: props['Self Rating']?.number ?? 0,
       notes: props['Notes']?.rich_text?.[0]?.plain_text ?? '',
+      sheetMusicUrl: props['Sheet Music']?.url ?? '',
     };
   });
+}
+
+export async function updateSheetMusicUrl(id: string, url: string): Promise<void> {
+  const notion = new Client({ auth: process.env.NOTION_API_KEY });
+
+  await notion.pages.update({
+    page_id: id,
+    properties: {
+      'Sheet Music': { url },
+    },
+  });
+}
+
+export async function addPracticeTopic(topic: string, notes: string = ''): Promise<string> {
+  const notion = new Client({ auth: process.env.NOTION_API_KEY });
+
+  const page = await notion.pages.create({
+    parent: { database_id: process.env.NOTION_DATABASE_ID! },
+    properties: {
+      'Topic': { title: [{ text: { content: topic } }] },
+      'Times Practiced': { number: 0 },
+      'Total Minutes': { number: 0 },
+      'Self Rating': { number: 0 },
+      ...(notes ? { 'Notes': { rich_text: [{ text: { content: notes } }] } } : {}),
+    },
+  });
+
+  return page.id;
+}
+
+export async function updateTopicFields(
+  id: string,
+  fields: { notes?: string; selfRating?: number }
+): Promise<void> {
+  const notion = new Client({ auth: process.env.NOTION_API_KEY });
+
+  const properties: Record<string, any> = {};
+  if (fields.notes !== undefined) {
+    properties['Notes'] = { rich_text: [{ text: { content: fields.notes } }] };
+  }
+  if (fields.selfRating !== undefined) {
+    properties['Self Rating'] = { number: fields.selfRating };
+  }
+
+  await notion.pages.update({ page_id: id, properties });
 }
 
 export async function updatePracticeEntry(

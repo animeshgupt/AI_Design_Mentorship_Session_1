@@ -158,7 +158,7 @@ Open Notion → see today's plan → adjust if needed → practice → check off
 **process_outputs:**
 - Daily practice plan (prioritized list of focus areas with suggested time)
 - Progress dashboard (frequency, ratings, trends per topic)
-- Surfaced YouTube video (when relevant to current focus)
+- Surfaced YouTube video link (direct link returned by YouTube Data API, not a search query — surfaced automatically when relevant to current focus)
 - Neglect alerts (topics not touched in too long)
 
 ---
@@ -191,3 +191,59 @@ Open Notion → see today's plan → adjust if needed → practice → check off
 - Understand how much context AI needs to generate a useful plan
 - Identify where AI gets it wrong (too generic, wrong priorities, ignores neglect)
 - Determine minimum log format needed for reliable recommendations
+
+---
+
+## requirements_mapping
+
+### Tech Stack (Pre-decided)
+
+| Requirement | Solution |
+|---|---|
+| LLM | Claude API |
+| Persistence | Supabase |
+| UI + live URL | Next.js (Tailwind + shadcn/ui) on Vercel |
+| Secrets | `.env.local` |
+
+### Product Requirements
+
+| Requirement | Solution | Gap? |
+|---|---|---|
+| Data source | Notion API — pulls practice session logs and audio uploads from user's Notion workspace | No |
+| User return loop | Progressive daily plan with carried targets — open thread (today's 92 bpm becomes tomorrow's 100 bpm) named explicitly in the plan so the user feels remembered | No |
+| Closed-loop feedback | 5 adaptive rules on persisted item state (see generation logic below) | No |
+| MCP / external API | YouTube Data API v3 — returns a direct video link matched to the weakest area in today's plan; surfaced automatically, not as a search query | No |
+| Audio analysis | Deferred — store and surface recordings via Supabase Storage for manual comparison; automated analysis (tempo, pitch) added once there's enough practice data to know what's worth measuring | Gap (deliberate) |
+
+---
+
+### generation_logic
+
+The coach generates tomorrow's plan by applying five rules to persisted state per practice item. Each item tracks: last tempo, target tempo, last rating (1–5), last practiced date, times practiced, and spaced repetition interval.
+
+**Rule 1 — React to struggle**
+- Trigger: item rated ≤ 2, or tempo target missed
+- Actions: move item earlier in plan (first 15 min, when focus is freshest); increase time allotted; lower tempo by ~10%; transpose to 1–2 adjacent keys to drill the underlying shape, not just the specific instance
+- Intent: change both position and approach, not just repeat
+
+**Rule 2 — Advance what went well**
+- Trigger: item rated 4–5, and tempo target hit cleanly
+- Actions: raise tempo target by ~5–8 bpm; reduce allotted time; extend spaced repetition interval (next appearance pushed out)
+- Intent: things that are working get less airtime, not more
+
+**Rule 3 — Surface the neglected**
+- Trigger: item not practiced in N days (default: 5)
+- Actions: inject item into plan regardless of recent performance; sort neglected items by staleness, surface the most overdue first
+- Intent: prevent plan from collapsing into only recently touched material
+
+**Rule 4 — Space consolidating items**
+- Trigger: item recently mastered (rated 4–5 on most recent attempt)
+- Actions: schedule on expanding intervals (next day → 2 days → 4 days → 1 week); if item slips on retest (rated ≤ 3), collapse interval back to 1 day
+- Intent: spaced repetition for motor and aural skills
+
+**Rule 5 — Carry the open thread**
+- Trigger: item was mid-progress at end of yesterday's session (practiced but not at target tempo/rating)
+- Actions: name it explicitly at the top of today's plan: "Yesterday you got the bridge to 92 bpm — let's start there and push to 100."
+- Intent: user feeling remembered does retention work; continuity must be visible, not just implicit
+
+**Stability constraint:** No more than 2–3 items should change position or approach between consecutive plans. The plan should be ~70% recognizable day to day, with deliberate and attributable changes. If every rule fires on every item simultaneously, the plan thrashes and feels random — prioritize Rule 1 (struggle) and Rule 5 (open thread) when conflicts arise.

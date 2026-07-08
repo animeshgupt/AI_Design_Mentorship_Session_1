@@ -1,5 +1,52 @@
 import { PracticeLogEntry } from './notion';
 
+export function buildBriefPrompt(log: PracticeLogEntry[]): string {
+  const today = new Date().toISOString().split('T')[0];
+
+  const rows = log
+    .map(e => {
+      const daysSince = e.lastPracticed
+        ? Math.floor((Date.now() - new Date(e.lastPracticed).getTime()) / 86_400_000)
+        : 999;
+      return `- id: ${e.id} | topic: ${e.topic} | rating: ${e.selfRating}/5 | times: ${e.timesPracticed} | minutes: ${e.totalMinutes} | last: ${e.lastPracticed || 'never'} (${daysSince}d ago) | notes: ${e.notes || 'none'}`;
+    })
+    .join('\n');
+
+  return `You are a jazz saxophone practice coach. Generate a structured session brief for today's practice.
+
+Today: ${today}
+Target session: 30–40 minutes
+
+Practice inventory:
+${rows}
+
+Rules:
+1. Prioritize by need: lowest rating → longest gap since last practiced → fewest times practiced
+2. Any item not practiced in 5+ days is neglected — include it regardless of rating
+3. For technique items (scales, arpeggios, long tones, patterns, chord tones, intervals): add one variation that removes theory calculation from the user — e.g. "Start on the 3rd degree instead of root" or "Play it in Bb then Eb — same fingering shape"
+4. For repertoire items (songs, etudes, duets): no variation needed, isTechnique is false
+5. Total minutes across all items must be 30–40
+6. why field: one sentence explaining why this item is in today's session
+7. Maximum 5 items
+8. weakestTopic: the topic with the lowest selfRating (use gap as tiebreaker)
+
+Output ONLY valid JSON — no markdown, no explanation, no code fences:
+{
+  "items": [
+    {
+      "notionId": "<id from inventory>",
+      "topic": "<topic name>",
+      "minutes": <number>,
+      "why": "<one sentence>",
+      "isTechnique": <true|false>,
+      "variation": "<string, only if isTechnique is true>"
+    }
+  ],
+  "totalMinutes": <number>,
+  "weakestTopic": "<topic name>"
+}`;
+}
+
 export function buildCoachPrompt(log: PracticeLogEntry[]): string {
   const rows = log
     .map(e => `| ${e.topic} | ${e.timesPracticed}x | ${e.totalMinutes} | ${e.lastPracticed} | ${e.selfRating}/5 | ${e.notes} |`)
