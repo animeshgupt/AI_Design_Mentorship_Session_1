@@ -116,3 +116,29 @@
 **Next step:**
 - Full manual pass in an actual browser — most of this session's UI work could only be verified by type-check/compile from the sandbox (no headless browser available), not visually confirmed
 - Add the "Sheet Music" URL property to the Notion database so excerpt persistence actually sticks (currently degrades gracefully but silently without it)
+
+---
+
+## 2026-07-08 — System Memory + Session-Quality Fixes
+
+**Completed:** Wired Supabase as the real system-memory store behind plan generation, verified every chat/proposal tool end-to-end against the live app, and fixed three real quality-risk bugs surfaced by that verification (sequencing, minutes drift, broken YouTube key).
+
+**What we built:**
+- `supabase/migrations/20260708_practice_items.sql` — new `practice_items` table (notion_id, topic, last_rating, last_practiced, times_practiced, total_minutes, tempo_target, spaced_repetition_interval); pushed to the remote project via `supabase db push` (required repairing migration history first, since the existing `session_log` table had been created outside CLI tracking)
+- `src/lib/practiceItems.ts` — `upsertPracticeItem` and `fetchPracticeItemStates`
+- `src/app/api/log-session/route.ts` — now upserts to `practice_items` in parallel with the existing Notion write-back on every session submit
+- `src/app/api/generate-brief/route.ts` — reads `practice_items` state and merges it over the live Notion fields before building the prompt, so plan generation uses Supabase as the source of truth (Notion values remain the fallback for items never yet practiced); also added `normalizeMinutes()`, a deterministic server-side rescale toward 35 minutes when the model's own total falls outside 30–40
+- `src/lib/prompt.ts` — added an explicit sequencing rule (`buildBriefPrompt` rule 9): warm-up first, cool-down last, technique before repertoire in between — priority score decides inclusion/time, not position
+- `.env.local` — fixed `YOUTUBE_API_KEY`, which had a stray trailing character making it invalid (`API_KEY_INVALID`); confirmed working with a real video match after the fix
+
+**Key decisions:**
+- Supabase `practice_items` state overrides Notion's live fields when generating a plan, not the other way around — closes the "system memory" gap the original spec called for
+- Minutes-total compliance is enforced with server-side math, not better prompting — Haiku doesn't reliably hit an arithmetic target through instructions alone
+
+**What surprised me:**
+- Most of the POC spec (session brief, YouTube link, Notion write-back, chat inventory tools, plan-change proposals) was already built by the time we sat down to plan a "first vertical slice" — the actual gaps were narrower (Supabase state, sequencing, minutes drift, one broken key) than the docs implied
+- The sequencing bug was invisible without actually generating and reading a real brief — the prompt had every rule except the one about output order, and nothing else surfaced that until items were inspected side by side
+
+**Next step:**
+- Manual browser pass to confirm the sequencing/minutes fixes read well in the actual `SessionTimeline` UI, not just via API
+- Watch `normalizeMinutes()` over more real sessions — one test run pushed a single item to 14 minutes to hit the target, worth checking it doesn't produce lopsided sessions often

@@ -58,3 +58,22 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 **Decision: Identical fixed-panel app shell on both the main screen and session screen**
 - Alternative: let the session (practicing) screen have its own distinct, simpler layout
 - Reason: consistency — once the main screen's pattern (sticky header, fixed edge-pinned side panels below it) was established, carrying it into the session screen made the app feel like one coherent tool rather than two different UIs stitched together
+
+---
+
+## 2026-07-08 — System Memory + Session-Quality Fixes
+
+**Decision: Supabase `practice_items` overrides Notion's fields when generating a plan**
+- Alternative: keep reading rating/gap/times-practiced straight from live Notion properties, as before
+- Reason: the spec's data flow always intended Supabase to be the system-memory driver of plan generation, with Notion as the journal. Notion's fields happened to work as a stand-in earlier only because both are updated together on submit — merging Supabase state in makes the dependency explicit and correct for cases where they'd diverge (e.g. tempo_target/spaced_repetition tracking that doesn't exist in Notion at all)
+- Implication: items never yet practiced (added via chat, no `practice_items` row) fall back to their raw Notion values, since there's no state to override with yet
+
+**Decision: Enforce the 30–40 minute session target with server-side math, not prompt wording alone**
+- Alternative: keep relying on rule 5 in the prompt ("total minutes must be 30–40") and hope the model complies
+- Reason: live testing showed Claude Haiku missing the target on roughly 1 in 3 generations (e.g. totaling 24 minutes) even with the rule explicitly stated. A deterministic rescale (`normalizeMinutes`, scale item minutes toward a 35-min midpoint when the raw total falls outside range) guarantees the invariant regardless of model reliability
+- Implication: on the (currently rare) run where rescaling triggers, one item can end up disproportionately large relative to the others — worth watching over more real sessions, not yet fixed further since it hasn't shown up as a practical problem
+
+**Decision: Explicit sequencing rule added to the plan-generation prompt (warm-up → technique → repertoire → cool-down)**
+- Alternative: assume the model would infer coherent session ordering from context alone
+- Reason: it didn't — the prompt ranked items by priority score (rating/gap/times-practiced) but never instructed on output *order*, so a live-generated brief put a never-practiced scale ahead of the warm-up item. This is the exact "session, not a list" risk called out in the docs, caught by actually generating and reading a brief rather than reviewing the prompt in isolation
+- Implication: priority score still decides which items make the cut and how much time each gets; the new rule only governs their position in the sequence

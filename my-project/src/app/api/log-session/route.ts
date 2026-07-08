@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchPracticeLog, updatePracticeEntry } from '@/lib/notion';
+import { upsertPracticeItem } from '@/lib/practiceItems';
 
 export type SessionItem = {
   id: string;
@@ -21,11 +22,12 @@ export async function POST(req: NextRequest) {
   const updates = items.map(item => {
     const current = currentById[item.id];
     if (!current) return Promise.resolve();
-    return updatePracticeEntry(
-      item.id,
-      { timesPracticed: current.timesPracticed, totalMinutes: current.totalMinutes },
-      { minutesPracticed: item.minutesPracticed, selfRating: item.selfRating }
-    );
+    const currentState = { timesPracticed: current.timesPracticed, totalMinutes: current.totalMinutes };
+    const update = { minutesPracticed: item.minutesPracticed, selfRating: item.selfRating };
+    return Promise.all([
+      updatePracticeEntry(item.id, currentState, update),
+      upsertPracticeItem(item.id, current.topic, currentState, update),
+    ]);
   });
 
   await Promise.all(updates);
