@@ -11,7 +11,12 @@ export type SessionLogRow = {
 
 function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
-  return error.code === '42P01' || /relation .* does not exist/i.test(error.message ?? '');
+  return (
+    error.code === '42P01' ||
+    error.code === 'PGRST205' ||
+    /relation .* does not exist/i.test(error.message ?? '') ||
+    /could not find the table/i.test(error.message ?? '')
+  );
 }
 
 export async function insertSessionLog(

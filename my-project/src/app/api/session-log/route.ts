@@ -3,7 +3,9 @@ import { fetchSessionLog, insertSessionLog } from '@/lib/sessionLog';
 
 export async function GET() {
   try {
-    const { configured, rows } = await fetchSessionLog(35);
+    // A wide window, not the calendar's visible range — computeStreak() needs
+    // the full history to avoid truncating a real stretch at the fetch boundary.
+    const { configured, rows } = await fetchSessionLog(3650);
 
     const practicedDates = Array.from(new Set(rows.map(r => r.practiced_at)));
 

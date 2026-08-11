@@ -67,9 +67,9 @@ export default function StreakCalendar({
         )}
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center">
+      <div className="grid grid-cols-7 gap-1.5 text-center lg:gap-1">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <span key={i} className="text-[0.65rem] text-muted-foreground">
+          <span key={i} className="text-xs text-muted-foreground lg:text-[0.65rem]">
             {d}
           </span>
         ))}
@@ -82,13 +82,13 @@ export default function StreakCalendar({
           return (
             <span
               key={i}
-              className={`flex aspect-square items-center justify-center rounded-md text-[0.7rem] ${
+              className={`flex aspect-square items-center justify-center rounded-md text-sm lg:text-[0.7rem] ${
                 practiced
                   ? 'bg-primary text-primary-foreground font-medium'
                   : isFuture
                     ? 'text-muted-foreground/40'
                     : 'text-muted-foreground'
-              } ${isToday && !practiced ? 'ring-1 ring-primary' : ''}`}
+              } ${isToday ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''}`}
             >
               {day}
             </span>

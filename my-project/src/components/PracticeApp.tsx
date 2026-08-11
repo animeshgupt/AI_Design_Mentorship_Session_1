@@ -6,7 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ChatInterface from '@/components/ChatInterface';
+import ChatOverlay from '@/components/ChatOverlay';
 import InventoryTable from '@/components/InventoryTable';
+import GoalsSummary from '@/components/GoalsSummary';
+import SessionGoals from '@/components/SessionGoals';
 import SessionTimeline from '@/components/SessionTimeline';
 import SessionFeedback from '@/components/SessionFeedback';
 import SessionPlayer from '@/components/SessionPlayer';
@@ -35,6 +38,7 @@ type Brief = {
   weakestTopic: string;
   youtube: { url: string; title: string } | null;
   log: PracticeLogEntry[];
+  repeatWarning?: boolean;
 };
 
 function briefAsPlanText(brief: Brief): string {
@@ -190,28 +194,30 @@ export default function PracticeApp() {
 
   return (
     <div className="flex flex-col gap-6 items-start lg:flex-row lg:pr-96 lg:pl-72">
-      {/* Streak & recent items — pinned to the left edge, below the header, full remaining height */}
-      <div className="flex h-screen w-full shrink-0 flex-col bg-card text-card-foreground order-2 lg:order-none lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)] lg:w-72 lg:border-r lg:border-border">
+      {/* Streak & recent items — pinned to the left edge on desktop, below the header, full remaining height */}
+      <div className="flex w-full shrink-0 flex-col rounded-lg border border-border bg-card text-card-foreground order-2 lg:order-none lg:rounded-none lg:border-0 lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)] lg:w-72 lg:border-r lg:border-border">
         <div className="flex flex-col gap-0.5 border-b border-border px-4 py-3">
           <span className="font-heading text-base font-semibold tracking-wider uppercase">
             Progress
           </span>
           <span className="text-sm text-muted-foreground">Your practice streak at a glance</span>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex flex-col gap-4 p-4 lg:flex-1 lg:overflow-y-auto">
           <StreakPanel />
+          <GoalsSummary />
         </div>
       </div>
 
-      {/* Main area — Session / Inventory tabs */}
-      <div className="w-full min-w-0 flex-1 order-3 lg:order-none">
+      {/* Main area — Session / Inventory / Goals tabs */}
+      <div className="w-full min-w-0 flex-1 order-1 lg:order-none">
         <Tabs defaultValue="session">
           <TabsList>
             <TabsTrigger value="session">Session</TabsTrigger>
             <TabsTrigger value="inventory">Inventory</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="session" className="mt-4">
+          <TabsContent value="session" className="mt-4 flex flex-col gap-4">
+            <SessionGoals />
             {todayItems && todayItems.length > 0 && !showGenerator && !brief ? (
               <TodayRecap items={todayItems} onGenerateAnother={() => setShowGenerator(true)} />
             ) : (
@@ -239,6 +245,11 @@ export default function PracticeApp() {
                   )}
                   {brief && (
                     <div className="flex flex-col gap-4">
+                      {brief.repeatWarning && (
+                        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                          This looks identical to your last session — same items. Consider regenerating or adjusting before you start.
+                        </p>
+                      )}
                       <SessionTimeline
                         items={brief.items}
                         weakestTopic={brief.weakestTopic}
@@ -264,7 +275,7 @@ export default function PracticeApp() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Inventory</CardTitle>
-                <CardDescription>All practice items pulled from Notion</CardDescription>
+                <CardDescription>All practice items pulled from Notion — group any into a goal below</CardDescription>
               </CardHeader>
               <CardContent>
                 <InventoryTable />
@@ -274,8 +285,8 @@ export default function PracticeApp() {
         </Tabs>
       </div>
 
-      {/* Coach Chat — pinned to the right edge, below the header, full remaining height */}
-      <div className="flex h-screen w-full shrink-0 flex-col bg-card text-card-foreground order-1 lg:order-2 lg:fixed lg:top-16 lg:right-0 lg:z-10 lg:h-[calc(100vh-4rem)] lg:w-96 lg:border-l lg:border-border">
+      {/* Coach Chat — desktop only, pinned to the right edge below the header, full remaining height */}
+      <div className="hidden lg:fixed lg:top-16 lg:right-0 lg:z-10 lg:flex lg:h-[calc(100vh-4rem)] lg:w-96 lg:flex-col lg:border-l lg:border-border lg:bg-card lg:text-card-foreground">
         <div className="flex flex-col gap-0.5 border-b border-border px-4 py-3">
           <span className="font-heading text-base font-semibold tracking-wider uppercase">
             Practice Chat
@@ -292,6 +303,14 @@ export default function PracticeApp() {
           />
         </div>
       </div>
+
+      {/* Coach Chat — mobile only, opened via FAB as a full-screen overlay */}
+      <ChatOverlay
+        log={brief?.log ?? []}
+        plan={brief ? briefAsPlanText(brief) : ''}
+        onApplyProposal={applyProposal}
+        subtitle="Build your inventory or get coaching mid-session"
+      />
     </div>
   );
 }

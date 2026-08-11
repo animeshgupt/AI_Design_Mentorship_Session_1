@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Pause, Check, ImagePlus } from 'lucide-react';
+import { Play, Pause, Check, ImagePlus, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import MusicNotation from '@/components/MusicNotation';
 import Metronome from '@/components/Metronome';
 import ChatInterface from '@/components/ChatInterface';
+import ChatOverlay from '@/components/ChatOverlay';
 import { parseTechniqueItem, generateNotation } from '@/lib/notation';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
@@ -71,6 +72,7 @@ export default function SessionPlayer({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [manualOverride, setManualOverride] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const actuals = useRef<Record<string, number>>({});
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -129,6 +131,13 @@ export default function SessionPlayer({
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [running]);
+
+  function goBack() {
+    if (currentIndex === 0) return;
+    setRunning(false);
+    setElapsedSeconds(0);
+    setCurrentIndex(i => i - 1);
+  }
 
   function markDone() {
     setRunning(false);
@@ -201,20 +210,30 @@ export default function SessionPlayer({
     }
   }
 
+  // Guardrail for silent partial-logging: exiting mid-session used to discard completed items
+  // with no write-back and no confirmation. Anything already marked done gets a choice instead.
+  function requestExit() {
+    if (Object.keys(actuals.current).length > 0) {
+      setShowExitConfirm(true);
+    } else {
+      onExit();
+    }
+  }
+
   const targetSeconds = current.minutes * 60;
   const progress = Math.min(elapsedSeconds / targetSeconds, 1) * 100;
   const overtime = elapsedSeconds > targetSeconds;
 
   return (
     <div className="flex flex-col gap-6 items-start lg:flex-row lg:pr-80 lg:pl-56">
-      {/* Today's Session — pinned to the left edge, below the header, full remaining height */}
-      <div className="flex h-screen w-full shrink-0 flex-col bg-card text-card-foreground order-2 lg:order-none lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)] lg:w-56 lg:border-r lg:border-border">
+      {/* Today's Session — pinned to the left edge on desktop, below the header, full remaining height */}
+      <div className="flex w-full shrink-0 flex-col rounded-lg border border-border bg-card text-card-foreground order-2 lg:order-none lg:rounded-none lg:border-0 lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)] lg:w-56 lg:border-r lg:border-border">
         <div className="flex flex-col gap-0.5 border-b border-border px-4 py-3">
           <span className="font-heading text-base font-semibold tracking-wider uppercase">
             Today&apos;s Session
           </span>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 p-4 lg:flex-1 lg:overflow-y-auto">
           <ol className="flex flex-col gap-2">
             {sessionItems.map((item, i) => {
               const isDone = i < currentIndex;
@@ -243,23 +262,43 @@ export default function SessionPlayer({
         </div>
       </div>
 
-      <div className="flex-1 min-w-0 order-3 lg:order-none">
+      <div className="flex-1 min-w-0 order-1 lg:order-none">
         <div className="mb-4 flex items-center justify-between">
           <Badge variant="outline">
             Item {currentIndex + 1} of {sessionItems.length}
           </Badge>
-          <Button variant="ghost" size="sm" onClick={onExit}>
+          <Button variant="ghost" size="sm" onClick={requestExit}>
             Exit session
           </Button>
         </div>
 
-        <div className="flex flex-col items-center gap-6 rounded-lg border border-border bg-card px-8 py-10 text-center">
+        {showExitConfirm && (
+          <div className="mb-4 flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+            <p className="text-foreground">
+              You&apos;ve completed {Object.keys(actuals.current).length} of {sessionItems.length} items.
+              Log what you&apos;ve done so far, or discard the whole session?
+            </p>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={() => onComplete(actuals.current)}>
+                Log completed items
+              </Button>
+              <Button size="sm" variant="outline" onClick={onExit}>
+                Discard entirely
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setShowExitConfirm(false)}>
+                Keep practicing
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-col items-center gap-6 rounded-lg border border-border bg-card px-4 py-8 text-center sm:px-8 sm:py-10">
           {/* Hero — title and description are the focal point of this screen */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
               {current.isTechnique ? 'Technique' : 'Repertoire'}
             </span>
-            <h2 className="text-4xl font-bold tracking-tight text-foreground">{current.topic}</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="mx-auto max-w-md text-base text-foreground/80">{current.why}</p>
             {current.isTechnique && current.variation && (
               <p className="text-sm font-medium text-primary">↳ {current.variation}</p>
@@ -272,6 +311,9 @@ export default function SessionPlayer({
             <div className="flex w-full flex-col items-center gap-3">
               {embedUrl && (
                 <div className="mx-auto w-full max-w-sm">
+                  <p className="mb-1 text-center text-xs text-muted-foreground">
+                    Suggested — verify it actually matches <span className="font-medium">{current.topic}</span>
+                  </p>
                   <div className="aspect-video w-full overflow-hidden rounded-md border border-border">
                     <iframe
                       src={embedUrl}
@@ -369,6 +411,10 @@ export default function SessionPlayer({
 
             {/* Actions */}
             <div className="flex gap-3">
+              <Button size="lg" variant="outline" onClick={goBack} disabled={currentIndex === 0}>
+                <ArrowLeft />
+                Back
+              </Button>
               <Button
                 size="lg"
                 variant="outline"
@@ -387,8 +433,8 @@ export default function SessionPlayer({
         </div>
       </div>
 
-      {/* Coach Chat — pinned to the right edge, below the header, full remaining height */}
-      <div className="flex h-screen w-full shrink-0 flex-col bg-card text-card-foreground order-1 lg:order-none lg:fixed lg:top-16 lg:right-0 lg:z-10 lg:h-[calc(100vh-4rem)] lg:w-80 lg:border-l lg:border-border">
+      {/* Coach Chat — desktop only, pinned to the right edge below the header, full remaining height */}
+      <div className="hidden lg:fixed lg:top-16 lg:right-0 lg:z-10 lg:flex lg:h-[calc(100vh-4rem)] lg:w-80 lg:flex-col lg:border-l lg:border-border lg:bg-card lg:text-card-foreground">
         <div className="flex flex-col gap-0.5 border-b border-border px-4 py-3">
           <span className="font-heading text-base font-semibold tracking-wider uppercase">
             Practice Chat
@@ -403,6 +449,14 @@ export default function SessionPlayer({
           />
         </div>
       </div>
+
+      {/* Coach Chat — mobile only, opened via FAB as a full-screen overlay */}
+      <ChatOverlay
+        log={log}
+        plan={briefAsPlanText(sessionItems)}
+        onApplyProposal={applyProposal}
+        subtitle="Edit today's plan on the fly"
+      />
     </div>
   );
 }

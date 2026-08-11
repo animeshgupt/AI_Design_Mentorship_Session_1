@@ -3,6 +3,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { fetchPracticeLog } from '@/lib/notion';
 import { fetchPracticeItemStates } from '@/lib/practiceItems';
 import { buildBriefPrompt } from '@/lib/prompt';
+import { fetchSessionLog } from '@/lib/sessionLog';
+import { parseTechniqueItem } from '@/lib/notation';
 
 // Haiku doesn't reliably hit the 30-40 min target it's asked for in the
 // prompt — scale item minutes toward the midpoint deterministically instead
@@ -27,7 +29,12 @@ async function fetchYouTubeLink(topic: string): Promise<{ url: string; title: st
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return null;
 
-  const q = encodeURIComponent(`${topic} jazz saxophone`);
+  // Search on the parsed, canonical scale/arpeggio name (e.g. "F# melodic minor scale")
+  // rather than the raw topic string where possible — the raw string can carry workbook
+  // annotations or looser phrasing that makes the search less specific than it could be.
+  const parsed = parseTechniqueItem(topic);
+  const searchTerm = parsed ? parsed.label : topic;
+  const q = encodeURIComponent(`${searchTerm} jazz saxophone`);
   const endpoint = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${q}&type=video&maxResults=1&key=${key}`;
 
   try {
@@ -71,11 +78,19 @@ export async function GET() {
       };
     });
 
+    // Last session's topic set — gives the freshness rule (prompt.ts rule 10) something to
+    // compare against, and lets us flag an identical repeat in the UI (see repeatWarning below).
+    const { rows: recentSessionRows } = await fetchSessionLog(14);
+    const mostRecentDate = recentSessionRows[0]?.practiced_at;
+    const previousTopics = mostRecentDate
+      ? [...new Set(recentSessionRows.filter(r => r.practiced_at === mostRecentDate).map(r => r.topic))]
+      : [];
+
     const client = new Anthropic();
     const message = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1024,
-      messages: [{ role: 'user', content: buildBriefPrompt(log) }],
+      messages: [{ role: 'user', content: buildBriefPrompt(log, previousTopics) }],
     });
 
     const raw = message.content[0].type === 'text' ? message.content[0].text : '';
@@ -96,7 +111,16 @@ export async function GET() {
       ? await fetchYouTubeLink(brief.weakestTopic)
       : null;
 
-    return NextResponse.json({ ...brief, youtube, log });
+    // Validation check for the freshness guideline (prompt.ts rule 10): the model is trusted to
+    // vary the plan on its own, but if today's set is identical to last session's regardless,
+    // surface that to the user rather than let it pass silently.
+    const todayTopics = new Set(brief.items.map((i: any) => i.topic));
+    const repeatWarning =
+      previousTopics.length > 0 &&
+      previousTopics.length === todayTopics.size &&
+      previousTopics.every(t => todayTopics.has(t));
+
+    return NextResponse.json({ ...brief, youtube, log, repeatWarning });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

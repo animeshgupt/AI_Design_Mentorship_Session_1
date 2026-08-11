@@ -111,12 +111,14 @@ export default function ChatInterface({
   }, [messages, thinking]);
 
   function resolveProposal(index: number, status: ProposalStatus) {
+    const target = messages[index];
+    if (!target?.proposal || target.proposalStatus !== 'pending') return;
+    if (status === 'accepted') onApplyProposal?.(target.proposal);
     setMessages(m => {
-      const target = m[index];
-      if (!target?.proposal || target.proposalStatus !== 'pending') return m;
-      if (status === 'accepted') onApplyProposal?.(target.proposal);
+      const t = m[index];
+      if (!t?.proposal || t.proposalStatus !== 'pending') return m;
       const next = [...m];
-      next[index] = { ...target, proposalStatus: status };
+      next[index] = { ...t, proposalStatus: status };
       return next;
     });
   }

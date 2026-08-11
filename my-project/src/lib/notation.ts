@@ -14,6 +14,8 @@ const NATURAL_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9,
 type Quality =
   | 'major'
   | 'naturalMinor'
+  | 'melodicMinor'
+  | 'harmonicMinor'
   | 'majorPentatonic'
   | 'minorPentatonic'
   | 'blues'
@@ -45,6 +47,28 @@ const DEGREE_PATTERNS: Record<Exclude<Quality, 'chromatic'>, { degree: number; a
     { degree: 5, alter: 0 },
     { degree: 6, alter: -1 },
     { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
+  // Ascending form — 6th and 7th raised relative to natural minor.
+  melodicMinor: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: 0 },
+    { degree: 3, alter: -1 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: 0 },
+    { degree: 6, alter: 0 },
+    { degree: 7, alter: 0 },
+    { degree: 8, alter: 0 },
+  ],
+  // 7th raised relative to natural minor; 6th stays flat (the augmented 2nd between 6 and 7 is intentional).
+  harmonicMinor: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: 0 },
+    { degree: 3, alter: -1 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: 0 },
+    { degree: 6, alter: -1 },
+    { degree: 7, alter: 0 },
     { degree: 8, alter: 0 },
   ],
   majorPentatonic: [1, 2, 3, 5, 6, 8].map(degree => ({ degree, alter: 0 })),
@@ -189,6 +213,12 @@ export function parseTechniqueItem(topic: string): ParsedItem | null {
     } else if (/pentatonic/.test(lower)) {
       quality = 'majorPentatonic';
       qualityLabel = 'major pentatonic scale';
+    } else if (/melodic/.test(lower) && /minor/.test(lower)) {
+      quality = 'melodicMinor';
+      qualityLabel = 'melodic minor scale';
+    } else if (/harmonic/.test(lower) && /minor/.test(lower)) {
+      quality = 'harmonicMinor';
+      qualityLabel = 'harmonic minor scale';
     } else if (/minor/.test(lower)) {
       quality = 'naturalMinor';
       qualityLabel = 'natural minor scale';
@@ -213,6 +243,8 @@ export type NotationData = {
 const QUALITY_LABEL: Record<Quality, string> = {
   major: 'major scale',
   naturalMinor: 'natural minor scale',
+  melodicMinor: 'melodic minor scale',
+  harmonicMinor: 'harmonic minor scale',
   majorPentatonic: 'major pentatonic scale',
   minorPentatonic: 'minor pentatonic scale',
   blues: 'blues scale',

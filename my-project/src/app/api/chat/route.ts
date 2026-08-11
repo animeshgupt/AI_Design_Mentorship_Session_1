@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { addPracticeTopic, updateTopicFields } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
+import { fetchGoals, createGoal, updateGoal } from '@/lib/goals';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -55,6 +56,26 @@ For "add" or the "new_topic" side of "swap", new_topic must be the exact name of
       required: ['action', 'reason'],
     },
   },
+  {
+    name: 'set_goal',
+    description: `Create or update a practice goal — a group of EXISTING practice topics from the user's inventory with an optional finish date they can push later. Goals have no name; they're identified by their topics. Use this when the user asks to set, create, or update a goal or a finish date for one or more topics.
+
+Topics must already exist in the user's practice log — look them up, don't invent one. If a topic the user wants isn't in the log yet, tell them to add it via add_practice_topic first, then set the goal.
+
+If a goal already exists covering exactly this set of topics, this updates its finish date rather than creating a duplicate.`,
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        topics: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Topic names from the existing practice log to group under this goal',
+        },
+        target_date: { type: 'string', description: 'Optional finish date, YYYY-MM-DD' },
+      },
+      required: ['topics'],
+    },
+  },
 ];
 
 async function executeTool(
@@ -86,6 +107,40 @@ async function executeTool(
     return 'Proposal shown to the user as a card. Do not describe it as already applied — just briefly say what you suggested.';
   }
 
+  if (name === 'set_goal') {
+    const requested: string[] = input.topics ?? [];
+    const matchedIds: string[] = [];
+    const unmatched: string[] = [];
+    for (const topicName of requested) {
+      const entry = log.find(e => e.topic.toLowerCase() === String(topicName).toLowerCase());
+      if (entry) matchedIds.push(entry.id);
+      else unmatched.push(topicName);
+    }
+
+    if (!matchedIds.length) {
+      return `None of those topics exist in the practice log yet: ${unmatched.join(', ')}. Add them via add_practice_topic first, then set the goal.`;
+    }
+
+    const { configured, goals } = await fetchGoals();
+    if (!configured) {
+      return 'The goals table isn\'t set up yet in Supabase — tell the user to run the goals migration first.';
+    }
+
+    const matchedSet = new Set(matchedIds);
+    const existing = goals.find(
+      g => g.topicIds.length === matchedSet.size && g.topicIds.every(id => matchedSet.has(id))
+    );
+    if (existing) {
+      await updateGoal(existing.id, input.target_date ? { targetDate: input.target_date } : {});
+    } else {
+      await createGoal(matchedIds, input.target_date ?? null);
+    }
+
+    const note = unmatched.length ? ` (couldn't find: ${unmatched.join(', ')} — add those first if you want them included)` : '';
+    const topicNames = matchedIds.map(id => log.find(e => e.id === id)!.topic).join(', ');
+    return `${existing ? 'Updated finish date for' : 'Created'} goal covering: ${topicNames}${note}.`;
+  }
+
   return 'Unknown tool.';
 }
 
@@ -110,6 +165,7 @@ ${plan}
 Tools available:
 - add_practice_topic / update_practice_topic: mutate the long-term Notion inventory directly — these apply immediately.
 - propose_plan_change: suggest a change to TODAY's plan only. This never applies automatically — it shows the user a card to accept or reject. Use this, not the inventory tools, when the user is talking about today's session specifically (swap an item, remove one, add one, change timing).
+- set_goal: create or update a practice goal (a group of existing topics with an optional finish date, no name) — applies immediately, like the inventory tools. Topics must already exist in the log.
 
 For everything else: keep responses short and practical. They're in the middle of practicing — no lectures.`;
 

@@ -1,6 +1,6 @@
 import { PracticeLogEntry } from './notion';
 
-export function buildBriefPrompt(log: PracticeLogEntry[]): string {
+export function buildBriefPrompt(log: PracticeLogEntry[], previousTopics: string[] = []): string {
   const today = new Date().toISOString().split('T')[0];
 
   const rows = log
@@ -12,6 +12,10 @@ export function buildBriefPrompt(log: PracticeLogEntry[]): string {
     })
     .join('\n');
 
+  const previousSessionNote = previousTopics.length
+    ? `\nLast session's items: ${previousTopics.join(', ')}`
+    : '';
+
   return `You are a jazz saxophone practice coach. Generate a structured session brief for today's practice.
 
 Today: ${today}
@@ -19,6 +23,7 @@ Target session: 30–40 minutes
 
 Practice inventory:
 ${rows}
+${previousSessionNote}
 
 Rules:
 1. Prioritize by need to decide WHICH items make today's session: lowest rating → longest gap since last practiced → fewest times practiced
@@ -30,6 +35,7 @@ Rules:
 7. Maximum 5 items
 8. weakestTopic: the topic with the lowest selfRating (use gap as tiebreaker)
 9. ORDER the output items as a coherent practice session, not a priority-ranked list: any warm-up item first, any cool-down/warm-down item last, and the remaining technique and repertoire items sequenced between them (technique before repertoire) in priority order. Priority from rule 1 decides which items get in and how much time they get — it does not decide their position in the sequence.
+10. If today's selected items would be identical to "Last session's items" (same set, same order), that's a sign the plan has gone stale — deliberately introduce a visible change: swap in a different variation angle for at least one technique item, reorder it, or shift its time allocation. Say what changed in that item's why field.
 
 Output ONLY valid JSON — no markdown, no explanation, no code fences:
 {
