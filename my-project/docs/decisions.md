@@ -77,3 +77,90 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: assume the model would infer coherent session ordering from context alone
 - Reason: it didn't — the prompt ranked items by priority score (rating/gap/times-practiced) but never instructed on output *order*, so a live-generated brief put a never-practiced scale ahead of the warm-up item. This is the exact "session, not a list" risk called out in the docs, caught by actually generating and reading a brief rather than reviewing the prompt in isolation
 - Implication: priority score still decides which items make the cut and how much time each gets; the new rule only governs their position in the sequence
+
+---
+
+## 2026-08-03 — Agent Behavior: Guidelines, Guardrails, Validation Check
+
+**Decision: Freshness is left to the model's judgment, enforced by giving it the missing context, not by hard-coded rotation logic**
+- Alternative: deterministic anti-repetition rule in code (e.g. force-exclude an item that appeared in the last N sessions)
+- Reason: a live test showed the model wasn't ignoring a freshness instinct — `buildBriefPrompt` simply never received what it picked last time, so there was nothing to compare against. Passing in the previous session's topics and adding an explicit rule to notice and vary lets the model exercise real judgment instead of following a rigid rotation that could override legitimate priority-driven repeats (e.g. a genuinely still-weak item that should keep resurfacing)
+- Implication: item *selection* can still repeat when priority legitimately says it should — the guideline only governs how the approach is varied, not whether the same item can be chosen again
+
+**Decision: Add a `repeatWarning` validation check on the generated brief rather than trust the freshness guideline alone**
+- Alternative: ship the freshness guideline and consider the risk closed
+- Reason: since freshness is explicitly left to model judgment (not hard-coded), it can still fail silently. Re-testing confirmed this is a real case, not hypothetical: item selection stayed identical after the fix, and the check correctly flagged it even though the model's variation text had changed
+- Implication: the guideline and the validation check do different jobs — one nudges behavior, the other makes a residual failure visible instead of silent. Both are needed
+
+**Decision: Partial-logging guardrail placed on `SessionPlayer`'s exit flow, not `SessionFeedback`'s checkboxes**
+- Alternative: build the confirmation checkpoint into `SessionFeedback` as originally scoped, matching the shape of the original `FB_PARTIAL_03` evaluation case
+- Reason: tracing the actual code showed the checkbox-based partial-logging path only exists in the old, disposable spike page (`src/app/spike/page.tsx`) — the real app always passes `actualMinutes` into `SessionFeedback`, so checkboxes never render there. The real, current-app version of "practiced but never logged" is exiting `SessionPlayer` mid-session, which silently discarded all progress with zero write-back and zero confirmation
+- Implication: confirmed with the user before building — the guardrail targets where the risk actually lives in the current build, not where the original (now-superseded) evaluation case assumed it would
+
+---
+
+## 2026-08-03 — User Experience: Goals Feature, YouTube Guardrail
+
+**Decision: Goal progress is an aggregate across a topic group, computed live, shown as two separate numbers (frequency, rating) rather than one blended score**
+- Alternatives considered: a single blended score; goals tied to one specific inventory item instead of a group; freeform self-reported progress independent of tracked data
+- Reason: the user explicitly wanted goals to span multiple related topics (not one item), wanted the two dimensions (how often, how well) visible separately so a low score is diagnosable rather than opaque, and wanted no new rating scale invented — reuse what's already tracked
+- Implication: goal progress has no persisted state of its own — `computeGoalProgress` derives it fresh from `session_log` and `practice_items` every time, so there's nothing to keep in sync or drift out of date
+
+**Decision: Goal target dates are optional and freely movable, with no pressure mechanics**
+- Alternative: a fixed deadline, or streak-style pressure framing (e.g. "X days left," urgency coloring)
+- Reason: user explicitly said the target needs to be adjustable to a later date specifically to reduce pressure to hit it on time — the goal is a orientation marker, not a countdown
+- Implication: documented as a standing rule in `CLAUDE.md` so future work doesn't add urgency framing to this feature by default
+
+**Decision: `set_goal` chat tool applies immediately, like the inventory tools, not via the propose/accept pattern**
+- Alternative: route goal creation/edits through the same `propose_plan_change`-style confirm card used for today's-plan edits
+- Reason: goals are long-term inventory-adjacent state (like `add_practice_topic`/`update_practice_topic`), not an edit to today's already-approved session plan — the existing ownership split (long-term state applies immediately, today's-plan edits need confirmation) already covers this correctly without inventing a third pattern
+- Implication: a goal set via chat takes effect immediately; there's no accept/reject step, consistent with how inventory topics already work
+
+**Decision: YouTube relevance issue treated as a guardrail-needing AI risk, not a UI-only fix**
+- Alternative: just add a disclaimer label and call it done
+- Reason: the `user_experience` workflow's own guidance is that a structural gap dressed as only a UI cue is decoration over a real hole — confirmed live that the video can be genuinely topically wrong, which is a hallucination-adjacent risk (confidently presenting an unverified match), not just a cosmetic concern
+- Implication: two changes, not one — tightened the search query using the parsed canonical scale name (reduces the failure rate) *and* added the verify cue (makes the residual risk visible) — logged as a known, partially-mitigated gap in `agent_behavior_design.md`, not a closed one
+
+**Decision: Fixed the "missing table" error-detection bug in both `goals.ts` and the pre-existing `sessionLog.ts`, not just the new file**
+- Alternative: fix only the new `goals.ts` code being written, leave `sessionLog.ts`'s copy of the same check alone since it wasn't part of this task's scope
+- Reason: live-testing `/api/goals` against a not-yet-created table surfaced that the check only matched a direct-Postgres error code (`42P01`), never the actual PostgREST error Supabase's client returns (`PGRST205` / "Could not find the table...") — meaning the identical, older check in `sessionLog.ts` was silently broken the same way and had just never been exercised against a real missing-table case
+- Implication: worth remembering that a graceful-degradation path is unverified until it's actually triggered once — "the code has a fallback" isn't the same as "the fallback works"
+
+**Decision: Worked around the live `goals.title not null` constraint in code instead of depending on a schema migration**
+- Alternative: keep asking the user to run `alter table goals drop column title` before goal creation would work
+- Reason: two rounds of the user hitting the same constraint error made clear that depending on an out-of-band manual SQL step (this session has no working DB/CLI access) was the actual blocker, not the app code. `createGoal` now inserts an empty-string placeholder for `title` — satisfies the constraint without needing the column dropped, and the app never reads or exposes it anywhere
+- Implication: the `title` column is now permanently unused dead weight in the schema until someone runs the drop migration by hand — harmless, but worth cleaning up eventually. The already-written drop-column migration file was deleted since it's no longer a dependency for anything to work
+
+**Decision: Per-row goal creation simplified to date-only + Confirm/Cancel, dropped the "assign to an existing goal" dropdown**
+- Alternative: keep the `<select>` letting a row either join an already-existing multi-topic goal or start a new one
+- Reason: user explicitly asked for the add-goal interaction to be "only a date — nothing else," confirm or cancel. The existing-goal-picker added a decision the user didn't want to make from this entry point
+- Implication: a topic can no longer be added to an existing multi-topic goal from the Inventory row UI — each "+ Add goal" click always creates a new single-topic goal. Multi-topic goals still exist as a data-model capability (unchanged `topicIds` array) and remain reachable via the `set_goal` chat tool, which still supports grouping multiple topics by name in one call
+
+**Decision: Goal management moved from its own tab into the Inventory tab, after real browser testing showed the separate tab felt disconnected**
+- Alternative: keep the standalone Goals tab (`GoalsPanel.tsx`) as originally built and designed through Steps 1–4
+- Reason: user feedback after actually clicking through — goals are fundamentally about grouping existing inventory topics, so assigning them from inside the Inventory view (where those topics already live) matches the mental model better than a separate creation form in a different tab. Confirmed with the user this meant merging the *workflow*, not changing the underlying aggregation model (goals still group multiple topics; frequency/rating are still computed live and shown separately)
+- Implication: `GoalsPanel.tsx` deleted; `InventoryTable.tsx` now owns goal display and assignment (progress cards above the table, a per-row "+ Add to goal…" control). `lib/goals.ts`, `/api/goals`, `GoalsSummary.tsx`, and the `set_goal` chat tool were untouched — the data layer was already correct, only the UI entry point was wrong. Worth noting for future work: the four-lens/ownership/interaction-flow conversation steps didn't catch this — it only surfaced from an actual click-through, which is the reason those workflow steps insist on applying changes to the real build rather than stopping at a design doc
+
+---
+
+## 2026-08-11 — Evaluating for Scale Workflow
+
+**Decision: Cleaned up `CLAUDE.md` — removed stale Session-4 status framing, merged duplicate sections, trimmed status notes to pointers**
+- Alternative: leave it as-is, or do a full rewrite
+- Reason: the file still described the project as "Building — POC (Session 4)" with a completed build-order list as "Current Focus," months after all four items shipped and were verified; Working Preferences and Communication Style duplicated the same guidance twice; "Things I'm Learning" mixed durable technical facts with one-time reflections already captured in `session_log.md`
+- Implication: `CLAUDE.md` now points to `session_log.md` for current status instead of embedding a snapshot that goes stale; the Agent Guidelines section was tightened to rule + one-line reason each, full reasoning stays in this file
+
+**Decision: FB_PARTIAL_03's original scenario is closed; the underlying risk survives narrower, as a documented residual, not a new primary risk**
+- Alternative: elevate the in-progress-item exit gap to a new tracked risk with its own fix
+- Reason: traced the real code path (`SessionFeedback.tsx`, `SessionPlayer.tsx`) and confirmed the original test (unchecking practiced items in a feedback form) can't happen anymore — the real app only ever shows already-completed items, no checkboxes. What remains is narrower: `requestExit()`'s confirm guardrail only triggers once `actuals.current` is non-empty, so exiting before the first "Done" click (or with no `beforeunload` handler backing it up) still discards silently. User's call: log it as a known residual rather than building a fix now
+- Implication: `docs/evaluating_for_scale_design.md` documents this; no code change made
+
+**Decision: LLM-as-judge calibration accepted despite being mostly circular, because the two non-circular signals (a retest and a fresh live-generated case) both held**
+- Alternative: treat the circularity as disqualifying and insist on more independent test cases before trusting the judge at all
+- Reason: 2 of 4 judged outputs were the literal anchor examples the rubric was built from (agreement there was guaranteed, not evidence); but a live API call against REP_DOMINANT_03 (synthetic inventory, real Claude Haiku call via `buildBriefPrompt`'s logic) surfaced a genuine, non-circular finding — the Step 1 rubric has no vocabulary for anything outside repeat-day freshness scoring
+- Implication: rubric scope confirmed correct for this domain (practice items take multiple days to improve, so repeat-day repetition is the real risk) rather than expanded — user's call, not assumed
+
+**Decision: Curriculum/pacing progression named as the primary quality risk likely to surface at 100× scale, carried forward as a flagged-but-unevaluated risk rather than folded into the existing rubric**
+- Alternative: treat the existing repetition/freshness rubric as sufficient for the scaling reflection
+- Reason: at single-user scale, the user manually plays the role of a curriculum module system — deciding when they've outgrown material and adding the next thing via chat. At 100×, no learner would have that manual override; the system would need to detect readiness itself. This is a different failure mode than repetition (which Session 2/3's test matrix targeted) and wasn't previously named as a scored risk
+- Implication: two honest detection signals identified (sustained mastery-level rating across sessions, explicit self-report via chat) — a fixed time-in-module trigger was explicitly rejected as not honest enough. A **linear** module system (fixed skill/knowledge sequence, advanced by those signals, with spaced review pulled from earlier modules) is deferred as real-but-beyond-class, alongside cost/speed optimization, which has no informed lever yet since there's no real multi-user usage data to reason from

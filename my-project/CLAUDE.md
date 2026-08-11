@@ -14,7 +14,7 @@ Animesh is a Product Designer at Dell with 8 years of UX experience and a solid 
 
 ## Project Phase
 
-Building — POC (Session 4)
+Past the initial POC — session brief, goals feature, UI overhaul, and agent guardrails are all built and verified. See `docs/session_log.md` for current build status and next steps.
 
 ## Key Files to Read
 
@@ -25,6 +25,8 @@ Building — POC (Session 4)
 - `docs/evaluation_design_report.md` — quality risks, test case methodology, 13 test cases across plan generation, feedback loop, and chat
 - `docs/user_research_findings.md` — self-interview synthesis, confirmed quality risk, and build implications
 - `docs/implementation_design.md` — interaction model, data flow, POC scope, what's cut/parked
+- `docs/agent_behavior_design.md` — agent guideline/guardrail scoring and method
+- `docs/user_experience_design.md` — four-lens user needs, ownership rules, interaction flow
 - `docs/specs/poc_specs.md` — build specs for the first POC version
 - `data/evaluations_data.csv` — 13 executable test cases (5 repetition risk, 4 feedback loop, 4 session chat)
 
@@ -34,12 +36,7 @@ Building — POC (Session 4)
 - **Ask one question at a time** — don't overwhelm with a list
 - **When he's stuck**, ask what he's already tried or what he thinks the issue is before offering a solution
 - **Direct answers only when explicitly asked** — otherwise Socratic mode
-- **Keep responses concise** — he reads fast, no need for lengthy explanations
-
-## Communication Style
-
-- Plain language — no jargon without explanation
-- Concise — one clear point at a time
+- **Keep responses concise, plain language, one clear point at a time** — he reads fast, no jargon without explanation
 - Use UX or design analogies when explaining technical concepts
 - Treat him as a capable builder who needs thinking partners, not instructions
 
@@ -61,6 +58,25 @@ Building — POC (Session 4)
 - Default to the complex solution when a simple one exists
 - Lecture — keep it tight
 
+## Agent Guidelines & Guardrails
+
+*Full detail: `docs/agent_behavior_design.md`*
+
+- **Freshness is the model's judgment call, not a hard-coded rotation rule** (`buildBriefPrompt` in `src/lib/prompt.ts` gets prior topics and is told to vary consciously) — don't replace with deterministic rotation logic.
+- **Never silently discard completed progress mid-session** — any navigate-away must lead to a write-back or an explicit, informed discard (see exit-confirmation guardrail in `SessionPlayer.tsx`).
+- **`repeatWarning` in `generate-brief/route.ts` catches freshness failures** — compares today's topics to the prior session's and surfaces a banner in `PracticeApp.tsx` when identical, since freshness itself is left to model judgment and can fail silently.
+- **Errors surface, they don't fail silently** — `generate-brief`/`log-session` return non-200 on failure, client shows a visible error state. Don't add retry/fallback logic unless a specific failure mode is confirmed to need it.
+- **The suggested YouTube video is a candidate, not a confirmed match** — generic search + top-result can be wrong (confirmed live). `SessionPlayer.tsx` labels it "Suggested — verify it matches [topic]"; `generate-brief/route.ts` searches on the parsed canonical scale name to reduce, not eliminate, the risk.
+- **Goal progress is always derived, never hand-edited** — frequency/rating computed live from `session_log`/`practice_items`, shown as two separate numbers. Goals are fully user-owned/editable (including pushing dates later) — no pressure mechanics. Inventory-row goal creation stays date-only + Confirm/Cancel; multi-topic grouping is chat-only (`set_goal`).
+- **`goals.title` is unused, inert schema** — `createGoal` inserts an empty placeholder to satisfy a leftover `not null` constraint. Never read or display `title`; goal labels derive from `topicIds`.
+
+## UI Conventions
+
+- **Theme:** shadcn preset in `src/app/globals.css` — change theme variables there only; never add one-off colors.
+- **Typography:** ramp defined in `globals.css` under `@layer base` (h1/h2/h3/p/small) — use semantic heading tags, avoid one-off `text-*`/`font-*` utility classes on headings.
+- **Components:** shadcn/ui only, from `src/components/ui/` — reuse before adding a new one; icons from `lucide-react` only. Form inputs without a shadcn component yet (text/date/checkbox) are hand-styled to match: `rounded-md border border-input bg-background px-2.5 py-1.5 text-sm ... focus-visible:ring-2 focus-visible:ring-ring/30` (see `InventoryTable.tsx`'s `inputClass`).
+- **Layout:** main screen and session screen share the same fixed-panel shell (sticky header, edge-pinned left/right panels below it) — keep new full-page views consistent with this pattern rather than introducing a new layout shape.
+
 ## Primary Quality Risk
 
 **Session structure** — the system generates a list, not a session. Without sequencing, time allocation, within-session variety, and day-to-day freshness, the user still makes decisions mid-practice. Confirmed in a live practice session (not mock testing). Three specific problems:
@@ -68,9 +84,9 @@ Building — POC (Session 4)
 2. No variation injection — user only knows patterns the teacher wrote; system doesn't offer alternatives
 3. No inventory visibility — everything learned before the last 3 exercises is invisible; no sense of progress
 
-## What We're Building First (POC)
+## How The App Works
 
-A **session brief** that replaces the list: sequenced items, time per item, one variation suggestion per technique item, one YouTube link for the weakest flagged item.
+The **session brief** replaces a plain list: sequenced items, time per item, one variation suggestion per technique item, one YouTube link for the weakest flagged item.
 
 **Core loop:** Notion (source + journal) → plan generation → session chat → log back to Notion (dated entry per item page) + Supabase (item state for future plans)
 
@@ -100,22 +116,13 @@ A **session brief** that replaces the list: sequenced items, time per item, one 
 - Progress dashboard with trends
 - Automated plateau detection
 
-## Current Focus
-
-Session 4 — building the POC. App shell is running at localhost:3000. Build order:
-1. Update plan generation to output a structured session brief (sequence + time + variations)
-2. Add YouTube Data API call returning a direct link for the weakest item
-3. Add Notion write-back on session submit (append dated entry to each practiced item's page)
-4. Verify inventory chat tool (`add_practice_topic`) works end-to-end with the new brief
+*Current build status and next steps: see `docs/session_log.md` (most recent entry).*
 
 ## Quality Standards
 
 Good enough to actually use — not just to demo. Clear structure, minimal friction, something that survives contact with a real practice session.
 
-## Things I'm Learning
+## Standing Technical Notes
 
-- Guiding with questions (Socratic approach) works better for Animesh than prescribing solutions
-- Apprehension about habit formation (logging, starting on time) is a design signal — it points toward higher autonomy in the system
-- The simplest testable version first, then evolve toward the ambitious one
 - Notion property names are case-sensitive and must match exactly — mismatches produce silent blank values, not errors
-- The spike is intentionally disposable — its job is to surface real problems (property mismatches, API errors) before they become product problems
+- Prefer the simplest testable version first, then evolve toward the ambitious one

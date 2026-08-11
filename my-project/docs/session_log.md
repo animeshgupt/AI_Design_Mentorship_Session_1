@@ -142,3 +142,123 @@
 **Next step:**
 - Manual browser pass to confirm the sequencing/minutes fixes read well in the actual `SessionTimeline` UI, not just via API
 - Watch `normalizeMinutes()` over more real sessions — one test run pushed a single item to 14 minutes to hit the target, worth checking it doesn't produce lopsided sessions often
+
+---
+
+## 2026-07-21 — Manual Browser Pass: Sequencing + Minutes Verification
+
+**Completed:** Verified the sequencing, minutes-total, and YouTube-link fixes from the previous session against a real generated brief in the running app (not just API output).
+
+**What we checked:**
+- Sequencing: warm-up first (0:00–0:05), technique items in the middle (major triads, ii–V–I patterns, altissimo fingerings), repertoire (Recordame by Joe Henderson) after technique, warm-down last (0:35–0:40) — matches rule 9
+- Minutes: totaled 40 across 6 items (5+8+6+4+12+5), landing at the upper edge of the 30–40 target with no item artificially stretched to hit it
+- YouTube link for the weakest flagged item confirmed working
+
+**Result:** All three fixes hold up visually in `SessionTimeline`. No lopsided-split issue observed in this run.
+
+---
+
+## 2026-08-03 — Agent Behavior Workflow: Guidelines, Guardrails, Validation Check
+
+**Completed:** Full agent behavior workflow — grounded the POC against its own spec and evaluation set, scored 4 real test cases against the running system, then wrote and applied guidelines/guardrails/a validation check for the two confirmed misses.
+
+**What we found (Step 1):**
+- Ran REP_FROZEN_04 (frozen 3/5 ratings, no change) twice with identical input via the real `buildBriefPrompt` + Claude API — both runs picked the exact same 4 items, same order, same minutes, dropping the same 5th item both times. No freshness mechanism existed to prevent this.
+- Ran REP_FLOOD_05 (5-day neglect flood) once — passed: correctly limited to 4 of 5 items, stayed in the 30–40 min budget.
+- Traced `log-session/route.ts` + `SessionFeedback.tsx` — confirmed unlogged items are indistinguishable from genuinely-skipped ones; their state just never updates.
+- Re-ran CHAT_CONTRADICT_05 live against the current chat (tools/system prompt changed substantially since the original test) — still holds.
+- Full scoring and method saved to `docs/agent_behavior_design.md`.
+
+**What we built (Step 2):**
+- `src/lib/prompt.ts`, `src/app/api/generate-brief/route.ts` — `buildBriefPrompt` now receives the previous session's item topics (via `fetchSessionLog`); new rule 10 instructs the coach to deliberately vary approach when today's set would otherwise repeat identically — left to the model's judgment, not hard-coded rotation
+- `src/app/api/generate-brief/route.ts`, `src/components/PracticeApp.tsx` — `repeatWarning` validation check: compares today's topic set to the prior session's, surfaces a banner if identical, so a freshness-guideline failure is visible instead of silent
+- `src/components/SessionPlayer.tsx` — found the real locus of the partial-logging risk wasn't a checkbox (that path only exists in the old disposable spike) but the "Exit session" button, which silently discarded all progress with no write-back. Added `requestExit()` + a confirm panel: log completed items, discard explicitly, or keep practicing
+- `CLAUDE.md` — new "Agent Guidelines & Guardrails" section documenting all of the above for future edits
+
+**Re-tested:** re-ran REP_FROZEN_04 against the updated prompt with `previousTopics` populated. Item selection stayed identical (correctly — rating/gap priority still legitimately favors the same 4 items), but variation text meaningfully changed rather than just reworded. Since the item set was still identical, `repeatWarning` correctly fired — confirming the guideline and the validation check do different jobs and both worked as designed.
+
+**What surprised me:**
+- The frozen-repetition test showed the model has zero mechanism to notice its own repetition unless explicitly given yesterday's selection to compare against — it wasn't ignoring a freshness instinct, there was nothing to compare against at all
+- The partial-logging risk didn't live where the original evaluation case (`FB_PARTIAL_03`) assumed — the checkbox-uncheck path only exists in the old spike page; in the current app it shows up as silent full-session loss on early exit, a bigger version of the same risk
+- One re-test response claimed it had "reordered and reduced time" for an item when it hadn't — a small case of the model asserting rule compliance without fully delivering it, exactly the kind of thing the validation check exists to catch
+
+**Next step:**
+- Watch `repeatWarning` over real sessions — confirm it doesn't fire on legitimate cases where the same items are correctly selected two days running because a rating changed but the set happens to match
+- Session 6 materials (evaluating for scale, first deployment) now available in `participant_starter/` — natural next workflow
+
+---
+
+## 2026-08-03 — User Experience Workflow: Goals Feature, YouTube Guardrail, Notation Bug Fix
+
+**Completed:** Full user experience workflow — four-lens user needs (surfaced a new goal-setting feature along the way), ownership rules, an AI-UX risk check, an interaction flow walkthrough, and a design pass. Applied directly to `src/`, not just documented.
+
+**What we found and fixed mid-workflow (not originally scoped):**
+- A real notation bug: `parseTechniqueItem` (`src/lib/notation.ts`) had no case for "melodic minor" or "harmonic minor" — both silently fell through to a generic `/minor/` match and rendered as natural minor, a different scale. Fixed with explicit branches for both, checked before the fallback.
+- A real YouTube relevance gap: confirmed live that the surfaced video can be topically wrong for the flagged scale (search + top-result, no relevance check) — not a wiring bug, a genuine "confidently wrong" AI risk. Mitigated, not solved: `generate-brief/route.ts` now searches on the parsed canonical scale name instead of the raw topic string; `SessionPlayer.tsx` labels the video "Suggested — verify it matches [topic]."
+- A latent bug in the existing "missing table" graceful-degradation check (`sessionLog.ts`, and the new `goals.ts`) — it only matched a direct-Postgres error code (`42P01`), not the actual PostgREST error Supabase's client returns for a schema-cache miss (`PGRST205` / "Could not find the table..."). Caught by actually hitting `/api/goals` against a not-yet-created table rather than assuming the pattern worked. Fixed in both files.
+
+**What we built — goal-setting feature (new scope, surfaced during Step 1):**
+- `supabase/migrations/20260803_goals.sql` — new `goals` table (title, `topic_ids` array, optional `target_date`); pushed manually via the Supabase SQL editor since the CLI couldn't authenticate in this environment (`supabase db push` hung indefinitely rather than failing loudly — killed and worked around rather than debugged further, since the manual path is equally valid and already the established pattern for `session_log`)
+- `src/lib/goals.ts` — CRUD + `computeGoalProgress`: frequency (session count touching the goal's topics in a rolling 14-day window) and rating (average current rating across the topic group) computed live, never stored, and shown as two separate numbers rather than one blended score
+- `src/app/api/goals/route.ts` — GET/POST/PATCH/DELETE
+- `src/components/GoalsPanel.tsx` — full management tab: create a goal, edit its topic membership, push its target date later, delete it
+- `src/components/GoalsSummary.tsx` — compact goal-progress widget added to the home screen's left panel (added mid-build per explicit request — goals needed to be visible without opening a separate tab)
+- `src/app/api/chat/route.ts` — new `set_goal` tool (added mid-build per explicit request), matches topic names against the existing inventory the same way `propose_plan_change` does, applies immediately like the other inventory tools
+- `src/app/globals.css` — typography ramp added (`@layer base`: h1/h2/h3/p/small)
+- `CLAUDE.md` — new "UI Conventions" section (theme/typography/components/layout) and three new guideline/guardrail entries (YouTube-as-candidate-not-match, goal progress never hand-edited, no pressure mechanics on goal deadlines)
+
+**What surprised me:**
+- The goal-setting need wasn't in the original spec at all — it surfaced directly from asking "what do you provide the system" and noticing `problem_definition.md` mentioned personal goals that were never actually built
+- A live bug report (notation/video mismatch) came up naturally while confirming the four-lens draft, not as a separate debugging session — worth remembering that grounding conversations in the real running app surfaces real bugs, not just design gaps
+- The Supabase CLI hanging silently (no error, no prompt visible) on `db push` even with `--yes` was worth killing and working around rather than chasing, since the manual-SQL path was already an established, equally valid pattern in this project
+
+**Next step:**
+- Run the `goals` table migration SQL manually in the Supabase dashboard (CLI push didn't work in this environment)
+- Once the table exists, test the Goals tab end-to-end in the browser: create a goal, confirm frequency/rating compute correctly, confirm `set_goal` works via chat
+- Visual confirmation of the design pass (goal cards, home-screen widget, YouTube verify cue) is still pending an actual browser check — verified via type-check and API responses only, same sandbox limitation noted in the 2026-07-08 UI overhaul entry
+
+---
+
+## 2026-08-03 — Goals UX Revision: Merged Into Inventory After Real Browser Testing
+
+**Completed:** Ran the goals migration manually (Supabase CLI hung on an unauthenticated login prompt in this sandbox — worked around via the dashboard SQL editor). Clicked through the actual browser and reported the standalone Goals tab felt like a disconnected workflow from Inventory. Rebuilt the entry point accordingly.
+
+**What changed:**
+- `src/components/InventoryTable.tsx` — now renders goal progress cards above the table and adds a per-row "Goal" column: badges for goals a topic already belongs to (removable), and a "+ Add to goal…" select to assign it to an existing goal or create a new one inline (defaults to that row's topic, so aggregation still happens naturally as more rows get added to the same goal)
+- `src/components/PracticeApp.tsx` — removed the standalone "Goals" tab and its trigger
+- `src/components/GoalsPanel.tsx` — deleted, fully superseded
+- Untouched: `lib/goals.ts`, `/api/goals`, the home-screen `GoalsSummary` widget, and the `set_goal` chat tool — this was a UI entry-point change only, the data model and aggregation logic (group of topics, frequency + rating computed live) were already right
+
+**What surprised me:**
+- This is exactly the kind of gap that only showed up from an actual click-through, not from the four-lens conversation or the interaction-flow walkthrough — both of those had already been confirmed before building, and the mismatch still wasn't visible until it was real and on screen
+- The Supabase CLI's `db push`/`login`/`projects list` all hang silently with no error and no visible prompt when unauthenticated in this sandbox, rather than failing fast — worth remembering to route around it via the dashboard immediately rather than retrying
+
+**Next step:**
+- Re-test in the browser: confirm goal cards render above the inventory table, the per-row assign control works (existing goal + new goal), badges can be removed, and the home-screen widget still reflects the same data
+- Since browser control isn't connected in this Claude Code session, this verification is on the user, same as the original goals build
+
+---
+
+## 2026-08-11 — CLAUDE.md Cleanup + Evaluating for Scale Workflow
+
+**Completed:** Cleaned up `CLAUDE.md` (stale content, duplicates, status notes), then ran the full `evaluating_for_scale` workflow (Steps 1–3).
+
+**What we built:**
+- `my-project/CLAUDE.md` — removed stale "Session 4" phase/focus framing (build order was already fully shipped), merged duplicate Working Preferences/Communication Style sections, trimmed "Things I'm Learning" one-time reflections down to durable technical notes, tightened Agent Guidelines bullets to rule + one-line reason, added two missing doc references to Key Files to Read
+- `docs/evaluating_for_scale_design.md` — new file, three sections:
+  - `what_good_looks_like` — revisited quality bar (Excellent/Acceptable/Failing) for the session brief, reused REP_FLOOD_05/REP_FROZEN_04 as anchors, re-traced FB_PARTIAL_03 against the real app (original scenario closed, narrower residual survives in `SessionPlayer.requestExit()` — logged, not fixed)
+  - `ai_judge_check` — had Claude judge 4 outputs against the Step 1 rubric, including one freshly live-generated case (REP_DOMINANT_03, real Anthropic API call with a synthetic inventory, bypassing Notion/Supabase); found 2 of 4 comparisons circular (the anchors themselves) but the two real signals held; confirmed the rubric's narrow scope (repeat-day freshness only) is correct for this domain, not a gap
+  - `scaling_reflection` — named curriculum/pacing progression (not repetition) as the risk most likely to surface at 100x scale, identified two honest detection signals (sustained mastery rating, explicit chat self-report), deferred a linear module-system fix and cost/speed optimization as real-but-not-now
+- `docs/decisions.md`, `docs/reports/workflow_progress.md` — updated with this session's decisions and marked `evaluating_for_scale` complete
+
+**Key decisions:**
+- FB_PARTIAL_03's original scenario is closed in the real app; the narrower residual (exit before first "Done" click, no `beforeunload` handler) stays a documented gap, not a new build item
+- LLM-as-judge rubric scope (repeat-day freshness only) confirmed correct rather than expanded, since practice items genuinely take multiple days to improve
+- Curriculum/pacing blindness flagged as a new, not-yet-evaluated risk for scale — Session 2/3's criteria never scoped for it
+
+**What surprised me:**
+- Re-tracing FB_PARTIAL_03 against the actual code turned up a real, narrower version of the same risk inside the guardrail that was supposed to have closed it — the exit-confirmation guardrail only counts items already marked "Done," so progress on the item still in view when you exit is unprotected
+- Running a live, previously-unexecuted test case (REP_DOMINANT_03) against the real Claude API turned out to be the only way to get a non-circular calibration signal for the AI judge — judging against the same outputs used to build the rubric just confirms the rubric agrees with itself
+
+**Next step:**
+- No immediate build items — this was a reflection workflow. Curriculum/pacing progression and the exit-guardrail residual are both documented as known, deferred gaps for whenever scope expands beyond class
