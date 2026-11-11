@@ -170,3 +170,37 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Reason: a 3-pass review of `CLAUDE.md` (reusable / worked / stale) flagged it as stale — it described the pre-build problem ("the system generates a list, not a session," no sequencing/time-boxing/variation/inventory visibility) as if still open, but `CLAUDE.md`'s own "How The App Works" section confirms the session brief (sequenced items, time per item, variation suggestion, YouTube link) shipped and was verified. Left in place, it misleads a future read into thinking the core problem is unsolved. It's historical rationale for a decision already made, which belongs in this append-only log, not as a standing instruction in `CLAUDE.md`
 - Implication: original text preserved verbatim below for the record —
   > **Session structure** — the system generates a list, not a session. Without sequencing, time allocation, within-session variety, and day-to-day freshness, the user still makes decisions mid-practice. Confirmed in a live practice session (not mock testing). Three specific problems: (1) No session structure — no ordering or time-boxing per item; (2) No variation injection — user only knows patterns the teacher wrote, system doesn't offer alternatives; (3) No inventory visibility — everything learned before the last 3 exercises is invisible, no sense of progress.
+
+---
+
+## 2026-11-11 — Session Player, Notation, Metronome, Dates
+
+**Decision: Log sessions by the player's local date, sent from the client**
+- Alternative: keep UTC timestamps, or pick a fixed server timezone
+- Reason: UTC pushed evening sessions onto the next day, breaking streaks and Last Practiced
+- Implication: `/api/log-session` and `/api/session-log` accept `practicedAt`; historical rows were corrected. `prompt.ts` days-since is still server-side UTC (known, small)
+
+**Decision: Show all notation in written (Eb alto) pitch; the AI picks the concert key**
+- Alternative: concert pitch, or a user-chosen key
+- Reason: the user reads and plays written pitch; letting the AI rotate keys adds variety without a decision before practice
+- Implication: the model returns a concert `key`; the server converts it to a readable written key and fills `{key}` in the text. The prompt forbids naming notes or keys directly
+
+**Decision: Metronome settings live per item in Notion (time signature, subdivision, tempo), and tempo changes are written back**
+- Alternative: one global metronome setting
+- Reason: different exercises need different meters and tempos; saving the last tempo lets the next session start where this one ended
+- Implication: three new Notion fields; tempo is saved on session submit, not on every click
+
+**Decision: Home practice card optimizes for "trust the plan, and swap"**
+- Alternative: show the AI's full why sentence on the card
+- Reason: in ideation the user said numbers (rating, days since, times played) convince more than a sentence
+- Implication: why moved to a tooltip (still readable by screen readers); cards are uniform with two-line titles
+
+**Decision: Three radius tiers (control / inset / surface) as the only radius tokens**
+- Alternative: ad-hoc `rounded-*` per component
+- Reason: nested surfaces looked inconsistent; tiers make nesting predictable
+- Implication: documented in `globals.css` and `CLAUDE.md`, with listed exceptions (chart marks, chat bubbles, edge-pinned panels, stepper segments)
+
+**Decision: Added the missing `Sheet Music` URL field to the Notion database**
+- Alternative: move sheet-music links to Supabase
+- Reason: the code already read and wrote this field; it just never existed in Notion, so saves were failing
+- Implication: no code change needed; verified with a round-trip write

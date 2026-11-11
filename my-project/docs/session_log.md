@@ -262,3 +262,33 @@
 
 **Next step:**
 - No immediate build items — this was a reflection workflow. Curriculum/pacing progression and the exit-guardrail residual are both documented as known, deferred gaps for whenever scope expands beyond class
+
+---
+
+## 2026-11-11 — Session Player Redesign, Notation, Per-Item Metronome, Timezone Fix
+
+**Completed:** A long build session across the session player, Home cards, Library, notation and the data layer. Committed as `8169cab` on branch `feat/session-player-notation-metronome`.
+
+**What we built:**
+- **Metronome per item:** new Notion fields `Time Signature`, `Subdivision`, `Tempo (BPM)`. Metronome accents the downbeat, plays quiet subdivision clicks, shows one dot per beat. Tempo changes made during a session are saved back to Notion on submit
+- **Timezone fix:** sessions were stamped in UTC, so evening practice landed on the next day. New `src/lib/dates.ts`; client sends its local date to the logging APIs. Corrected 19 misdated `session_log` rows and Last Practiced on 9 Notion / 5 Supabase items
+- **Notation (`src/lib/notation.ts`, `MusicNotation.tsx`):** direction (up / down / up-and-down), II–V–I patterns, multi-stave rendering, readable written keys; everything shown in written (Eb alto) pitch with the concert key as a label
+- **Prompt:** AI picks a concert `key` per technique item; text uses a `{key}` token filled server-side with the written key name. "Why" is now the selection reason only
+- **Session player:** reference material in tabs (Notation / Video / Sheet music); fixed bottom practice bar with Timer and Metronome modules (`PracticeModule.tsx`) and Previous / Done actions
+- **Home cards:** drag to reorder (dnd-kit), rating pips, days-since and times-played, why as tooltip, uniform two-line titles, compact time stepper
+- **Library:** goals as a horizontal card row, separate from the library table card
+- **Design system:** radius tiers `rounded-control / inset / surface` in `globals.css`, documented in `CLAUDE.md`
+- **Notion:** added the missing `Sheet Music` URL field — sheet-music links were silently failing to save before; verified with a write/restore round trip
+
+**Key decisions:**
+- Notation always in written pitch; the AI chooses the key (user's call)
+- Home card's job is "trust the plan, and swap" — numbers over sentences, why moved to a tooltip
+- Grab bar centered on the card's top edge for reordering
+
+**What surprised me:**
+- The UTC bug only showed up because practice happens in the evening — every evening session for months had been logged a day late
+- The `Sheet Music` field never existed in Notion even though the code read and wrote it; the Notion API fails that write without the UI noticing
+
+**Next step:**
+- Click Regenerate on Home to get a brief with the new key / why behavior, and check the cards and player visually
+- Known leftover: `prompt.ts` still computes "days since" in server UTC
