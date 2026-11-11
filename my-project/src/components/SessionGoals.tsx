@@ -17,7 +17,7 @@ function goalLabel(goal: GoalProgress, log: PracticeLogEntry[]): string {
 
 // Read-only view of ongoing goals, surfaced on the Session tab for orientation
 // before practicing. Editing (topic assignment, target date, delete) lives in
-// the Inventory tab, where the topics themselves live — this is visibility only.
+// the Library, where the topics themselves live — this is visibility only.
 export default function SessionGoals() {
   const [goals, setGoals] = useState<GoalProgress[] | null>(null);
   const [log, setLog] = useState<PracticeLogEntry[]>([]);
@@ -40,11 +40,11 @@ export default function SessionGoals() {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Ongoing Goals</CardTitle>
-        <CardDescription>Manage topics and target dates from the Inventory tab</CardDescription>
+        <CardDescription>Manage topics and target dates from the Library</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         {goals.map(goal => (
-          <div key={goal.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2.5 text-sm">
+          <div key={goal.id} className="flex flex-wrap items-center justify-between gap-2 rounded-inset border border-border p-2.5 text-sm">
             <span className="font-medium text-foreground">{goalLabel(goal, log)}</span>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span>{goal.sessionsInWindow} session{goal.sessionsInWindow === 1 ? '' : 's'} / {goal.windowDays}d</span>

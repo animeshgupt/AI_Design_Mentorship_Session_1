@@ -20,9 +20,10 @@ function isMissingTableError(error: { code?: string; message?: string } | null):
 }
 
 export async function insertSessionLog(
-  rows: { notionId: string; topic: string; minutesPracticed: number; selfRating: number }[]
+  rows: { notionId: string; topic: string; minutesPracticed: number; selfRating: number }[],
+  practicedAt?: string // the user's local date, sent by the browser — the server (UTC) can't know it
 ): Promise<{ configured: boolean }> {
-  const practiced_at = new Date().toISOString().split('T')[0];
+  const practiced_at = practicedAt ?? new Date().toISOString().split('T')[0];
 
   const { error } = await supabase.from('session_log').insert(
     rows.map(r => ({

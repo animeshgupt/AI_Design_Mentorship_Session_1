@@ -9,6 +9,10 @@ export type PracticeLogEntry = {
   selfRating: number;
   notes: string;
   sheetMusicUrl: string;
+  // Metronome settings — blank in Notion means the metronome uses its defaults (4/4, no subdivision, 100 BPM)
+  timeSignature: string;
+  subdivision: string;
+  tempoBpm: number | null;
 };
 
 export async function fetchPracticeLog(): Promise<PracticeLogEntry[]> {
@@ -29,6 +33,9 @@ export async function fetchPracticeLog(): Promise<PracticeLogEntry[]> {
       selfRating: props['Self Rating']?.number ?? 0,
       notes: props['Notes']?.rich_text?.[0]?.plain_text ?? '',
       sheetMusicUrl: props['Sheet Music']?.url ?? '',
+      timeSignature: props['Time Signature']?.select?.name ?? '',
+      subdivision: props['Subdivision']?.select?.name ?? '',
+      tempoBpm: props['Tempo (BPM)']?.number ?? null,
     };
   });
 }
@@ -81,7 +88,7 @@ export async function updateTopicFields(
 export async function updatePracticeEntry(
   id: string,
   current: { timesPracticed: number; totalMinutes: number },
-  update: { minutesPracticed: number; selfRating: number }
+  update: { minutesPracticed: number; selfRating: number; tempoBpm?: number; practicedAt?: string }
 ): Promise<void> {
   const notion = new Client({ auth: process.env.NOTION_API_KEY });
 
@@ -90,8 +97,10 @@ export async function updatePracticeEntry(
     properties: {
       'Times Practiced': { number: current.timesPracticed + 1 },
       'Total Minutes': { number: current.totalMinutes + update.minutesPracticed },
-      'Last Practiced': { date: { start: new Date().toISOString().split('T')[0] } },
+      'Last Practiced': { date: { start: update.practicedAt ?? new Date().toISOString().split('T')[0] } },
       'Self Rating': { number: update.selfRating },
+      // Only present when the tempo was changed mid-session — becomes next session's starting tempo
+      ...(update.tempoBpm !== undefined ? { 'Tempo (BPM)': { number: update.tempoBpm } } : {}),
     },
   });
 }

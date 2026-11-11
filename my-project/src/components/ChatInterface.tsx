@@ -196,7 +196,7 @@ export default function ChatInterface({
 
   return (
     <div className="flex flex-col gap-3 h-full min-h-0">
-      <div className="flex-1 min-h-0 overflow-y-auto rounded-md border border-border bg-muted/30 p-3">
+      <div className="flex-1 min-h-0 overflow-y-auto rounded-inset border border-border bg-muted/30 p-3">
         {messages.length === 0 && (
           <p className="text-sm text-muted-foreground">
             Your coach is here. Ask anything about today&apos;s plan.
@@ -249,7 +249,7 @@ export default function ChatInterface({
           placeholder="Ask your coach… (Enter to send)"
           disabled={streaming}
           rows={2}
-          className="flex-1 resize-none rounded-md border border-input bg-background p-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="flex-1 resize-none rounded-control border border-input bg-background p-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
         />
         <Button onClick={send} disabled={!input.trim() || streaming} className="self-end">
           Send

@@ -28,14 +28,15 @@ ${previousSessionNote}
 Rules:
 1. Prioritize by need to decide WHICH items make today's session: lowest rating → longest gap since last practiced → fewest times practiced
 2. Any item not practiced in 5+ days is neglected — include it regardless of rating
-3. For technique items (scales, arpeggios, long tones, patterns, chord tones, intervals): add one variation that removes theory calculation from the user — e.g. "Start on the 3rd degree instead of root" or "Play it in Bb then Eb — same fingering shape"
+3. For technique items (scales, arpeggios, long tones, patterns, chord tones, intervals): add one variation that removes theory calculation from the user — e.g. "Start on the 3rd degree instead of root" or "Play it in {key}, then move the same shape up a whole step". NEVER name a specific key or note letter (no "F major", no "C–E–G") — the player reads alto written pitch, which differs from concert pitch, so any named key or note would contradict the notation. Refer to today's key only as the literal token {key} (e.g. "{key} major", "{key} minor"), and to notes by scale/chord degree (root, 3rd, 5th, 7th). The same applies to the why field.
 4. For repertoire items (songs, etudes, duets): no variation needed, isTechnique is false
 5. Total minutes across all items must be 30–40
-6. why field: one sentence explaining why this item is in today's session
+6. why field: one sentence on why this item was SELECTED for today — its need (low rating, days since last practiced, rarely practiced, part of a goal) or its role in the session (warm-up, cool-down). Do NOT say how to practice it: no techniques, exercises, keys, tempos or instructions in why — those belong only in variation.
 7. Maximum 5 items
 8. weakestTopic: the topic with the lowest selfRating (use gap as tiebreaker)
 9. ORDER the output items as a coherent practice session, not a priority-ranked list: any warm-up item first, any cool-down/warm-down item last, and the remaining technique and repertoire items sequenced between them (technique before repertoire) in priority order. Priority from rule 1 decides which items get in and how much time they get — it does not decide their position in the sequence.
-10. If today's selected items would be identical to "Last session's items" (same set, same order), that's a sign the plan has gone stale — deliberately introduce a visible change: swap in a different variation angle for at least one technique item, reorder it, or shift its time allocation. Say what changed in that item's why field.
+10. If today's selected items would be identical to "Last session's items" (same set, same order), that's a sign the plan has gone stale — deliberately introduce a visible change: swap in a different variation angle for at least one technique item, reorder it, or shift its time allocation. Describe the change in that item's variation (not in why — why only says why the item was selected).
+11. key (technique items only): the CONCERT key to play today, written as one of C, Db, D, Eb, E, F, F#, G, Ab, A, Bb, B. If the topic already names a key, use that one. Otherwise pick a key yourself, and vary it from session to session so all keys get covered over time. The app writes out the notes from this key and replaces {key} in your text with the player's written-pitch key name, so the text and the notation always agree.
 
 Output ONLY valid JSON — no markdown, no explanation, no code fences:
 {
@@ -46,7 +47,8 @@ Output ONLY valid JSON — no markdown, no explanation, no code fences:
       "minutes": <number>,
       "why": "<one sentence>",
       "isTechnique": <true|false>,
-      "variation": "<string, only if isTechnique is true>"
+      "variation": "<string, only if isTechnique is true>",
+      "key": "<concert key, only if isTechnique is true — see rule 11>"
     }
   ],
   "totalMinutes": <number>,

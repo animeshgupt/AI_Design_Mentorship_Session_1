@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Pause, Check, ImagePlus, ArrowLeft } from 'lucide-react';
+import { Check, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import MusicNotation from '@/components/MusicNotation';
 import Metronome from '@/components/Metronome';
-import ChatInterface from '@/components/ChatInterface';
+import PracticeModule, { PRACTICE_BAR_HEIGHT } from '@/components/PracticeModule';
 import ChatOverlay from '@/components/ChatOverlay';
 import { parseTechniqueItem, generateNotation } from '@/lib/notation';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -20,6 +22,7 @@ type BriefItem = {
   isTechnique: boolean;
   variation?: string;
   sheetMusicUrl?: string;
+  key?: string; // concert key the brief picked for today — used when the topic names none
 };
 
 function formatTimer(totalSeconds: number): string {
@@ -59,7 +62,7 @@ export default function SessionPlayer({
   log: PracticeLogEntry[];
   weakestTopic?: string;
   youtube?: { url: string; title: string } | null;
-  onComplete: (actualMinutes: Record<string, number>) => void;
+  onComplete: (actualMinutes: Record<string, number>, changedTempos: Record<string, number>) => void;
   onExit: () => void;
 }) {
   const [sessionItems, setSessionItems] = useState<BriefItem[]>(items);
@@ -71,29 +74,27 @@ export default function SessionPlayer({
   );
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
-  const [manualOverride, setManualOverride] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const actuals = useRef<Record<string, number>>({});
+  // Tempos changed mid-session, by Notion ID — saved back to Notion on submit so next session starts there
+  const [changedTempos, setChangedTempos] = useState<Record<string, number>>({});
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const current = sessionItems[currentIndex];
   const currentSheetUrl = sheetUrls[current.notionId];
+  const currentEntry = log.find(e => e.id === current.notionId);
 
   const notationData = useMemo(() => {
     if (!current.isTechnique) return null;
-    const parsed = parseTechniqueItem(current.topic);
+    const parsed = parseTechniqueItem(current.topic, current.key);
     return parsed ? generateNotation(parsed) : null;
-  }, [current.notionId, current.topic, current.isTechnique]);
+  }, [current.topic, current.isTechnique, current.key]);
 
   const embedUrl = useMemo(() => {
     if (!youtube || current.topic !== weakestTopic) return null;
     return toEmbedUrl(youtube.url);
   }, [current.topic, weakestTopic, youtube]);
-
-  useEffect(() => {
-    setManualOverride(false);
-  }, [current.notionId]);
 
   async function handleSheetMusicSelect(file: File) {
     setUploading(true);
@@ -147,7 +148,7 @@ export default function SessionPlayer({
     if (currentIndex + 1 < sessionItems.length) {
       setCurrentIndex(i => i + 1);
     } else {
-      onComplete(actuals.current);
+      onComplete(actuals.current, changedTempos);
     }
   }
 
@@ -220,16 +221,114 @@ export default function SessionPlayer({
     }
   }
 
+  // The practice bar's real height (it wraps to more rows on narrow phones) → a CSS variable used
+  // for the page's bottom padding and for lifting the Music Coach button above the bar on phones.
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(([entry]) => {
+      root.style.setProperty('--practice-bar-h', `${Math.ceil(entry.borderBoxSize[0].blockSize)}px`);
+    });
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--practice-bar-h');
+    };
+  }, []);
+
   const targetSeconds = current.minutes * 60;
   const progress = Math.min(elapsedSeconds / targetSeconds, 1) * 100;
   const overtime = elapsedSeconds > targetSeconds;
 
+  // Reference material for this item, shown as tabs (only the ones that exist). Notation opens
+  // first when there is one; only the open tab is mounted, so the video loads only when asked for.
+  const refTabs = [
+    notationData && { value: 'notation', label: 'Notation', icon: <Music aria-hidden /> },
+    embedUrl && { value: 'video', label: 'Video', icon: <Video aria-hidden /> },
+    { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
+  ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
+  const defaultTab = notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
+  const isLast = currentIndex === sessionItems.length - 1;
+
+  const sheetPanel = (
+    <div className="flex flex-col items-center gap-3">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={e => {
+          const file = e.target.files?.[0];
+          if (file) handleSheetMusicSelect(file);
+          e.target.value = '';
+        }}
+      />
+      {currentSheetUrl ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={currentSheetUrl}
+            alt={`Sheet music excerpt for ${current.topic}`}
+            className="max-h-72 w-full rounded-inset border border-border bg-background object-contain"
+          />
+          <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+            <ImagePlus />
+            {uploading ? 'Uploading…' : 'Replace image'}
+          </Button>
+        </>
+      ) : (
+        // Empty state: say what goes here and give the one action
+        <div className="flex w-full flex-col items-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center">
+          <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
+          <p className="max-w-xs text-sm text-muted-foreground">
+            Add a photo or screenshot of the part you&apos;re working on — it stays attached to this item.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+            {uploading ? 'Uploading…' : 'Upload image'}
+          </Button>
+        </div>
+      )}
+      {uploadError && (
+        <p className="text-xs text-destructive" role="alert">
+          {uploadError}
+        </p>
+      )}
+    </div>
+  );
+
+  const refPanels: Record<string, React.ReactNode> = {
+    notation: notationData && <MusicNotation data={notationData} />,
+    video: embedUrl && (
+      <div className="flex flex-col gap-2">
+        {/* Guardrail (CLAUDE.md): the video is a candidate, not a confirmed match */}
+        <p className="text-center text-xs text-muted-foreground">
+          Suggested — verify it actually matches <span className="font-medium">{current.topic}</span>
+        </p>
+        <div className="aspect-video w-full overflow-hidden rounded-inset border border-border">
+          <iframe
+            src={embedUrl}
+            title={youtube!.title}
+            loading="lazy"
+            className="h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+        <p className="text-center text-xs text-muted-foreground">{youtube!.title}</p>
+      </div>
+    ),
+    sheet: sheetPanel,
+  };
+
   return (
-    <div className="flex flex-col gap-6 items-start lg:flex-row lg:pr-80 lg:pl-56">
+    // Bottom padding clears the fixed practice bar so no content is ever hidden behind it
+    <div className="flex flex-col items-start gap-6 pb-[calc(var(--practice-bar-h,13rem)+1.5rem)] lg:flex-row lg:pl-56">
       {/* Today's Session — pinned to the left edge on desktop, below the header, full remaining height */}
-      <div className="flex w-full shrink-0 flex-col rounded-lg border border-border bg-card text-card-foreground order-2 lg:order-none lg:rounded-none lg:border-0 lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)] lg:w-56 lg:border-r lg:border-border">
+      <div className="flex w-full shrink-0 flex-col rounded-surface border border-border bg-card text-card-foreground order-2 lg:order-none lg:rounded-none lg:border-0 lg:fixed lg:inset-y-0 lg:left-0 lg:z-10 lg:w-56 lg:border-r lg:border-border">
         <div className="flex flex-col gap-0.5 border-b border-border px-4 py-3">
-          <span className="font-heading text-base font-semibold tracking-wider uppercase">
+          <span className="text-sm font-semibold tracking-wider uppercase">
             Today&apos;s Session
           </span>
         </div>
@@ -241,7 +340,7 @@ export default function SessionPlayer({
               return (
                 <li
                   key={item.notionId}
-                  className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm ${
+                  className={`flex items-center justify-between gap-2 rounded-inset border px-3 py-2 text-sm ${
                     isCurrent
                       ? 'border-primary bg-muted'
                       : isDone
@@ -262,7 +361,7 @@ export default function SessionPlayer({
         </div>
       </div>
 
-      <div className="flex-1 min-w-0 order-1 lg:order-none">
+      <div className="order-1 min-w-0 flex-1 lg:order-none">
         <div className="mb-4 flex items-center justify-between">
           <Badge variant="outline">
             Item {currentIndex + 1} of {sessionItems.length}
@@ -273,13 +372,13 @@ export default function SessionPlayer({
         </div>
 
         {showExitConfirm && (
-          <div className="mb-4 flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+          <div className="mb-4 flex flex-col gap-3 rounded-inset border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
             <p className="text-foreground">
               You&apos;ve completed {Object.keys(actuals.current).length} of {sessionItems.length} items.
               Log what you&apos;ve done so far, or discard the whole session?
             </p>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => onComplete(actuals.current)}>
+              <Button size="sm" onClick={() => onComplete(actuals.current, changedTempos)}>
                 Log completed items
               </Button>
               <Button size="sm" variant="outline" onClick={onExit}>
@@ -292,170 +391,130 @@ export default function SessionPlayer({
           </div>
         )}
 
-        <div className="flex flex-col items-center gap-6 rounded-lg border border-border bg-card px-4 py-8 text-center sm:px-8 sm:py-10">
-          {/* Hero — title and description are the focal point of this screen */}
-          <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-6 rounded-surface border border-border bg-card px-4 py-6 sm:px-8 sm:py-8">
+          {/* Item header — what to practice and why */}
+          <div className="mx-auto flex max-w-2xl flex-col items-center gap-2 text-center">
             <span className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
               {current.isTechnique ? 'Technique' : 'Repertoire'}
             </span>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-4xl">{current.topic}</h2>
-            <p className="mx-auto max-w-md text-base text-foreground/80">{current.why}</p>
+            <h2 className="text-2xl tracking-tight text-balance text-foreground sm:text-4xl">{current.topic}</h2>
+            <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
             {current.isTechnique && current.variation && (
-              <p className="text-sm font-medium text-primary">↳ {current.variation}</p>
+              <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
+                <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {current.variation}
+              </p>
             )}
           </div>
 
-          {/* Everything below is supporting material, visually separated from the hero */}
-          <div className="flex w-full flex-col items-center gap-6 border-t border-border pt-6">
-            {/* Reference material — grouped together: what to look at */}
-            <div className="flex w-full flex-col items-center gap-3">
-              {embedUrl && (
-                <div className="mx-auto w-full max-w-sm">
-                  <p className="mb-1 text-center text-xs text-muted-foreground">
-                    Suggested — verify it actually matches <span className="font-medium">{current.topic}</span>
-                  </p>
-                  <div className="aspect-video w-full overflow-hidden rounded-md border border-border">
-                    <iframe
-                      src={embedUrl}
-                      title={youtube!.title}
-                      className="h-full w-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  </div>
-                  <p className="mt-1 text-center text-xs text-muted-foreground">{youtube!.title}</p>
-                </div>
-              )}
-
-              <div className="mx-auto w-full max-w-sm">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={e => {
-                    const file = e.target.files?.[0];
-                    if (file) handleSheetMusicSelect(file);
-                    e.target.value = '';
-                  }}
-                />
-                {notationData && !manualOverride ? (
-                  <div className="flex flex-col gap-2">
-                    <MusicNotation data={notationData} />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="self-center"
-                      onClick={() => setManualOverride(true)}
-                    >
-                      Use my own image instead
-                    </Button>
-                  </div>
-                ) : currentSheetUrl ? (
-                  <div className="flex flex-col gap-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={currentSheetUrl}
-                      alt={`Sheet music excerpt for ${current.topic}`}
-                      className="max-h-56 w-full rounded-md border border-border object-contain bg-background"
-                    />
-                    <div className="flex justify-center gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-                        {uploading ? 'Uploading…' : 'Replace excerpt'}
-                      </Button>
-                      {notationData && (
-                        <Button variant="ghost" size="sm" onClick={() => setManualOverride(false)}>
-                          Use generated notation
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-                      <ImagePlus />
-                      {uploading ? 'Uploading…' : 'Attach sheet music excerpt'}
-                    </Button>
-                    {notationData && (
-                      <Button variant="ghost" size="sm" onClick={() => setManualOverride(false)}>
-                        Use generated notation instead
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {uploadError && <p className="mt-1 text-center text-xs text-destructive">{uploadError}</p>}
-              </div>
-            </div>
-
-            {/* Practice aids — grouped together: what helps you play */}
-            <div className="flex w-full max-w-md flex-col items-stretch justify-center gap-3 sm:flex-row">
-              <div className="flex flex-1 flex-col items-center gap-2 rounded-md border border-border bg-background p-3">
-                <div className="flex items-baseline gap-2">
-                  <span className={`text-xl font-semibold tabular-nums ${overtime ? 'text-primary' : 'text-foreground'}`}>
-                    {formatTimer(elapsedSeconds)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    / {current.minutes} min{overtime ? ' — over time' : ''}
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={`h-full rounded-full transition-all ${overtime ? 'bg-primary' : 'bg-primary/70'}`}
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-              </div>
-
-              <Metronome />
-            </div>
-
-            {/* Actions */}
-            <div className="flex gap-3">
-              <Button size="lg" variant="outline" onClick={goBack} disabled={currentIndex === 0}>
-                <ArrowLeft />
-                Back
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={() => setRunning(r => !r)}
-                aria-label={running ? 'Pause' : 'Play'}
-              >
-                {running ? <Pause /> : <Play />}
-                {running ? 'Pause' : 'Play'}
-              </Button>
-              <Button size="lg" onClick={markDone}>
-                <Check />
-                Done — Next
-              </Button>
-            </div>
+          {/* Reference material — one panel, one view at a time */}
+          <div className="mx-auto w-full max-w-2xl border-t border-border pt-6">
+            {refTabs.length > 1 ? (
+              // Keyed per item so each item opens on its own best tab
+              <Tabs key={current.notionId} defaultValue={defaultTab} className="flex flex-col items-center gap-4">
+                <TabsList aria-label="Reference material">
+                  {refTabs.map(t => (
+                    <TabsTrigger key={t.value} value={t.value}>
+                      {t.icon}
+                      {t.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                {refTabs.map(t => (
+                  <TabsContent key={t.value} value={t.value} className="w-full">
+                    {refPanels[t.value]}
+                  </TabsContent>
+                ))}
+              </Tabs>
+            ) : (
+              sheetPanel
+            )}
           </div>
         </div>
       </div>
 
-      {/* Coach Chat — desktop only, pinned to the right edge below the header, full remaining height */}
-      <div className="hidden lg:fixed lg:top-16 lg:right-0 lg:z-10 lg:flex lg:h-[calc(100vh-4rem)] lg:w-80 lg:flex-col lg:border-l lg:border-border lg:bg-card lg:text-card-foreground">
-        <div className="flex flex-col gap-0.5 border-b border-border px-4 py-3">
-          <span className="font-heading text-base font-semibold tracking-wider uppercase">
-            Practice Chat
-          </span>
-          <span className="text-sm text-muted-foreground">Edit today's plan on the fly</span>
-        </div>
-        <div className="min-h-0 flex-1 p-4">
-          <ChatInterface
-            log={log}
-            plan={briefAsPlanText(sessionItems)}
-            onApplyProposal={applyProposal}
+      {/* Practice bar — fixed to the bottom so the timer, metronome and Previous / Done are always in reach.
+          Left: the two tools, each with its own play toggle. Right: navigation. Every piece is the same
+          height (PRACTICE_BAR_HEIGHT). Starts right of the desktop sidebar; the right padding leaves the
+          Music Coach button sitting inside the bar's right edge. */}
+      <div
+        ref={barRef}
+        role="region"
+        aria-label="Practice controls"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 lg:left-56"
+      >
+        <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6 lg:pr-56">
+          <PracticeModule
+            label="Timer"
+            running={running}
+            onToggle={() => setRunning(r => !r)}
+            startLabel="Start timer"
+            stopLabel="Pause timer"
+            className="min-w-40 flex-1 sm:flex-none"
+            footer={
+              // Progress along the bottom edge — fills toward this item's target time
+              <div
+                className="absolute inset-x-0 bottom-0 h-1 bg-muted"
+                role="progressbar"
+                aria-label="Time on this item"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress)}
+              >
+                <div
+                  className={cn('h-full transition-[width]', overtime ? 'bg-primary' : 'bg-primary/70')}
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            }
+          >
+            <div className="flex items-baseline gap-1.5">
+              <span className={cn('text-lg font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
+                {formatTimer(elapsedSeconds)}
+              </span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
+              </span>
+            </div>
+          </PracticeModule>
+
+          {/* Keyed per item so it resets to that item's Notion settings (or this session's changed tempo) */}
+          <Metronome
+            key={current.notionId}
+            className="min-w-56 flex-1 sm:flex-none"
+            initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
+            timeSignature={currentEntry?.timeSignature}
+            subdivision={currentEntry?.subdivision}
+            onBpmChange={bpm => setChangedTempos(prev => ({ ...prev, [current.notionId]: bpm }))}
           />
+
+          {/* Navigation — Done is the one primary action. "Previous" (not "Back") so it can't be
+              mistaken for leaving the session. */}
+          <div className="flex w-full gap-2 lg:ml-auto lg:w-auto">
+            <Button
+              variant="outline"
+              onClick={goBack}
+              disabled={currentIndex === 0}
+              className={cn(PRACTICE_BAR_HEIGHT, 'px-5')}
+            >
+              <ArrowLeft />
+              Previous
+            </Button>
+            <Button onClick={markDone} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-6 lg:flex-none')}>
+              <Check />
+              {isLast ? 'Done — Finish' : 'Done — Next'}
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Coach Chat — mobile only, opened via FAB as a full-screen overlay */}
+      {/* Coach Chat — floating Music Coach button that expands the chat as an overlay */}
       <ChatOverlay
         log={log}
         plan={briefAsPlanText(sessionItems)}
         onApplyProposal={applyProposal}
         subtitle="Edit today's plan on the fly"
+        aboveBar
       />
     </div>
   );

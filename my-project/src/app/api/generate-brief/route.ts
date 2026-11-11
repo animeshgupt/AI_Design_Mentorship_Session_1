@@ -4,7 +4,7 @@ import { fetchPracticeLog } from '@/lib/notion';
 import { fetchPracticeItemStates } from '@/lib/practiceItems';
 import { buildBriefPrompt } from '@/lib/prompt';
 import { fetchSessionLog } from '@/lib/sessionLog';
-import { parseTechniqueItem } from '@/lib/notation';
+import { parseTechniqueItem, writtenKeyName } from '@/lib/notation';
 
 // Haiku doesn't reliably hit the 30-40 min target it's asked for in the
 // prompt — scale item minutes toward the midpoint deterministically instead
@@ -102,10 +102,28 @@ export async function GET() {
     brief.totalMinutes = brief.items.reduce((s: number, i: any) => s + i.minutes, 0);
 
     const logById = Object.fromEntries(log.map(e => [e.id, e]));
-    brief.items = brief.items.map((item: any) => ({
-      ...item,
-      sheetMusicUrl: logById[item.notionId]?.sheetMusicUrl ?? '',
-    }));
+    brief.items = brief.items.map((item: any) => {
+      // The key drives the written notation — drop anything that isn't a plain key name rather
+      // than render wrong notes; the player then just shows no notation for that item.
+      const key: string | undefined =
+        typeof item.key === 'string' && /^[A-G](#|b)?$/.test(item.key.trim()) ? item.key.trim() : undefined;
+
+      // The model writes {key} instead of naming keys (prompt rule 3). Fill it with the alto's
+      // written key — the same name the notation uses — so the text can never contradict the staff.
+      const fillKey = (text?: string) =>
+        text?.replace(/\{key\}(\s+minor)?/gi, (_match: string, minor?: string) => {
+          const name = key ? writtenKeyName(key, !!minor) : null;
+          return name ? `${name}${minor ?? ''}` : `today's key${minor ?? ''}`;
+        });
+
+      return {
+        ...item,
+        key,
+        why: fillKey(item.why),
+        variation: fillKey(item.variation),
+        sheetMusicUrl: logById[item.notionId]?.sheetMusicUrl ?? '',
+      };
+    });
 
     const youtube = brief.weakestTopic
       ? await fetchYouTubeLink(brief.weakestTopic)

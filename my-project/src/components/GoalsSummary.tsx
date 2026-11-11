@@ -5,7 +5,13 @@ import type { GoalProgress } from '@/lib/goals';
 import type { PracticeLogEntry } from '@/lib/notion';
 
 function ratingLabel(avgRating: number | null): string {
-  return avgRating === null ? 'no ratings yet' : `${avgRating.toFixed(1)}/5`;
+  return avgRating === null ? 'no ratings yet' : `avg ${avgRating.toFixed(1)}`;
+}
+
+function dueLabel(targetDate: string): string {
+  // Avoid UTC parsing shifting the date a day off in local time.
+  const [y, m, d] = targetDate.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 // Goals have no name — label is always derived from their topics.
@@ -37,15 +43,22 @@ export default function GoalsSummary() {
       <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Goals</span>
       <div className="flex flex-col gap-2">
         {goals.map(goal => (
-          <div key={goal.id} className="rounded-md border border-border p-2.5 text-sm">
-            <p className="font-medium text-foreground">{goalLabel(goal, log)}</p>
-            <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-              <span>{goal.sessionsInWindow}x / {goal.windowDays}d</span>
-              <span>{ratingLabel(goal.avgRating)}</span>
-            </div>
-            {goal.targetDate && (
-              <p className="mt-1 text-xs text-muted-foreground">Target: {goal.targetDate}</p>
-            )}
+          <div key={goal.id} className="rounded-inset border border-border p-2.5">
+            {/* 1. What the goal is */}
+            <p className="line-clamp-2 text-sm font-medium text-foreground" title={goalLabel(goal, log)}>
+              {goalLabel(goal, log)}
+            </p>
+            {/* 2. Neglect signal — the number to notice */}
+            <p className="mt-1 text-sm text-foreground">
+              <span className="font-semibold tabular-nums">{goal.sessionsInWindow}</span>{' '}
+              {goal.sessionsInWindow === 1 ? 'session' : 'sessions'}
+              <span className="text-muted-foreground"> · last {goal.windowDays}d</span>
+            </p>
+            {/* 3–4. Quiet context; date only when set */}
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {ratingLabel(goal.avgRating)}
+              {goal.targetDate && <> · {dueLabel(goal.targetDate)}</>}
+            </p>
           </div>
         ))}
       </div>

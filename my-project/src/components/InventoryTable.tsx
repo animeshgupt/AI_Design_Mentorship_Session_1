@@ -9,15 +9,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { GoalProgress } from '@/lib/goals';
+import { itemColor } from '@/components/SessionTimeline';
 
 const inputClass =
-  'w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
+  'w-full rounded-control border border-input bg-background px-2.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
 
 function ratingLabel(avgRating: number | null): string {
   return avgRating === null ? 'no ratings yet' : `${avgRating.toFixed(1)} / 5 avg`;
@@ -44,48 +45,94 @@ async function patchGoal(id: string, patch: Record<string, unknown>) {
   });
 }
 
+// "2026-11-30" → "Due Nov 30" (parsed as a local date so it doesn't shift a day)
+function dueLabel(targetDate: string | null): string {
+  if (!targetDate) return 'No target date';
+  const [y, m, d] = targetDate.split('-').map(Number);
+  return `Due ${new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+}
+
+// Styled to match the item cards in the home screen's "Today's session" tile (SessionTimeline horizontal)
 function GoalCard({
   goal,
+  index,
   log,
   onChanged,
   onDelete,
   onError,
 }: {
   goal: GoalProgress;
+  index: number;
   log: PracticeLogEntry[];
   onChanged: () => void;
   onDelete: (id: string) => void;
   onError: (message: string) => void;
 }) {
+  const label = goalLabel(goal, log);
+  return (
+    <li className="flex w-72 shrink-0 snap-start flex-col gap-3 rounded-inset bg-muted/40 p-4 ring-1 ring-border">
+      {/* Header: number + due date, quiet delete in the corner */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+          <span
+            className="flex size-6 items-center justify-center rounded-full bg-background text-xs font-semibold text-foreground"
+            style={{ boxShadow: `0 0 0 2px ${itemColor(index)}` }}
+          >
+            {index + 1}
+          </span>
+          {dueLabel(goal.targetDate)}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={`Delete goal: ${label}`}
+          onClick={() => onDelete(goal.id)}
+          className="-mr-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-11"
+        >
+          <X />
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="line-clamp-2 text-sm font-medium text-foreground" title={label}>
+          {label}
+        </span>
+        <p className="text-xs text-muted-foreground">
+          {goal.sessionsInWindow} session{goal.sessionsInWindow === 1 ? '' : 's'} / last {goal.windowDays}d ·{' '}
+          {ratingLabel(goal.avgRating)}
+        </p>
+      </div>
+
+      {/* Target date — pinned to the bottom so every card's picker lines up */}
+      <div className="mt-auto pt-1">
+        <input
+          type="date"
+          aria-label={`Target date for ${label}`}
+          value={goal.targetDate ?? ''}
+          onChange={async e => {
+            try {
+              await patchGoal(goal.id, { targetDate: e.target.value || null });
+              onChanged();
+            } catch (err: any) {
+              onError(err.message);
+            }
+          }}
+          className={inputClass}
+        />
+      </div>
+    </li>
+  );
+}
+
+// The Library frame — used for the table and for its loading/error/empty states
+function LibraryCard({ children }: { children: React.ReactNode }) {
   return (
     <Card>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium text-foreground">{goalLabel(goal, log)}</span>
-          <span className="text-xs text-muted-foreground">
-            {goal.sessionsInWindow} session{goal.sessionsInWindow === 1 ? '' : 's'} / last {goal.windowDays}d ·{' '}
-            {ratingLabel(goal.avgRating)}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="date"
-            value={goal.targetDate ?? ''}
-            onChange={async e => {
-              try {
-                await patchGoal(goal.id, { targetDate: e.target.value || null });
-                onChanged();
-              } catch (err: any) {
-                onError(err.message);
-              }
-            }}
-            className={`${inputClass} w-auto`}
-          />
-          <Button variant="ghost" size="sm" onClick={() => onDelete(goal.id)}>
-            Delete
-          </Button>
-        </div>
-      </CardContent>
+      <CardHeader>
+        <CardTitle className="text-base">Library</CardTitle>
+        <CardDescription>All practice items pulled from Notion — add any to a goal from the Goal column</CardDescription>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
     </Card>
   );
 }
@@ -161,34 +208,62 @@ export default function InventoryTable() {
   }
 
   if (error) {
-    return <p className="text-sm text-destructive">{error}</p>;
+    return (
+      <LibraryCard>
+        <p className="text-sm text-destructive">{error}</p>
+      </LibraryCard>
+    );
   }
 
   if (!log || !goals) {
-    return <p className="text-sm text-muted-foreground">Loading inventory…</p>;
+    return (
+      <LibraryCard>
+        <p className="text-sm text-muted-foreground">Loading library…</p>
+      </LibraryCard>
+    );
   }
 
   if (!log.length) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No practice items yet. Add some via the chat.
-      </p>
+      <LibraryCard>
+        <p className="text-sm text-muted-foreground">No practice items yet. Add some via the chat.</p>
+      </LibraryCard>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {goalError && <p className="text-sm text-destructive">{goalError}</p>}
 
+      {/* Goals frame — its own card, separate from the Library table */}
       {goalsConfigured && goals.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {goals.map(goal => (
-            <GoalCard key={goal.id} goal={goal} log={log} onChanged={load} onDelete={deleteGoal} onError={setGoalError} />
-          ))}
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Goals</CardTitle>
+            <CardDescription>Progress over the last few weeks — change a target date or delete a goal here</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {/* Horizontal list — scrolls sideways once there are more goals than fit */}
+            {/* p-0.5 keeps the cards' outline ring from being clipped by the scroll container */}
+            <ol className="flex snap-x gap-3 overflow-x-auto p-0.5 pb-2">
+              {goals.map((goal, i) => (
+                <GoalCard
+                  key={goal.id}
+                  goal={goal}
+                  index={i}
+                  log={log}
+                  onChanged={load}
+                  onDelete={deleteGoal}
+                  onError={setGoalError}
+                />
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="max-h-[32rem] overflow-y-auto rounded-md border border-border">
+      <LibraryCard>
+      <div className="max-h-[32rem] overflow-y-auto rounded-inset border border-border">
         <Table>
           <TableHeader className="sticky top-0 z-10 bg-card">
             <TableRow>
@@ -276,6 +351,7 @@ export default function InventoryTable() {
           </TableBody>
         </Table>
       </div>
+      </LibraryCard>
     </div>
   );
 }

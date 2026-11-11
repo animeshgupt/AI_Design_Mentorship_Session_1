@@ -1,7 +1,5 @@
 # Jazz Saxophone Practice Coach
 
-*Full profile: docs/participant_profile.md*
-
 ---
 
 ## What This Project Is
@@ -45,7 +43,7 @@ Past the initial POC — session brief, goals feature, UI overhaul, and agent gu
 - Ask before making large structural changes to files or folders
 - APPEND new dated entries to `docs/decisions.md` — never edit or remove past entries
 - APPEND new entries to `docs/session_log.md` at the end of each session
-- Keep solutions simple — prefer the most straightforward approach that solves the actual problem
+- Build the simplest testable version first, then evolve toward the ambitious one — prefer the most straightforward approach that solves the actual problem
 - Explain what you're doing before writing code for complex tasks
 - Challenge assumptions about user behavior that haven't been tested
 
@@ -55,7 +53,6 @@ Past the initial POC — session brief, goals feature, UI overhaul, and agent gu
 - Delete or rename files without confirmation
 - Overwrite or edit previous entries in `decisions.md` or `session_log.md`
 - Assume — ask if something is unclear
-- Default to the complex solution when a simple one exists
 - Lecture — keep it tight
 
 ## Agent Guidelines & Guardrails
@@ -75,14 +72,8 @@ Past the initial POC — session brief, goals feature, UI overhaul, and agent gu
 - **Theme:** shadcn preset in `src/app/globals.css` — change theme variables there only; never add one-off colors.
 - **Typography:** ramp defined in `globals.css` under `@layer base` (h1/h2/h3/p/small) — use semantic heading tags, avoid one-off `text-*`/`font-*` utility classes on headings.
 - **Components:** shadcn/ui only, from `src/components/ui/` — reuse before adding a new one; icons from `lucide-react` only. Form inputs without a shadcn component yet (text/date/checkbox) are hand-styled to match: `rounded-md border border-input bg-background px-2.5 py-1.5 text-sm ... focus-visible:ring-2 focus-visible:ring-ring/30` (see `InventoryTable.tsx`'s `inputClass`).
+- **Corner radius:** every corner uses a semantic tier defined in `globals.css` (see the "Corner radius system" comment there) — `rounded-surface` for top-level containers (cards, tiles, panels), `rounded-inset` for anything nested inside one (item/goal cards, timer/metronome boxes, notices, frames, list rows), `rounded-control` for buttons/inputs/steppers/badges, `rounded-full` for dots and circles. Pick by what the element is, not by size; never use raw `rounded-md/lg/xl` or `rounded-none` on new UI except the documented exceptions (chart marks, chat bubbles, edge-pinned desktop panels, inner segments of a stepper). Change the overall roundness only via `--radius`.
 - **Layout:** main screen and session screen share the same fixed-panel shell (sticky header, edge-pinned left/right panels below it) — keep new full-page views consistent with this pattern rather than introducing a new layout shape.
-
-## Primary Quality Risk
-
-**Session structure** — the system generates a list, not a session. Without sequencing, time allocation, within-session variety, and day-to-day freshness, the user still makes decisions mid-practice. Confirmed in a live practice session (not mock testing). Three specific problems:
-1. No session structure — no ordering or time-boxing per item
-2. No variation injection — user only knows patterns the teacher wrote; system doesn't offer alternatives
-3. No inventory visibility — everything learned before the last 3 exercises is invisible; no sense of progress
 
 ## How The App Works
 
@@ -125,4 +116,3 @@ Good enough to actually use — not just to demo. Clear structure, minimal frict
 ## Standing Technical Notes
 
 - Notion property names are case-sensitive and must match exactly — mismatches produce silent blank values, not errors
-- Prefer the simplest testable version first, then evolve toward the ambitious one

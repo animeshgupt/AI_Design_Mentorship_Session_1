@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { PracticeLogEntry } from '@/lib/notion';
+import { localDateKey } from '@/lib/dates';
 
 type ItemState = {
   practiced: boolean;
@@ -21,10 +22,12 @@ type ItemState = {
 export default function SessionFeedback({
   log,
   actualMinutes,
+  changedTempos,
   onLogged,
 }: {
   log: PracticeLogEntry[];
   actualMinutes?: Record<string, number>;
+  changedTempos?: Record<string, number>;
   onLogged?: () => void;
 }) {
   // When we know which items were actually practiced (post-session review),
@@ -63,23 +66,26 @@ export default function SessionFeedback({
         topic: e.topic,
         minutesPracticed: items[e.id].minutesPracticed,
         selfRating: items[e.id].selfRating,
+        tempoBpm: changedTempos?.[e.id],
       }));
 
     if (!practiced.length) return;
 
     setStatus('submitting');
+    // Local date from the browser — the server runs in UTC and can't tell which day it is for you
+    const practicedAt = localDateKey();
     try {
       const res = await fetch('/api/log-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: practiced }),
+        body: JSON.stringify({ items: practiced, practicedAt }),
       });
       // Best-effort — the streak/recent-items history is a nice-to-have,
       // it shouldn't block confirming the Notion write succeeded.
       fetch('/api/session-log', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: practiced }),
+        body: JSON.stringify({ items: practiced, practicedAt }),
       }).catch(() => {});
       setStatus(res.ok ? 'done' : 'error');
     } catch {
@@ -89,7 +95,7 @@ export default function SessionFeedback({
 
   if (status === 'done') {
     return (
-      <div className="rounded-md border border-border bg-muted p-3 text-sm text-foreground">
+      <div className="rounded-inset border border-border bg-muted p-3 text-sm text-foreground">
         Session logged. Notion updated.
       </div>
     );
@@ -132,7 +138,7 @@ export default function SessionFeedback({
                     value={state.minutesPracticed}
                     disabled={!state.practiced}
                     onChange={e => update(entry.id, { minutesPracticed: Number(e.target.value) })}
-                    className="w-16 rounded-md border border-input bg-background px-2 py-1 text-sm"
+                    className="w-16 rounded-control border border-input bg-background px-2 py-1 text-sm"
                   />
                 </TableCell>
                 <TableCell>
@@ -142,7 +148,7 @@ export default function SessionFeedback({
                         key={n}
                         disabled={!state.practiced}
                         onClick={() => update(entry.id, { selfRating: n })}
-                        className={`rounded-md px-2 py-1 text-xs ${
+                        className={`rounded-control px-2 py-1 text-xs ${
                           state.selfRating === n
                             ? 'bg-primary text-primary-foreground'
                             : 'bg-muted text-foreground'

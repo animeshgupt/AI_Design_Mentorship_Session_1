@@ -1,8 +1,6 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type TodayItem = {
   topic: string;
@@ -10,6 +8,8 @@ type TodayItem = {
   selfRating: number;
 };
 
+// Content for the home "Today's session" tile once something has been logged today.
+// Renders no card of its own — the bento tile is the container.
 export default function TodayRecap({
   items,
   onGenerateAnother,
@@ -20,41 +20,40 @@ export default function TodayRecap({
   const totalMinutes = items.reduce((sum, i) => sum + i.minutesPracticed, 0);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-base">Today&apos;s Practice</CardTitle>
-            <CardDescription>Nice work — here&apos;s what you covered today</CardDescription>
-          </div>
-          <Badge variant="outline">
-            {items.length} item{items.length === 1 ? '' : 's'} · {totalMinutes} min
-          </Badge>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2>Nice work today</h2>
+          <p className="text-sm text-muted-foreground">
+            {items.length} item{items.length === 1 ? '' : 's'} · {totalMinutes} min practiced
+          </p>
         </div>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-col gap-3">
-          {items.map((item, i) => (
-            <div
-              key={i}
-              className="flex items-center justify-between gap-2 border-b border-border pb-3 last:border-0 last:pb-0"
-            >
-              <span className="text-sm font-medium text-foreground">{item.topic}</span>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="text-xs text-muted-foreground">{item.minutesPracticed} min</span>
-                <span className="text-xs text-muted-foreground">
-                  {'★'.repeat(item.selfRating)}
-                  {'☆'.repeat(5 - item.selfRating)}
-                </span>
-              </div>
-            </div>
-          ))}
+        <Button variant="outline" onClick={onGenerateAnother} className="w-fit shrink-0 pointer-coarse:h-11">
+          Start a new session
+        </Button>
+      </div>
 
-          <Button variant="outline" size="sm" onClick={onGenerateAnother} className="w-fit mt-1">
-            Generate Another Session
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:flex">
+        {items.map((item, i) => (
+          <li
+            key={i}
+            className="flex min-w-0 flex-col gap-2 rounded-inset border border-border bg-background/50 p-3 lg:flex-1"
+          >
+            <span className="text-sm font-medium text-foreground">{item.topic}</span>
+            <div className="mt-auto flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground tabular-nums">{item.minutesPracticed} min</span>
+              <span className="flex gap-0.5" aria-label={`Rated ${item.selfRating} of 5`}>
+                {[1, 2, 3, 4, 5].map(n => (
+                  <span
+                    key={n}
+                    className={`h-1.5 w-3 rounded-full ${n <= item.selfRating ? 'bg-primary' : 'bg-muted'}`}
+                  />
+                ))}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

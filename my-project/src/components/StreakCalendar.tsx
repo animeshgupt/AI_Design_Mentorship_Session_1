@@ -1,8 +1,8 @@
 'use client';
 
-function toDateKey(d: Date): string {
-  return d.toISOString().split('T')[0];
-}
+import { localDateKey } from '@/lib/dates';
+
+const toDateKey = localDateKey;
 
 function computeStreak(practicedSet: Set<string>): number {
   const today = new Date();
@@ -31,7 +31,7 @@ export default function StreakCalendar({
 }) {
   if (!configured) {
     return (
-      <div className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+      <div className="rounded-inset border border-dashed border-border p-3 text-xs text-muted-foreground">
         Streak tracking needs a one-time Supabase setup — ask your coach to run the{' '}
         <code className="text-foreground">session_log</code> table migration.
       </div>
@@ -82,7 +82,7 @@ export default function StreakCalendar({
           return (
             <span
               key={i}
-              className={`flex aspect-square items-center justify-center rounded-md text-sm lg:text-[0.7rem] ${
+              className={`flex aspect-square items-center justify-center rounded-control text-sm lg:text-[0.7rem] ${
                 practiced
                   ? 'bg-primary text-primary-foreground font-medium'
                   : isFuture

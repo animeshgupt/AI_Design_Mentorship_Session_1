@@ -45,7 +45,7 @@ export default function LoginPage() {
               placeholder="Password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              className="rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
+              className="rounded-control border border-input bg-background px-2.5 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
             />
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={submitting || !password} className="w-full">

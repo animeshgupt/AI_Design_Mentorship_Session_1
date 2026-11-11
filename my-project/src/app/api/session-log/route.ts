@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchSessionLog, insertSessionLog } from '@/lib/sessionLog';
+import { parseDateKey } from '@/lib/dates';
 
 export async function GET() {
   try {
@@ -16,14 +17,27 @@ export async function GET() {
       practicedAt: r.practiced_at,
     }));
 
-    return NextResponse.json({ configured, practicedDates, recent });
+    // Minutes per practice date — feeds the home screen's "This week" widget.
+    const dailyMinutes: Record<string, number> = {};
+    for (const r of rows) dailyMinutes[r.practiced_at] = (dailyMinutes[r.practiced_at] ?? 0) + r.minutes_practiced;
+
+    // Every row from the most recent practice date — "Last session" widget (recent is capped at 8).
+    const lastDate = rows[0]?.practiced_at;
+    const lastSession = rows
+      .filter(r => r.practiced_at === lastDate)
+      .map(r => ({ topic: r.topic, minutesPracticed: r.minutes_practiced, selfRating: r.self_rating, practicedAt: r.practiced_at }));
+
+    return NextResponse.json({ configured, practicedDates, recent, dailyMinutes, lastSession });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
-  const { items }: { items: { id: string; topic: string; minutesPracticed: number; selfRating: number }[] } =
+  const {
+    items,
+    practicedAt,
+  }: { items: { id: string; topic: string; minutesPracticed: number; selfRating: number }[]; practicedAt?: string } =
     await req.json();
 
   if (!items?.length) {
@@ -37,7 +51,8 @@ export async function POST(req: NextRequest) {
         topic: i.topic,
         minutesPracticed: i.minutesPracticed,
         selfRating: i.selfRating,
-      }))
+      })),
+      parseDateKey(practicedAt)
     );
     return NextResponse.json({ configured });
   } catch (err: any) {
