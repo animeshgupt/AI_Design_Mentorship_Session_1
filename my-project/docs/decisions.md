@@ -233,3 +233,8 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: keep `1 b2 #2 3 b5 #5 b7`
 - Reason: the old spelling produced double flats and E#-style notes (Bbb in some keys)
 - Implication: altered is `1 b2 #2 3 #4 b6 b7`, alt7 is `1 3 b7 b9 #9 #11 b13`; the #9 still reads as a sharpened 2nd (B# in A altered)
+
+**Decision (2026-12-13): Close the FB_PARTIAL_03 exit-guardrail residual, logging the in-progress item's partial minutes**
+- Alternative: warn on exit when the current item has time on it, but only log items already marked "Done"
+- Reason: the review screen already asks for a rating per logged item, so partial time on the current item can be rated like the rest; leaving it out would make real practice look neglected to the next plan. User's call
+- Implication: `SessionPlayer.requestExit()` now shows the confirm panel when any item is done *or* the current timer is above 0, pauses the timer, and "Log progress" includes the current item's rounded minutes (min 1). A `beforeunload` prompt covers tab close/reload whenever there is progress. `actuals` moved from a ref to state so the panel and the unload listener read current values. Going back to a previous item still resets its timer (not part of the exit path, left as is)
