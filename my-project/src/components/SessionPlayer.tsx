@@ -73,7 +73,7 @@ export default function SessionPlayer({
   const [uploadError, setUploadError] = useState('');
   const [manualOverride, setManualOverride] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
-  const actuals = useRef<Record<string, number>>({});
+  const [actuals, setActuals] = useState<Record<string, number>>({});
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -141,13 +141,14 @@ export default function SessionPlayer({
 
   function markDone() {
     setRunning(false);
-    actuals.current[current.notionId] = Math.max(1, Math.round(elapsedSeconds / 60));
+    const next = { ...actuals, [current.notionId]: Math.max(1, Math.round(elapsedSeconds / 60)) };
+    setActuals(next);
     setElapsedSeconds(0);
 
     if (currentIndex + 1 < sessionItems.length) {
       setCurrentIndex(i => i + 1);
     } else {
-      onComplete(actuals.current);
+      onComplete(next);
     }
   }
 
@@ -211,14 +212,43 @@ export default function SessionPlayer({
   }
 
   // Guardrail for silent partial-logging: exiting mid-session used to discard completed items
-  // with no write-back and no confirmation. Anything already marked done gets a choice instead.
+  // with no write-back and no confirmation. Anything already marked done — or time on the item
+  // still in progress — gets a choice instead.
+  const completedCount = Object.keys(actuals).length;
+  const partialMinutes =
+    elapsedSeconds > 0 && !(current.notionId in actuals)
+      ? Math.max(1, Math.round(elapsedSeconds / 60))
+      : 0;
+  const hasProgress = completedCount > 0 || partialMinutes > 0;
+
   function requestExit() {
-    if (Object.keys(actuals.current).length > 0) {
+    if (hasProgress) {
+      setRunning(false);
       setShowExitConfirm(true);
     } else {
       onExit();
     }
   }
+
+  function logProgressAndExit() {
+    onComplete(
+      partialMinutes > 0
+        ? { ...actuals, [current.notionId]: partialMinutes }
+        : actuals
+    );
+  }
+
+  // Closing or reloading the tab bypasses requestExit(), so fall back to the browser's own
+  // "Leave site?" prompt whenever there's progress that would otherwise be lost silently.
+  useEffect(() => {
+    if (!hasProgress) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [hasProgress]);
 
   const targetSeconds = current.minutes * 60;
   const progress = Math.min(elapsedSeconds / targetSeconds, 1) * 100;
@@ -275,12 +305,15 @@ export default function SessionPlayer({
         {showExitConfirm && (
           <div className="mb-4 flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
             <p className="text-foreground">
-              You&apos;ve completed {Object.keys(actuals.current).length} of {sessionItems.length} items.
-              Log what you&apos;ve done so far, or discard the whole session?
+              You&apos;ve completed {completedCount} of {sessionItems.length} items
+              {partialMinutes > 0 && (
+                <>, plus {partialMinutes} min on {current.topic}</>
+              )}
+              . Log what you&apos;ve done so far, or discard the whole session?
             </p>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => onComplete(actuals.current)}>
-                Log completed items
+              <Button size="sm" onClick={logProgressAndExit}>
+                Log progress
               </Button>
               <Button size="sm" variant="outline" onClick={onExit}>
                 Discard entirely
