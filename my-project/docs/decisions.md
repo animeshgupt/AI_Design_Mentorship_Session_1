@@ -204,3 +204,32 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: move sheet-music links to Supabase
 - Reason: the code already read and wrote this field; it just never existed in Notion, so saves were failing
 - Implication: no code change needed; verified with a round-trip write
+
+---
+
+## 2026-12-13 — Foundations Library (curriculum design, step 1)
+
+**Decision: Stable music facts live in a versioned file in the repo (`data/library/library.json`), not in Notion or Supabase**
+- Alternative: a Notion "Library" database, or Supabase tables loaded by a seed script
+- Reason: the facts (scales, chords, progressions, intervals, patterns and their relations) rarely change and Animesh wants to browse them inside the app, not in Notion. Reading the file directly needs no migration, no loader and no network call
+- Implication: `src/lib/library.ts` types and reads it; Notion keeps only practice items. Practice items will later point at library concept ids (step 2 of the design)
+
+**Decision: The new view is called "Foundations", separate from the existing "Library" (practice items)**
+- Alternative: rename the existing Library view, or merge both into one
+- Reason: "Library" already means the practice-item inventory in the app; reusing the name would mix stable facts with personal, changing items
+- Implication: new nav item `Foundations` (`FoundationsView.tsx`), read-only for now. Name can change if it doesn't feel right in use
+
+**Decision: Foundations shows notes in written Eb-alto pitch only, no concert keys**
+- Alternative: a concert-key picker with "Concert C · written A" labels (built first, then replaced the same day)
+- Reason: Animesh thinks in the keys he fingers; concert labels added a translation step he didn't want
+- Implication: the key picker lists written keys; the view converts to concert internally only because the spelling helpers in `notation.ts` take a concert root. The session player keeps its own labels unchanged
+
+**Decision: Spell notes from the library's degree formulas at view time, not store notes per key**
+- Alternative: store the notes for every key in `library.json`
+- Reason: one formula per concept stays the single source; the existing letter-based speller in `notation.ts` already spells correctly
+- Implication: new additive helpers in `notation.ts` (`spellFormula`, `modeParentRoot`, `progressionRoots`); the root spelling is whichever needs the fewest accidentals, so a few keys flip enharmonically (Db Locrian shows as C# Locrian)
+
+**Decision: Altered formulas use the standard book spelling**
+- Alternative: keep `1 b2 #2 3 b5 #5 b7`
+- Reason: the old spelling produced double flats and E#-style notes (Bbb in some keys)
+- Implication: altered is `1 b2 #2 3 #4 b6 b7`, alt7 is `1 3 b7 b9 #9 #11 b13`; the #9 still reads as a sharpened 2nd (B# in A altered)

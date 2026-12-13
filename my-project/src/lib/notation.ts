@@ -452,3 +452,134 @@ export function generateNotation(parsed: ParsedItem): NotationData {
     writtenLabel: `${writtenRootName} ${QUALITY_LABEL[parsed.quality]}${directionText} · concert ${parsed.concertRoot}`,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Foundations: spell any degree formula ("1 2 b3 4 5 6 b7", "1 3 5 b7 b9") from a
+// concert root, in written alto pitch. Additive helpers used by FoundationsView;
+// nothing above depends on them.
+
+/** The 12 concert keys offered in the Foundations key picker. */
+export const CONCERT_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+type Step = { degree: number; alter: number };
+
+function parseFormula(formula: string): Step[] {
+  const steps: Step[] = [];
+  for (const token of formula.trim().split(/\s+/)) {
+    const m = /^(bb|b|##|#)?(\d+)$/.exec(token);
+    if (!m) continue;
+    const alter = ({ bb: -2, b: -1, '##': 2, '#': 1 } as Record<string, number>)[m[1] ?? ''] ?? 0;
+    steps.push({ degree: Number(m[2]), alter });
+  }
+  return steps;
+}
+
+// Semitones above the root for a degree (9 = 2 an octave up) plus its alteration.
+function stepSemitones({ degree, alter }: Step): number {
+  const d = (degree - 1) % 7;
+  return MAJOR_REF[d] + 12 * Math.floor((degree - 1) / 7) + alter;
+}
+
+function parseNoteName(name: string): { letterIndex: number; pc: number } | null {
+  const m = /^([A-G])(bb|b|##|#)?$/.exec(name);
+  if (!m) return null;
+  const acc = ({ bb: -2, b: -1, '##': 2, '#': 1 } as Record<string, number>)[m[2] ?? ''] ?? 0;
+  return { letterIndex: LETTERS.indexOf(m[1]), pc: (((NATURAL_PC[m[1]] + acc) % 12) + 12) % 12 };
+}
+
+function nameOf(letterIndex: number, pc: number): string {
+  const { letter, accidental } = spellPitchClass(letterIndex, pc);
+  return `${letter}${ACCIDENTAL_SUFFIX[accidental] ?? ''}`;
+}
+
+export type SpelledFormula = {
+  writtenRoot: string; // e.g. "A" for concert C
+  names: string[]; // written note names in formula order, e.g. ["A", "B", "C", ...]
+  notes: NotationNote[]; // the same notes for the staff, root in octave 4
+  semitones: number[]; // each note's distance above the root, for sorting chord tones
+};
+
+/**
+ * Spell a degree formula from a concert root, in written (Eb alto) pitch.
+ * The written root's spelling (A# vs Bb) is whichever needs the fewest accidentals
+ * across the whole formula, avoiding double sharps/flats where another spelling can;
+ * ties go to the readable key spelling used everywhere else.
+ */
+export function spellFormula(concertRoot: string, formula: string): SpelledFormula | null {
+  const root = parseNoteName(concertRoot);
+  const steps = parseFormula(formula);
+  if (!root || steps.length === 0) return null;
+  const writtenPc = (root.pc + 9) % 12;
+  const readable = READABLE_MAJOR_KEYS[writtenPc];
+
+  let best: { score: number; letterIndex: number } | null = null;
+  for (let letterIndex = 0; letterIndex < 7; letterIndex++) {
+    const rootAcc = spellPitchClass(letterIndex, writtenPc).accidental;
+    if (Math.abs(rootAcc) > 1) continue;
+    let score = 0;
+    for (const step of steps) {
+      const acc = Math.abs(spellPitchClass(letterIndex + step.degree - 1, writtenPc + stepSemitones(step)).accidental);
+      score += acc + (acc >= 2 ? 5 : 0);
+    }
+    if (LETTERS[letterIndex] !== readable[0]) score += 0.5; // tie-break toward the readable key
+    if (!best || score < best.score) best = { score, letterIndex };
+  }
+  if (!best) return null;
+
+  const rootAbsolute = 4 * 12 + writtenPc;
+  const notes = steps.map(step => spellNote(best.letterIndex + step.degree - 1, rootAbsolute + stepSemitones(step)));
+  return {
+    writtenRoot: nameOf(best.letterIndex, writtenPc),
+    names: notes.map(noteName),
+    notes,
+    semitones: steps.map(stepSemitones),
+  };
+}
+
+/** Concert key → its written name spelled the same way spellFormula spells the root. */
+export function concertNameFor(writtenRoot: string): string | null {
+  const w = parseNoteName(writtenRoot);
+  if (!w) return null;
+  // Written is a major 6th above concert: concert letter is 5 letters up (= 2 down), pc 9 down.
+  return nameOf(w.letterIndex + 2, w.pc + 3);
+}
+
+/**
+ * For a mode on `degree` of a parent scale: the parent scale's root, written and concert.
+ * E.g. concert C Dorian (written A Dorian), degree 2 of major → { written: "G", concert: "Bb" }.
+ */
+export function modeParentRoot(
+  writtenModeRoot: string,
+  degree: number,
+  parentFormula: string,
+): { written: string; concert: string } | null {
+  const w = parseNoteName(writtenModeRoot);
+  const step = parseFormula(parentFormula)[degree - 1];
+  if (!w || !step) return null;
+  const written = nameOf(w.letterIndex - (degree - 1), w.pc - stepSemitones(step));
+  return { written, concert: concertNameFor(written) ?? '' };
+}
+
+const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7 };
+
+/**
+ * Written chord roots for roman numerals ("ii", "bVII", "#iv") in a concert key.
+ * The written tonic uses the readable key spelling (minor spelling for minor keys).
+ */
+export function progressionRoots(
+  concertTonic: string,
+  numerals: string[],
+  minor = false,
+): { writtenTonic: string; roots: string[] } | null {
+  const writtenTonic = writtenKeyName(concertTonic, minor);
+  const t = writtenTonic && parseNoteName(writtenTonic);
+  if (!writtenTonic || !t) return null;
+  const roots = numerals.map(numeral => {
+    const m = /^(b|#)?([ivIV]+)$/.exec(numeral);
+    const degree = m ? ROMAN[m[2].toLowerCase()] : undefined;
+    if (!m || !degree) return '?';
+    const alter = m[1] === 'b' ? -1 : m[1] === '#' ? 1 : 0;
+    return nameOf(t.letterIndex + degree - 1, t.pc + MAJOR_REF[degree - 1] + alter);
+  });
+  return { writtenTonic, roots };
+}

@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { House, Library, Music, Play, RefreshCw } from 'lucide-react';
+import { BookOpen, House, Library, Music, Play, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
 import ChatOverlay from '@/components/ChatOverlay';
 import InventoryTable from '@/components/InventoryTable';
+import FoundationsView from '@/components/FoundationsView';
 import SessionTimeline, { itemColor } from '@/components/SessionTimeline';
 import SessionFeedback from '@/components/SessionFeedback';
 import SessionPlayer from '@/components/SessionPlayer';
@@ -27,11 +28,12 @@ import { localDateKey } from '@/lib/dates';
 
 type Mode = 'plan' | 'playing' | 'review';
 
-type View = 'home' | 'library';
+type View = 'home' | 'library' | 'foundations';
 
 const NAV_ITEMS: { view: View; label: string; icon: typeof House }[] = [
   { view: 'home', label: 'Home', icon: House },
   { view: 'library', label: 'Library', icon: Library },
+  { view: 'foundations', label: 'Foundations', icon: BookOpen },
 ];
 
 type TodayItem = { topic: string; minutesPracticed: number; selfRating: number };
@@ -465,6 +467,7 @@ export default function PracticeApp() {
 
         {/* InventoryTable renders its own Goals and Library cards as separate frames */}
         {view === 'library' && <InventoryTable />}
+        {view === 'foundations' && <FoundationsView />}
       </div>
 
       {/* Coach Chat — floating Music Coach button (bottom-right) that expands the chat as an overlay */}

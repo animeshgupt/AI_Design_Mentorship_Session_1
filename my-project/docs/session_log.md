@@ -292,3 +292,36 @@
 **Next step:**
 - Click Regenerate on Home to get a brief with the new key / why behavior, and check the cards and player visually
 - Known leftover: `prompt.ts` still computes "days since" in server UTC
+
+---
+
+## 2026-12-13 — Foundations Library: Browser + Actual Notes
+
+**Completed:** Wrote the curriculum/pacing design docs (v1 curriculum doc https://claude.ai/artifact/V55rWVWRGgge6ZYCeAAweZ, v2 practice-system doc https://claude.ai/artifact/HEKWKXXRYFgu9ZYU1RXQLY), then built the Foundations view (curriculum design, step 1) and made it show the actual notes to play in every key, in written Eb-alto pitch.
+
+**What we built:**
+- `data/library/library.json` — stable music facts: 59 concepts (scales, chords, progressions, intervals) with degree formulas, mode-of links, chord fits and relations, plus 12 practice patterns
+- `src/lib/library.ts` — types and lookups (`getConcept`, `linksFor` with two-way relations, `patternsFor`)
+- `src/components/FoundationsView.tsx` + nav item in `PracticeApp.tsx` — read-only browser: type filter and search on the left; detail with formula, relations and ways to practice on the right
+- "Notes to play" section: a picker for the 12 written keys, note names in a row, a staff (scales up and down; chords low to high), a mode line ("Same notes as Bb major, starting on its 2nd note") and progression chord symbols in the chosen key (C ii-V-I → Dm7 G7 Cmaj7)
+- `src/lib/notation.ts` — additive helpers `spellFormula`, `modeParentRoot`, `progressionRoots`, `CONCERT_KEYS`; existing session-player notation unchanged
+- Altered and alt7 formulas switched to the standard book spelling (altered: 1 b9 #9 3 #11 b13 b7)
+
+**Key decisions:**
+- The library lives in a repo file, not Notion/Supabase, so it can be browsed in the app
+- Named "Foundations" because "Library" already means practice items
+- Foundations shows written alto pitch only; the concert-key picker was built first and replaced after use
+- Notes are spelled from formulas at view time, not stored per key
+- Root spelling is chosen by fewest accidentals, with ties going to the normal key-signature spelling
+
+**What surprised me:**
+- GitHub `main` is behind the local branch: `8169cab` was never pushed
+- Per-key scale rows in Notion were exactly what the concept model replaces: the Practice Log cleanup merged 48 rows into 4
+- Showing concert keys, the app's convention elsewhere, felt like extra work inside a reference view; written pitch is the natural frame there
+- The library's altered formula (`b5 #5`) was theoretically valid but produced Bbb in some keys; the spelling problem was in the data, not the code
+
+**Next step:**
+- Use Foundations in a real practice session and check the staffs visually (long chromatic lines may scroll)
+- Step 2 of the curriculum design: link Practice Log items to concept ids (Concept / Pattern / Source fields, a matching pass, a key column in `session_log`)
+- Open: should the altered #9 read as B# (true #9) or C (how many players write it) in A altered
+- Known leftovers: `prompt.ts` "days since" in server UTC; exit-guardrail gap before the first "Done"
