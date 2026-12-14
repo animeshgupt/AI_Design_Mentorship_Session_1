@@ -1,25 +1,52 @@
 'use client';
 
-// The tune tools in the session player: work on one part of a tune at a time.
+// The tune tools in the session player, organised as a learning ladder (src/lib/tuneLadder.ts):
+// Listen → Sing → Melody by ear → Roots → Guide tones → Arpeggios → Over the recording →
+// Other keys → Improv → Review. Code picks today's rung and part; you can pick any other.
 //
-// A form strip shows the tune's parts (A A B A…) and bars; tap a part or drag across bars to
-// choose what to work on. Everything below follows that part: the recording loops just those
-// bars, at a chosen speed (with a 0.5× → 0.75× → 1× tempo ladder), the chord chart shows those
-// bars in written Eb with the current bar lit, call and response plays two bars then leaves
-// two bars of space for you, and the guidance fits the tune's stage (melody → backing →
-// improv). "Part learned" saves progress per part.
+// Each rung presets the tools: which bars loop (a part, the whole form, or the whole recording
+// for Listen), whether the chart is shown (hidden for the by-ear and memory rungs) and what it
+// shows (chords, roots, a guide-tone line, arpeggios), and call and response (two bars, then
+// two bars of space for you). A session does one NEW step, then a short RECAP of the last one
+// finished before today; at most 2 new steps a day. "Got it" asks how it went: 1–2 keeps the
+// step for next time, 4–5 offers one more. Listening is homework between sessions. The
+// form strip shows each part's progress; tap a part or drag across bars to loop something else.
 //
 // Timings come from annotated recordings (JSIR / JAAH). A recording without them still plays,
 // with a manual A–B loop.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, Pause, Play, Repeat, X } from 'lucide-react';
+import { Check, ExternalLink, Eye, EyeOff, Headphones, Pause, Play, Repeat, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { writtenChord } from '@/lib/chords';
 import { readableLabel, writtenKey, type Tune } from '@/lib/tunes';
-import { formParts, TUNE_STAGES, type FormPart, type TuneStage } from '@/lib/tuneStage';
+import { formParts, type FormPart } from '@/lib/tuneStage';
+import { writtenKeyName } from '@/lib/notation';
+import {
+  chordTools,
+  chordsOfBars,
+  dayKey,
+  ladderState,
+  learningParts,
+  NEW_STEPS_PER_DAY,
+  stepText,
+  OTHER_KEY_SHIFTS,
+  partLabel,
+  progressKey,
+  REVIEW_DAYS,
+  REVIEW_NAME,
+  reviewRung,
+  RUNGS,
+  rungOf,
+  transposeChord,
+  WHOLE,
+  type ProgressRow,
+  type RungId,
+  type Span,
+  type Step,
+} from '@/lib/tuneLadder';
 import { usePracticeData } from '@/components/PracticeData';
 
 // ---------- YouTube IFrame API (loaded once, no dependency) ----------
@@ -79,23 +106,59 @@ type Timing = {
 const LADDER = [0.5, 0.75, 1];
 const CLEAN_TO_STEP = 2;
 const partKey = (p: { startBar: number; endBar: number }) => `${p.startBar}-${p.endBar}`;
-const partName = (p: FormPart | { startBar: number; endBar: number; label?: string }, parts: FormPart[]) => {
-  const named = parts.find(x => x.startBar === p.startBar && x.endBar === p.endBar);
-  const bars = p.startBar === p.endBar ? `bar ${p.startBar}` : `bars ${p.startBar}–${p.endBar}`;
-  return named && /^[A-Z]$/.test(named.label) ? `${named.label} section (${bars})` : bars;
-};
 
 const selectClass =
   'rounded-control border border-input bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
 
+type ChartMode = 'chords' | 'roots' | 'guides' | 'arpeggios';
+
+// What each rung asks for and how it sets up the tools
+const RUNG_SETUP: Record<RungId | 'review', { chart: ChartMode | 'hidden'; callResponse: boolean; loop: 'part' | 'form' | 'none' }> = {
+  listen: { chart: 'chords', callResponse: false, loop: 'none' },
+  sing: { chart: 'chords', callResponse: true, loop: 'part' },
+  melody: { chart: 'hidden', callResponse: true, loop: 'part' },
+  roots: { chart: 'roots', callResponse: false, loop: 'part' },
+  guides: { chart: 'guides', callResponse: false, loop: 'part' },
+  arpeggios: { chart: 'arpeggios', callResponse: false, loop: 'part' },
+  recording: { chart: 'hidden', callResponse: false, loop: 'form' },
+  keys: { chart: 'roots', callResponse: false, loop: 'form' },
+  improv: { chart: 'guides', callResponse: false, loop: 'part' },
+  review: { chart: 'hidden', callResponse: false, loop: 'form' },
+};
+
+function instruction(rung: RungId | 'review', where: string): string {
+  switch (rung) {
+    case 'listen':
+      return 'Listen to the whole tune, start to finish, without playing. Hear it at least 3 times, on 2 or more recordings.';
+    case 'sing':
+      return `Loop the ${where} and sing along until you can sing it without the record. Then sing each 2-bar phrase back in the gap.`;
+    case 'melody':
+      return `Play each 2-bar phrase of the ${where} back on the horn in the gap, by ear, chart hidden. Check it against the recording.`;
+    case 'roots':
+      return `Play the root of each chord in the ${where} in half notes, along with the recording.`;
+    case 'guides':
+      return `Play this guide-tone line through the ${where} (the 3rd or 7th of each chord, moving to the nearest note) with the recording.`;
+    case 'arpeggios':
+      return `Play 1-3-5-7 of each chord in the ${where}, up from the root, with the recording.`;
+    case 'recording':
+      return 'Play the melody of the whole tune with the recording, from memory. The chart stays hidden.';
+    case 'keys':
+      return 'Play the roots, then the guide tones, of the whole form in these two keys, with the metronome below. Start slow.';
+    case 'improv':
+      return `Improvise on the ${where}. Start from the guide-tone line: land on it on beat 1, then fill in with chord tones.`;
+    case 'review':
+      return 'Play the whole tune from memory with the recording. Then improvise a chorus.';
+  }
+}
+
+const LISTENS_NEEDED = 3;
+const RECORDINGS_NEEDED = 2;
+
 export default function TunePlayer({
   tuneId,
-  itemId,
-  initialStage,
 }: {
   tuneId: string;
-  itemId: string;
-  initialStage: TuneStage;
+  itemId?: string;
 }) {
   const [tune, setTune] = useState<Tune | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -108,10 +171,26 @@ export default function TunePlayer({
   const [chorus, setChorus] = useState(0); // index into timing.sections
   const [partChoice, setPartChoice] = useState<{ startBar: number; endBar: number } | null>(null);
   const [focus, setFocus] = useState<{ startBar: number; endBar: number } | null>(null); // narrower loop from the chart
-  const [stage, setStage] = useState<TuneStage>(initialStage);
-  const [learned, setLearned] = useState<Set<string>>(new Set());
-  const { refresh: refreshPractice } = usePracticeData(); // parts learned and stage feed goal progress
-  const [segmentsInDb, setSegmentsInDb] = useState(false);
+  // Ladder progress: rows from tune_progress (or this device, until that table exists)
+  const [rows, setRows] = useState<ProgressRow[]>([]);
+  const { refresh: refreshPractice } = usePracticeData(); // ladder progress feeds goal progress
+  const [progressInDb, setProgressInDb] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // A rung + part you picked; null: the ladder's next step
+  const [picked, setPicked] = useState<{ rung: RungId | 'review'; part: Span | null } | null>(null);
+  const [peek, setPeek] = useState(false); // show a hidden chart anyway
+  // Recording ids, one per full listen (kept on this device)
+  // Today's flow: the new step → how did it go → a short recap → wrap-up
+  const [flow, setFlow] = useState<'new' | 'rate' | 'recap' | 'wrap'>('new');
+  const [lastRating, setLastRating] = useState<number | null>(null);
+  const [override, setOverride] = useState(false); // past the 2-a-day cap, on purpose
+  const [listens, setListens] = useState<string[]>(() => {
+    try {
+      return typeof window === 'undefined' ? [] : JSON.parse(localStorage.getItem(`tune-listens:${tuneId}`) ?? '[]');
+    } catch {
+      return [];
+    }
+  });
   const [rate, setRate] = useState(1);
   const [ladders, setLadders] = useState<Record<string, { rung: number; clean: number } | null>>({});
   const [callResponse, setCallResponse] = useState(false);
@@ -126,6 +205,10 @@ export default function TunePlayer({
   const hostRef = useRef<HTMLDivElement>(null);
   const crNext = useRef<number | null>(null); // form bar where call and response next pauses
   const crTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endedRef = useRef<string | null>(null); // the recording whose end was last counted
+  const listensRef = useRef<string[]>(listens); // latest listens, for the polling loop
+  const listenedRef = useRef(false); // Listen rung already ticked
+  const addListenRef = useRef<(id: string) => void>(() => {}); // the polling loop counts full plays through this
 
   // ----- load the tune, its learned parts, and the chosen recording's timings -----
   useEffect(() => {
@@ -141,24 +224,63 @@ export default function TunePlayer({
       .catch(e => setLoadError(e.message || 'Could not load the tune'));
   }, [tuneId]);
 
-  const localKey = `tune-segments:${tuneId}`;
+  const localKey = `tune-progress:${tuneId}`;
+  const listensKey = `tune-listens:${tuneId}`;
   useEffect(() => {
-    fetch(`/api/tunes/segments?tuneId=${encodeURIComponent(tuneId)}`)
-      .then(r => r.json())
-      .then(j => {
-        if (j.configured) {
-          setSegmentsInDb(true);
-          setLearned(new Set((j.segments ?? []).map(partKey)));
-        } else throw new Error('not configured');
-      })
-      .catch(() => {
-        // Table not created yet (or offline): keep progress on this device
+    // This device's rungs, plus parts marked "learned" in the old player (kept on this device
+    // as "tune-segments:<id>", "start-end" keys), which count as Sing + Melody done
+    const oldKey = `tune-segments:${tuneId}`;
+    const local = (): ProgressRow[] => {
+      const read = (k: string) => {
         try {
-          setLearned(new Set(JSON.parse(localStorage.getItem(localKey) ?? '[]')));
+          return JSON.parse(localStorage.getItem(k) ?? '[]');
         } catch {
-          /* ignore */
+          return [];
         }
+      };
+      const mine: ProgressRow[] = read(localKey);
+      const old: ProgressRow[] = (read(oldKey) as string[]).flatMap(k => {
+        const [startBar, endBar] = k.split('-').map(Number);
+        if (!Number.isInteger(startBar) || !Number.isInteger(endBar)) return [];
+        return ['sing', 'melody'].map(rung => ({ tuneId, startBar, endBar, rung, completedAt: new Date(0).toISOString() }));
       });
+      const keys = new Set(mine.map(r => progressKey(r.rung, r)));
+      return [...mine, ...old.filter(r => !keys.has(progressKey(r.rung, r)))];
+    };
+    const merge = (a: ProgressRow[], b: ProgressRow[]) => {
+      const keys = new Set(a.map(r => progressKey(r.rung, r)));
+      return [...a, ...b.filter(r => !keys.has(progressKey(r.rung, r)))];
+    };
+    fetch(`/api/tunes/progress?tuneId=${encodeURIComponent(tuneId)}`)
+      .then(r => r.json())
+      .then(async j => {
+        if (j.error) throw new Error(j.error);
+        setProgressInDb(!!j.configured);
+        const server: ProgressRow[] = j.rows ?? [];
+        const mine = local();
+        if (!j.configured) return setRows(merge(mine, server));
+        // The table exists: move anything kept on this device into it, once
+        const serverKeys = new Set(server.map(r => progressKey(r.rung, r)));
+        const toSave = mine.filter(r => !serverKeys.has(progressKey(r.rung, r)));
+        setRows(merge(server, toSave));
+        if (!toSave.length) return;
+        const results = await Promise.all(
+          toSave.map(r =>
+            fetch('/api/tunes/progress', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ tuneId, startBar: r.startBar, endBar: r.endBar, rung: r.rung, done: true }),
+            })
+              .then(res => res.ok)
+              .catch(() => false)
+          )
+        );
+        if (results.every(Boolean)) {
+          localStorage.removeItem(localKey);
+          localStorage.removeItem(oldKey);
+        }
+      })
+      .catch(() => setRows(local()));
   }, [tuneId, localKey]);
 
   const recording = tune?.recordings[recIndex];
@@ -235,10 +357,45 @@ export default function TunePlayer({
   const timing = syncedTiming ?? approxTiming;
   const approximate = !syncedTiming && !!approxTiming;
   const parts = useMemo(() => (tune ? formParts(tune.chordChanges) : []), [tune]);
-  // Until you choose one, the part is the first not learned yet
-  const defaultPart = useMemo(() => parts.find(p => !learned.has(partKey(p))) ?? parts[0] ?? null, [parts, learned]);
-  const part = partChoice ?? defaultPart;
+  const lparts = useMemo(() => (tune ? learningParts(tune.chordChanges) : []), [tune]);
+  const ladder = useMemo(() => (tune && formBars ? ladderState(tune.chordChanges, rows) : null), [tune, formBars, rows]);
+  // Today's recap: the last step finished before today
+  const recap = useMemo(() => {
+    if (!tune || !formBars) return null;
+    const today = dayKey(new Date());
+    return ladderState(tune.chordChanges, rows.filter(r => dayKey(r.completedAt) < today)).recap;
+  }, [tune, formBars, rows]);
+  const capped = !!ladder && ladder.newToday >= NEW_STEPS_PER_DAY && !override;
+  const doneKeys = useMemo(() => new Set(rows.map(r => progressKey(r.rung, r))), [rows]);
+  // The learning part a bar range belongs to: a repeated A counts as the first A
+  const learningPartOf = useCallback(
+    (span: Span): FormPart | null => {
+      const exact = parts.find(p => p.startBar === span.startBar && p.endBar === span.endBar);
+      return exact ? lparts.find(l => l.label === exact.label) ?? null : null;
+    },
+    [parts, lparts]
+  );
+
+  // Today's step: the one you picked, else the ladder's next, else a review once it's all done
+  const nextStep: Step | null = ladder?.next ?? null;
+  const rungId: RungId | 'review' = picked?.rung ?? nextStep?.rung.id ?? 'review';
+  const rungScope = rungId === 'review' ? 'tune' : rungOf(rungId)!.scope;
+  const stepPart: FormPart | null =
+    rungScope === 'tune'
+      ? null
+      : picked?.part
+        ? learningPartOf(picked.part) ?? lparts[0] ?? null
+        : nextStep?.part ?? lparts[0] ?? null;
+  const setup = RUNG_SETUP[rungId];
+  const wholeForm: Span | null = formBars ? { startBar: 1, endBar: formBars } : null;
+  const stepSpan: Span | null = setup.loop === 'part' ? stepPart : setup.loop === 'form' ? wholeForm : null;
+  const part = partChoice ?? stepSpan; // the bars shown and looped (a drag in the form strip overrides)
   const loop = focus ?? part;
+  const stepDoneKey =
+    rungId === 'review' ? null : progressKey(rungId, rungScope === 'tune' ? WHOLE : stepPart ?? WHOLE);
+  const stepDone = !!stepDoneKey && doneKeys.has(stepDoneKey);
+  const chartShown = setup.chart !== 'hidden' || peek || rungId === 'keys';
+  const chartMode: ChartMode = setup.chart === 'hidden' ? 'chords' : setup.chart;
 
   // Form bar (1-based) ↔ recording bar index, inside the chosen chorus
   const chorusStart = timing?.sections[chorus]?.bar ?? 0;
@@ -320,6 +477,11 @@ export default function TunePlayer({
       const t = p.getCurrentTime();
       setNow(t);
       setPlaying(p.getPlayerState() === 1);
+      if (p.getPlayerState() === 0 && videoId && endedRef.current !== videoId) {
+        endedRef.current = videoId; // count this play-through once
+        addListenRef.current(videoId);
+      }
+      if (p.getPlayerState() === 1) endedRef.current = null;
       if (p.getPlayerState() !== 1) return;
       if (loopTimes && (t >= loopTimes.b - 0.03 || t < loopTimes.a - 1)) {
         p.seekTo(loopTimes.a, true);
@@ -343,7 +505,7 @@ export default function TunePlayer({
       }
     }, 80);
     return () => clearInterval(id);
-  }, [ready, loopTimes, callResponse, timing, loop, timeOfFormBar, rate]);
+  }, [ready, loopTimes, callResponse, timing, loop, timeOfFormBar, rate, videoId]);
 
   // Changing the loop or turning call and response off resets the phrase counter
   function resetCallResponse() {
@@ -398,7 +560,7 @@ export default function TunePlayer({
       return null;
     }
   }
-  const ladder = ladderOf(part);
+  const tempo = ladderOf(part);
   const ladderKey = part ? ladderKeyOf(part) : null;
   function saveLadder(next: { rung: number; clean: number } | null) {
     if (ladderKey) setLadders(l => ({ ...l, [ladderKey]: next }));
@@ -409,48 +571,142 @@ export default function TunePlayer({
     if (next) setRate(LADDER[next.rung]);
   }
   function markClean() {
-    const l = ladder ?? { rung: 0, clean: 0 };
+    const l = tempo ?? { rung: 0, clean: 0 };
     const clean = l.clean + 1;
     if (clean >= CLEAN_TO_STEP && l.rung < LADDER.length - 1) saveLadder({ rung: l.rung + 1, clean: 0 });
     else saveLadder({ rung: l.rung, clean: Math.min(clean, CLEAN_TO_STEP) });
   }
 
-  // ----- part learned -----
-  async function toggleLearned() {
-    if (!part) return;
-    const key = partKey(part);
-    const nowLearned = !learned.has(key);
-    const next = new Set(learned);
-    if (nowLearned) next.add(key);
-    else next.delete(key);
-    setLearned(next);
-    const label = parts.find(p => partKey(p) === key)?.label;
+  // ----- the ladder -----
+  function addListen(id: string) {
+    const next = [...listensRef.current, id];
+    listensRef.current = next;
+    setListens(next);
+    localStorage.setItem(listensKey, JSON.stringify(next));
+    // Listening done (3 plays, 2+ recordings): tick the Listen rung once
+    if (!listenedRef.current && next.length >= LISTENS_NEEDED && new Set(next).size >= RECORDINGS_NEEDED) {
+      listenedRef.current = true;
+      void saveRung('listen', WHOLE, true);
+    }
+  }
+  useEffect(() => {
+    addListenRef.current = addListen;
+  });
+  const listenRecordings = new Set(listens).size;
+  const listenedEnough = listens.length >= LISTENS_NEEDED && listenRecordings >= RECORDINGS_NEEDED;
+
+  // Move to a rung (and part): resets the loop and presets the tools for it
+  function goTo(rung: RungId | 'review', p: Span | null) {
+    setPicked({ rung, part: p });
+    setPartChoice(null);
+    setFocus(null);
+    setPeek(false);
+    setCallResponse(RUNG_SETUP[rung].callResponse);
+    resetCallResponse();
+  }
+  // The code's next step: forget the pick so the ladder chooses
+  function followLadder() {
+    setPicked(null);
+    setPartChoice(null);
+    setFocus(null);
+    setPeek(false);
+    resetCallResponse();
+  }
+  // Tools follow the rung on first load too
+  const presetFor = useRef<string | null>(null);
+  useEffect(() => {
+    const k = `${rungId}:${stepPart ? partKey(stepPart) : ''}`;
+    if (presetFor.current === k || !tune) return;
+    presetFor.current = k;
+    setCallResponse(RUNG_SETUP[rungId].callResponse);
+  }, [rungId, stepPart, tune]);
+
+  async function saveRung(rung: string, span: Span, done: boolean) {
+    setSaving(true);
+    const row: ProgressRow = { tuneId, startBar: span.startBar, endBar: span.endBar, rung, completedAt: new Date().toISOString() };
+    const key = progressKey(rung, span);
+    const next = done ? [...rows.filter(r => progressKey(r.rung, r) !== key), row] : rows.filter(r => progressKey(r.rung, r) !== key);
+    setRows(next);
     try {
-      const res = await fetch('/api/tunes/segments', {
+      const res = await fetch('/api/tunes/progress', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tuneId, ...part, label, learned: nowLearned }),
+        body: JSON.stringify({ tuneId, startBar: span.startBar, endBar: span.endBar, rung, done }),
       });
       const j = await res.json();
       if (!res.ok || !j.configured) throw new Error();
-      setSegmentsInDb(true);
+      setProgressInDb(true);
       refreshPractice();
     } catch {
-      setSegmentsInDb(false);
-      localStorage.setItem(localKey, JSON.stringify([...next]));
+      setProgressInDb(false);
+      localStorage.setItem(localKey, JSON.stringify(next));
+    } finally {
+      setSaving(false);
     }
   }
 
-  // ----- stage -----
-  function chooseStage(s: TuneStage) {
-    setStage(s);
-    fetch('/api/tunes/stage', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ itemId, stage: s }),
-    })
-      .then(() => refreshPractice())
-      .catch(() => {});
+  // "Got it": this rung is done for this part (or the whole tune); go on to the next step
+  async function gotIt() {
+    if (rungId === 'review') {
+      const n = (ladder?.reviewsDone ?? 0) + 1;
+      if (n <= REVIEW_DAYS.length) await saveRung(reviewRung(n), WHOLE, true);
+      followLadder();
+      setFlow('wrap');
+      return;
+    }
+    setFlow('rate');
+  }
+  // How did it go: 1–2 keeps the step for next time; 3+ saves it, then the recap
+  async function rateStep(r: number) {
+    setLastRating(r);
+    const span = rungScope === 'tune' ? WHOLE : stepPart ?? WHOLE;
+    const justDid = progressKey(rungId, span);
+    if (r >= 3) await saveRung(rungId, span, true);
+    const recapKey = recap ? progressKey(recap.rung.id, recap.part ?? WHOLE) : null;
+    if (r >= 3 && recap && recapKey !== justDid) {
+      goTo(recap.rung.id, recap.part);
+      setFlow('recap');
+    } else {
+      followLadder();
+      setFlow('wrap');
+    }
+  }
+  function recapDone() {
+    followLadder();
+    setFlow('wrap');
+  }
+  function keepGoing() {
+    followLadder();
+    setOverride(o => o || (ladder?.newToday ?? 0) >= NEW_STEPS_PER_DAY);
+    setFlow('new');
+  }
+  // Hear the part before playing it: about 30 seconds, then straight to playing
+  function hearFirst() {
+    const wasOn = callResponse;
+    setCallResponse(false);
+    resetCallResponse();
+    playFromLoopStart();
+    setTimeout(() => {
+      playerRef.current?.pauseVideo();
+      setCallResponse(wasOn);
+    }, 30_000);
+  }
+  function undoStep() {
+    if (stepDoneKey && rungId !== 'review') saveRung(rungId, rungScope === 'tune' ? WHOLE : stepPart ?? WHOLE, false);
+  }
+
+  // How far a rung is: done / partly / not, across the parts for per-part rungs
+  function rungStatus(id: RungId): 'done' | 'partial' | 'none' {
+    const r = rungOf(id)!;
+    if (r.scope === 'tune') return doneKeys.has(progressKey(id, WHOLE)) ? 'done' : 'none';
+    const n = lparts.filter(p => doneKeys.has(progressKey(id, p))).length;
+    return n === 0 ? 'none' : n === lparts.length ? 'done' : 'partial';
+  }
+  // Per-part rungs done for one part of the form (a repeated A shows the first A's progress)
+  const PART_RUNGS = RUNGS.filter(r => r.scope === 'part');
+  function partProgress(p: FormPart): number {
+    const lp = learningPartOf(p);
+    return lp ? PART_RUNGS.filter(r => doneKeys.has(progressKey(r.id, lp))).length : 0;
   }
 
   // ----- chart: the part's bars, written pitch -----
@@ -473,80 +729,244 @@ export default function TunePlayer({
     return out;
   }, [tune, part, timing, recBarOf]);
 
-  const currentChord = useMemo(() => {
-    const bar = chartBars.find(b => b.formBar === (currentFormBar ?? loop?.startBar));
-    return bar?.chords.at(-1) ? writtenChord(bar.chords.at(-1)!) : null;
-  }, [chartBars, currentFormBar, loop]);
+  // Roots, a guide-tone line and arpeggios for the chart's chords, in order
+  const chartTools = useMemo(() => {
+    const flat = chartBars.flatMap(b => (b.continued ? [] : b.chords));
+    const tools = chordTools(flat);
+    let i = 0;
+    return chartBars.map(b => (b.continued ? [] : b.chords.map(() => tools[i++])));
+  }, [chartBars]);
+
+  // Other keys: the whole form's roots and guide tones, moved to two keys
+  const otherKeys = useMemo(() => {
+    if (!tune || rungId !== 'keys') return [];
+    const m = /^([A-G][#b]?) (major|minor)$/.exec(tune.concertKey ?? '');
+    return OTHER_KEY_SHIFTS.map(shift => {
+      const chords = chordsOfBars(tune.chordChanges, WHOLE).map(c => transposeChord(c.chord, shift));
+      const tools = chordTools(chords);
+      const keyRoot = m ? transposeChord(m[1], shift) : null;
+      const name = keyRoot ? writtenKeyName(keyRoot, m![2] === 'minor') : null;
+      return { name: name ? `${name} ${m![2]}` : `${shift > 0 ? 'Up' : 'Down'} ${Math.abs(shift)} half steps`, tools };
+    });
+  }, [tune, rungId]);
+
 
   if (loadError) return <p className="text-sm text-destructive">{loadError}</p>;
   if (!tune) return <p className="text-sm text-muted-foreground">Loading the tune…</p>;
   if (!recording?.youtubeId) return <p className="text-sm text-muted-foreground">No recording for this tune yet.</p>;
 
-  const partLearned = part ? learned.has(partKey(part)) : false;
   const dragRange = drag && { startBar: Math.min(drag.from, drag.to), endBar: Math.max(drag.from, drag.to) };
   const shownPart = dragRange ?? part;
 
   return (
     <div className="flex flex-col gap-5 text-left">
-      {/* Stage — what to do with the part today */}
-      <section className="flex flex-col gap-3 rounded-inset border border-border p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3>
-            {stage === 'Melody' ? 'Learn the melody' : stage === 'Backing' ? 'Play it with a band' : 'Improvise on it'}
-            {part && <span className="font-normal text-muted-foreground"> · {partName(part, parts)}</span>}
-          </h3>
-          <div className="flex gap-1" role="group" aria-label="Stage">
-            {TUNE_STAGES.map(s => (
-              <Button
-                key={s}
-                size="xs"
-                variant={stage === s ? 'secondary' : 'ghost'}
-                aria-pressed={stage === s}
-                onClick={() => chooseStage(s)}
+      {/* The ladder — where you are, and today's rung */}
+      {ladder && (
+        <section className="flex flex-col gap-4 rounded-inset border border-border p-4">
+          <ol className="flex flex-wrap gap-1" aria-label="Learning ladder">
+            {RUNGS.map((r, n) => {
+              const status = rungStatus(r.id);
+              const isNow = r.id === rungId;
+              return (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstUndone = lparts.find(p => !doneKeys.has(progressKey(r.id, p))) ?? lparts[0] ?? null;
+                      goTo(r.id, r.scope === 'part' ? firstUndone : null);
+                    }}
+                    aria-current={isNow ? 'step' : undefined}
+                    title={`${n + 1}. ${r.name}${status === 'done' ? ' · done' : status === 'partial' ? ' · some parts done' : ''}`}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs transition-colors',
+                      status === 'done'
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : status === 'partial'
+                          ? 'border-primary/50 bg-primary/10 text-foreground'
+                          : 'border-border text-muted-foreground',
+                      isNow && 'ring-2 ring-ring'
+                    )}
+                  >
+                    <span className="tabular-nums">{n + 1}</span>
+                    <span className={cn(!isNow && 'hidden sm:inline')}>{r.name}</span>
+                    {status === 'done' && <Check className="size-3" aria-hidden />}
+                  </button>
+                </li>
+              );
+            })}
+            <li>
+              <button
+                type="button"
+                onClick={() => goTo('review', null)}
+                aria-current={rungId === 'review' ? 'step' : undefined}
+                className={cn(
+                  'flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs',
+                  ladder.reviewsDone >= REVIEW_DAYS.length ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground',
+                  rungId === 'review' && 'ring-2 ring-ring'
+                )}
               >
-                {s}
-              </Button>
-            ))}
-          </div>
-        </div>
-        {stage === 'Melody' && (
-          <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-foreground/80">
-            <li>Listen to the part twice without playing.</li>
-            <li>Sing it until you can sing it without the recording.</li>
-            <li>Turn on call and response and play each 2-bar phrase back in the gap.</li>
-            <li>Climb the tempo ladder, then play the whole part with the record.</li>
+                <span className="tabular-nums">10</span>
+                <span className={cn(rungId !== 'review' && 'hidden sm:inline')}>{REVIEW_NAME}</span>
+              </button>
+            </li>
           </ol>
-        )}
-        {stage === 'Backing' && (
-          <div className="flex flex-col gap-2 text-sm text-foreground/80">
-            <p>
-              Play the melody of this part over a play-along, then with the original at 1× and the volume low, so you
-              lead and the record follows.
+
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3>
+                {flow === 'recap' ? 'Recap · ' : !picked && rungId !== 'review' && ladder.next ? 'New today · ' : ''}
+                {rungId === 'review' ? REVIEW_NAME : rungOf(rungId)!.name}
+                <span className="font-normal text-muted-foreground"> · {rungScope === 'tune' ? 'whole tune' : partLabel(stepPart)}</span>
+              </h3>
+              <small className="text-muted-foreground">
+                {ladder.done} of {ladder.total} steps
+                {!progressInDb && ' · saved on this device'}
+              </small>
+            </div>
+            <p className="text-sm text-foreground/80">
+              {flow === 'recap'
+                ? `About 3 minutes: play it once through to keep it fresh. ${instruction(rungId, rungScope === 'tune' ? 'tune' : partLabel(stepPart))}`
+                : instruction(rungId, rungScope === 'tune' ? 'tune' : partLabel(stepPart))}
             </p>
-            <a
-              href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${tune.title} backing track play along` })}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 self-start text-foreground underline underline-offset-4 hover:text-foreground/70"
-            >
-              Find a play-along for {tune.title}
-              <ExternalLink className="size-3" aria-hidden />
-            </a>
-          </div>
-        )}
-        {stage === 'Improv' && (
-          <div className="flex flex-col gap-1 text-sm text-foreground/80">
-            <p>Start with guide tones: land on the 3rd or 7th of each chord on beat 1, then fill in with chord tones.</p>
-            {currentChord && (
-              <p>
-                <span className="font-medium text-foreground">{currentChord.symbol}</span> · guide tones{' '}
-                <span className="font-medium text-primary">{currentChord.guideTones.join(' ') || '—'}</span> · chord tones{' '}
-                {currentChord.tones.join(' ')}
-              </p>
+            {flow === 'new' && !picked && recap && rungId !== 'review' && (
+              <small className="text-muted-foreground">Then a quick recap: {stepText(recap)}.</small>
+            )}
+            {flow !== 'wrap' && setup.loop === 'part' && timing && (
+              <Button size="xs" variant="ghost" className="self-start" disabled={!ready} onClick={hearFirst}>
+                <Headphones aria-hidden />
+                Hear it first (30 s)
+              </Button>
+            )}
+            {rungId === 'listen' && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Headphones className="size-4 text-muted-foreground" aria-hidden />
+                <span className={listenedEnough ? 'text-primary' : 'text-muted-foreground'}>
+                  {listens.length} of {LISTENS_NEEDED} listens · {listenRecordings} of {RECORDINGS_NEEDED} recordings
+                </span>
+                <Button size="xs" variant="outline" disabled={!videoId} onClick={() => videoId && addListen(videoId)}>
+                  <Check aria-hidden />
+                  Listened to this one
+                </Button>
+                <small className="text-muted-foreground">Full plays count on their own. Listening is homework: it doesn&apos;t hold up the other steps.</small>
+              </div>
+            )}
+            {rungId === 'review' && (
+              <small className="text-muted-foreground">
+                {ladder.next
+                  ? 'Reviews start once every rung is done. You can still play it through.'
+                  : ladder.reviewsDone >= REVIEW_DAYS.length
+                    ? 'All reviews done.'
+                    : `Review ${ladder.reviewsDone + 1} of ${REVIEW_DAYS.length}${ladder.reviewDue ? ` · due ${ladder.reviewDue}` : ''}`}
+              </small>
+            )}
+            {rungId === 'improv' && (
+              <a
+                href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${tune.title} backing track play along` })}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 self-start text-sm text-foreground underline underline-offset-4 hover:text-foreground/70"
+              >
+                Find a play-along for {tune.title}
+                <ExternalLink className="size-3" aria-hidden />
+              </a>
+            )}
+            {rungId === 'keys' && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {otherKeys.map(k => (
+                  <div key={k.name} className="flex flex-col gap-1.5 rounded-inset bg-muted/60 p-3">
+                    <small className="font-medium text-foreground">{k.name}</small>
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Roots </span>
+                      {k.tools.map(t => t.root).join(' ')}
+                    </p>
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Guide tones </span>
+                      <span className="text-primary">{k.tools.map(t => t.guide).join(' ')}</span>
+                    </p>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
-        )}
-      </section>
+
+          {flow === 'rate' ? (
+            <div className="flex flex-col gap-2">
+              <small className="font-medium">How did it go?</small>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Rate this step">
+                {[1, 2, 3, 4, 5].map(r => (
+                  <Button key={r} size="sm" variant="outline" disabled={saving} onClick={() => rateStep(r)} aria-label={`${r} of 5`}>
+                    {r}
+                  </Button>
+                ))}
+                <small className="text-muted-foreground">1–2 keeps it for next time · 4–5 means it&apos;s solid</small>
+              </div>
+            </div>
+          ) : flow === 'recap' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={recapDone}>
+                <Check aria-hidden />
+                Recap done
+              </Button>
+              <Button size="sm" variant="ghost" onClick={recapDone}>
+                Skip the recap
+              </Button>
+            </div>
+          ) : flow === 'wrap' ? (
+            <div className="flex flex-col gap-2 rounded-inset bg-muted/60 px-3 py-2 text-sm">
+              {lastRating !== null && lastRating <= 2 ? (
+                <p>Not there yet, which is normal. It stays as your step for next time.</p>
+              ) : !ladder.next ? (
+                <p>Every step is done. It comes back for reviews.</p>
+              ) : lastRating !== null && lastRating >= 4 && ladder.newToday < NEW_STEPS_PER_DAY ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p>Good run. Keep going with {stepText(ladder.next)}?</p>
+                  <Button size="xs" onClick={keepGoing}>
+                    Keep going
+                  </Button>
+                </div>
+              ) : (
+                <p>That&apos;s today&apos;s step. Next time: {stepText(ladder.next)}.</p>
+              )}
+              <Button size="xs" variant="ghost" className="self-start text-muted-foreground" onClick={() => setFlow('new')}>
+                Back to the ladder
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {stepDone && rungId !== 'review' ? (
+                <Button size="sm" variant="secondary" disabled={saving} onClick={undoStep}>
+                  <Check aria-hidden />
+                  Done · undo
+                </Button>
+              ) : capped && rungId !== 'review' ? (
+                <>
+                  <Button size="sm" disabled>
+                    Come back tomorrow
+                  </Button>
+                  <small className="text-muted-foreground">Two new steps today. Letting them settle helps them stick.</small>
+                  <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={() => setOverride(true)}>
+                    Do one more anyway
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="sm"
+                  disabled={saving || (rungId === 'review' && (!!ladder.next || ladder.reviewsDone >= REVIEW_DAYS.length))}
+                  onClick={gotIt}
+                >
+                  <Check aria-hidden />
+                  Got it
+                </Button>
+              )}
+              {picked && (
+                <Button size="sm" variant="ghost" onClick={followLadder}>
+                  Back to today&apos;s step
+                </Button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Form strip — the tune's parts and bars. Tap a part, or drag across bars. */}
       {parts.length > 0 && (
@@ -567,21 +987,33 @@ export default function TunePlayer({
             }}
           >
             {parts.map(p => {
-              const isLearned = learned.has(partKey(p));
+              const doneHere = partProgress(p);
+              const isLearned = doneHere === PART_RUNGS.length;
               return (
                 <div key={partKey(p)} className="flex flex-col gap-1">
                   <button
                     type="button"
-                    onClick={() => choosePart(p)}
+                    onClick={() => {
+                      // Work on this part at the current rung (or its first one not done)
+                      const lp = learningPartOf(p);
+                      if (rungScope === 'part' && lp) goTo(rungId, lp);
+                      else if (lp) goTo(PART_RUNGS.find(r => !doneKeys.has(progressKey(r.id, lp)))?.id ?? 'sing', lp);
+                      else choosePart(p);
+                    }}
                     className={cn(
                       'rounded-control border px-2 py-0.5 text-xs font-medium transition-colors',
                       isLearned ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground',
                       part && partKey(part) === partKey(p) && 'ring-2 ring-ring'
                     )}
                     aria-pressed={!!part && partKey(part) === partKey(p)}
+                    title={`${doneHere} of ${PART_RUNGS.length} part steps done`}
                   >
                     {p.label}
-                    {isLearned && <Check className="ml-1 inline size-3" aria-label="learned" />}
+                    {isLearned ? (
+                      <Check className="ml-1 inline size-3" aria-label="all part steps done" />
+                    ) : (
+                      doneHere > 0 && <span className="ml-1 text-muted-foreground tabular-nums">{doneHere}/{PART_RUNGS.length}</span>
+                    )}
                   </button>
                   <div className="flex gap-0.5">
                     {Array.from({ length: p.endBar - p.startBar + 1 }, (_, i) => p.startBar + i).map(bar => {
@@ -598,7 +1030,7 @@ export default function TunePlayer({
                           title={`Bar ${bar}`}
                           className={cn(
                             'h-5 w-3 cursor-pointer rounded-full transition-colors',
-                            inPart ? 'bg-primary' : isLearned ? 'bg-primary/40' : 'bg-muted',
+                            inPart ? 'bg-primary' : doneHere > 0 ? 'bg-primary/40' : 'bg-muted',
                             bar === currentFormBar && 'ring-2 ring-ring'
                           )}
                         />
@@ -761,23 +1193,23 @@ export default function TunePlayer({
           </p>
         )}
 
-        {/* Tempo ladder for this part */}
+        {/* Tempo tempo for this part */}
         {part && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Tempo ladder</span>
+            <span className="text-muted-foreground">Tempo tempo</span>
             {LADDER.map((r, i) => (
-              <Badge key={r} variant={ladder && ladder.rung === i ? 'default' : ladder && ladder.rung > i ? 'secondary' : 'outline'}>
+              <Badge key={r} variant={tempo && tempo.rung === i ? 'default' : tempo && tempo.rung > i ? 'secondary' : 'outline'}>
                 {r}×
               </Badge>
             ))}
-            {ladder && ladder.rung === LADDER.length - 1 && ladder.clean >= CLEAN_TO_STEP ? (
+            {tempo && tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP ? (
               <span className="text-primary">Clean at full speed</span>
-            ) : ladder ? (
+            ) : tempo ? (
               <span className="text-muted-foreground">
-                clean {ladder.clean} of {CLEAN_TO_STEP} at {LADDER[ladder.rung]}×
+                clean {tempo.clean} of {CLEAN_TO_STEP} at {LADDER[tempo.rung]}×
               </span>
             ) : null}
-            {ladder ? (
+            {tempo ? (
               <>
                 <Button size="xs" variant="outline" onClick={markClean}>
                   <Check aria-hidden />
@@ -796,12 +1228,29 @@ export default function TunePlayer({
         )}
       </section>
 
-      {/* Chart of the part, written pitch */}
-      {chartBars.length > 0 && (
+      {/* Chart of the part, written pitch (hidden on the by-ear and memory rungs) */}
+      {chartBars.length > 0 && !chartShown && (
+        <section className="flex flex-wrap items-center justify-between gap-2 rounded-inset border border-dashed border-border px-4 py-3">
+          <small className="text-muted-foreground">Chart hidden: play it by ear and from memory.</small>
+          <Button size="xs" variant="ghost" onClick={() => setPeek(true)}>
+            <Eye aria-hidden />
+            Peek
+          </Button>
+        </section>
+      )}
+      {chartBars.length > 0 && chartShown && (
         <section className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h3>Changes · written for Eb alto</h3>
-            {focus ? (
+            <h3>
+              {chartMode === 'roots' ? 'Roots' : chartMode === 'guides' ? 'Guide-tone line' : chartMode === 'arpeggios' ? 'Arpeggios' : 'Changes'}{' '}
+              · written for Eb alto
+            </h3>
+            {peek ? (
+              <Button size="xs" variant="ghost" onClick={() => setPeek(false)}>
+                <EyeOff aria-hidden />
+                Hide
+              </Button>
+            ) : focus ? (
               <Button
                 size="xs"
                 variant="ghost"
@@ -817,10 +1266,18 @@ export default function TunePlayer({
             )}
           </div>
           <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            {chartBars.map(b => {
+            {chartBars.map((b, bi) => {
               const inFocus = focus && b.formBar >= focus.startBar && b.formBar <= focus.endBar;
               const symbols = b.chords.map(c => writtenChord(c)?.symbol ?? c);
-              const guides = stage === 'Improv' ? b.chords.map(c => writtenChord(c)?.guideTones.join(' ') ?? '').filter(Boolean) : [];
+              const tools = chartTools[bi] ?? [];
+              const detail =
+                chartMode === 'roots'
+                  ? tools.map(t => t?.root).filter(Boolean).join(' ')
+                  : chartMode === 'guides'
+                    ? tools.map(t => t?.guide).filter(Boolean).join(' → ')
+                    : chartMode === 'arpeggios'
+                      ? tools.map(t => t?.tones.join(' ')).filter(Boolean).join(' | ')
+                      : '';
               return (
                 <li key={b.formBar}>
                   <button
@@ -844,7 +1301,7 @@ export default function TunePlayer({
                     <span className={cn('text-sm font-medium', b.continued ? 'text-muted-foreground' : 'text-foreground')}>
                       {symbols.join('  ') || '—'}
                     </span>
-                    {guides.length > 0 && <small className="text-primary">{guides.join(' | ')}</small>}
+                    {detail && <small className="font-medium text-primary">{detail}</small>}
                   </button>
                 </li>
               );
@@ -853,19 +1310,6 @@ export default function TunePlayer({
         </section>
       )}
 
-      {/* Progress on this part */}
-      {part && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant={partLearned ? 'secondary' : 'default'} onClick={toggleLearned}>
-            <Check aria-hidden />
-            {partLearned ? 'Learned · undo' : 'Part learned'}
-          </Button>
-          <small className="text-muted-foreground">
-            {learned.size} of {parts.length} parts learned
-            {!segmentsInDb && ' · saved on this device'}
-          </small>
-        </div>
-      )}
     </div>
   );
 }

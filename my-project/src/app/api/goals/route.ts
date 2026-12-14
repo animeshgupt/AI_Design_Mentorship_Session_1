@@ -12,36 +12,35 @@ import {
 } from '@/lib/goals';
 import { addPrepItems, moveItemToGoal, setGoal } from '@/lib/goalActions';
 import { goalItems, pickFocusGoal, sessionsBeforeToday, type GoalProgress } from '@/lib/goals';
-import { fetchSegments } from '@/lib/tuneSegments';
-import { formParts, stageOf } from '@/lib/tuneStage';
+import { fetchProgress } from '@/lib/tuneProgress';
+import { ladderState, stepText } from '@/lib/tuneLadder';
 import { findTune } from '@/lib/tunesStore';
 import { getConcept, getPattern, ladderFor } from '@/lib/library';
 import { currentPattern } from '@/lib/progression';
 import type { PracticeLogEntry } from '@/lib/notion';
 
-// The next step for a goal, in a few words — the tune's next part to learn (and its stage), or
-// the skill's current pattern — and how far along it is: parts learned, or rungs of the ladder.
+// The next step for a goal, in a few words — the tune's next rung and part on the learning
+// ladder, or the skill's current pattern — and how far along it is: ladder steps done.
 type Step = { nextStep: string | null; stepsDone: number; stepsTotal: number };
 
 async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[]): Promise<Record<string, Step>> {
-  const { segments } = await fetchSegments().catch(() => ({ segments: [] as { tuneId: string; startBar: number; endBar: number }[] }));
+  const { rows } = await fetchProgress().catch(() => ({ rows: [] }));
   const out: Record<string, Step> = {};
   for (const g of goals) {
     if (g.status === 'done') continue;
     if (g.kind === 'tune' && g.tuneId) {
       const tune = await findTune(g.tuneId);
       if (!tune) continue;
-      const parts = formParts(tune.chordChanges);
-      const learned = new Set(segments.filter(s => s.tuneId === tune.id).map(s => `${s.startBar}-${s.endBar}`));
-      const next = parts.find(p => !learned.has(`${p.startBar}-${p.endBar}`));
-      const stage = stageOf(log.find(e => e.tune === tune.id)?.pattern);
-      const done = parts.filter(p => learned.has(`${p.startBar}-${p.endBar}`)).length;
-      const text = !parts.length
-        ? 'Next: add the chords'
-        : next
-          ? `Next: ${/^[A-Z]$/.test(next.label) ? `${next.label} section` : `bars ${next.label}`} · ${stage.toLowerCase()}`
-          : `All ${parts.length} parts learned · ${stage.toLowerCase()}`;
-      out[g.id] = { nextStep: text, stepsDone: done, stepsTotal: parts.length };
+      if (!tune.chordChanges.length) {
+        out[g.id] = { nextStep: 'Next: add the chords', stepsDone: 0, stepsTotal: 0 };
+        continue;
+      }
+      const state = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === tune.id));
+      out[g.id] = {
+        nextStep: state.next ? `Next: ${stepText(state.next)}` : 'Every rung done: reviews next',
+        stepsDone: state.done,
+        stepsTotal: state.total,
+      };
     } else {
       const item = goalItems(g, log)[0];
       const current = item ? currentPattern(item) : null;

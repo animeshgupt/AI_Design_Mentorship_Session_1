@@ -5,8 +5,8 @@
 import { addGoal, fetchGoals, goalRef, GoalsNotMigratedError, setGoalStatus, type Goal } from './goals';
 import { addTunePractice, addTunePrepItem, fetchPracticeLog, setItemGoal } from './notion';
 import { tunePrep } from './tunePrep';
-import { formParts } from './tuneStage';
-import { fetchSegments } from './tuneSegments';
+import { fetchProgress } from './tuneProgress';
+import { ladderState, stepText } from './tuneLadder';
 import { getConcept, ladderFor } from './library';
 import { findTune } from './tunesStore';
 
@@ -73,16 +73,12 @@ export async function prepFor(tuneId: string) {
   const log = await fetchPracticeLog();
   const topics = new Set(log.map(e => norm(e.topic)));
   const existing = all.filter(s => topics.has(norm(s.topic))).map(s => s.id);
-  // The melody comes with the tune item itself: its next part to learn, by ear
-  const parts = formParts(tune.chordChanges);
-  const { segments } = await fetchSegments(tune.id).catch(() => ({ segments: [] as { startBar: number; endBar: number }[] }));
-  const learned = new Set(segments.map(s => `${s.startBar}-${s.endBar}`));
-  const next = parts.find(p => !learned.has(`${p.startBar}-${p.endBar}`));
-  const melody = !parts.length
-    ? 'Melody, by ear from the recording'
-    : next
-      ? `Melody: ${/^[A-Z]$/.test(next.label) ? `${next.label} section` : 'the first part'}, by ear from the recording`
-      : 'Melody: the whole tune, by ear from the recording';
+  // The tune itself comes with the goal, learned on the ladder: say where it starts
+  const { rows } = await fetchProgress(tune.id).catch(() => ({ rows: [] }));
+  const next = tune.chordChanges.length ? ladderState(tune.chordChanges, rows).next : null;
+  const melody = !tune.chordChanges.length
+    ? 'The tune: listen, then the melody by ear from the recording'
+    : `The tune, one step a session (first: ${stepText(next)}), with listening between sessions`;
   return { tune, all, existing, melody };
 }
 

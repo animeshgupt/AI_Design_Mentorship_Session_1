@@ -11,32 +11,34 @@ import { entry, starterInventory, virtualTuneEntry, STARTER_PREFIX } from '@/lib
 import { tunePrep } from '@/lib/tunePrep';
 import { computeGoalProgress, fetchGoals, goalItems, goalRef, pickFocusGoal, sessionsBeforeToday } from '@/lib/goals';
 import { findTune } from '@/lib/tunesStore';
-import { fetchSegments } from '@/lib/tuneSegments';
-import { formParts, stageOf } from '@/lib/tuneStage';
+import { fetchProgress } from '@/lib/tuneProgress';
+import { ladderState, stepText, type ProgressRow } from '@/lib/tuneLadder';
 
-// For each tune item: its stage and the next part not yet learned, so the brief can point at
-// it ("work on the B section"). Parts learned come from tune_segments (none until that
-// migration is run, which just means every part counts as not learned).
-async function tuneProgressFor(log: { id: string; tune: string; pattern: string }[]): Promise<Record<string, string>> {
-  const tuneItems = log.filter(e => e.tune);
-  if (!tuneItems.length) return {};
-  const { segments } = await fetchSegments().catch(() => ({ segments: [] as { tuneId: string; startBar: number; endBar: number }[] }));
+// For each tune item: today's new step on the learning ladder and a short recap of the last
+// one ("B section, Melody by ear; recap A section, Roots"). The tune player opens on the same.
+async function tuneProgressFor(log: { id: string; tune: string }[], rows: ProgressRow[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  for (const e of tuneItems) {
+  for (const e of log.filter(e => e.tune)) {
     const tune = await findTune(e.tune);
-    if (!tune) continue;
-    const parts = formParts(tune.chordChanges);
-    const learned = new Set(segments.filter(s => s.tuneId === tune.id).map(s => `${s.startBar}-${s.endBar}`));
-    const next = parts.find(p => !learned.has(`${p.startBar}-${p.endBar}`));
-    const done = parts.filter(p => learned.has(`${p.startBar}-${p.endBar}`)).length;
-    const where = !parts.length
-      ? ''
-      : next
-        ? `next part to learn: ${/^[A-Z]$/.test(next.label) ? `${next.label} ` : ''}(bars ${next.startBar}–${next.endBar}), ${done} of ${parts.length} parts learned`
-        : `all ${parts.length} parts learned`;
-    out[e.id] = [`tune stage: ${stageOf(e.pattern)}`, where].filter(Boolean).join(' | ');
+    if (!tune || !tune.chordChanges.length) continue;
+    const s = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === tune.id));
+    out[e.id] = s.next
+      ? `learning ladder: new step today ${stepText(s.next)}${s.recap ? `; short recap of ${stepText(s.recap)}` : ''} (${s.done} of ${s.total} steps done)`
+      : `learning ladder done${s.reviewDue ? `, next review due ${s.reviewDue}` : ''}`;
   }
   return out;
+}
+
+/** Tunes whose spaced review is due today or earlier, most overdue first. */
+async function tunesDueForReview(rows: ProgressRow[], today: string): Promise<{ tuneId: string; title: string }[]> {
+  const out: { tuneId: string; title: string; due: string }[] = [];
+  for (const id of new Set(rows.map(r => r.tuneId))) {
+    const tune = await findTune(id);
+    if (!tune) continue;
+    const s = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === id));
+    if (!s.next && s.reviewDue && s.reviewDue <= today) out.push({ tuneId: id, title: tune.title, due: s.reviewDue });
+  }
+  return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 
 // Haiku doesn't reliably hit the 30-40 min target it's asked for in the
@@ -122,6 +124,7 @@ export async function GET(req: NextRequest) {
     const progress = goals.length ? await computeGoalProgress(goals, baseLog).catch(() => []) : [];
     const todayKey = new Date().toISOString().slice(0, 10);
     const askedFor = req.nextUrl.searchParams.get('goal');
+    const { rows: ladderRows } = await fetchProgress().catch(() => ({ rows: [] as ProgressRow[] }));
     const focus =
       progress.find(g => g.id === askedFor && g.status === 'active') ??
       pickFocusGoal(progress, todayKey, await sessionsBeforeToday(todayKey).catch(() => 0));
@@ -217,7 +220,7 @@ export async function GET(req: NextRequest) {
             minMinutes: planMin,
             maxMinutes: planMax,
             starting,
-            tuneProgress: await tuneProgressFor(log),
+            tuneProgress: await tuneProgressFor(log, ladderRows),
             goal,
           }),
         },
@@ -300,7 +303,22 @@ export async function GET(req: NextRequest) {
       isTechnique: false,
       routine: true,
     });
-    if (goal) {
+    // A tune due for its spaced review takes the fun ending: its own item, so the tune player
+    // opens on the Review step
+    const dueReview = (await tunesDueForReview(ladderRows, todayKey)).find(
+      d => !brief.items.some((i: { notionId: string }) => logById[i.notionId]?.tune === d.tuneId)
+    );
+    const reviewItem = dueReview ? log.find(e => e.tune === dueReview.tuneId) : undefined;
+    if (goal && dueReview) {
+      brief.items.push({
+        notionId: reviewItem?.id ?? routineId('fun-ending'),
+        topic: reviewItem ? `Review: ${dueReview.title}` : 'Fun ending: play something you know',
+        minutes: FUN_ENDING_MINUTES,
+        why: `${dueReview.title} is due for review: play it from memory with the recording.`,
+        isTechnique: false,
+        routine: !reviewItem,
+      });
+    } else if (goal) {
       // Something you know: a tune from a finished goal, else your best-rated other tune item
       const doneTunes = new Set(progress.filter(g => g.status === 'done' && g.tuneId).map(g => g.tuneId));
       const tuneItems = log.filter(e => e.tune && e.id !== goal.mainItemId);

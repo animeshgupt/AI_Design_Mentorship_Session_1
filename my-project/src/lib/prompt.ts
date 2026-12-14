@@ -34,7 +34,7 @@ export function buildBriefPrompt(
     maxMinutes?: number;
     starting?: boolean; // the player's own log is empty; the inventory is starter items
     // Tune items: where the player is in learning the tune, by item id, e.g.
-    // "tune stage: Melody | next part to learn: B (bars 9–16), 1 of 4 parts learned"
+    // "learning ladder: next step B section, Roots (7 of 19 steps done)"
     tuneProgress?: Record<string, string>;
     // The goal tune: the session is built around it (the video's 4-part shape). The app adds
     // the warm-up first and the fun ending last; the model plans technique + new material.
@@ -77,7 +77,7 @@ export function buildBriefPrompt(
   const goalNote = g
     ? `\n\nGOAL SESSION. Today's focus is the player's goal: ${g.kind === 'tune' ? `learning the tune "${g.title}"` : `the skill "${g.title}"`}. Build the session around it, in this order (the app already adds the warm-up before and a short "play something you know" ending after — do NOT output those):
 - Technique tied to the goal: 1–3 items marked "serves today's goal", at their "pattern today". Prefer the lowest-rated or least-practiced of them.${g.kind === 'skill' ? ' If there are none, pick 1–2 technique items from the inventory whose concepts lead into the skill.' : ''} Skip items marked "another goal's item" unless neglected 7+ days. Only add an unmarked item if it is neglected (rule 2) and time allows.
-- New material: ${g.kind === 'tune' ? `the goal tune item (id ${g.mainItemId}) for about ${g.mainMinutes} minutes — half the session — as the LAST item, working on its "next part to learn".` : `the skill item (id ${g.mainItemId}) for about ${g.mainMinutes} minutes — half the session — as the LAST item, in a key it hasn't had recently, at its "pattern today".`}
+- New material: ${g.kind === 'tune' ? `the goal tune item (id ${g.mainItemId}) for about ${g.mainMinutes} minutes — half the session — as the LAST item, working on its "learning ladder" next step.` : `the skill item (id ${g.mainItemId}) for about ${g.mainMinutes} minutes — half the session — as the LAST item, in a key it hasn't had recently, at its "pattern today".`}
 In each technique item's why, say how it serves ${g.title}${g.kind === 'tune' ? ' and which part, if its topic or concepts make that clear (e.g. "the B section\'s II–V–I")' : ''}. These goal rules override rules 1–2 where they conflict.`
     : '';
 
@@ -94,7 +94,7 @@ Rules:
 1. Prioritize by need to decide WHICH items make today's session: lowest rating → longest gap since last practiced → fewest times practiced
 2. Any item not practiced in 5+ days is neglected — include it regardless of rating
 3. For technique items (scales, arpeggios, patterns, chord tones, intervals): add one variation. If the item lists "pattern today", the variation MUST use exactly that pattern, named at the start (e.g. "In 3rds: …") — never a different pattern; the app sets it so patterns progress from simple to complex. Items without a "pattern today" get a variation of your choice. The variation removes theory calculation from the user — e.g. "Start on the 3rd degree instead of root" or "Play it in {key}, then move the same shape up a whole step". NEVER name a specific key or note letter (no "F major", no "C–E–G") — the player reads alto written pitch, which differs from concert pitch, so any named key or note would contradict the notation. Refer to today's key only as the literal token {key} (e.g. "{key} major", "{key} minor"), and to notes by scale/chord degree (root, 3rd, 5th, 7th). The same applies to the why field.
-4. For repertoire items (songs, etudes, duets): no variation needed, isTechnique is false. If a tune item lists "next part to learn", end its why with that part, e.g. "Today: the B section (bars 9–16)", and use its "tune stage" (Melody, Backing or Improv) to say how
+4. For repertoire items (songs, etudes, duets): no variation needed, isTechnique is false. If a tune item lists a "learning ladder" new step, end its why with that step and its recap, e.g. "Today: B section, Melody by ear, then a quick recap of A section, Roots" — the tune player opens on that step
 5. Total minutes across the items you output must be ${minMinutes}–${maxMinutes}
 6. why field: one sentence on why this item was SELECTED for today — its need (low rating, days since last practiced, rarely practiced, part of a goal). Do NOT say how to practice it: no techniques, exercises, keys, tempos or instructions in why — those belong only in variation.
 7. Maximum ${opts.warmup ? 4 : 5} items. Never select warm-up, warm-down or cool-down items: the app schedules the warm-up itself, and sessions have no cool-down

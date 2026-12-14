@@ -352,3 +352,23 @@
 - Use the new Goals and Practice items pages in real sessions
 - Session screen: decide between showing today's goal, a music-stand reading mode, the tune player inside the session, and rating each item on Done
 - Open: the `.removed-2026-12-14/` folder (old tune goal/add routes) is not committed; delete it once nothing is missed
+
+## 2026-12-14 (later) — Tune Learning Ladder, Spread Over Sessions
+
+**Completed:** Replaced the tune player's Melody / Backing / Improv stages and "Part learned" with a 10-rung learning ladder, then spread it over sessions so each one is one new step plus a recap.
+
+**What we built:**
+- `src/lib/tuneLadder.ts`: rungs (Listen, Sing, Melody by ear, Roots, Guide tones, Arpeggios, Over the recording, Other keys, Improv, Review); interleaved order (melody and harmony take turns once a part's melody is in); recap, 2-new-steps-a-day cap; spaced reviews at 3/7/21/60 days; guide-tone line by nearest voice leading; transposition for Other keys; week-by-week pace plan with ahead/on track/behind and a suggested date
+- `tune_progress` table (`supabase/migrations/20261214_tune_progress.sql`, run by Animesh) + `src/lib/tuneProgress.ts` + `/api/tunes/progress`; device-saved progress moves into the table once it exists
+- Tune player: today's new step with presets (loop, chart hidden/roots/guide line/arpeggios, call and response), "Hear it first (30 s)", "Got it" → rate 1–5 (1–2 repeats next time, 4–5 offers one more), recap, wrap-up, "Come back tomorrow"
+- Listening is homework: "Listen between sessions" task on goal cards and Home (3 listens, 2+ recordings)
+- Goals: tune progress = ladder steps; "Next: B section, Roots"; Plan box in the goal sheet; finishing the ladder moves the goal to Done; due reviews take the session's fun ending
+- Separate Goals / Practice items pages, poster goal cards with ⋮ menu and play-to-practise, slot rotation 1, 2, 1, 3
+
+**What surprised me:**
+- `tune_segments` was never created in Supabase, so the first migration failed on the copy step; the file now guards it
+- Ani wanted sessions action-oriented: listening fits better between sessions than inside them
+
+**Next step:**
+- Play real sessions on a tune goal and check the pacing feels right
+- Open: make ladder pacing agentic (coach decides pace within the ladder, with a reason); session screen polish; delete `.removed-2026-12-14/` and the unused tune_segments code

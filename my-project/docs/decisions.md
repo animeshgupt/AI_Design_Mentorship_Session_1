@@ -270,3 +270,18 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: move it to the Practice Log Archive database
 - Reason: the Notion client used here can't move pages between databases; trash is restorable for 30 days and never a hard delete
 - Implication: the confirm dialog says it's archived, not erased
+
+**Decision: Tunes are learned on a 10-rung ladder, part by part**
+- Alternative: three stages (Melody, Backing, Improv) plus "Part learned"
+- Reason: common jazz-teaching order (listen, sing, by ear, roots, guide tones, arpeggios, from memory, keys, improv, review) gives a concrete next action
+- Implication: progress in `tune_progress` per rung + part; a repeated A counts once; code picks the next step (deterministic for now)
+
+**Decision: One new step plus a short recap per session, at most 2 new steps a day; listening is homework**
+- Alternative: run as many rungs as you like in one sitting, with Listen as step one in the session
+- Reason: Ani wants every session action-oriented and the material to consolidate between sessions
+- Implication: "Got it" asks for a 1–5 rating (1–2 repeats next time, 4–5 offers one more); "Come back tomorrow" with an override; Listen never blocks the ladder
+
+**Decision: Pace comes from the goal date and slot share, never cramming**
+- Alternative: fixed pace, or squeezing steps to hit the date
+- Reason: realistic plans; slot 1 gets about half the practice days, slots 2–3 a quarter each
+- Implication: week-by-week outline, ahead/on track/behind, and a suggested later date when the date doesn't fit at 2 steps a session; practice days a week is a setting (default 5)

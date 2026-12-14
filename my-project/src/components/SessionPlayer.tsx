@@ -15,7 +15,6 @@ import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { isRoutineId, isVirtualId } from '@/lib/routine';
 import TunePlayer from '@/components/TunePlayer';
-import { stageOf } from '@/lib/tuneStage';
 
 type BriefItem = {
   notionId: string;
@@ -313,7 +312,6 @@ export default function SessionPlayer({
         key={current.notionId}
         tuneId={currentTuneId}
         itemId={current.notionId}
-        initialStage={stageOf(currentEntry?.pattern)}
       />
     ),
     notation: notationData && <MusicNotation data={notationData} />,

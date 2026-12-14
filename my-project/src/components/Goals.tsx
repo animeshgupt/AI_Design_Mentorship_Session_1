@@ -11,7 +11,9 @@
 // updates at once.
 
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronRight, Disc3, EllipsisVertical, Play, Plus, Target } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronRight, Disc3, EllipsisVertical, ExternalLink, Headphones, Play, Plus, Target } from 'lucide-react';
+import type { Tune } from '@/lib/tunes';
+import { dayKey, ladderState, pacePlan, slotShare, type PacePlan, type ProgressRow } from '@/lib/tuneLadder';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -33,8 +35,191 @@ const inputClass =
 
 // ─── Tune names and covers (fetched once, shared) ─────────────────────────────
 
-type TuneSummary = { id: string; title: string; albumArt?: { url: string } };
+type TuneSummary = Tune;
 let tuneCache: Promise<TuneSummary[]> | null = null;
+
+// ─── Ladder progress for every tune (for plans and the Listen task) ───────────
+
+function useLadderRows(): ProgressRow[] {
+  const { goals } = usePracticeData();
+  const [rows, setRows] = useState<ProgressRow[]>([]);
+  // Refetch whenever the shared store refreshes (a "Got it" in the tune player refreshes it)
+  useEffect(() => {
+    let live = true;
+    fetch('/api/tunes/progress')
+      .then(r => r.json())
+      .then(j => live && setRows(j.rows ?? []))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [goals]);
+  return rows;
+}
+
+const DAYS_KEY = 'practice-days-per-week';
+function usePracticeDays(): [number, (n: number) => void] {
+  const [days, setDays] = useState(() => {
+    const n = typeof window === 'undefined' ? NaN : Number(localStorage.getItem(DAYS_KEY));
+    return n >= 1 && n <= 7 ? n : 5;
+  });
+  return [
+    days,
+    (n: number) => {
+      const v = Math.min(7, Math.max(1, Math.round(n) || 5));
+      localStorage.setItem(DAYS_KEY, String(v));
+      setDays(v);
+    },
+  ];
+}
+
+/** Listening, between sessions: 3 listens on 2+ recordings, counted on this device. */
+function ListenTask({ tune, rows, compact = false }: { tune: Tune; rows: ProgressRow[]; compact?: boolean }) {
+  const { refresh } = usePracticeData();
+  const key = `tune-listens:${tune.id}`;
+  const [listens, setListens] = useState<string[]>(() => {
+    try {
+      return typeof window === 'undefined' ? [] : JSON.parse(localStorage.getItem(key) ?? '[]');
+    } catch {
+      return [];
+    }
+  });
+  const done = rows.some(r => r.tuneId === tune.id && r.rung === 'listen');
+  const recs = tune.recordings.filter(r => r.youtubeId);
+  if (done || !recs.length) return null;
+  const heard = new Set(listens);
+  // Point at a recording you haven't heard yet, until you've heard two
+  const nextRec = (heard.size < 2 ? recs.find(r => !heard.has(r.youtubeId!)) : undefined) ?? recs[listens.length % recs.length];
+  async function listened() {
+    const next = [...listens, nextRec.youtubeId!];
+    setListens(next);
+    localStorage.setItem(key, JSON.stringify(next));
+    if (next.length >= 3 && new Set(next).size >= 2) {
+      await fetch('/api/tunes/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tuneId: tune.id, startBar: 0, endBar: 0, rung: 'listen', done: true }),
+      }).catch(() => {});
+      refresh();
+    }
+  }
+  return (
+    <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-xs', !compact && 'rounded-inset bg-muted/60 px-2.5 py-1.5')}>
+      <Headphones className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      <span>
+        Listen between sessions · {Math.min(listens.length, 3)}/3
+        {heard.size < 2 ? ` · ${heard.size}/2 recordings` : ''}
+      </span>
+      <a
+        href={`https://www.youtube.com/watch?v=${nextRec.youtubeId}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={e => e.stopPropagation()}
+        className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary"
+      >
+        {nextRec.artist || 'Open a recording'}
+        <ExternalLink className="size-3" aria-hidden />
+      </a>
+      <button
+        type="button"
+        onClick={e => {
+          e.stopPropagation();
+          void listened();
+        }}
+        className="rounded-control px-1.5 py-0.5 font-medium text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        I listened
+      </button>
+    </div>
+  );
+}
+
+const STATUS_TEXT = { ahead: 'Ahead', 'on-track': 'On track', behind: 'Behind' } as const;
+
+function PaceChip({ status }: { status: 'ahead' | 'on-track' | 'behind' | null }) {
+  if (!status) return null;
+  return (
+    <Badge variant={status === 'behind' ? 'destructive' : status === 'ahead' ? 'default' : 'secondary'} className="font-normal">
+      {STATUS_TEXT[status]}
+    </Badge>
+  );
+}
+
+/** The plan for a tune goal: today's pace and where it stands against its date. */
+function planFor(opts: {
+  tune: Tune | undefined;
+  rows: ProgressRow[];
+  targetDate: string | null;
+  startedOn: string | null;
+  slot: number;
+  activeCount: number;
+  days: number;
+}): PacePlan | null {
+  if (!opts.tune?.chordChanges.length) return null;
+  const today = dayKey(new Date());
+  const s = ladderState(opts.tune.chordChanges, opts.rows.filter(r => r.tuneId === opts.tune!.id), today);
+  if (!s.remaining.length) return null;
+  return pacePlan({
+    remaining: s.remaining,
+    done: s.done,
+    total: s.total,
+    today,
+    targetDate: opts.targetDate,
+    startedOn: opts.startedOn,
+    practiceDaysPerWeek: opts.days,
+    share: opts.slot < 0 ? slotShare(0, 3) / 2 : slotShare(opts.slot, opts.activeCount),
+  });
+}
+
+/** The week-by-week outline in the goal sheet. */
+function PlanOutline({ plan, slot, days, setDays }: { plan: PacePlan; slot: number; days: number; setDays: (n: number) => void }) {
+  const [all, setAll] = useState(false);
+  const weeks = all ? plan.weeks : plan.weeks.slice(0, 4);
+  return (
+    <section className="flex flex-col gap-2 rounded-inset border border-border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm">Plan</h3>
+        <PaceChip status={plan.status} />
+      </div>
+      <small className="text-muted-foreground">
+        One new step a session, plus a short recap. {slot < 0 ? 'Once it has a slot, ' : `In slot ${slot + 1}, `}about{' '}
+        {plan.sessionsPerWeek} session{plan.sessionsPerWeek === 1 ? '' : 's'} a week go to it
+        {plan.stepsPerWeek > plan.sessionsPerWeek ? `, ${plan.stepsPerWeek} steps a week to meet the date` : ''}. Done around{' '}
+        {shortDate(plan.finishBy ?? '')}.
+      </small>
+      {plan.status === 'behind' && plan.suggestedDate && (
+        <small className="text-destructive">
+          That date is tight. Rather than cram, try {shortDate(plan.suggestedDate)}.
+        </small>
+      )}
+      <ol className="flex flex-col gap-1 text-sm">
+        {weeks.map(w => (
+          <li key={w.label} className="flex gap-2">
+            <span className="w-16 shrink-0 text-muted-foreground">{w.label}</span>
+            <span>{w.text}</span>
+          </li>
+        ))}
+      </ol>
+      {plan.weeks.length > 4 && (
+        <Button size="xs" variant="ghost" className="self-start text-muted-foreground" onClick={() => setAll(a => !a)}>
+          {all ? 'Show less' : `Show all ${plan.weeks.length} weeks`}
+        </Button>
+      )}
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        I practise about
+        <input
+          type="number"
+          min={1}
+          max={7}
+          value={days}
+          onChange={e => setDays(Number(e.target.value))}
+          className={`${inputClass} w-14 py-0.5 text-xs`}
+        />
+        days a week
+      </label>
+    </section>
+  );
+}
 
 function useTunes(): TuneSummary[] {
   const [tunes, setTunes] = useState<TuneSummary[]>([]);
@@ -147,6 +332,27 @@ export function GoalSheet({
 
   const active = goals?.goals.filter(g => g.status === 'active') ?? [];
   const full = !goal && active.length >= MAX_ACTIVE;
+  // The pace plan, for tune goals: which slot it's in (or would take), and the date being set
+  const ladderRows = useLadderRows();
+  const [days, setDays] = usePracticeDays();
+  const tuneObj = tuneId ? tunes.find(t => t.id === tuneId) : undefined;
+  const activeSorted = [...active].sort((a, b) => a.position - b.position);
+  const planSlot = goal
+    ? goal.status === 'active'
+      ? activeSorted.findIndex(g => g.id === goal.id)
+      : -1
+    : full && !replaceId
+      ? -1
+      : Math.min(active.length, MAX_ACTIVE - 1);
+  const plan = planFor({
+    tune: tuneObj,
+    rows: ladderRows,
+    targetDate: date || null,
+    startedOn: goal ? dayKey(goal.createdAt) : dayKey(new Date()),
+    slot: planSlot,
+    activeCount: goal || full ? Math.max(1, active.length) : active.length + 1,
+    days,
+  });
   const notReady = !goals?.migrated;
 
   // New tune goal: tick the top suggestion of each section (up to PRETICK) once they load
@@ -240,6 +446,9 @@ export function GoalSheet({
             Target date (optional)
             <input type="date" className={`${inputClass} w-fit`} value={date} onChange={e => setDate(e.target.value)} />
           </label>
+
+          {plan && <PlanOutline plan={plan} slot={planSlot} days={days} setDays={setDays} />}
+          {tuneObj && <ListenTask tune={tuneObj} rows={ladderRows} />}
 
           {tuneId ? (
             <section className="flex flex-col gap-2">
@@ -375,6 +584,7 @@ function arrange(goals: GoalProgress[]) {
 export function GoalsWidget({ onSeeAll, className }: { onSeeAll: () => void; className?: string }) {
   const { goals, goalsError } = usePracticeData();
   const tunes = useTunes();
+  const ladderRows = useLadderRows();
   const [sheetFor, setSheetFor] = useState<GoalTarget | null>(null);
   const slots = goals ? arrange(goals.goals).slots : [];
 
@@ -421,7 +631,13 @@ export function GoalsWidget({ onSeeAll, className }: { onSeeAll: () => void; cla
                       {g.nextStep && <small className="truncate text-muted-foreground">{g.nextStep}</small>}
                     </span>
                   </button>
-                ) : (
+                ) : null}
+                {g?.kind === 'tune' && tunes.find(t => t.id === g.tuneId) && (
+                  <div className="pl-8">
+                    <ListenTask tune={tunes.find(t => t.id === g.tuneId)!} rows={ladderRows} compact />
+                  </div>
+                )}
+                {!g && (
                   <button
                     type="button"
                     onClick={onSeeAll}
@@ -593,6 +809,9 @@ function SlotCard({
   onPractice,
   onAction,
   onMove,
+  rows,
+  activeCount,
+  days,
   className,
   dropping,
   ...drop
@@ -611,9 +830,16 @@ function SlotCard({
   onPractice?: () => void;
   onAction: (method: 'PATCH' | 'DELETE', body: object) => void;
   onMove: (delta: number) => void;
+  rows: ProgressRow[];
+  activeCount: number;
+  days: number;
 }) {
   const name = goalTitle(g, tunes);
-  const cover = g.kind === 'tune' ? tunes.find(t => t.id === g.tuneId)?.albumArt?.url : undefined;
+  const tune = g.kind === 'tune' ? tunes.find(t => t.id === g.tuneId) : undefined;
+  const cover = tune?.albumArt?.url;
+  const pace = g.targetDate
+    ? planFor({ tune, rows, targetDate: g.targetDate, startedOn: dayKey(g.createdAt), slot, activeCount, days })
+    : null;
   const pct = g.stepsTotal ? Math.round(((g.stepsDone ?? 0) / g.stepsTotal) * 100) : null;
   const main = slot === 0;
   return (
@@ -696,8 +922,10 @@ function SlotCard({
           <div className="flex items-center gap-2">
             <Meter value={g.stepsDone ?? 0} max={g.stepsTotal!} className="h-1.5 flex-1" />
             <small className="w-9 text-right text-muted-foreground tabular-nums">{pct}%</small>
+            <PaceChip status={pace?.status ?? null} />
           </div>
         )}
+        {tune && <ListenTask tune={tune} rows={rows} />}
         <div className="mt-auto flex flex-wrap gap-1">
           {items.slice(0, 3).map(e => (
             <Badge key={e.id} variant="outline" className="max-w-full truncate font-normal">
@@ -810,6 +1038,8 @@ function GoalPicker({
 export function GoalsPage({ onPractice }: { onPractice?: (goalId: string) => void }) {
   const { goals, goalsError, log, goalAction } = usePracticeData();
   const tunes = useTunes();
+  const ladderRows = useLadderRows();
+  const [days] = usePracticeDays();
   const [sheetFor, setSheetFor] = useState<GoalTarget | null>(null);
   const [picking, setPicking] = useState<PickKind | null>(null);
   const [busy, setBusy] = useState(false);
@@ -923,6 +1153,9 @@ export function GoalsPage({ onPractice }: { onPractice?: (goalId: string) => voi
                       goal={g}
                       slot={i}
                       tunes={tunes}
+                      rows={ladderRows}
+                      activeCount={slots.length}
+                      days={days}
                       items={itemsForGoal(g, log ?? [])}
                       isToday={g.id === goals.focusId}
                       busy={busy}
