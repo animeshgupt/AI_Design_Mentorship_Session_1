@@ -27,16 +27,21 @@ function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
         data-slot="dialog-overlay"
-        className="fixed inset-0 z-50 bg-foreground/20 backdrop-blur-xs transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0"
+        className="fixed inset-0 z-50 bg-foreground/25 transition-opacity duration-250 ease-spring data-ending-style:opacity-0 data-starting-style:opacity-0"
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-surface border border-border bg-card p-5 text-card-foreground shadow-lg outline-none transition duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+          "fixed z-50 grid gap-4 overflow-y-auto border border-border bg-popover/90 p-5 pt-7 text-popover-foreground shadow-2xl outline-none backdrop-blur-2xl backdrop-saturate-150 transition duration-300 ease-spring",
+          // Phones: a sheet that slides up from the bottom, with a grabber
+          "inset-x-0 bottom-0 max-h-[92dvh] w-full rounded-t-surface data-ending-style:translate-y-full data-starting-style:translate-y-full",
+          // Larger screens: a centred card that scales in
+          "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-surface sm:pt-5 sm:data-ending-style:translate-y-[-50%] sm:data-ending-style:scale-95 sm:data-ending-style:opacity-0 sm:data-starting-style:translate-y-[-50%] sm:data-starting-style:scale-95 sm:data-starting-style:opacity-0",
           className
         )}
         {...props}
       >
+        <div aria-hidden data-grabber className="absolute top-2 left-1/2 h-1.5 w-9 -translate-x-1/2 rounded-full bg-foreground/20 sm:hidden" />
         {children}
         <DialogPrimitive.Close
           data-slot="dialog-close"

@@ -4,20 +4,19 @@
 // are active (each session focuses on one), the rest wait in Up next, finished ones stay in Done.
 // - GoalSheet: the one place a goal is started or edited: name, date and its practice items.
 // - GoalButton: "Set as goal" / "Edit goal" on a tune (Tunes) or a concept (Foundations).
-// - GoalsWidget: Home's Goals tile: the three slots in priority order.
-// - GoalsPage: three ranked slots (add a tune, skill or practice item to an empty one), Up
-//   next, and Done. Goals are added only from an empty slot. Practice items have their own page (PracticeItems.tsx).
+// - GoalsWidget: Home's Goals tile, the only goals screen: three ranked slots (drag or ⋮ to
+//   reorder; add a tune, skill or practice item to an empty one), and a drawer with Up next
+//   and Done. Practice items have their own page (PracticeItems.tsx).
 // All of them read and change goals through the shared store (PracticeData.tsx), so every view
 // updates at once.
 
-import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronRight, Disc3, EllipsisVertical, ExternalLink, Headphones, Play, Plus, Target } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Disc3, EllipsisVertical, ExternalLink, Headphones, Play, Plus, Target } from 'lucide-react';
 import type { Tune } from '@/lib/tunes';
 import { dayKey, ladderState, pacePlan, slotShare, type PacePlan, type ProgressRow } from '@/lib/tuneLadder';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getConcept, getPattern, ladderFor, library } from '@/lib/library';
 import type { GoalProgress } from '@/lib/goals';
@@ -559,18 +558,6 @@ export function GoalButton({ target }: { target: GoalTarget }) {
 
 // ─── Home: the Goals widget ───────────────────────────────────────────────────
 
-function Cover({ goal, tunes, size = 'size-10' }: { goal: GoalProgress; tunes: TuneSummary[]; size?: string }) {
-  const url = goal.kind === 'tune' ? tunes.find(t => t.id === goal.tuneId)?.albumArt?.url : undefined;
-  return url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" className={`${size} shrink-0 rounded-inset object-cover`} />
-  ) : (
-    <span className={`flex ${size} shrink-0 items-center justify-center rounded-inset bg-muted text-primary`} aria-hidden>
-      <Target className="size-4" />
-    </span>
-  );
-}
-
 // Active goals in slot order (priority), and the goals waiting in Up next, in order
 function arrange(goals: GoalProgress[]) {
   const byPos = (a: GoalProgress, b: GoalProgress) => a.position - b.position;
@@ -581,202 +568,658 @@ function arrange(goals: GoalProgress[]) {
   };
 }
 
-export function GoalsWidget({ onSeeAll, className }: { onSeeAll: () => void; className?: string }) {
-  const { goals, goalsError } = usePracticeData();
-  const tunes = useTunes();
-  const ladderRows = useLadderRows();
-  const [sheetFor, setSheetFor] = useState<GoalTarget | null>(null);
-  const slots = goals ? arrange(goals.goals).slots : [];
-
-  return (
-    <Widget
-      icon={<Target />}
-      label="Goals"
-      className={className}
-      action={
-        <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onSeeAll}>
-          See all
-          <ChevronRight aria-hidden />
-        </Button>
-      }
-    >
-      {!goals ? (
-        goalsError ? (
-          <p className="text-sm text-destructive">{goalsError}</p>
-        ) : (
-          <div className="h-24 animate-pulse rounded-inset bg-muted/60" aria-busy="true" />
-        )
-      ) : (
-        <ol className="flex flex-col gap-2">
-          {!goals.migrated && <small className="text-muted-foreground">{MIGRATION_NOTE}</small>}
-          {[0, 1, 2].map(i => {
-            const g = slots[i];
-            return (
-              <li key={g?.id ?? `empty-${i}`}>
-                {g ? (
-                  <button
-                    type="button"
-                    onClick={() => setSheetFor(targetOf(g))}
-                    className="flex w-full items-center gap-3 rounded-inset p-1.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span className="w-3 shrink-0 text-xs text-muted-foreground tabular-nums">{i + 1}</span>
-                    <Cover goal={g} tunes={tunes} />
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">{goalTitle(g, tunes)}</span>
-                        {g.id === goals.focusId && <Badge variant="secondary">Today</Badge>}
-                        {g.targetDate && <small className="ml-auto shrink-0 text-muted-foreground">by {shortDate(g.targetDate)}</small>}
-                      </span>
-                      {!!g.stepsTotal && <Meter value={g.stepsDone ?? 0} max={g.stepsTotal} className="h-1.5" />}
-                      {g.nextStep && <small className="truncate text-muted-foreground">{g.nextStep}</small>}
-                    </span>
-                  </button>
-                ) : null}
-                {g?.kind === 'tune' && tunes.find(t => t.id === g.tuneId) && (
-                  <div className="pl-8">
-                    <ListenTask tune={tunes.find(t => t.id === g.tuneId)!} rows={ladderRows} compact />
-                  </div>
-                )}
-                {!g && (
-                  <button
-                    type="button"
-                    onClick={onSeeAll}
-                    className="flex w-full items-center gap-3 rounded-inset border border-dashed border-border p-2 text-left text-sm text-muted-foreground outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span className="w-3 shrink-0 text-xs tabular-nums">{i + 1}</span>
-                    <Plus className="size-4" aria-hidden />
-                    Add goal
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      <GoalSheet target={sheetFor} open={!!sheetFor} onOpenChange={o => !o && setSheetFor(null)} />
-    </Widget>
-  );
-}
-
-// ─── Adding a goal: pick a tune, a skill or a practice item ───────────────────
-
 type PickKind = 'tune' | 'skill' | 'item';
 
-// ─── Goal slot cards ──────────────────────────────────────────────────────────
-
-const SLOT_SHELL = 'relative flex h-full flex-col overflow-hidden rounded-surface border transition duration-200 ease-out';
-
-type DropTarget = {
-  className?: string;
-  dropping: boolean;
-  onDragOver: (e: React.DragEvent) => void;
-  onDragLeave: () => void;
-  onDrop: (e: React.DragEvent) => void;
-};
-
-function SlotNumber({ slot }: { slot: number }) {
-  return (
-    <span className="flex size-8 items-center justify-center rounded-full bg-background/80 text-sm font-semibold tabular-nums shadow-sm backdrop-blur">
-      {slot + 1}
-    </span>
-  );
+/** Listening homework still to do for a tune goal (null when done or nothing to listen to). */
+function listensPending(tune: Tune | undefined, rows: ProgressRow[]): number | null {
+  if (!tune || !tune.recordings.some(r => r.youtubeId)) return null;
+  if (rows.some(r => r.tuneId === tune.id && r.rung === 'listen')) return null;
+  try {
+    const n = (JSON.parse(localStorage.getItem(`tune-listens:${tune.id}`) ?? '[]') as string[]).length;
+    return Math.min(n, 3);
+  } catch {
+    return 0;
+  }
 }
 
-/** An empty slot: the same card shape, dashed, with one + button that offers a tune, skill or item. */
-function EmptySlot({
+/** Changing goals from Home: run actions, reorder, move into a slot, drag and drop. */
+function useGoalBoard() {
+  const { goals, goalAction } = usePracticeData();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropSlot, setDropSlot] = useState<number | null>(null);
+
+  async function run(steps: [method: 'PATCH' | 'DELETE', body: object][]) {
+    setBusy(true);
+    setError('');
+    try {
+      for (const [method, body] of steps) await goalAction(method, body);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const { slots, next, done } = arrange(goals?.goals ?? []);
+  const orderOf = (s: GoalProgress[], n: GoalProgress[]) => [...s, ...n, ...done].map(g => g.id);
+  const reorder = (s: GoalProgress[], n: GoalProgress[]) => run([['PATCH', { order: orderOf(s, n) }]]);
+
+  /** Put a goal into slot i (0-based): reorders, fills an empty slot, or swaps with the occupant. */
+  function placeInSlot(id: string, i: number) {
+    const goal = (goals?.goals ?? []).find(g => g.id === id);
+    if (!goal) return;
+    const occupant = slots[i];
+    if (goal.status === 'active') {
+      const s = slots.filter(g => g.id !== id);
+      s.splice(Math.min(i, s.length), 0, goal);
+      return reorder(s, next);
+    }
+    if (occupant) {
+      // Swap: the incoming goal takes the occupant's slot; the occupant waits in Up next
+      return run([['PATCH', { id, action: 'activate', replaceId: occupant.id }]]);
+    }
+    const s = [...slots];
+    s.splice(Math.min(i, s.length), 0, goal);
+    return run([
+      ['PATCH', { id, action: 'activate' }],
+      ['PATCH', { order: orderOf(s, next.filter(g => g.id !== id)) }],
+    ]);
+  }
+
+  function moveWithin(list: GoalProgress[], id: string, delta: number, isSlots: boolean) {
+    const from = list.findIndex(g => g.id === id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= list.length) return;
+    const l = [...list];
+    [l[from], l[to]] = [l[to], l[from]];
+    return isSlots ? reorder(l, next) : reorder(slots, l);
+  }
+
+  const dragProps = (id: string) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      e.dataTransfer.setData('text/plain', id);
+      e.dataTransfer.effectAllowed = 'move';
+      setDragId(id);
+    },
+    onDragEnd: () => {
+      setDragId(null);
+      setDropSlot(null);
+    },
+  });
+  const dropProps = (i: number) => ({
+    onDragOver: (e: React.DragEvent) => {
+      if (!dragId) return;
+      e.preventDefault();
+      setDropSlot(i);
+    },
+    onDragLeave: () => setDropSlot(s => (s === i ? null : s)),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain') || dragId;
+      setDragId(null);
+      setDropSlot(null);
+      if (id) placeInSlot(id, i);
+    },
+  });
+
+  // Remove asks first (an in-app dialog), then deletes; Up next fills the freed slot
+  const [removing, setRemoving] = useState<GoalProgress | null>(null);
+  const askRemove = (g: GoalProgress) => {
+    setError('');
+    setRemoving(g);
+  };
+  async function confirmRemove() {
+    if (!removing) return;
+    setBusy(true);
+    setError('');
+    try {
+      await goalAction('DELETE', { id: removing.id });
+      setRemoving(null);
+    } catch (e) {
+      setError(`Couldn't remove it: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return {
+    busy,
+    error,
+    slots,
+    next,
+    done,
+    run,
+    placeInSlot,
+    moveWithin,
+    dragProps,
+    dropProps,
+    dragId,
+    dropSlot,
+    removing,
+    askRemove,
+    confirmRemove,
+    cancelRemove: () => setRemoving(null),
+  };
+}
+
+type Board = ReturnType<typeof useGoalBoard>;
+type DropProps = ReturnType<Board['dropProps']>;
+
+/** One compact poster tile on Home: cover, slot, name, next step, progress; play on hover. */
+function HomeSlot({
+  goal: g,
   slot,
-  onPick,
-  className,
-  dropping,
-  ...drop
-}: DropTarget & { slot: number; onPick: (kind: PickKind) => void }) {
-  const [choosing, setChoosing] = useState(false);
+  tunes,
+  rows,
+  days,
+  isToday,
+  board,
+  onEdit,
+  onPractice,
+}: {
+  goal: GoalProgress;
+  slot: number;
+  tunes: TuneSummary[];
+  rows: ProgressRow[];
+  days: number;
+  isToday: boolean;
+  board: Board;
+  onEdit: () => void;
+  onPractice?: () => void;
+}) {
+  const name = goalTitle(g, tunes);
+  const tune = g.kind === 'tune' ? tunes.find(t => t.id === g.tuneId) : undefined;
+  const cover = tune?.albumArt?.url;
+  const listened = listensPending(tune, rows);
+  const pct = g.stepsTotal ? Math.round(((g.stepsDone ?? 0) / g.stepsTotal) * 100) : null;
+  const { busy, slots, run, moveWithin } = board;
+  const pace = g.targetDate
+    ? planFor({ tune, rows, targetDate: g.targetDate, startedOn: dayKey(g.createdAt), slot, activeCount: slots.length, days })
+    : null;
+  const dropping = board.dropSlot === slot;
   return (
     <li
-      {...drop}
+      {...board.dragProps(g.id)}
+      {...board.dropProps(slot)}
       className={cn(
-        SLOT_SHELL,
-        'min-h-64 items-center justify-center gap-3 border-2 border-dashed p-4',
-        dropping ? 'border-primary bg-primary/5' : 'border-border',
-        className
+        'group relative aspect-[4/3] cursor-grab rounded-surface border border-border bg-muted shadow-sm transition duration-200 ease-out active:cursor-grabbing sm:aspect-[5/4] lg:aspect-[16/10]',
+        'motion-safe:hover:-translate-y-1 hover:shadow-lg focus-within:shadow-lg',
+        isToday && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
+        dropping && 'border-primary ring-2 ring-primary',
+        board.dragId === g.id && 'opacity-50'
       )}
     >
-      <span className="absolute top-3 left-3 opacity-60">
-        <SlotNumber slot={slot} />
-      </span>
-      {slot === 0 && <small className="absolute top-4 left-14 text-muted-foreground">Main focus</small>}
-      {choosing ? (
-        <div className="flex flex-col items-center gap-2" role="group" aria-label="Add a goal">
-          <small className="text-muted-foreground">Add a…</small>
-          <div className="flex flex-wrap justify-center gap-1.5">
-            {(
-              [
-                ['tune', 'Tune'],
-                ['skill', 'Skill'],
-                ['item', 'Practice item'],
-              ] as const
-            ).map(([k, label], n) => (
-              <Button
-                key={k}
-                size="sm"
-                variant="outline"
-                autoFocus={n === 0}
-                onClick={() => {
-                  setChoosing(false);
-                  onPick(k);
-                }}
-              >
-                {label}
-              </Button>
-            ))}
+      {/* Picture layers, clipped to the tile (the tile itself isn't, so the ⋮ menu can open past it) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden>
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={cover}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 size-full object-cover transition duration-300 ease-out motion-safe:group-hover:scale-[1.04]"
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-start justify-center bg-linear-to-br from-primary/25 via-primary/10 to-muted pt-8 text-primary">
+            {g.kind === 'tune' ? <Disc3 className="size-12 opacity-60" /> : <Target className="size-12 opacity-60" />}
           </div>
-          <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={() => setChoosing(false)}>
-            Cancel
-          </Button>
-        </div>
-      ) : (
-        <Button size="sm" variant="outline" onClick={() => setChoosing(true)} aria-label={`Add a goal to slot ${slot + 1}`}>
-          <Plus aria-hidden />
-          Add goal
+        )}
+        {/* Scrim so the text reads over any cover, in light and dark */}
+        <div className="absolute inset-0 bg-linear-to-t from-background via-background/70 to-transparent" />
+      </div>
+
+      {/* The whole tile opens the goal */}
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`${name}${isToday ? ", today's focus" : ''}. Edit goal`}
+        className="absolute inset-0 rounded-surface outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      />
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-2.5">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="flex size-7 items-center justify-center rounded-full bg-background/85 text-xs font-semibold tabular-nums shadow-sm backdrop-blur">
+            {slot + 1}
+          </span>
+          {slot === 0 && <Badge>Main focus</Badge>}
+          {isToday && <Badge variant="secondary">Today</Badge>}
+        </span>
+        <span className="flex items-center gap-1.5">
+          {listened !== null && (
+            <span
+              className="flex items-center gap-1 rounded-control bg-background/85 px-1.5 py-0.5 text-xs shadow-sm backdrop-blur"
+              title={`Listening homework: ${listened} of 3`}
+            >
+              <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+              <Headphones className="size-3" aria-hidden />
+              <span className="sr-only">Listening homework:</span>
+              {listened}/3
+            </span>
+          )}
+          {g.targetDate && (
+            <span
+              className={cn(
+                'rounded-control px-2 py-0.5 text-xs font-medium shadow-sm backdrop-blur',
+                dueSoon(g.targetDate) ? 'bg-destructive/90 text-white' : 'bg-background/85'
+              )}
+            >
+              by {shortDate(g.targetDate)}
+            </span>
+          )}
+          <span className="pointer-events-auto">
+            <GoalMenu
+              name={name}
+              items={[
+                { label: 'Edit', onSelect: onEdit },
+                { label: 'Mark done', onSelect: () => run([['PATCH', { id: g.id, action: 'done' }]]), disabled: busy },
+                { label: 'Move to Up next', onSelect: () => run([['PATCH', { id: g.id, action: 'later' }]]), disabled: busy },
+                { label: 'Raise priority', onSelect: () => moveWithin(slots, g.id, -1, true), disabled: busy || slot === 0 },
+                { label: 'Lower priority', onSelect: () => moveWithin(slots, g.id, 1, true), disabled: busy || slot >= slots.length - 1 },
+                { label: 'Remove…', onSelect: () => board.askRemove(g), disabled: busy },
+              ]}
+            />
+          </span>
+        </span>
+      </div>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1.5 p-3 pr-14">
+        <span className="truncate font-heading text-base font-semibold">{name}</span>
+        {g.nextStep && <small className="truncate text-muted-foreground">{g.nextStep}</small>}
+        {pct !== null && (
+          <span className="flex items-center gap-2">
+            <Meter value={g.stepsDone ?? 0} max={g.stepsTotal!} className="h-1 flex-1" />
+            <small className="text-muted-foreground tabular-nums">{pct}%</small>
+            <PaceChip status={pace?.status ?? null} />
+          </span>
+        )}
+      </div>
+
+      {onPractice && (
+        <Button
+          size="icon"
+          onClick={onPractice}
+          aria-label={`Practise ${name} now`}
+          className={cn(
+            'absolute right-3 bottom-3 rounded-full shadow-lg transition duration-200',
+            'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100',
+            'motion-safe:translate-y-1 motion-safe:group-hover:translate-y-0 motion-safe:group-focus-within:translate-y-0'
+          )}
+        >
+          <Play className="fill-current" aria-hidden />
         </Button>
       )}
     </li>
   );
 }
 
+/** An empty Home slot: a dashed tile with one +, which offers a tune, skill or practice item. */
+function HomeEmptySlot({
+  slot,
+  onPick,
+  dropping,
+  drop,
+}: {
+  slot: number;
+  onPick: (kind: PickKind) => void;
+  dropping: boolean;
+  drop: DropProps;
+}) {
+  const [choosing, setChoosing] = useState(false);
+  return (
+    <li
+      {...drop}
+      className={cn(
+        'relative flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-surface border-2 border-dashed p-3 text-muted-foreground transition duration-200 ease-out hover:border-primary/50 hover:bg-primary/5 sm:aspect-[5/4] lg:aspect-[16/10]',
+        dropping ? 'border-primary bg-primary/5' : 'border-border'
+      )}
+    >
+      <span className="absolute top-2.5 left-2.5 flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums">
+        {slot + 1}
+      </span>
+      {choosing ? (
+        <div className="flex flex-col items-center gap-1.5" role="group" aria-label={`Add a goal to slot ${slot + 1}`}>
+          {(
+            [
+              ['tune', 'Tune'],
+              ['skill', 'Skill'],
+              ['item', 'Practice item'],
+            ] as const
+          ).map(([k, label], n) => (
+            <Button
+              key={k}
+              size="xs"
+              variant="outline"
+              autoFocus={n === 0}
+              onClick={() => {
+                setChoosing(false);
+                onPick(k);
+              }}
+            >
+              {label}
+            </Button>
+          ))}
+          <Button size="xs" variant="ghost" onClick={() => setChoosing(false)}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <Button
+          size="icon"
+          variant="outline"
+          className="rounded-full"
+          onClick={() => setChoosing(true)}
+          aria-label={`Add a goal to slot ${slot + 1}`}
+        >
+          <Plus aria-hidden />
+        </Button>
+      )}
+    </li>
+  );
+}
+
+/** Up next and Done, in a drawer from the right: the same actions the old Goals page had. */
+function GoalListsDrawer({
+  open,
+  onOpenChange,
+  board,
+  tunes,
+  onEdit,
+  onPractice,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  board: Board;
+  tunes: TuneSummary[];
+  onEdit: (g: GoalProgress) => void;
+  onPractice?: (goalId: string) => void;
+}) {
+  const { busy, error, slots, next, done, run, placeInSlot, moveWithin } = board;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className={cn(
+          // A drawer pinned to the right edge (edge-pinned panels are square), sliding in from the right
+          'inset-y-0 right-0 left-auto flex h-dvh max-h-dvh w-full max-w-md flex-col gap-4 rounded-none pt-5 *:data-grabber:hidden',
+          'data-starting-style:translate-x-full data-starting-style:translate-y-0 data-ending-style:translate-x-full data-ending-style:translate-y-0',
+          'sm:top-0 sm:right-0 sm:bottom-0 sm:left-auto sm:h-dvh sm:max-h-dvh sm:w-full sm:max-w-md sm:translate-x-0 sm:translate-y-0 sm:rounded-none',
+          'sm:data-starting-style:translate-x-full sm:data-starting-style:translate-y-0 sm:data-starting-style:scale-100 sm:data-starting-style:opacity-100',
+          'sm:data-ending-style:translate-x-full sm:data-ending-style:translate-y-0 sm:data-ending-style:scale-100 sm:data-ending-style:opacity-100'
+        )}
+      >
+        <DialogHeader>
+          <DialogTitle>Up next and Done</DialogTitle>
+          <DialogDescription>
+            Three goals are active at a time. Sessions take turns between slots: 1, 2, 1, 3, then repeat, and a goal due
+            within two weeks goes first.
+          </DialogDescription>
+        </DialogHeader>
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm">Up next ({next.length})</h3>
+          {next.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing waiting. Use ⋮ → Move to Up next on a goal to free its slot.</p>
+          ) : (
+            <ol className="flex flex-col gap-1.5">
+              {next.map((g, i) => (
+                <li key={g.id} className="flex flex-wrap items-center gap-2 rounded-inset border border-border px-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate">
+                    {goalTitle(g, tunes)}
+                    {g.targetDate && <small className="ml-2 text-muted-foreground">by {shortDate(g.targetDate)}</small>}
+                  </span>
+                  {onPractice && (
+                    <Button size="xs" variant="ghost" onClick={() => onPractice(g.id)}>
+                      <Play aria-hidden />
+                      Start now
+                    </Button>
+                  )}
+                  <GoalMenu
+                    name={goalTitle(g, tunes)}
+                    items={[
+                      ...[0, 1, 2].map(slot => ({
+                        label: `Move to slot ${slot + 1}${slots[slot] ? ` (swap with ${goalTitle(slots[slot], tunes)})` : ' (empty)'}`,
+                        onSelect: () => placeInSlot(g.id, slot),
+                        disabled: busy,
+                      })),
+                      { label: 'Edit', onSelect: () => onEdit(g) },
+                      { label: 'Move up', onSelect: () => moveWithin(next, g.id, -1, false), disabled: busy || i === 0 },
+                      { label: 'Move down', onSelect: () => moveWithin(next, g.id, 1, false), disabled: busy || i === next.length - 1 },
+                      { label: 'Remove…', onSelect: () => board.askRemove(g), disabled: busy },
+                    ]}
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm">Done ({done.length})</h3>
+          {done.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Finished goals land here.</p>
+          ) : (
+            <ul className="flex flex-col gap-1.5">
+              {done.map(g => (
+                <li key={g.id} className="flex flex-wrap items-center gap-2 rounded-inset border border-border px-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate">{goalTitle(g, tunes)}</span>
+                  {g.finishedAt && <small className="text-muted-foreground">finished {finishedText(g.finishedAt)}</small>}
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={busy || slots.length >= MAX_ACTIVE}
+                    title={slots.length >= MAX_ACTIVE ? 'All three slots are full' : undefined}
+                    onClick={() => run([['PATCH', { id: g.id, action: 'activate' }]])}
+                  >
+                    Work on it again
+                  </Button>
+                  <Button size="xs" variant="ghost" className="text-muted-foreground" disabled={busy} onClick={() => board.askRemove(g)}>
+                    Remove
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** "Remove this goal?" — says what happens, and shows the error if the server says no. */
+function RemoveGoalDialog({ board, tunes }: { board: Board; tunes: TuneSummary[] }) {
+  const g = board.removing;
+  return (
+    <Dialog open={!!g} onOpenChange={o => !o && !board.busy && board.cancelRemove()}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Remove {g ? goalTitle(g, tunes) : 'this goal'}?</DialogTitle>
+          <DialogDescription>
+            The goal goes away. Its practice items stay in Practice items
+            {g?.kind === 'tune' ? ", and the tune's learning progress is kept if you add it again" : ''}.
+            {g?.status === 'active' ? ' The next goal in Up next takes its slot.' : ''}
+          </DialogDescription>
+        </DialogHeader>
+        {board.error && (
+          <p role="alert" className="rounded-inset bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {board.error}
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="ghost" disabled={board.busy} onClick={board.cancelRemove}>
+            Cancel
+          </Button>
+          <Button variant="destructive" disabled={board.busy} onClick={() => void board.confirmRemove()}>
+            {board.busy ? 'Removing…' : 'Remove'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Home's Goals tile: the three slots, plus Up next and Done. Goals live here (no separate page). */
+export function GoalsWidget({ onPractice, className }: { onPractice?: (goalId: string) => void; className?: string }) {
+  const { goals, goalsError } = usePracticeData();
+  const tunes = useTunes();
+  const ladderRows = useLadderRows();
+  const [days] = usePracticeDays();
+  const board = useGoalBoard();
+  const [sheetFor, setSheetFor] = useState<GoalTarget | null>(null);
+  const [picking, setPicking] = useState<PickKind | null>(null);
+  const [lists, setLists] = useState(false);
+  const { slots, next, done } = board;
+
+  return (
+    <Widget icon={<Target />} label="Goals" className={cn('overflow-visible', className)}>
+      {!goals ? (
+        goalsError ? (
+          <p className="text-sm text-destructive">{goalsError}</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-3" aria-busy="true">
+            {[0, 1, 2].map(i => (
+              <div key={i} className="aspect-[4/3] animate-pulse rounded-surface bg-muted/60 sm:aspect-[5/4] lg:aspect-[16/10]" />
+            ))}
+          </div>
+        )
+      ) : (
+        <>
+          {!goals.migrated && <small className="text-muted-foreground">{MIGRATION_NOTE}</small>}
+          <ol className="grid gap-3 p-0.5 sm:grid-cols-3">
+            {[0, 1, 2].map(i => {
+              const g = slots[i];
+              return g ? (
+                <HomeSlot
+                  key={g.id}
+                  goal={g}
+                  slot={i}
+                  tunes={tunes}
+                  rows={ladderRows}
+                  days={days}
+                  isToday={g.id === goals.focusId}
+                  board={board}
+                  onEdit={() => setSheetFor(targetOf(g))}
+                  onPractice={onPractice && (() => onPractice(g.id))}
+                />
+              ) : (
+                <HomeEmptySlot
+                  key={`empty-${i}`}
+                  slot={i}
+                  onPick={setPicking}
+                  dropping={board.dropSlot === i}
+                  drop={board.dropProps(i)}
+                />
+              );
+            })}
+          </ol>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <button
+              type="button"
+              onClick={() => setLists(true)}
+              className="rounded-control underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+            >
+              Up next ({next.length}) · Done ({done.length})
+            </button>
+            <small className="pointer-coarse:hidden">Drag a tile to change its priority.</small>
+            {board.error && !lists && !board.removing && (
+              <p role="alert" className="w-full rounded-inset bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {board.error}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+      <GoalListsDrawer
+        open={lists}
+        onOpenChange={setLists}
+        board={board}
+        tunes={tunes}
+        onEdit={g => {
+          setLists(false);
+          setSheetFor(targetOf(g));
+        }}
+        onPractice={
+          onPractice &&
+          (id => {
+            setLists(false);
+            onPractice(id);
+          })
+        }
+      />
+      <GoalPicker
+        kind={picking}
+        onClose={() => setPicking(null)}
+        onChoose={t => {
+          setPicking(null);
+          setSheetFor(t);
+        }}
+      />
+      <GoalSheet target={sheetFor} open={!!sheetFor} onOpenChange={o => !o && setSheetFor(null)} />
+      <RemoveGoalDialog board={board} tunes={tunes} />
+    </Widget>
+  );
+}
+
+// ─── Adding a goal: pick a tune, a skill or a practice item ───────────────────
+
 /** The kebab menu on a goal card: Edit, Mark done, Move to Up next, Remove (+ priority moves). */
 function GoalMenu({ name, items }: { name: string; items: { label: string; onSelect: () => void; disabled?: boolean }[] }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  // Close on a press outside or Esc. (Not on blur: Safari doesn't focus a clicked button, so a
+  // blur-to-close menu shut before its item's click landed and nothing happened.)
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
   return (
     <div
+      ref={ref}
       className="relative"
-      onBlur={e => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOpen(false)}
-      onKeyDown={e => e.key === 'Escape' && setOpen(false)}
+      // Pressing the menu mustn't start a tile drag
+      draggable={false}
+      onDragStart={e => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
     >
       <Button
         size="icon-sm"
         variant="secondary"
-        className="bg-background/80 shadow-sm backdrop-blur"
+        className="bg-background/80 shadow-sm backdrop-blur pointer-coarse:size-11"
         aria-label={`Options for ${name}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
+        onClick={e => {
+          e.stopPropagation();
+          setOpen(o => !o);
+        }}
       >
         <EllipsisVertical aria-hidden />
       </Button>
       {open && (
-        <div role="menu" className="absolute top-full right-0 z-20 mt-1 flex min-w-44 flex-col rounded-inset border border-border bg-popover p-1 shadow-lg">
+        <div role="menu" className="absolute top-full right-0 z-30 mt-1 flex min-w-44 flex-col rounded-inset border border-border bg-popover/95 p-1 shadow-lg backdrop-blur-xl">
           {items.map(it => (
             <button
               key={it.label}
               type="button"
               role="menuitem"
               disabled={it.disabled}
-              onClick={() => {
+              onClick={e => {
+                e.stopPropagation();
                 setOpen(false);
                 it.onSelect();
               }}
-              className="rounded-control px-2.5 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted disabled:opacity-40"
+              className="rounded-control px-2.5 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted disabled:opacity-40 pointer-coarse:py-3"
             >
               {it.label}
             </button>
@@ -793,158 +1236,6 @@ function dueSoon(date: string | null): boolean {
   return days <= 7;
 }
 
-/** A filled slot: a poster card — cover on top, then name, next step, progress and items. */
-function SlotCard({
-  goal: g,
-  slot,
-  tunes,
-  items,
-  isToday,
-  busy,
-  dragging,
-  canRaise,
-  canLower,
-  dragProps,
-  onEdit,
-  onPractice,
-  onAction,
-  onMove,
-  rows,
-  activeCount,
-  days,
-  className,
-  dropping,
-  ...drop
-}: DropTarget & {
-  goal: GoalProgress;
-  slot: number;
-  tunes: TuneSummary[];
-  items: PracticeLogEntry[];
-  isToday: boolean;
-  busy: boolean;
-  dragging: boolean;
-  canRaise: boolean;
-  canLower: boolean;
-  dragProps: React.HTMLAttributes<HTMLLIElement> & { draggable: boolean };
-  onEdit: () => void;
-  onPractice?: () => void;
-  onAction: (method: 'PATCH' | 'DELETE', body: object) => void;
-  onMove: (delta: number) => void;
-  rows: ProgressRow[];
-  activeCount: number;
-  days: number;
-}) {
-  const name = goalTitle(g, tunes);
-  const tune = g.kind === 'tune' ? tunes.find(t => t.id === g.tuneId) : undefined;
-  const cover = tune?.albumArt?.url;
-  const pace = g.targetDate
-    ? planFor({ tune, rows, targetDate: g.targetDate, startedOn: dayKey(g.createdAt), slot, activeCount, days })
-    : null;
-  const pct = g.stepsTotal ? Math.round(((g.stepsDone ?? 0) / g.stepsTotal) * 100) : null;
-  const main = slot === 0;
-  return (
-    <li
-      {...dragProps}
-      {...drop}
-      className={cn(
-        SLOT_SHELL,
-        'group cursor-grab bg-card shadow-sm active:cursor-grabbing',
-        'motion-safe:hover:-translate-y-1 hover:shadow-lg',
-        dropping ? 'border-primary ring-2 ring-primary' : main ? 'border-primary/40' : 'border-border',
-        dragging && 'opacity-50',
-        className
-      )}
-    >
-      {/* Poster: the album cover, or a concept glyph on a soft theme gradient */}
-      <div className={cn('relative w-full overflow-hidden bg-muted', main ? 'aspect-[21/9]' : 'aspect-video')}>
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" draggable={false} className="size-full object-cover" />
-        ) : (
-          <div className="flex size-full items-center justify-center bg-linear-to-br from-primary/25 via-primary/10 to-muted text-primary" aria-hidden>
-            {g.kind === 'tune' ? <Disc3 className="size-14 opacity-70" /> : <Target className="size-14 opacity-70" />}
-          </div>
-        )}
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-          <span className="flex items-center gap-2">
-            <SlotNumber slot={slot} />
-            {main && <Badge>Main focus</Badge>}
-            {isToday && <Badge variant="secondary">Today</Badge>}
-          </span>
-          <span className="flex items-center gap-1.5">
-            {g.targetDate && (
-              <span
-                className={cn(
-                  'rounded-control px-2 py-0.5 text-xs font-medium shadow-sm backdrop-blur',
-                  dueSoon(g.targetDate) ? 'bg-destructive/90 text-white' : 'bg-background/80'
-                )}
-              >
-                by {shortDate(g.targetDate)}
-              </span>
-            )}
-            <GoalMenu
-              name={name}
-              items={[
-                { label: 'Edit', onSelect: onEdit },
-                { label: 'Mark done', onSelect: () => onAction('PATCH', { id: g.id, action: 'done' }), disabled: busy },
-                { label: 'Move to Up next', onSelect: () => onAction('PATCH', { id: g.id, action: 'later' }), disabled: busy },
-                { label: 'Raise priority', onSelect: () => onMove(-1), disabled: busy || !canRaise },
-                { label: 'Lower priority', onSelect: () => onMove(1), disabled: busy || !canLower },
-                { label: 'Remove', onSelect: () => onAction('DELETE', { id: g.id }), disabled: busy },
-              ]}
-            />
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex flex-col gap-0.5">
-          <small className="text-muted-foreground">{g.kind === 'tune' ? 'Tune' : 'Skill'}</small>
-          <h3 className="truncate">{name}</h3>
-        </div>
-        {g.nextStep &&
-          (onPractice ? (
-            <button
-              type="button"
-              onClick={onPractice}
-              className="flex items-center gap-2 self-start rounded-control text-left text-sm outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-              title="Plan today's session around this goal"
-            >
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Play className="size-3 fill-current" aria-hidden />
-              </span>
-              {g.nextStep}
-            </button>
-          ) : (
-            <p className="text-sm">{g.nextStep}</p>
-          ))}
-        {pct !== null && (
-          <div className="flex items-center gap-2">
-            <Meter value={g.stepsDone ?? 0} max={g.stepsTotal!} className="h-1.5 flex-1" />
-            <small className="w-9 text-right text-muted-foreground tabular-nums">{pct}%</small>
-            <PaceChip status={pace?.status ?? null} />
-          </div>
-        )}
-        {tune && <ListenTask tune={tune} rows={rows} />}
-        <div className="mt-auto flex flex-wrap gap-1">
-          {items.slice(0, 3).map(e => (
-            <Badge key={e.id} variant="outline" className="max-w-full truncate font-normal">
-              {e.topic}
-            </Badge>
-          ))}
-          {items.length > 3 && (
-            <Badge variant="secondary" className="font-normal">
-              +{items.length - 3}
-            </Badge>
-          )}
-          {items.length === 0 && <small className="text-muted-foreground">No practice items yet</small>}
-        </div>
-      </div>
-    </li>
-  );
-}
-
-// One picker for every way to add a goal: tabs for a tune, a skill or a practice item
 function GoalPicker({
   kind: openKind,
   onClose,
@@ -1033,251 +1324,3 @@ function GoalPicker({
   );
 }
 
-// ─── Goals page (under Library) ───────────────────────────────────────────────
-
-export function GoalsPage({ onPractice }: { onPractice?: (goalId: string) => void }) {
-  const { goals, goalsError, log, goalAction } = usePracticeData();
-  const tunes = useTunes();
-  const ladderRows = useLadderRows();
-  const [days] = usePracticeDays();
-  const [sheetFor, setSheetFor] = useState<GoalTarget | null>(null);
-  const [picking, setPicking] = useState<PickKind | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [dropSlot, setDropSlot] = useState<number | null>(null);
-
-  async function run(steps: [method: 'PATCH' | 'DELETE', body: object][]) {
-    setBusy(true);
-    setError('');
-    try {
-      for (const [method, body] of steps) await goalAction(method, body);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const { slots, next, done } = arrange(goals?.goals ?? []);
-  const orderOf = (s: GoalProgress[], n: GoalProgress[]) => ['order', [...s, ...n, ...done].map(g => g.id)] as const;
-  const reorder = (s: GoalProgress[], n: GoalProgress[]) => run([['PATCH', { order: orderOf(s, n)[1] }]]);
-
-  /** Put a goal into slot i (0-based): reorders, fills an empty slot, or swaps with the occupant. */
-  function placeInSlot(id: string, i: number) {
-    const goal = (goals?.goals ?? []).find(g => g.id === id);
-    if (!goal) return;
-    const occupant = slots[i];
-    if (goal.status === 'active') {
-      const s = slots.filter(g => g.id !== id);
-      s.splice(Math.min(i, s.length), 0, goal);
-      return reorder(s, next);
-    }
-    if (occupant) {
-      // Swap: the incoming goal takes the occupant's slot; the occupant waits in Up next
-      return run([['PATCH', { id, action: 'activate', replaceId: occupant.id }]]);
-    }
-    const s = [...slots];
-    s.splice(Math.min(i, s.length), 0, goal);
-    return run([
-      ['PATCH', { id, action: 'activate' }],
-      ['PATCH', { order: orderOf(s, next.filter(g => g.id !== id))[1] }],
-    ]);
-  }
-
-  function moveWithin(list: GoalProgress[], id: string, delta: number, isSlots: boolean) {
-    const from = list.findIndex(g => g.id === id);
-    const to = from + delta;
-    if (from < 0 || to < 0 || to >= list.length) return;
-    const l = [...list];
-    [l[from], l[to]] = [l[to], l[from]];
-    return isSlots ? reorder(l, next) : reorder(slots, l);
-  }
-
-  const dragProps = (id: string) => ({
-    draggable: true,
-    onDragStart: (e: React.DragEvent) => {
-      e.dataTransfer.setData('text/plain', id);
-      e.dataTransfer.effectAllowed = 'move';
-      setDragId(id);
-    },
-    onDragEnd: () => {
-      setDragId(null);
-      setDropSlot(null);
-    },
-  });
-  const dropProps = (i: number) => ({
-    onDragOver: (e: React.DragEvent) => {
-      if (!dragId) return;
-      e.preventDefault();
-      setDropSlot(i);
-    },
-    onDragLeave: () => setDropSlot(s => (s === i ? null : s)),
-    onDrop: (e: React.DragEvent) => {
-      e.preventDefault();
-      const id = e.dataTransfer.getData('text/plain') || dragId;
-      setDragId(null);
-      setDropSlot(null);
-      if (id) placeInSlot(id, i);
-    },
-  });
-
-  return (
-    <div className="flex flex-col gap-4">
-      <h1 className="sr-only">Goals</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Goals</CardTitle>
-          <CardDescription>
-            Three slots, in priority order. Slot 1 is your main focus: sessions take turns 1, 2, 1, 3, and a goal due
-            within two weeks goes first. Drag to reorder, or drag one in from Up next.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {goalsError && <p className="text-sm text-destructive">{goalsError}</p>}
-          {goals && !goals.migrated && (
-            <p className="rounded-inset bg-muted px-3 py-2 text-sm text-muted-foreground">{MIGRATION_NOTE}</p>
-          )}
-          {!goals && !goalsError && <div className="h-40 animate-pulse rounded-inset bg-muted/60" aria-busy="true" />}
-
-          {goals && (
-            <>
-              <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {[0, 1, 2].map(i => {
-                  const g = slots[i];
-                  const span = i === 0 ? 'md:col-span-2' : '';
-                  const target = { ...dropProps(i), className: span, dropping: dropSlot === i };
-                  return g ? (
-                    <SlotCard
-                      key={g.id}
-                      goal={g}
-                      slot={i}
-                      tunes={tunes}
-                      rows={ladderRows}
-                      activeCount={slots.length}
-                      days={days}
-                      items={itemsForGoal(g, log ?? [])}
-                      isToday={g.id === goals.focusId}
-                      busy={busy}
-                      dragging={dragId === g.id}
-                      canRaise={i > 0}
-                      canLower={i < slots.length - 1}
-                      dragProps={dragProps(g.id)}
-                      {...target}
-                      onEdit={() => setSheetFor(targetOf(g))}
-                      onPractice={onPractice ? () => onPractice(g.id) : undefined}
-                      onAction={(method, body) => run([[method, body]])}
-                      onMove={delta => moveWithin(slots, g.id, delta, true)}
-                    />
-                  ) : (
-                    <EmptySlot key={`empty-${i}`} slot={i} {...target} onPick={k => setPicking(k)} />
-                  );
-                })}
-              </ol>
-
-              <section className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm">Up next</h3>
-                </div>
-                {next.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nothing waiting. Move a goal here from a slot to free it up.</p>
-                ) : (
-                  <ol className="flex flex-col gap-1.5">
-                    {next.map((g, i) => (
-                      <li
-                        key={g.id}
-                        {...dragProps(g.id)}
-                        className={`flex cursor-grab flex-wrap items-center gap-2 rounded-inset border border-border px-3 py-2 text-sm active:cursor-grabbing ${dragId === g.id ? 'opacity-50' : ''}`}
-                      >
-                        <span className="min-w-0 flex-1 truncate">
-                          {goalTitle(g, tunes)}
-                          {g.targetDate && <small className="ml-2 text-muted-foreground">by {shortDate(g.targetDate)}</small>}
-                        </span>
-                        <select
-                          aria-label={`Move ${goalTitle(g, tunes)} to a slot`}
-                          className={`${inputClass} py-1 text-xs`}
-                          value=""
-                          disabled={busy}
-                          onChange={e => e.target.value && placeInSlot(g.id, Number(e.target.value))}
-                        >
-                          <option value="">Move to slot…</option>
-                          {[0, 1, 2].map(s => (
-                            <option key={s} value={s}>
-                              Slot {s + 1}
-                              {slots[s] ? ` (swap with ${goalTitle(slots[s], tunes)})` : ' (empty)'}
-                            </option>
-                          ))}
-                        </select>
-                        <Button size="xs" variant="ghost" onClick={() => setSheetFor(targetOf(g))}>
-                          Edit
-                        </Button>
-                        <Button size="xs" variant="ghost" disabled={busy} onClick={() => run([['DELETE', { id: g.id }]])}>
-                          Remove
-                        </Button>
-                        <span className="flex">
-                          <Button
-                            size="icon-xs"
-                            variant="ghost"
-                            aria-label={`Move ${goalTitle(g, tunes)} up`}
-                            disabled={busy || i === 0}
-                            onClick={() => moveWithin(next, g.id, -1, false)}
-                          >
-                            <ArrowUp aria-hidden />
-                          </Button>
-                          <Button
-                            size="icon-xs"
-                            variant="ghost"
-                            aria-label={`Move ${goalTitle(g, tunes)} down`}
-                            disabled={busy || i === next.length - 1}
-                            onClick={() => moveWithin(next, g.id, 1, false)}
-                          >
-                            <ArrowDown aria-hidden />
-                          </Button>
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </section>
-
-              {done.length > 0 && (
-                <details className="group">
-                  <summary className="flex cursor-pointer list-none items-center gap-1 text-sm font-medium">
-                    <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
-                    Done ({done.length})
-                  </summary>
-                  <ul className="mt-2 flex flex-col gap-1.5">
-                    {done.map(g => (
-                      <li key={g.id} className="flex flex-wrap items-center gap-2 rounded-inset border border-border px-3 py-2 text-sm">
-                        <span className="min-w-0 flex-1 truncate">{goalTitle(g, tunes)}</span>
-                        {g.finishedAt && <small className="text-muted-foreground">finished {finishedText(g.finishedAt)}</small>}
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          disabled={busy || slots.length >= MAX_ACTIVE}
-                          onClick={() => run([['PATCH', { id: g.id, action: 'activate' }]])}
-                        >
-                          Work on it again
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-              {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-            </>
-          )}
-        </CardContent>
-      </Card>
-      <GoalPicker
-        kind={picking}
-        onClose={() => setPicking(null)}
-        onChoose={t => {
-          setPicking(null);
-          setSheetFor(t);
-        }}
-      />
-      <GoalSheet target={sheetFor} open={!!sheetFor} onOpenChange={o => !o && setSheetFor(null)} />
-    </div>
-  );
-}

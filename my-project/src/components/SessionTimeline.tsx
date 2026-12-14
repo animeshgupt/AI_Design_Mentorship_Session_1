@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { RatingPips } from '@/components/HomeWidgets';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { cn } from '@/lib/utils';
+import { PART_LABEL, partColor, partOf } from '@/lib/sessionParts';
 
 type TimelineBriefItem = {
   notionId: string;
@@ -235,10 +236,12 @@ function HorizontalCard({
       <div className="flex items-center gap-2">
         <span
           className="flex size-6 shrink-0 items-center justify-center rounded-full bg-background text-xs font-semibold text-foreground tabular-nums"
-          style={{ boxShadow: `0 0 0 2px ${itemColor(index)}` }}
+          style={{ boxShadow: `0 0 0 2px ${partColor(partOf(item))}` }}
         >
           {index + 1}
         </span>
+        {/* Which of the session's four parts this is: warm-up, technique, new material, fun */}
+        <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{PART_LABEL[partOf(item)]}</span>
         {isWeakest && (
           <span className="rounded-control bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
             Weakest

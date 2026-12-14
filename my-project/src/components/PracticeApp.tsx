@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, Disc3, House, ListChecks, Music, Play, RefreshCw, Target } from 'lucide-react';
+import { BookOpen, Disc3, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
-import ChatOverlay from '@/components/ChatOverlay';
+import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import FoundationsView from '@/components/FoundationsView';
 import TunesView from '@/components/TunesView';
-import { GoalsPage, GoalsWidget } from '@/components/Goals';
+import { GoalsWidget } from '@/components/Goals';
 import { PracticeItemsPage } from '@/components/PracticeItems';
 import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
-import SessionTimeline, { itemColor } from '@/components/SessionTimeline';
+import SessionTimeline from '@/components/SessionTimeline';
+import { groupByPart, PART_LABEL, partColor } from '@/lib/sessionParts';
 import SessionFeedback from '@/components/SessionFeedback';
 import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
@@ -28,22 +29,52 @@ import {
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { localDateKey } from '@/lib/dates';
+import { clearSession, loadSession } from '@/lib/sessionProgress';
 
 type Mode = 'plan' | 'playing' | 'review';
 
-type View = 'home' | 'goals' | 'items' | 'foundations' | 'tunes';
+type View = 'home' | 'items' | 'foundations' | 'tunes';
 
-type NavItem = { view: View; label: string; icon: typeof House };
+type Tab = 'home' | 'library';
+type LibraryView = 'items' | 'foundations' | 'tunes';
 
-// Side navigation: Home on its own, then the Library group (a header, not a link) holding
-// everything you browse — your practice items, the Foundations reference and the tunes.
-const HOME_NAV: NavItem = { view: 'home', label: 'Home', icon: House };
-const LIBRARY_NAV: NavItem[] = [
-  { view: 'goals', label: 'Goals', icon: Target },
-  { view: 'items', label: 'Practice items', icon: ListChecks },
-  { view: 'foundations', label: 'Foundations', icon: BookOpen },
-  { view: 'tunes', label: 'Tunes', icon: Disc3 },
+// Top tabs: Today, Goals, then Library, which holds everything you browse (its own tabs inside).
+// No side menu: the page, the tune grid and the chart get the full width.
+const TABS: { tab: Tab; label: string; icon: typeof House }[] = [
+  { tab: 'home', label: 'Today', icon: House },
+  { tab: 'library', label: 'Library', icon: Library },
 ];
+const LIBRARY_TABS: { view: LibraryView; label: string; icon: typeof House }[] = [
+  { view: 'tunes', label: 'Tunes', icon: Disc3 },
+  { view: 'foundations', label: 'Foundations', icon: BookOpen },
+  { view: 'items', label: 'Practice items', icon: ListChecks },
+];
+const VIEWS: View[] = ['home', 'items', 'foundations', 'tunes']; // ?view=goals (old) falls back to home
+
+// Goals live on Today (the Goals tile has Up next and Done too)
+const tabOf = (v: View): Tab => (v === 'home' ? 'home' : 'library');
+
+// Each screen lives in the URL (?view=tunes&tune=…), so Back, refresh and bookmarks keep your place
+type Place = { view: View; tune?: string; concept?: string };
+
+function readPlace(): Place {
+  const q = new URLSearchParams(window.location.search);
+  const v = q.get('view') as View | null;
+  return {
+    view: v && VIEWS.includes(v) ? v : 'home',
+    tune: q.get('tune') ?? undefined,
+    concept: q.get('concept') ?? undefined,
+  };
+}
+
+function placeUrl(p: Place): string {
+  const q = new URLSearchParams();
+  if (p.view !== 'home') q.set('view', p.view);
+  if (p.view === 'tunes' && p.tune) q.set('tune', p.tune);
+  if (p.view === 'foundations' && p.concept) q.set('concept', p.concept);
+  const qs = q.toString();
+  return qs ? `?${qs}` : window.location.pathname;
+}
 
 type TodayItem = { topic: string; minutesPracticed: number; selfRating: number };
 
@@ -129,34 +160,70 @@ function PracticeAppInner() {
   const [changedTempos, setChangedTempos] = useState<Record<string, number>>({});
   const [todayItems, setTodayItems] = useState<TodayItem[] | null>(null);
   const [showGenerator, setShowGenerator] = useState(false);
-  const [view, setView] = useState<View>('home');
+  const [view, setViewState] = useState<View>('home');
+  const [selectedTune, setSelectedTune] = useState<string | undefined>(undefined);
+  // The Library tab reopens on the last Library screen you used
+  const [lastLibrary, setLastLibrary] = useState<LibraryView>('tunes');
+  // A goal's play button asked for a plan built around it, but today's plan has your edits: confirm first
+  const [pendingGoal, setPendingGoal] = useState<string | null>(null);
+  // A session started earlier today and not yet logged (refresh, crash): offer to resume it
+  const [savedSession, setSavedSession] = useState<{ at: number; of: number } | null>(null);
+  // The page's large title; when it scrolls under the top bar, the bar shows it small
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const [condensed, setCondensed] = useState(false);
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setCondensed(!e.isIntersecting), { rootMargin: '-56px 0px 0px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [view, mode]);
   // Cross-links between Library views: the concept or practice item a link asked to open
   const [foundationsConcept, setFoundationsConcept] = useState<string | undefined>(undefined);
   const [highlightItem, setHighlightItem] = useState<string | undefined>(undefined);
 
+  function applyPlace(p: Place) {
+    setViewState(p.view);
+    if (p.view !== 'home') setLastLibrary(p.view);
+    setSelectedTune(p.tune);
+    if (p.concept) setFoundationsConcept(p.concept);
+  }
+
+  /** Go to a screen: a new browser history entry, so Back returns here. */
+  function navigate(p: Place) {
+    applyPlace(p);
+    if (typeof window !== 'undefined') window.history.pushState(p, '', placeUrl(p));
+    window.scrollTo({ top: 0 });
+  }
+
+  const setView = (v: View) => navigate({ view: v });
+
+  // Open on the screen in the URL, and follow Back / Forward
+  useEffect(() => {
+    // The URL is only readable after hydration (the server renders Today), so this sets state here
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    applyPlace(readPlace());
+    const onPop = () => applyPlace(readPlace());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  function selectTune(id: string | null) {
+    // Opening a tune is its own history entry (Back closes it); closing replaces it
+    const p: Place = { view: 'tunes', tune: id ?? undefined };
+    setSelectedTune(p.tune);
+    if (id) window.history.pushState(p, '', placeUrl(p));
+    else window.history.replaceState(p, '', placeUrl(p));
+  }
+
   function openConcept(id: string) {
     setFoundationsConcept(id);
-    setView('foundations');
+    navigate({ view: 'foundations', concept: id });
   }
 
   function openItem(id: string) {
     setHighlightItem(id);
     setView('items');
-  }
-
-  function navButton({ view: v, label, icon: Icon }: NavItem) {
-    return (
-      <Button
-        key={v}
-        variant={view === v ? 'secondary' : 'ghost'}
-        aria-current={view === v ? 'page' : undefined}
-        onClick={() => setView(v)}
-        className={cn('justify-start gap-2', view !== v && 'text-muted-foreground')}
-      >
-        <Icon className="size-4" aria-hidden />
-        {label}
-      </Button>
-    );
   }
 
   const [home, setHome] = useState<Omit<HomeData, 'library'> | null>(null);
@@ -188,6 +255,19 @@ function PracticeAppInner() {
         if (!autoTried.current) {
           autoTried.current = true;
           const cached = loadCachedBrief();
+          const session = loadSession();
+          if (cached && session?.stage === 'review') {
+            // Every item was done but the session wasn't logged yet: straight back to rating it
+            setBrief(cached);
+            setActualMinutes(session.actuals);
+            setChangedTempos(session.changedTempos);
+            setMode('review');
+            setAutoState('done');
+            return;
+          }
+          if (cached && session?.stage === 'playing') {
+            setSavedSession({ at: session.currentIndex + 1, of: session.items.length });
+          }
           if (cached) setBrief(cached);
           else if (practicedToday.length === 0) generateBrief();
           setAutoState('done');
@@ -203,7 +283,7 @@ function PracticeAppInner() {
   useEffect(() => {
     goalsChangedHandler.current = () => {
       if (mode !== 'plan' || (todayItems?.length && !brief)) return;
-      if (brief?.edited) setGoalsChanged(true);
+      if (brief?.edited || savedSession) setGoalsChanged(true);
       else generateBrief();
     };
   });
@@ -220,11 +300,15 @@ function PracticeAppInner() {
     setLoading(true);
     setError('');
     setGoalsChanged(false);
+    setPendingGoal(null);
     setMode('plan');
     try {
       const res = await fetch(goalId ? `/api/generate-brief?goal=${encodeURIComponent(goalId)}` : '/api/generate-brief');
       const data = await res.json();
       if (data.error) throw new Error(data.error);
+      // A new plan replaces any half-done session from the old one
+      clearSession();
+      setSavedSession(null);
       setBrief(data);
     } catch (e: any) {
       setError(e.message);
@@ -325,7 +409,10 @@ function PracticeAppInner() {
           setChangedTempos(tempos);
           setMode('review');
         }}
-        onExit={() => setMode('plan')}
+        onExit={() => {
+          setSavedSession(null);
+          setMode('plan');
+        }}
       />
     );
   }
@@ -350,6 +437,8 @@ function PracticeAppInner() {
             itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern }]))}
             onLogged={() => {
               refreshPractice(); // goal progress, ratings and practice items reflect the session
+              clearSession();
+              setSavedSession(null);
               saveCachedBrief(null);
               setBrief(null);
               setActualMinutes({});
@@ -363,38 +452,60 @@ function PracticeAppInner() {
     );
   }
 
+  // Large title → small title in the top bar once it scrolls out of view
+  const pageTitle = view === 'home' ? 'Today' : 'Library';
+
+  // Start a session on one goal (from its card's play button)
+  function practiceGoal(goalId: string) {
+    setView('home');
+    // Don't throw away a plan you've edited (or a session you've started) without asking
+    if ((brief?.edited || savedSession) && !loading) setPendingGoal(goalId);
+    else generateBrief(goalId);
+  }
+
   return (
-    <div className="flex flex-col gap-6 items-start lg:flex-row pb-20 lg:pl-56">
-      {/* Side rail — app title, navigation, theme toggle. Pinned full-height on desktop; a top bar on mobile */}
-      <aside className="flex w-full shrink-0 flex-col gap-3 rounded-surface border border-border bg-card p-2 text-card-foreground lg:fixed lg:inset-y-0 lg:left-0 lg:z-10 lg:w-56 lg:gap-6 lg:rounded-none lg:border-0 lg:border-r lg:p-3">
-        <div className="flex items-center justify-between px-2 lg:pt-2">
-          <span className="font-heading text-xl font-semibold text-foreground">Jazz Coach</span>
-          <div className="lg:hidden">
-            <ThemeToggle />
-          </div>
+    <div className="flex flex-col gap-6 pb-20">
+      {/* Top bar: app name, the three tabs, theme toggle. Sticks to the top as you scroll */}
+      {/* A translucent bar, like an iOS navigation bar. Once the large title scrolls away, its
+          small version shows here */}
+      <header className="sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 border-b border-border bg-material px-4 py-2 backdrop-blur-xl backdrop-saturate-150 lg:-mx-8 lg:-mt-8 lg:px-8">
+        <span className="hidden min-w-28 font-heading text-[1.0625rem] font-semibold text-foreground sm:inline">
+          {condensed ? pageTitle : 'Jazz Coach'}
+        </span>
+        <div className="flex flex-1 sm:justify-center">
+          <nav aria-label="Main" className="inline-flex items-center gap-0.5 rounded-control bg-secondary p-0.5">
+            {TABS.map(({ tab, label, icon: Icon }) => {
+              const active = tabOf(view) === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setView(tab === 'library' ? lastLibrary : tab)}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-sm font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] pointer-coarse:min-h-11 px-4',
+                    active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
         </div>
-
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-1 lg:flex-1 lg:flex-col lg:flex-nowrap lg:items-stretch">
-          {navButton(HOME_NAV)}
-          {/* Library group: a label, then its views. A row on mobile, a list on desktop */}
-          <div role="group" aria-labelledby="nav-library" className="flex flex-wrap items-center gap-1 lg:mt-4 lg:flex-col lg:items-stretch">
-            <small id="nav-library" className="px-2 text-muted-foreground lg:pb-1">
-              Library
-            </small>
-            {LIBRARY_NAV.map(navButton)}
-          </div>
-        </nav>
-
-        <div className="hidden lg:block">
-          <ThemeToggle />
-        </div>
-      </aside>
+        <CoachToggle />
+        <ThemeToggle />
+      </header>
 
       {/* Main area */}
-      <div className="w-full min-w-0 flex-1">
+      <div className="w-full min-w-0">
         {view === 'home' && (
           <div className="grid auto-rows-min gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <h1 className="sr-only">Home</h1>
+            <div className="flex flex-col gap-0.5 pt-2 md:col-span-2 xl:col-span-4">
+              <h1 ref={titleRef}>Today</h1>
+              <small>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</small>
+            </div>
 
             {/* Today's session — full-width hero tile, content laid out left-to-right */}
             <Widget
@@ -462,6 +573,22 @@ function PracticeAppInner() {
                     </div>
                   )}
                   {error && brief && <p className="text-sm text-destructive" role="alert">{error}</p>}
+                  {pendingGoal && brief && !loading && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm" role="alert">
+                      <span>
+                        Replace today&apos;s plan with one built around this goal?{' '}
+                        {savedSession ? 'Your session in progress' : 'Your edits to this plan'} will be lost.
+                      </span>
+                      <span className="flex gap-1">
+                        <Button size="xs" onClick={() => generateBrief(pendingGoal)} className="pointer-coarse:h-11">
+                          Replace plan
+                        </Button>
+                        <Button size="xs" variant="ghost" onClick={() => setPendingGoal(null)} className="pointer-coarse:h-11">
+                          Keep this plan
+                        </Button>
+                      </span>
+                    </div>
+                  )}
                   {goalsChanged && brief && !loading && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm">
                       <span>Your goals changed. Rebuild today&apos;s plan around them? Your edits to this plan will be replaced.</span>
@@ -485,23 +612,51 @@ function PracticeAppInner() {
                             {brief.goal ? ` · built around ${brief.goal.title}` : ''} · review and adjust, then start
                           </p>
                         </div>
-                        <Button size="lg" onClick={() => setMode('playing')} disabled={loading} className="w-full sm:w-auto pointer-coarse:h-12">
-                          <Play aria-hidden />
-                          Approve &amp; Start
-                        </Button>
+                        <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
+                          <Button size="lg" onClick={() => setMode('playing')} disabled={loading} className="w-full sm:w-auto pointer-coarse:h-12">
+                            <Play aria-hidden />
+                            {savedSession ? `Resume session · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
+                          </Button>
+                          {savedSession && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              className="text-muted-foreground pointer-coarse:h-11"
+                              onClick={() => {
+                                clearSession();
+                                setSavedSession(null);
+                              }}
+                            >
+                              Start over instead
+                            </Button>
+                          )}
+                        </div>
                       </div>
 
-                      {/* Time split — one segment per item, colour-matched to the card accents below */}
-                      <div className="flex h-2 w-full gap-1" aria-hidden>
-                        {brief.items.map((item, i) => (
-                          <div
-                            key={item.notionId}
-                            title={`${item.topic} · ${item.minutes} min`}
-                            className="h-full rounded-full"
-                            style={{ flexGrow: item.minutes, background: itemColor(i) }}
-                          />
-                        ))}
-                      </div>
+                      {/* Time split by the session's four parts (warm-up, technique, new material, fun):
+                          one segment per item, coloured by part, with each part's name and minutes under it */}
+                      <ol className="flex w-full gap-2" aria-label="Time by part">
+                        {groupByPart(brief.items).map((g, gi) => {
+                          const minutes = g.items.reduce((sum, { item }) => sum + item.minutes, 0);
+                          return (
+                            <li key={`${g.part}-${gi}`} className="flex min-w-0 flex-col gap-1.5" style={{ flexGrow: minutes, flexBasis: 0 }}>
+                              <span className="flex h-2 gap-0.5" aria-hidden>
+                                {g.items.map(({ item }) => (
+                                  <span
+                                    key={item.notionId}
+                                    title={`${item.topic} · ${item.minutes} min`}
+                                    className="h-full rounded-full"
+                                    style={{ flexGrow: item.minutes, background: partColor(g.part) }}
+                                  />
+                                ))}
+                              </span>
+                              <span className="truncate text-xs text-muted-foreground">
+                                <span className="font-medium text-foreground">{PART_LABEL[g.part]}</span> {minutes} min
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ol>
 
                       {brief.repeatWarning && (
                         <p className="rounded-inset border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
@@ -525,44 +680,65 @@ function PracticeAppInner() {
               )}
             </Widget>
 
+            {/* Then your goals, then the numbers: one row of equal tiles that support the plan
+                rather than compete with it */}
+            <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
+
             {home ? (
               <>
-                <WeekWidget data={homeData!} className="md:col-span-2" />
+                <h2 className="sr-only">Progress</h2>
+                <WeekWidget data={homeData!} />
                 <StreakWidget data={homeData!} />
-                <GoalsWidget onSeeAll={() => setView('goals')} />
-                <LastSessionWidget data={homeData!} className="md:col-span-1 xl:col-span-2" />
-                <LibraryWidget
-                  data={homeData!}
-                  onOpenLibrary={() => setView('items')}
-                  className="md:col-span-1 xl:col-span-2"
-                />
+                <LastSessionWidget data={homeData!} />
+                <LibraryWidget data={homeData!} onOpenLibrary={() => setView('items')} />
               </>
             ) : (
-              ['md:col-span-2', '', '', 'xl:col-span-2', 'xl:col-span-2'].map((span, i) => (
-                <div key={i} className={cn('h-40 animate-pulse rounded-surface bg-muted/60', span)} />
-              ))
+              [0, 1, 2, 3].map(i => <div key={i} className="h-40 animate-pulse rounded-surface bg-muted/60" />)
             )}
           </div>
         )}
 
-        {/* Library views */}
-        {view === 'goals' && (
-          <GoalsPage
-            onPractice={goalId => {
-              setView('home');
-              generateBrief(goalId);
-            }}
-          />
+        {/* Library: its own tabs, then the screen */}
+        {tabOf(view) === 'library' && (
+          <div className="mb-5 flex flex-col gap-3 pt-2">
+            <h1 ref={titleRef}>Library</h1>
+            {/* Segmented control */}
+            <nav aria-label="Library" className="inline-flex items-center gap-0.5 rounded-control bg-secondary p-0.5 self-start max-w-full overflow-x-auto">
+              {LIBRARY_TABS.map(({ view: v, label, icon: Icon }) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-current={view === v ? 'page' : undefined}
+                  onClick={() => setView(v)}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-sm font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] pointer-coarse:min-h-11 shrink-0',
+                    view === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </div>
         )}
-        {view === 'items' && <PracticeItemsPage onOpenConcept={openConcept} highlightId={highlightItem} />}
+        {view === 'items' && (
+          <PracticeItemsPage onOpenConcept={openConcept} highlightId={highlightItem} onPickTune={() => setView('tunes')} />
+        )}
         {view === 'foundations' && (
           // Keyed by concept so a cross-link opens it fresh
           <FoundationsView key={foundationsConcept} initialConceptId={foundationsConcept} onOpenItem={openItem} />
         )}
-        {view === 'tunes' && <TunesView onOpenConcept={openConcept} />}
+        {view === 'tunes' && (
+          <TunesView
+            onOpenConcept={openConcept}
+            selectedId={selectedTune ?? null}
+            onSelect={selectTune}
+          />
+        )}
       </div>
 
-      {/* Coach Chat — floating Music Coach button (bottom-right) that expands the chat as an overlay */}
+      {/* Music Coach — docked right-hand panel, opened from the Coach button in the top bar */}
       <ChatOverlay
         log={brief?.log ?? []}
         plan={brief ? briefAsPlanText(brief) : ''}

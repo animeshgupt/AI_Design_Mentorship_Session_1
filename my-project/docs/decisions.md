@@ -285,3 +285,13 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: fixed pace, or squeezing steps to hit the date
 - Reason: realistic plans; slot 1 gets about half the practice days, slots 2–3 a quarter each
 - Implication: week-by-week outline, ahead/on track/behind, and a suggested later date when the date doesn't fit at 2 steps a session; practice days a week is a setting (default 5)
+
+**Decision: Goals live only on Home (no Goals tab)**
+- Alternative: a separate Goals page alongside Home
+- Reason: Ani sees goals on Home already; one place to manage them
+- Implication: Home's goals tile holds every action (menu, drag, Up next / Done drawer)
+
+**Decision: Apple-like visual language via theme tokens**
+- Alternative: keep the indigo accent, serif headings and uppercase labels
+- Reason: Ani asked for an Apple-like feel
+- Implication: system font stack, system-blue accent, grouped greys / true black, translucent material token, segmented controls; component tweaks limited to ui/button, card, dialog

@@ -1,0 +1,45 @@
+// A practice session in progress, saved per day in this browser so a refresh, a swipe back or a
+// crash doesn't lose it: the items (chat edits included), where you are, the time on each item
+// and tempo changes. Cleared once the session is logged or discarded, or a new plan replaces it.
+
+import { localDateKey } from '@/lib/dates';
+
+export type SavedSession<Item = unknown> = {
+  items: Item[];
+  currentIndex: number;
+  elapsedByItem: Record<string, number>; // seconds on each item so far
+  actuals: Record<string, number>; // minutes for items marked done (what gets logged)
+  changedTempos: Record<string, number>;
+  stage: 'playing' | 'review'; // review: every item done, waiting to be rated and logged
+};
+
+const PREFIX = 'jazz-coach:session:';
+
+export function loadSession<Item>(): SavedSession<Item> | null {
+  try {
+    const raw = localStorage.getItem(PREFIX + localDateKey());
+    return raw ? (JSON.parse(raw) as SavedSession<Item>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSession<Item>(session: SavedSession<Item>) {
+  try {
+    // Only today's session is worth resuming; drop earlier days'
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith(PREFIX) && k !== PREFIX + localDateKey()) localStorage.removeItem(k);
+    }
+    localStorage.setItem(PREFIX + localDateKey(), JSON.stringify(session));
+  } catch {
+    // Storage unavailable (private mode etc.): the session just won't survive a refresh
+  }
+}
+
+export function clearSession() {
+  try {
+    localStorage.removeItem(PREFIX + localDateKey());
+  } catch {
+    // nothing to clear
+  }
+}

@@ -372,3 +372,19 @@
 **Next step:**
 - Play real sessions on a tune goal and check the pacing feels right
 - Open: make ladder pacing agentic (coach decides pace within the ladder, with a reason); session screen polish; delete `.removed-2026-12-14/` and the unused tune_segments code
+
+## 2026-12-14 (evening) — Goals on Home, Coach Side Panel, Apple-like Look
+
+**Completed:**
+- Home goals: three poster tiles (cover, slot, Main focus, Today ring, next step, progress, pace chip, listening dot, date chip), play-on-hover to start a session, drag to swap, ⋮ menu (Edit, Mark done, Move to Up next, Raise/Lower, Remove…), "Up next · Done" drawer
+- Goals tab and page removed; `?view=goals` falls back to Today
+- Music Coach is a docked right panel (~380px, page makes room on 1024px+, sheet below), toggled from the top bar, remembered on this device; closed at the start of a session
+- Apple-like theme: system font, grouped grey / true black backgrounds, system-blue accent, hairlines, larger radii, translucent bars and sheets, segmented tabs, large titles that condense into the bar, bottom sheets with a grabber on phones, spring easing, thinner icons
+- Fixed: goal ⋮ menu clipped by the tile/card, and closed on blur before a click landed in Safari (Remove and other actions did nothing); Remove now confirms in-app and shows server errors
+
+**What surprised me:**
+- A blur-to-close menu silently breaks in Safari, which doesn't focus clicked buttons
+
+**Next step:**
+- Check all of it in the browser (light and dark, narrow widths, a session with the coach open)
+- Pick next capability: pattern ladder, or coach-set pacing

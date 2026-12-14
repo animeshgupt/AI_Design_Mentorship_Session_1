@@ -334,7 +334,7 @@ export function LibraryWidget({
   return (
     <Widget
       icon={<Library />}
-      label="Library"
+      label="Practice items"
       className={className}
       action={
         <Button variant="ghost" size="xs" onClick={onOpenLibrary} className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4">
@@ -342,6 +342,13 @@ export function LibraryWidget({
         </Button>
       }
     >
+      {items.length === 0 ? (
+        // Empty Practice Log: say where items come from instead of showing 0 / 0
+        <p className="text-sm text-muted-foreground">
+          None yet. Set a tune or skill as a goal and its practice items appear here.
+        </p>
+      ) : (
+      <>
       <div className="flex gap-6">
         <div>
           <p className="text-2xl font-semibold tabular-nums leading-none">{practiced.length}</p>
@@ -365,6 +372,8 @@ export function LibraryWidget({
             ))}
           </ul>
         </div>
+      )}
+      </>
       )}
     </Widget>
   );

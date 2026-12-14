@@ -163,7 +163,7 @@ export default function FoundationsView({
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="sr-only">Foundations</h1>
+      <h2 className="sr-only">Foundations</h2>
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <Card>
           <CardHeader>

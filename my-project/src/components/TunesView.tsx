@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Target } from 'lucide-react';
+import { Disc3, ExternalLink, Target, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,22 @@ import { ERA_LABEL, readableLabel, thumbnailUrl, tuneCatalog, tunes as catalogTu
 import AddFromYouTube from '@/components/AddFromYouTube';
 import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import TunePlayer from '@/components/TunePlayer';
+
+// True at laptop width and up (Tailwind's lg): the tune detail sits beside the grid there,
+// and opens as a sheet over it on tablets and phones (below the grid it was out of sight).
+function useWide(): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return wide;
+}
 
 const ERAS: { value: Era | 'all'; label: string }[] = [
   { value: 'all', label: 'Any era' },
@@ -123,7 +139,16 @@ const GRID = 'grid grid-cols-2 gap-x-5 gap-y-6 pt-2 sm:grid-cols-3 md:grid-cols-
 
 // The jazz standards catalogue: covers, search and era. "Set as goal" (the one way a tune enters
 // your practice) is on each tune; your goals and practice items have their own pages.
-export default function TunesView({ onOpenConcept }: { onOpenConcept?: (conceptId: string) => void }) {
+export default function TunesView({
+  onOpenConcept,
+  selectedId: selectedProp,
+  onSelect,
+}: {
+  onOpenConcept?: (conceptId: string) => void;
+  // The open tune, when the page keeps it in the URL; otherwise this view keeps it itself
+  selectedId?: string | null;
+  onSelect?: (id: string | null) => void;
+}) {
   // Your practice items, from the shared store: updates as soon as a goal adds some
   const { log: sharedLog, goals } = usePracticeData();
   const log = useMemo(() => sharedLog ?? [], [sharedLog]);
@@ -135,7 +160,11 @@ export default function TunesView({ onOpenConcept }: { onOpenConcept?: (conceptI
   // Starts with the built-in catalog, then swaps in catalog + your additions from the server
   const [tunes, setTunes] = useState<Tune[]>(catalogTunes);
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [ownSelected, setOwnSelected] = useState<string | null>(null);
+  const selectedId = selectedProp !== undefined ? selectedProp : ownSelected;
+  const setSelectedId = (id: string | null) => (onSelect ? onSelect(id) : setOwnSelected(id));
+  const wide = useWide();
+  const [playerOpen, setPlayerOpen] = useState(false);
 
   const loadTunes = useCallback(() => {
     return fetch('/api/tunes')
@@ -160,91 +189,19 @@ export default function TunesView({ onOpenConcept }: { onOpenConcept?: (conceptI
 
   const selected = selectedId ? tunes.find(t => t.id === selectedId) : undefined;
 
-  return (
-    <div className="flex flex-col gap-4">
-      <h1 className="sr-only">Tunes</h1>
-      <div className={cn('grid gap-4', selected && 'lg:grid-cols-[1fr_24rem]')}>
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-1.5">
-                <CardTitle className="text-base">Tunes</CardTitle>
-                <CardDescription>
-                  {tunes.length} jazz tunes to learn. Keys are written pitch for Eb alto.
-                </CardDescription>
-              </div>
-              <AddFromYouTube
-                onAdded={id => {
-                  loadTunes().then(() => setSelectedId(id));
-                }}
-              />
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <input
-                type="search"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Search tunes or composers…"
-                aria-label="Search tunes"
-                className={cn(inputClass, 'sm:max-w-xs')}
-              />
-              <div className="flex flex-wrap gap-1" role="group" aria-label="Era">
-                {ERAS.map(e => (
-                  <Button
-                    key={e.value}
-                    size="xs"
-                    variant={era === e.value ? 'secondary' : 'ghost'}
-                    aria-pressed={era === e.value}
-                    onClick={() => setEra(e.value)}
-                  >
-                    {e.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            {visible.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No tunes match.</p>
-            ) : (
-              <ul className={GRID}>
-                {visible.map(tune => (
-                  <li key={tune.id}>
-                    <TuneTile
-                      tune={tune}
-                      isGoal={goalTunes.has(tune.id)}
-                      selected={tune.id === selectedId}
-                      onSelect={() => setSelectedId(tune.id)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-            <small className="text-muted-foreground">
-              {tuneCatalog.attribution
-                .split(/(?<=\.) /)
-                .filter(s => /^(Tune metadata|Further tunes|Album art)/.test(s))
-                .join(' ')}
-            </small>
-          </CardContent>
-        </Card>
+  const subtitle = selected
+    ? [selected.composer, detailsLine(selected), selected.bars ? `${selected.bars}-bar form` : '', selected.era ? ERA_LABEL[selected.era] : '']
+        .filter(Boolean)
+        .join(' · ')
+    : null;
 
-        {selected && (
-          <Card className="self-start">
-            <CardHeader>
-              <CardTitle className="text-base">{selected.title}</CardTitle>
-              <CardDescription>
-                {[
-                  selected.composer,
-                  detailsLine(selected),
-                  selected.bars ? `${selected.bars}-bar form` : '',
-                  selected.era ? ERA_LABEL[selected.era] : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
+  // The tune's detail: shown beside the grid on wide screens, in a sheet on narrow ones
+  const detail = selected && (
+    <>
+      <Button onClick={() => setPlayerOpen(true)} disabled={!selected.recordings.length} className="self-start pointer-coarse:h-11">
+        <Disc3 aria-hidden />
+        Open player
+      </Button>
               {selected.note && (
                 <p className="rounded-inset bg-muted px-3 py-2 text-sm text-muted-foreground">{selected.note}</p>
               )}
@@ -341,10 +298,127 @@ export default function TunesView({ onOpenConcept }: { onOpenConcept?: (conceptI
                   </ul>
                 )}
               </section>
-            </CardContent>
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="sr-only">Tunes</h2>
+      <div className={cn('grid gap-4', selected && wide && 'lg:grid-cols-[1fr_24rem]')}>
+        <Card>
+          <CardHeader>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <CardTitle className="text-base">Tunes</CardTitle>
+                <CardDescription>
+                  {tunes.length} jazz tunes to learn. Keys are written pitch for Eb alto.
+                </CardDescription>
+              </div>
+              <AddFromYouTube
+                onAdded={id => {
+                  loadTunes().then(() => setSelectedId(id));
+                }}
+              />
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <input
+                type="search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Search tunes or composers…"
+                aria-label="Search tunes"
+                className={cn(inputClass, 'sm:max-w-xs')}
+              />
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Era">
+                {ERAS.map(e => (
+                  <Button
+                    key={e.value}
+                    size="xs"
+                    variant={era === e.value ? 'secondary' : 'ghost'}
+                    aria-pressed={era === e.value}
+                    onClick={() => setEra(e.value)}
+                  >
+                    {e.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            {visible.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No tunes match.</p>
+            ) : (
+              <ul className={GRID}>
+                {visible.map(tune => (
+                  <li key={tune.id}>
+                    <TuneTile
+                      tune={tune}
+                      isGoal={goalTunes.has(tune.id)}
+                      selected={tune.id === selectedId}
+                      onSelect={() => setSelectedId(tune.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <small className="text-muted-foreground">
+              {tuneCatalog.attribution
+                .split(/(?<=\.) /)
+                .filter(s => /^(Tune metadata|Further tunes|Album art)/.test(s))
+                .join(' ')}
+            </small>
+          </CardContent>
+        </Card>
+
+        {selected && wide && (
+          <Card className="self-start">
+            <CardHeader>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col gap-1.5">
+                  <CardTitle className="text-base">{selected.title}</CardTitle>
+                  <CardDescription>{subtitle}</CardDescription>
+                </div>
+                <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={() => setSelectedId(null)}>
+                  <X aria-hidden />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-5">{detail}</CardContent>
           </Card>
         )}
       </div>
+
+      {/* Tablets and phones: the same detail as a sheet over the grid */}
+      <Dialog open={!!selected && !wide} onOpenChange={o => !o && setSelectedId(null)}>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-4 sm:max-w-lg">
+          {selected && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selected.title}</DialogTitle>
+                <DialogDescription>{subtitle}</DialogDescription>
+              </DialogHeader>
+              <div className="-mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto px-1">{detail}</div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* The tune player outside a session: listen, loop and work the ladder any time */}
+      <Dialog open={playerOpen && !!selected} onOpenChange={setPlayerOpen}>
+        <DialogContent className="flex h-[92vh] max-w-none flex-col gap-4 sm:max-w-5xl">
+          {selected && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selected.title}</DialogTitle>
+                <DialogDescription>Listen, loop and learn it. Progress counts toward your goal.</DialogDescription>
+              </DialogHeader>
+              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+                <TunePlayer key={selected.id} tuneId={selected.id} />
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

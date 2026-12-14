@@ -6,7 +6,7 @@
 // restored from Notion.
 
 import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Disc3, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -225,9 +225,11 @@ function DeleteDialog({ item, onClose }: { item: PracticeLogEntry | null; onClos
 export function PracticeItemsPage({
   onOpenConcept,
   highlightId,
+  onPickTune,
 }: {
   onOpenConcept: (conceptId: string) => void;
   highlightId?: string;
+  onPickTune?: () => void; // the empty state's "Pick a tune": go to Tunes
 }) {
   const { log, logError } = usePracticeData();
   const [editing, setEditing] = useState<PracticeLogEntry | null>(null);
@@ -248,10 +250,32 @@ export function PracticeItemsPage({
         </Button>
       </CardHeader>
       <CardContent>
-        <h1 className="sr-only">Practice items</h1>
+        <h2 className="sr-only">Practice items</h2>
         {logError && <p className="text-sm text-destructive">{logError}</p>}
         {!log && !logError && <div className="h-40 animate-pulse rounded-inset bg-muted/60" aria-busy="true" />}
-        {log && items.length === 0 && <p className="text-sm text-muted-foreground">No practice items yet.</p>}
+        {log && items.length === 0 && (
+          // First run (or a fresh start): say where items come from, and offer both ways in
+          <div className="flex flex-col items-center gap-3 rounded-inset border border-dashed border-border px-6 py-10 text-center">
+            <ListChecks className="size-8 text-muted-foreground" aria-hidden />
+            <h2 className="text-lg">No practice items yet</h2>
+            <p className="max-w-md text-sm text-muted-foreground">
+              Practice items are what your sessions are built from. The easiest way to get some is to pick a tune as a
+              goal: the coach suggests items worked out from its chords. You can also add your own.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {onPickTune && (
+                <Button onClick={onPickTune} className="pointer-coarse:h-11">
+                  <Disc3 aria-hidden />
+                  Pick a tune
+                </Button>
+              )}
+              <Button variant="outline" onClick={() => setAdding(true)} className="pointer-coarse:h-11">
+                <Plus aria-hidden />
+                Add item
+              </Button>
+            </div>
+          </div>
+        )}
         {log && items.length > 0 && (
           <ItemsTable
             items={items}
