@@ -1,0 +1,96 @@
+'use client';
+
+// One shared copy of your goals and practice items for the whole app, so every view (Home,
+// Goals, Practice items, Tunes, Foundations, the session plan) shows the same thing and updates
+// as soon as anything changes — no reload.
+// - Every goal change goes through goalAction(), which saves it, reloads both and tells
+//   onGoalsChanged listeners (Home uses that to rebuild today's plan around the new goal).
+// - Anything else that changes the practice log (a logged session, a new item from chat or the
+//   tune player) calls refresh().
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { GoalProgress } from '@/lib/goals';
+import type { PracticeLogEntry } from '@/lib/notion';
+
+export const MIGRATION_NOTE =
+  'Goals need a one-time update in Supabase before they can be saved: run supabase/migrations/20261214_goals_simplify.sql in the SQL Editor.';
+
+export type GoalsData = { configured: boolean; migrated: boolean; goals: GoalProgress[]; focusId: string | null };
+
+type PracticeData = {
+  goals: GoalsData | null;
+  goalsError: string;
+  log: PracticeLogEntry[] | null;
+  logError: string;
+  onGoalsChanged: (fn: () => void) => () => void; // subscribe; returns unsubscribe
+  refresh: () => Promise<void>;
+  goalAction: (method: 'POST' | 'PATCH' | 'DELETE', body: object) => Promise<void>; // throws with a readable message
+};
+
+const Ctx = createContext<PracticeData | null>(null);
+
+export function PracticeDataProvider({ children }: { children: ReactNode }) {
+  const [goals, setGoals] = useState<GoalsData | null>(null);
+  const [goalsError, setGoalsError] = useState('');
+  const [log, setLog] = useState<PracticeLogEntry[] | null>(null);
+  const [logError, setLogError] = useState('');
+  const listeners = useRef(new Set<() => void>());
+  const onGoalsChanged = useCallback((fn: () => void) => {
+    listeners.current.add(fn);
+    return () => {
+      listeners.current.delete(fn);
+    };
+  }, []);
+
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      fetch('/api/goals')
+        .then(r => r.json())
+        .then(j => {
+          if (j.error) throw new Error(j.error);
+          setGoals(j);
+          setGoalsError('');
+        })
+        .catch(e => setGoalsError(e.message || "Couldn't load your goals")),
+      fetch('/api/inventory')
+        .then(r => r.json())
+        .then(j => {
+          if (!Array.isArray(j.log)) throw new Error(j.error || "Couldn't load your practice items");
+          setLog(j.log);
+          setLogError('');
+        })
+        .catch(e => setLogError(e.message)),
+    ]);
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const goalAction = useCallback(
+    async (method: 'POST' | 'PATCH' | 'DELETE', body: object) => {
+      const res = await fetch('/api/goals', {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.needsMigration ? MIGRATION_NOTE : j.error || 'Something went wrong');
+      await refresh();
+      listeners.current.forEach(fn => fn());
+    },
+    [refresh]
+  );
+
+  const value = useMemo(
+    () => ({ goals, goalsError, log, logError, onGoalsChanged, refresh, goalAction }),
+    [goals, goalsError, log, logError, onGoalsChanged, refresh, goalAction]
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function usePracticeData(): PracticeData {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('usePracticeData must be used inside PracticeDataProvider');
+  return v;
+}

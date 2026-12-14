@@ -5,6 +5,7 @@ import { Music, User, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
+import { usePracticeData } from '@/components/PracticeData';
 
 type ProposalStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -100,6 +101,7 @@ export default function ChatInterface({
   plan: string;
   onApplyProposal?: (proposal: PlanProposal) => void;
 }) {
+  const { refresh: refreshPractice } = usePracticeData(); // chat can change goals and practice items
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -149,6 +151,7 @@ export default function ChatInterface({
       const decoder = new TextDecoder();
       let accumulated = '';
       let buffer = '';
+      let changed = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -165,6 +168,8 @@ export default function ChatInterface({
             if (accumulated === '') setThinking(false);
             accumulated += event.text;
             setMessages(m => [...m.slice(0, -1), { role: 'assistant', content: accumulated }]);
+          } else if (event.type === 'changed') {
+            changed = true;
           } else if (event.type === 'proposal') {
             setThinking(false);
             setMessages(m => [
@@ -176,6 +181,7 @@ export default function ChatInterface({
           }
         }
       }
+      if (changed) refreshPractice();
     } catch {
       setMessages(m => [
         ...m.slice(0, -1),

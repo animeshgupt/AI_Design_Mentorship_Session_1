@@ -37,7 +37,17 @@ export async function POST(req: NextRequest) {
   const {
     items,
     practicedAt,
-  }: { items: { id: string; topic: string; minutesPracticed: number; selfRating: number }[]; practicedAt?: string } =
+  }: {
+    items: {
+      id: string;
+      topic: string;
+      minutesPracticed: number;
+      selfRating: number;
+      key?: string;
+      pattern?: string;
+    }[];
+    practicedAt?: string;
+  } =
     await req.json();
 
   if (!items?.length) {
@@ -51,6 +61,8 @@ export async function POST(req: NextRequest) {
         topic: i.topic,
         minutesPracticed: i.minutesPracticed,
         selfRating: i.selfRating,
+        key: i.key ?? null,
+        pattern: i.pattern ?? null,
       })),
       parseDateKey(practicedAt)
     );

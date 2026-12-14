@@ -23,11 +23,14 @@ export default function SessionFeedback({
   log,
   actualMinutes,
   changedTempos,
+  itemMeta,
   onLogged,
 }: {
   log: PracticeLogEntry[];
   actualMinutes?: Record<string, number>;
   changedTempos?: Record<string, number>;
+  // Today's key and pattern per item (from the brief), saved with the session
+  itemMeta?: Record<string, { key?: string; pattern?: string }>;
   onLogged?: () => void;
 }) {
   // When we know which items were actually practiced (post-session review),
@@ -47,12 +50,15 @@ export default function SessionFeedback({
     )
   );
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
+  // Items that moved up their pattern ladder with this session
+  const [advanced, setAdvanced] = useState<{ topic: string; from: string; to: string }[]>([]);
 
   useEffect(() => {
     if (status !== 'done' || !onLogged) return;
-    const timer = setTimeout(onLogged, 1200);
+    // Linger a little longer when there's a pattern step-up to read
+    const timer = setTimeout(onLogged, advanced.length ? 5000 : 1200);
     return () => clearTimeout(timer);
-  }, [status, onLogged]);
+  }, [status, onLogged, advanced.length]);
 
   function update(id: string, patch: Partial<ItemState>) {
     setItems(prev => ({ ...prev, [id]: { ...prev[id], ...patch } }));
@@ -67,6 +73,8 @@ export default function SessionFeedback({
         minutesPracticed: items[e.id].minutesPracticed,
         selfRating: items[e.id].selfRating,
         tempoBpm: changedTempos?.[e.id],
+        key: itemMeta?.[e.id]?.key,
+        pattern: itemMeta?.[e.id]?.pattern,
       }));
 
     if (!practiced.length) return;
@@ -87,6 +95,10 @@ export default function SessionFeedback({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: practiced, practicedAt }),
       }).catch(() => {});
+      if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setAdvanced(Array.isArray(json.advancedPatterns) ? json.advancedPatterns : []);
+      }
       setStatus(res.ok ? 'done' : 'error');
     } catch {
       setStatus('error');
@@ -96,7 +108,12 @@ export default function SessionFeedback({
   if (status === 'done') {
     return (
       <div className="rounded-inset border border-border bg-muted p-3 text-sm text-foreground">
-        Session logged. Notion updated.
+        <p>Session logged. Notion updated.</p>
+        {advanced.map(a => (
+          <p key={a.topic} className="mt-1 text-muted-foreground">
+            Next time: {a.topic} moves to {a.to}
+          </p>
+        ))}
       </div>
     );
   }

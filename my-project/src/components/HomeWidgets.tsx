@@ -1,11 +1,10 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { ArrowRight, CalendarDays, Clock, Flame, GraduationCap, Library, Target } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock, Flame, GraduationCap, Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import type { GoalProgress } from '@/lib/goals';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
 
@@ -20,7 +19,6 @@ export type HomeData = {
   practicedDates: string[];
   dailyMinutes: Record<string, number>;
   lastSession: SessionRow[];
-  goals: GoalProgress[];
   library: PracticeLogEntry[];
 };
 
@@ -69,7 +67,7 @@ export function Widget({
   );
 }
 
-function Meter({ value, max, className }: { value: number; max: number; className?: string }) {
+export function Meter({ value, max, className }: { value: number; max: number; className?: string }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div className={cn('h-2 w-full overflow-hidden rounded-full bg-muted', className)}>
@@ -85,27 +83,6 @@ export function RatingPips({ rating }: { rating: number }) {
         <span key={n} className={cn('h-1.5 w-3 rounded-full', n <= rating ? 'bg-primary' : 'bg-muted')} />
       ))}
     </span>
-  );
-}
-
-function Ring({ value, max, children }: { value: number; max: number; children: ReactNode }) {
-  const r = 22;
-  const c = 2 * Math.PI * r;
-  const pct = max > 0 ? Math.min(1, value / max) : 0;
-  return (
-    <div className="relative size-14 shrink-0">
-      <svg viewBox="0 0 56 56" className="size-14 -rotate-90" aria-hidden>
-        <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" className="stroke-muted" />
-        <circle
-          cx="28" cy="28" r={r} fill="none" strokeWidth="6" strokeLinecap="round"
-          className="stroke-primary transition-[stroke-dashoffset] duration-500"
-          strokeDasharray={c} strokeDashoffset={c * (1 - pct)}
-        />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold tabular-nums">
-        {children}
-      </span>
-    </div>
   );
 }
 
@@ -282,73 +259,6 @@ export function StreakWidget({ data, className }: { data: HomeData; className?: 
           <span key={i} className={cn('aspect-square rounded-sm', on ? 'bg-primary' : 'bg-muted')} />
         ))}
       </div>
-    </Widget>
-  );
-}
-
-// ─── Goals ────────────────────────────────────────────────────────────────────
-
-function goalLabel(goal: GoalProgress, library: PracticeLogEntry[]): string {
-  return goal.topicIds.map(id => library.find(e => e.id === id)?.topic ?? id).join(', ') || 'Untitled goal';
-}
-
-function dueLabel(targetDate: string): { text: string; past: boolean } {
-  const [y, m, d] = targetDate.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return {
-    text: date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-    past: date < today,
-  };
-}
-
-export function GoalsWidget({
-  data,
-  onOpenLibrary,
-  className,
-}: {
-  data: HomeData;
-  onOpenLibrary: () => void;
-  className?: string;
-}) {
-  return (
-    <Widget
-      icon={<Target />}
-      label="Goals"
-      className={className}
-      action={
-        <Button variant="ghost" size="xs" onClick={onOpenLibrary} className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4">
-          Manage
-        </Button>
-      }
-    >
-      {data.goals.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No goals yet — group topics into a goal from the Library.</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {data.goals.map(goal => {
-            const due = goal.targetDate ? dueLabel(goal.targetDate) : null;
-            return (
-              <li key={goal.id} className="flex items-center gap-3">
-                <Ring value={goal.avgRating ?? 0} max={5}>
-                  {goal.avgRating === null ? '–' : goal.avgRating.toFixed(1)}
-                </Ring>
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-sm font-medium" title={goalLabel(goal, data.library)}>
-                    {goalLabel(goal, data.library)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground tabular-nums">{goal.sessionsInWindow}</span>{' '}
-                    session{goal.sessionsInWindow === 1 ? '' : 's'} · last {goal.windowDays}d
-                    {due && <> · {due.past ? 'was due' : 'due'} {due.text}</>}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </Widget>
   );
 }

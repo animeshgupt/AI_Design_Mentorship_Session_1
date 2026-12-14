@@ -32,7 +32,11 @@ export type Pattern = {
   tier: 1 | 2 | 3;
 };
 
-export type Library = { version: number; concepts: Concept[]; patterns: Pattern[] };
+// Patterns per concept type, ordered simplest → most complex. Practice items climb this
+// ladder one rung at a time (see src/lib/progression.ts).
+export type Ladders = Partial<Record<ConceptType, string[]>>;
+
+export type Library = { version: number; concepts: Concept[]; patterns: Pattern[]; ladders: Ladders };
 
 export const library = raw as Library;
 
@@ -83,4 +87,12 @@ export function linksFor(id: string): Link[] {
 
 export function patternsFor(type: ConceptType): Pattern[] {
   return library.patterns.filter(p => p.appliesTo.includes(type));
+}
+
+export function getPattern(id: string | undefined): Pattern | undefined {
+  return id ? library.patterns.find(p => p.id === id) : undefined;
+}
+
+export function ladderFor(type: ConceptType): string[] {
+  return library.ladders[type] ?? [];
 }

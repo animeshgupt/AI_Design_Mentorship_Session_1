@@ -233,3 +233,40 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: keep `1 b2 #2 3 b5 #5 b7`
 - Reason: the old spelling produced double flats and E#-style notes (Bbb in some keys)
 - Implication: altered is `1 b2 #2 3 #4 b6 b7`, alt7 is `1 3 b7 b9 #9 #11 b13`; the #9 still reads as a sharpened 2nd (B# in A altered)
+
+## 2026-12-14
+
+**Decision: The app shows written Eb-alto pitch only, everywhere**
+- Alternative: concert keys, or both
+- Reason: Animesh thinks in the keys he fingers; concert labels were removed from notation labels and tune suggestions
+- Implication: data stays in concert internally; the only concert-pitch UI left is the chord-entry box, because lead sheets are written in concert
+
+**Decision: The warm-up routine is set by the system, not stored as practice items; no cool-down**
+- Alternative: routine steps as Practice Log items, plus a cool-down block
+- Reason: a fixed opener shouldn't compete with items for plan time or clutter the log; a cool-down added time without value
+- Implication: `data/routine.json` + `src/lib/routine.ts`; routine ids are skipped for sheet music and write-back
+
+**Decision: Library is a side-menu group holding Goals, Practice items, Foundations and Tunes**
+- Alternative: tabs inside one Library page, or a combined "Goals & practice" page
+- Reason: the combined page mixed two jobs (what I'm working toward vs. what I practise) and felt wonky
+- Implication: Practice items only adds, edits and deletes; goal actions live only on Goals
+
+**Decision: Goals are a tune, a skill or a practice item, in 3 priority slots with a 1, 2, 1, 3 rotation**
+- Alternative: up to 3 unordered active goals, focus = least recently practised
+- Reason: Animesh wants to set priorities explicitly; slot 1 gets about half the sessions
+- Implication: priority = `goals.position`; Up next is unlimited; Done keeps finished goals; a goal due within 14 days overrides the rotation; adding happens only from an empty slot; goal progress stays derived
+
+**Decision: The coach suggests practice items for a tune; Animesh picks**
+- Alternative: the coach adds them automatically
+- Reason: keeps ownership with the player; the top 3 are pre-ticked to make the default easy
+- Implication: suggestions come from chord analysis (`tunePrep.ts`), never added without a tick
+
+**Decision: Tune data licences: JSIR (CC BY-SA 4.0) and JAAH (CC BY-NC-SA 4.0), personal use only**
+- Alternative: scrape chord sites, or enter changes by hand
+- Reason: open, citable datasets with recording timings
+- Implication: attribution kept in `tunes.json`; JAAH's non-commercial licence means this stays a personal app
+
+**Decision: Deleting a practice item sends its Notion page to Notion's trash**
+- Alternative: move it to the Practice Log Archive database
+- Reason: the Notion client used here can't move pages between databases; trash is restorable for 30 days and never a hard delete
+- Implication: the confirm dialog says it's archived, not erased

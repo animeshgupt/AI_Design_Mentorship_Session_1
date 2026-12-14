@@ -27,7 +27,11 @@ type Quality =
   | 'major7'
   | 'minor7'
   | 'diminished7'
-  | 'augmented';
+  | 'augmented'
+  | 'dorian'
+  | 'mixolydian'
+  | 'locrian'
+  | 'halfDiminished7';
 
 // How to write the line out: up only, down only, or up and back down.
 export type Direction = 'up' | 'down' | 'upDown';
@@ -147,6 +151,43 @@ const DEGREE_PATTERNS: Record<Exclude<Quality, 'chromatic'>, { degree: number; a
     { degree: 6, alter: 0 },
     { degree: 8, alter: 0 },
   ],
+  dorian: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: 0 },
+    { degree: 3, alter: -1 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: 0 },
+    { degree: 6, alter: 0 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
+  mixolydian: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: 0 },
+    { degree: 3, alter: 0 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: 0 },
+    { degree: 6, alter: 0 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
+  locrian: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: -1 },
+    { degree: 3, alter: -1 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: -1 },
+    { degree: 6, alter: -1 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
+  halfDiminished7: [
+    { degree: 1, alter: 0 },
+    { degree: 3, alter: -1 },
+    { degree: 5, alter: -1 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
   augmented: [
     { degree: 1, alter: 0 },
     { degree: 3, alter: 0 },
@@ -203,14 +244,17 @@ export function parseTechniqueItem(topic: string, fallbackKey?: string): ParsedI
   }
 
   const isArpeggio = /arpeggio|triad|chord/.test(lower);
-  const isScale = /scale/.test(lower);
+  const isScale = /scale|\b(dorian|mixolydian|locrian)\b/.test(lower);
   if (!isArpeggio && !isScale) return null;
 
   let quality: Quality | null = null;
   let qualityLabel = '';
 
   if (isArpeggio) {
-    if (/diminished/.test(lower)) {
+    if (/half[- ]?diminished|m7b5|ø/.test(lower)) {
+      quality = 'halfDiminished7';
+      qualityLabel = 'half-diminished arpeggio';
+    } else if (/diminished/.test(lower)) {
       quality = 'diminished7';
       qualityLabel = 'diminished 7th arpeggio';
     } else if (/augmented/.test(lower)) {
@@ -233,7 +277,16 @@ export function parseTechniqueItem(topic: string, fallbackKey?: string): ParsedI
       qualityLabel = 'major arpeggio';
     }
   } else {
-    if (/chromatic/.test(lower)) {
+    if (/\bdorian\b/.test(lower)) {
+      quality = 'dorian';
+      qualityLabel = 'dorian scale';
+    } else if (/\bmixolydian\b/.test(lower)) {
+      quality = 'mixolydian';
+      qualityLabel = 'mixolydian scale';
+    } else if (/\blocrian\b/.test(lower)) {
+      quality = 'locrian';
+      qualityLabel = 'locrian scale';
+    } else if (/chromatic/.test(lower)) {
       quality = 'chromatic';
       qualityLabel = 'chromatic scale';
     } else if (/whole.?tone/.test(lower)) {
@@ -299,6 +352,9 @@ const MINOR_QUALITIES = new Set<ParsedItem['quality']>([
   'minorTriad',
   'minor7',
   'diminished7',
+  'dorian',
+  'locrian',
+  'halfDiminished7',
 ]);
 
 /**
@@ -385,6 +441,10 @@ const QUALITY_LABEL: Record<Quality, string> = {
   minor7: 'minor 7th arpeggio',
   diminished7: 'diminished 7th arpeggio',
   augmented: 'augmented arpeggio',
+  dorian: 'dorian scale',
+  mixolydian: 'mixolydian scale',
+  locrian: 'locrian scale',
+  halfDiminished7: 'half-diminished arpeggio',
 };
 
 export function generateNotation(parsed: ParsedItem): NotationData {
@@ -425,7 +485,7 @@ export function generateNotation(parsed: ParsedItem): NotationData {
     return {
       lines: lines.length > 1 ? lines : lines.map(l => ({ ...l, label: undefined })),
       concertLabel: `II–V–I in ${parsed.concertRoot} (${modeText}), concert pitch`,
-      writtenLabel: `II–V–I in ${writtenRootName} (${modeText}) · concert ${parsed.concertRoot}`,
+      writtenLabel: `II–V–I in ${writtenRootName} (${modeText})`,
     };
   }
 
@@ -449,7 +509,7 @@ export function generateNotation(parsed: ParsedItem): NotationData {
     lines: [{ notes: applyDirection(notes, parsed.direction) }],
     concertLabel: `${parsed.concertRoot} ${QUALITY_LABEL[parsed.quality]}${directionText}, concert pitch`,
     // Written pitch first (what the player reads and fingers); concert key kept small for reference
-    writtenLabel: `${writtenRootName} ${QUALITY_LABEL[parsed.quality]}${directionText} · concert ${parsed.concertRoot}`,
+    writtenLabel: `${writtenRootName} ${QUALITY_LABEL[parsed.quality]}${directionText}`,
   };
 }
 
@@ -505,7 +565,24 @@ export type SpelledFormula = {
  * across the whole formula, avoiding double sharps/flats where another spelling can;
  * ties go to the readable key spelling used everywhere else.
  */
-export function spellFormula(concertRoot: string, formula: string): SpelledFormula | null {
+export type Accidentals = 'sharp' | 'flat';
+
+/**
+ * Whether a written key's signature uses sharps or flats ("F#" minor → sharp, "Bb" → flat);
+ * undefined for C major / A minor. Lets chords inside a key area be spelled to match it.
+ */
+export function keyAccidentals(writtenKey: string, minor = false): Accidentals | undefined {
+  const k = parseNoteName(writtenKey);
+  if (!k) return undefined;
+  // Position on the circle of fifths from C (major) / A (minor): 1..6 sharps, -1..-6 flats
+  const majorPc = minor ? (k.pc + 3) % 12 : k.pc;
+  const fifths = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][majorPc];
+  const named = /#/.test(writtenKey) ? 'sharp' : /b/.test(writtenKey.slice(1)) ? 'flat' : undefined;
+  return named ?? (fifths > 0 ? 'sharp' : fifths < 0 ? 'flat' : undefined);
+}
+
+/** @param prefer spell the root with sharps or flats (the key area's signature) when both are readable */
+export function spellFormula(concertRoot: string, formula: string, prefer?: Accidentals): SpelledFormula | null {
   const root = parseNoteName(concertRoot);
   const steps = parseFormula(formula);
   if (!root || steps.length === 0) return null;
@@ -522,6 +599,8 @@ export function spellFormula(concertRoot: string, formula: string): SpelledFormu
       score += acc + (acc >= 2 ? 5 : 0);
     }
     if (LETTERS[letterIndex] !== readable[0]) score += 0.5; // tie-break toward the readable key
+    // In a sharp key, C#7 not Db7 (and the reverse in a flat key)
+    if (prefer && rootAcc !== 0 && (rootAcc > 0) !== (prefer === 'sharp')) score += 3;
     if (!best || score < best.score) best = { score, letterIndex };
   }
   if (!best) return null;

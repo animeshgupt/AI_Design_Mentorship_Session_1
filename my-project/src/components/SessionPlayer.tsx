@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video } from 'lucide-react';
+import { Check, Disc3, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,9 @@ import ChatOverlay from '@/components/ChatOverlay';
 import { parseTechniqueItem, generateNotation } from '@/lib/notation';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
+import { isRoutineId, isVirtualId } from '@/lib/routine';
+import TunePlayer from '@/components/TunePlayer';
+import { stageOf } from '@/lib/tuneStage';
 
 type BriefItem = {
   notionId: string;
@@ -84,6 +87,10 @@ export default function SessionPlayer({
   const current = sessionItems[currentIndex];
   const currentSheetUrl = sheetUrls[current.notionId];
   const currentEntry = log.find(e => e.id === current.notionId);
+  // A tune item (added from Tunes, or the starter's suggested tune) gets the tune tools
+  const currentTuneId =
+    currentEntry?.tune ||
+    (current.notionId.startsWith('starter:tune:') ? current.notionId.slice('starter:tune:'.length) : '');
 
   const notationData = useMemo(() => {
     if (!current.isTechnique) return null;
@@ -245,11 +252,13 @@ export default function SessionPlayer({
   // Reference material for this item, shown as tabs (only the ones that exist). Notation opens
   // first when there is one; only the open tab is mounted, so the video loads only when asked for.
   const refTabs = [
+    currentTuneId && { value: 'tune', label: 'Play along', icon: <Disc3 aria-hidden /> },
     notationData && { value: 'notation', label: 'Notation', icon: <Music aria-hidden /> },
     embedUrl && { value: 'video', label: 'Video', icon: <Video aria-hidden /> },
-    { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
+    // Sheet music is saved to the item's Notion page, so only items that have one get the tab
+    !isVirtualId(current.notionId) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
   ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
-  const defaultTab = notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
+  const defaultTab = currentTuneId ? 'tune' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
 
   const sheetPanel = (
@@ -299,6 +308,14 @@ export default function SessionPlayer({
   );
 
   const refPanels: Record<string, React.ReactNode> = {
+    tune: currentTuneId && (
+      <TunePlayer
+        key={current.notionId}
+        tuneId={currentTuneId}
+        itemId={current.notionId}
+        initialStage={stageOf(currentEntry?.pattern)}
+      />
+    ),
     notation: notationData && <MusicNotation data={notationData} />,
     video: embedUrl && (
       <div className="flex flex-col gap-2">
@@ -395,7 +412,7 @@ export default function SessionPlayer({
           {/* Item header — what to practice and why */}
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-2 text-center">
             <span className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
-              {current.isTechnique ? 'Technique' : 'Repertoire'}
+              {isRoutineId(current.notionId) ? 'Warm-up' : current.isTechnique ? 'Technique' : 'Repertoire'}
             </span>
             <h2 className="text-2xl tracking-tight text-balance text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
@@ -407,29 +424,32 @@ export default function SessionPlayer({
             )}
           </div>
 
-          {/* Reference material — one panel, one view at a time */}
-          <div className="mx-auto w-full max-w-2xl border-t border-border pt-6">
-            {refTabs.length > 1 ? (
-              // Keyed per item so each item opens on its own best tab
-              <Tabs key={current.notionId} defaultValue={defaultTab} className="flex flex-col items-center gap-4">
-                <TabsList aria-label="Reference material">
+          {/* Reference material — one panel, one view at a time. Not for the warm-up: it has no
+              Notion page, so there's nowhere to save sheet music for it. */}
+          {!isRoutineId(current.notionId) && refTabs.length > 0 && (
+            <div className="mx-auto w-full max-w-2xl border-t border-border pt-6">
+              {refTabs.length > 1 ? (
+                // Keyed per item so each item opens on its own best tab
+                <Tabs key={current.notionId} defaultValue={defaultTab} className="flex flex-col items-center gap-4">
+                  <TabsList aria-label="Reference material">
+                    {refTabs.map(t => (
+                      <TabsTrigger key={t.value} value={t.value}>
+                        {t.icon}
+                        {t.label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
                   {refTabs.map(t => (
-                    <TabsTrigger key={t.value} value={t.value}>
-                      {t.icon}
-                      {t.label}
-                    </TabsTrigger>
+                    <TabsContent key={t.value} value={t.value} className="w-full">
+                      {refPanels[t.value]}
+                    </TabsContent>
                   ))}
-                </TabsList>
-                {refTabs.map(t => (
-                  <TabsContent key={t.value} value={t.value} className="w-full">
-                    {refPanels[t.value]}
-                  </TabsContent>
-                ))}
-              </Tabs>
-            ) : (
-              sheetPanel
-            )}
-          </div>
+                </Tabs>
+              ) : (
+                refPanels[refTabs[0].value]
+              )}
+            </div>
+          )}
         </div>
       </div>
 

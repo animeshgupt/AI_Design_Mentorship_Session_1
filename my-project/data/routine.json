@@ -1,0 +1,13 @@
+{
+  "warmup": {
+    "minutes": 5,
+    "pool": [
+      { "id": "long-tones", "name": "Long tones", "description": "Long tones pp → ff with steady pitch; crescendo/decrescendo with a tuner" },
+      { "id": "overtones", "name": "Overtones", "description": "Overtone series for voicing control" },
+      { "id": "subtone", "name": "Subtone", "description": "Subtone, low-register control" },
+      { "id": "articulation-legato", "name": "Legato articulation", "description": "Legato tonguing, doo/too" },
+      { "id": "articulation-single", "name": "Single-tongue articulation", "description": "Single-tongue 8ths/16ths" },
+      { "id": "general", "name": "General warm-up", "description": "Gentle long tones, major/minor scales at moderate tempo, articulation basics" }
+    ]
+  }
+}

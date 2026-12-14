@@ -325,3 +325,30 @@
 - Step 2 of the curriculum design: link Practice Log items to concept ids (Concept / Pattern / Source fields, a matching pass, a key column in `session_log`)
 - Open: should the altered #9 read as B# (true #9) or C (how many players write it) in A altered
 - Known leftovers: `prompt.ts` "days since" in server UTC; exit-guardrail gap before the first "Done"
+
+## 2026-12-13/14 — Routine, Tunes, Tune Player, Goals Rework
+
+**Completed:** A fixed warm-up routine and pattern ladders, a Tunes catalogue with a part-by-part tune player, coach-suggested practice items for a tune, and a rebuilt goals model with separate Goals and Practice items pages.
+
+**What we built:**
+- Routine and pattern ladders: every session opens with a system-set warm-up (`data/routine.json`, `src/lib/routine.ts`, not Practice Log items); practice items climb their concept's pattern ladder (`src/lib/progression.ts`)
+- Empty-log start: with no Notion items, the plan uses starter items (`src/lib/starter.ts`) so there's always a session to play
+- Tunes catalogue: JSIR and JAAH merged into `data/tunes/tunes.json` (143 tunes, album art, recording timings; `scripts/import-jaah.mjs`, `scripts/build-timings.mjs`), with an era filter and "Add from YouTube" for your own recordings
+- Tune player (`TunePlayer.tsx`): learn a tune part by part (sections, stages, play-along), saved in Supabase `tune_segments`
+- Tune practice suggestions (`src/lib/tunePrep.ts`): chord analysis groups II–V–Is, V–i chains and blues dominants first, then scales by chord quality; 3–5 plain suggestions ranked by how much of the tune they cover, melody first, written pitch only
+- Goals: a goal is a tune, a skill or a practice item. The Goals page has three priority slots (poster cards, drag to reorder, ⋮ menu, play button to build today's session around one), Up next and Done. Sessions rotate slots 1, 2, 1, 3; a goal due within 14 days goes first
+- Practice items page: add, edit, delete (Notion trash); no goal actions
+- Shared live store (`PracticeData.tsx`): Home, Goals, Tunes, Foundations and the coach chat update together; the coach's `set_goal` can make a tune, skill or existing item a goal
+- Migrations: `20261213_session_log_key_pattern.sql`, `20261214_goals_simplify.sql`, `20261214_tune_segments.sql` (all run by Animesh)
+
+**Key decisions:** see `decisions.md`, 2026-12-14 entries.
+
+**What surprised me:**
+- Some recorded tunes write dominants as plain triads (Work Song's "A" is really A7), which made the first suggestions say "A major scale"
+- Combining goals and practice items on one page felt wonky in use; separating them made both simpler
+- The Notion client in use can't move a page into another database, so delete goes to Notion's trash rather than the Practice Log Archive
+
+**Next step:**
+- Use the new Goals and Practice items pages in real sessions
+- Session screen: decide between showing today's goal, a music-stand reading mode, the tune player inside the session, and rating each item on Done
+- Open: the `.removed-2026-12-14/` folder (old tune goal/add routes) is not committed; delete it once nothing is missed

@@ -77,11 +77,19 @@
     { "id": "triads-on-degrees", "name": "Triads on each degree", "appliesTo": ["scale"], "description": "Arpeggiate the triad built on every note of the scale.", "tier": 1 },
     { "id": "sevenths-on-degrees", "name": "7th chords on each degree", "appliesTo": ["scale"], "description": "Arpeggiate the 7th chord built on every note of the scale.", "tier": 1 },
     { "id": "digital-1235", "name": "1-2-3-5", "appliesTo": ["scale", "chord"], "description": "Four-note cell from each chord or degree, a Coltrane-style building block.", "tier": 2 },
+    { "id": "arpeggio", "name": "Arpeggio up and down", "appliesTo": ["chord"], "description": "Chord tones from the root, up and back down, in root position.", "tier": 1 },
     { "id": "arpeggio-inversions", "name": "Arpeggio from the 3rd, 5th, 7th", "appliesTo": ["chord"], "description": "Start the arpeggio on each chord tone instead of the root.", "tier": 1 },
     { "id": "enclosure", "name": "Enclosure", "appliesTo": ["chord", "progression"], "description": "Approach a target note from a step above and a half step below, then land on it.", "tier": 2 },
     { "id": "chromatic-approach", "name": "Chromatic approach", "appliesTo": ["chord", "progression"], "description": "Land on chord tones from a half step below.", "tier": 2 },
+    { "id": "chord-tones", "name": "Chord tones through the changes", "appliesTo": ["progression"], "description": "Arpeggiate each chord of the progression in turn, root position.", "tier": 1 },
     { "id": "guide-tones", "name": "Guide-tone line", "appliesTo": ["progression"], "description": "Play only the 3rds and 7ths, moving by the smallest step to the next chord.", "tier": 1 },
     { "id": "sequence", "name": "Sequence", "appliesTo": ["scale", "progression"], "description": "Take a short idea and move it up or down the scale or through the changes.", "tier": 2 },
     { "id": "interval-sing-play", "name": "Sing then play", "appliesTo": ["interval"], "description": "Sing the interval from a given note, then play it to check.", "tier": 1 }
-  ]
+  ],
+  "ladders": {
+    "scale": ["straight", "thirds", "triads-on-degrees", "sevenths-on-degrees", "fourths", "digital-1235", "sequence"],
+    "chord": ["arpeggio", "arpeggio-inversions", "digital-1235", "chromatic-approach", "enclosure"],
+    "progression": ["chord-tones", "guide-tones", "chromatic-approach", "enclosure", "sequence"],
+    "interval": ["interval-sing-play"]
+  }
 }

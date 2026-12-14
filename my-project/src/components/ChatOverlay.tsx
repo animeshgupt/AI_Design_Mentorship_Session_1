@@ -36,6 +36,13 @@ export default function ChatOverlay({
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // Other parts of the app can open the coach, e.g. from another page
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener('open-coach-chat', onOpen);
+    return () => window.removeEventListener('open-coach-chat', onOpen);
+  }, []);
+
   return (
     <>
       <div

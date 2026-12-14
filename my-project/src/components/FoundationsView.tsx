@@ -4,8 +4,11 @@ import { useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { GoalButton } from '@/components/Goals';
+import { usePracticeData } from '@/components/PracticeData';
 import { cn } from '@/lib/utils';
 import MusicNotation from '@/components/MusicNotation';
+import type { PracticeLogEntry } from '@/lib/notion';
 import { library, getConcept, linksFor, patternsFor, type Concept, type ConceptType, type Link } from '@/lib/library';
 import {
   CONCERT_KEYS,
@@ -117,11 +120,28 @@ const inputClass =
 
 // Read-only browser for the foundations library (data/library/library.json):
 // pick a concept on the left, see its formula, relations and patterns on the right.
-export default function FoundationsView() {
-  const [type, setType] = useState<ConceptType>('scale');
+export default function FoundationsView({
+  initialConceptId,
+  onOpenItem,
+}: {
+  initialConceptId?: string;
+  // Clicking a linked practice item shows it on Practice items
+  onOpenItem?: (itemId: string) => void;
+} = {}) {
+  const [type, setType] = useState<ConceptType>(getConcept(initialConceptId ?? '')?.type ?? 'scale');
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState('dorian');
+  const [selectedId, setSelectedId] = useState(getConcept(initialConceptId ?? '') ? initialConceptId! : 'dorian');
   const [writtenKey, setWrittenKey] = useState('C');
+  // The practice log, to show which concepts you're working on. Optional: if the fetch
+  // fails, Foundations still works as a plain reference, just without the links.
+  const { log: sharedLog } = usePracticeData();
+  const log = useMemo<PracticeLogEntry[]>(() => sharedLog ?? [], [sharedLog]);
+
+  const itemsByConcept = useMemo(() => {
+    const map = new Map<string, PracticeLogEntry[]>();
+    for (const item of log) for (const id of item.concepts ?? []) map.set(id, [...(map.get(id) ?? []), item]);
+    return map;
+  }, [log]);
 
   const families = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -191,8 +211,17 @@ export default function FoundationsView() {
                             c.id === selectedId ? 'bg-secondary text-secondary-foreground' : 'text-foreground',
                           )}
                         >
-                          {c.name}
-                          {c.tier === 1 && <span className="sr-only"> (core)</span>}
+                          <span className="flex items-center justify-between gap-2">
+                            <span>
+                              {c.name}
+                              {c.tier === 1 && <span className="sr-only"> (core)</span>}
+                            </span>
+                            {itemsByConcept.has(c.id) && (
+                              <span className="size-1.5 shrink-0 rounded-full bg-primary" title="In your practice log">
+                                <span className="sr-only">(in your practice log)</span>
+                              </span>
+                            )}
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -212,6 +241,9 @@ export default function FoundationsView() {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
+              {selected.type !== 'interval' && (
+                <GoalButton key={selected.id} target={{ conceptId: selected.id }} />
+              )}
               {keyView && (
                 <section className="flex flex-col gap-2">
                   <h3>Notes to play</h3>
@@ -243,6 +275,38 @@ export default function FoundationsView() {
                   {keyView.notation && <MusicNotation data={keyView.notation} />}
                 </section>
               )}
+              <section>
+                <h3>Your practice items</h3>
+                {(itemsByConcept.get(selected.id) ?? []).length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Not in your practice log yet</p>
+                ) : (
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {itemsByConcept.get(selected.id)!.map(item => {
+                      const pattern = library.patterns.find(p => p.id === item.pattern)?.name;
+                      return (
+                        <li key={item.id} className="text-sm">
+                          {onOpenItem ? (
+                            <button
+                              type="button"
+                              onClick={() => onOpenItem(item.id)}
+                              className="text-foreground underline underline-offset-4 hover:text-foreground/70"
+                            >
+                              {item.topic}
+                            </button>
+                          ) : (
+                            <span className="text-foreground">{item.topic}</span>
+                          )}
+                          <span className="text-muted-foreground">
+                            {pattern && ` · ${pattern}`}
+                            {` · rated ${item.selfRating ? `${item.selfRating}/5` : '—'}`}
+                            {` · ${item.lastPracticed ? `last practiced ${item.lastPracticed}` : 'not practiced yet'}`}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
               {selected.formula && (
                 <section>
                   <h3>Formula</h3>

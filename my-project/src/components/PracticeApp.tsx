@@ -3,18 +3,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, House, Library, Music, Play, RefreshCw } from 'lucide-react';
+import { BookOpen, Disc3, House, ListChecks, Music, Play, RefreshCw, Target } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
 import ChatOverlay from '@/components/ChatOverlay';
-import InventoryTable from '@/components/InventoryTable';
 import FoundationsView from '@/components/FoundationsView';
+import TunesView from '@/components/TunesView';
+import { GoalsPage, GoalsWidget } from '@/components/Goals';
+import { PracticeItemsPage } from '@/components/PracticeItems';
+import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData';
+import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionTimeline, { itemColor } from '@/components/SessionTimeline';
 import SessionFeedback from '@/components/SessionFeedback';
 import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
 import {
-  GoalsWidget,
   LastSessionWidget,
   LibraryWidget,
   StreakWidget,
@@ -28,12 +31,18 @@ import { localDateKey } from '@/lib/dates';
 
 type Mode = 'plan' | 'playing' | 'review';
 
-type View = 'home' | 'library' | 'foundations';
+type View = 'home' | 'goals' | 'items' | 'foundations' | 'tunes';
 
-const NAV_ITEMS: { view: View; label: string; icon: typeof House }[] = [
-  { view: 'home', label: 'Home', icon: House },
-  { view: 'library', label: 'Library', icon: Library },
+type NavItem = { view: View; label: string; icon: typeof House };
+
+// Side navigation: Home on its own, then the Library group (a header, not a link) holding
+// everything you browse — your practice items, the Foundations reference and the tunes.
+const HOME_NAV: NavItem = { view: 'home', label: 'Home', icon: House };
+const LIBRARY_NAV: NavItem[] = [
+  { view: 'goals', label: 'Goals', icon: Target },
+  { view: 'items', label: 'Practice items', icon: ListChecks },
   { view: 'foundations', label: 'Foundations', icon: BookOpen },
+  { view: 'tunes', label: 'Tunes', icon: Disc3 },
 ];
 
 type TodayItem = { topic: string; minutesPracticed: number; selfRating: number };
@@ -47,6 +56,8 @@ type BriefItem = {
   variation?: string;
   sheetMusicUrl?: string;
   key?: string; // concert key for today's notation (technique items)
+  routine?: boolean; // the app-scheduled warm-up — not a Notion item
+  pattern?: string; // library pattern id for today (set in code, see progression.ts)
 };
 
 type Brief = {
@@ -56,6 +67,8 @@ type Brief = {
   youtube: { url: string; title: string } | null;
   log: PracticeLogEntry[];
   repeatWarning?: boolean;
+  goal?: { kind: 'tune' | 'skill'; title: string }; // the goal the session is built around
+  edited?: boolean; // you changed it (minutes, order, removals, chat) — don't rebuild it silently
 };
 
 // Today's brief is saved per day in this browser, so refreshing or coming back later shows the
@@ -97,6 +110,17 @@ function briefAsPlanText(brief: Brief): string {
 }
 
 export default function PracticeApp() {
+  return (
+    <PracticeDataProvider>
+      <PracticeAppInner />
+    </PracticeDataProvider>
+  );
+}
+
+function PracticeAppInner() {
+  const { log: library, onGoalsChanged, refresh: refreshPractice } = usePracticeData();
+  // Goals changed after today's plan was edited: offer to rebuild instead of discarding the edits
+  const [goalsChanged, setGoalsChanged] = useState(false);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -106,8 +130,36 @@ export default function PracticeApp() {
   const [todayItems, setTodayItems] = useState<TodayItem[] | null>(null);
   const [showGenerator, setShowGenerator] = useState(false);
   const [view, setView] = useState<View>('home');
+  // Cross-links between Library views: the concept or practice item a link asked to open
+  const [foundationsConcept, setFoundationsConcept] = useState<string | undefined>(undefined);
+  const [highlightItem, setHighlightItem] = useState<string | undefined>(undefined);
 
-  const [home, setHome] = useState<HomeData | null>(null);
+  function openConcept(id: string) {
+    setFoundationsConcept(id);
+    setView('foundations');
+  }
+
+  function openItem(id: string) {
+    setHighlightItem(id);
+    setView('items');
+  }
+
+  function navButton({ view: v, label, icon: Icon }: NavItem) {
+    return (
+      <Button
+        key={v}
+        variant={view === v ? 'secondary' : 'ghost'}
+        aria-current={view === v ? 'page' : undefined}
+        onClick={() => setView(v)}
+        className={cn('justify-start gap-2', view !== v && 'text-muted-foreground')}
+      >
+        <Icon className="size-4" aria-hidden />
+        {label}
+      </Button>
+    );
+  }
+
+  const [home, setHome] = useState<Omit<HomeData, 'library'> | null>(null);
   // 'pending' until we've decided whether to auto-build today's plan — avoids flashing an empty state.
   const [autoState, setAutoState] = useState<'pending' | 'done'>('pending');
   const autoTried = useRef(false);
@@ -117,12 +169,9 @@ export default function PracticeApp() {
   useEffect(() => {
     if (mode !== 'plan') return;
     const today = todayKey();
-    Promise.all([
-      fetch('/api/session-log').then(res => res.json()),
-      fetch('/api/goals').then(res => res.json()),
-      fetch('/api/inventory').then(res => res.json()),
-    ])
-      .then(([logJson, goalsJson, invJson]) => {
+    fetch('/api/session-log')
+      .then(res => res.json())
+      .then(logJson => {
         const configured = !logJson.error && logJson.configured !== false;
         const lastSession: HomeData['lastSession'] = configured ? logJson.lastSession ?? [] : [];
         setHome({
@@ -130,8 +179,6 @@ export default function PracticeApp() {
           practicedDates: configured ? logJson.practicedDates ?? [] : [],
           dailyMinutes: configured ? logJson.dailyMinutes ?? {} : {},
           lastSession,
-          goals: goalsJson.configured ? goalsJson.goals ?? [] : [],
-          library: invJson.log ?? [],
         });
         const practicedToday = configured ? lastSession.filter(r => r.practicedAt === today) : [];
         setTodayItems(practicedToday);
@@ -149,17 +196,33 @@ export default function PracticeApp() {
       .catch(() => setAutoState('done'));
   }, [mode]);
 
+  // Goals changed anywhere in the app: rebuild today's plan around them — unless you've edited it
+  // (then ask) or today's session is already logged (Home shows the recap).
+  // (The handler is kept in a ref so the subscription doesn't need to change with every render.)
+  const goalsChangedHandler = useRef<() => void>(() => {});
+  useEffect(() => {
+    goalsChangedHandler.current = () => {
+      if (mode !== 'plan' || (todayItems?.length && !brief)) return;
+      if (brief?.edited) setGoalsChanged(true);
+      else generateBrief();
+    };
+  });
+  useEffect(() => onGoalsChanged(() => goalsChangedHandler.current()), [onGoalsChanged]);
+
+  const homeData: HomeData | null = home ? { ...home, library: library ?? [] } : null;
+
   // Keep the saved plan in step with edits (minutes, removals, chat changes).
   useEffect(() => {
     if (brief) saveCachedBrief(brief);
   }, [brief]);
 
-  async function generateBrief() {
+  async function generateBrief(goalId?: string) {
     setLoading(true);
     setError('');
+    setGoalsChanged(false);
     setMode('plan');
     try {
-      const res = await fetch('/api/generate-brief');
+      const res = await fetch(goalId ? `/api/generate-brief?goal=${encodeURIComponent(goalId)}` : '/api/generate-brief');
       const data = await res.json();
       if (data.error) throw new Error(data.error);
       setBrief(data);
@@ -176,7 +239,7 @@ export default function PracticeApp() {
       const items = prev.items.map(i =>
         i.notionId === notionId ? { ...i, minutes: Math.max(1, i.minutes + delta) } : i
       );
-      return { ...prev, items, totalMinutes: items.reduce((sum, i) => sum + i.minutes, 0) };
+      return { ...prev, items, totalMinutes: items.reduce((sum, i) => sum + i.minutes, 0), edited: true };
     });
   }
 
@@ -192,7 +255,7 @@ export default function PracticeApp() {
       const items = [...prev.items];
       const [moved] = items.splice(from, 1);
       items.splice(to, 0, moved);
-      return { ...prev, items };
+      return { ...prev, items, edited: true };
     });
   }
 
@@ -200,7 +263,7 @@ export default function PracticeApp() {
     setBrief(prev => {
       if (!prev || prev.items.length <= 1) return prev;
       const items = prev.items.filter(i => i.notionId !== notionId);
-      return { ...prev, items, totalMinutes: items.reduce((sum, i) => sum + i.minutes, 0) };
+      return { ...prev, items, totalMinutes: items.reduce((sum, i) => sum + i.minutes, 0), edited: true };
     });
   }
 
@@ -246,7 +309,7 @@ export default function PracticeApp() {
       }
 
       const totalMinutes = items.reduce((sum, i) => sum + i.minutes, 0);
-      return { ...prev, items, totalMinutes };
+      return { ...prev, items, totalMinutes, edited: true };
     });
   }
 
@@ -276,10 +339,17 @@ export default function PracticeApp() {
         </CardHeader>
         <CardContent>
           <SessionFeedback
-            log={brief.log}
+            // Routine items (the warm-up) aren't in the Notion log — add stand-in entries so
+            // they can be rated and logged to session_log like the rest.
+            log={[
+              ...brief.log,
+              ...brief.items.filter(i => isRoutineId(i.notionId)).map(i => routineLogEntry(i.notionId, i.topic)),
+            ]}
             actualMinutes={actualMinutes}
             changedTempos={changedTempos}
+            itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern }]))}
             onLogged={() => {
+              refreshPractice(); // goal progress, ratings and practice items reflect the session
               saveCachedBrief(null);
               setBrief(null);
               setActualMinutes({});
@@ -304,19 +374,15 @@ export default function PracticeApp() {
           </div>
         </div>
 
-        <nav aria-label="Main" className="flex gap-1 lg:flex-1 lg:flex-col">
-          {NAV_ITEMS.map(({ view: v, label, icon: Icon }) => (
-            <Button
-              key={v}
-              variant={view === v ? 'secondary' : 'ghost'}
-              aria-current={view === v ? 'page' : undefined}
-              onClick={() => setView(v)}
-              className={cn('flex-1 justify-start gap-2 lg:flex-none', view !== v && 'text-muted-foreground')}
-            >
-              <Icon className="size-4" aria-hidden />
-              {label}
-            </Button>
-          ))}
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-1 lg:flex-1 lg:flex-col lg:flex-nowrap lg:items-stretch">
+          {navButton(HOME_NAV)}
+          {/* Library group: a label, then its views. A row on mobile, a list on desktop */}
+          <div role="group" aria-labelledby="nav-library" className="flex flex-wrap items-center gap-1 lg:mt-4 lg:flex-col lg:items-stretch">
+            <small id="nav-library" className="px-2 text-muted-foreground lg:pb-1">
+              Library
+            </small>
+            {LIBRARY_NAV.map(navButton)}
+          </div>
         </nav>
 
         <div className="hidden lg:block">
@@ -340,7 +406,7 @@ export default function PracticeApp() {
                   <Button
                     variant="ghost"
                     size="xs"
-                    onClick={generateBrief}
+                    onClick={() => generateBrief()}
                     disabled={loading}
                     className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4"
                   >
@@ -373,7 +439,7 @@ export default function PracticeApp() {
                           </p>
                         )}
                       </div>
-                      <Button size="lg" onClick={generateBrief} className="shrink-0 pointer-coarse:h-11">
+                      <Button size="lg" onClick={() => generateBrief()} className="shrink-0 pointer-coarse:h-11">
                         {error ? 'Try again' : 'Build today\'s plan'}
                       </Button>
                     </div>
@@ -396,6 +462,15 @@ export default function PracticeApp() {
                     </div>
                   )}
                   {error && brief && <p className="text-sm text-destructive" role="alert">{error}</p>}
+                  {goalsChanged && brief && !loading && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm">
+                      <span>Your goals changed. Rebuild today&apos;s plan around them? Your edits to this plan will be replaced.</span>
+                      <span className="flex gap-1">
+                        <Button size="xs" onClick={() => generateBrief()}>Rebuild plan</Button>
+                        <Button size="xs" variant="ghost" onClick={() => setGoalsChanged(false)}>Keep this plan</Button>
+                      </span>
+                    </div>
+                  )}
                   {brief && (
                     <>
                       {/* Summary + the one primary action. Regenerate lives in the tile header. */}
@@ -406,7 +481,8 @@ export default function PracticeApp() {
                             <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            {brief.items.length} item{brief.items.length === 1 ? '' : 's'} · review and adjust, then start
+                            {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
+                            {brief.goal ? ` · built around ${brief.goal.title}` : ''} · review and adjust, then start
                           </p>
                         </div>
                         <Button size="lg" onClick={() => setMode('playing')} disabled={loading} className="w-full sm:w-auto pointer-coarse:h-12">
@@ -451,11 +527,15 @@ export default function PracticeApp() {
 
             {home ? (
               <>
-                <WeekWidget data={home} className="md:col-span-2" />
-                <StreakWidget data={home} />
-                <GoalsWidget data={home} onOpenLibrary={() => setView('library')} />
-                <LastSessionWidget data={home} className="md:col-span-1 xl:col-span-2" />
-                <LibraryWidget data={home} onOpenLibrary={() => setView('library')} className="md:col-span-1 xl:col-span-2" />
+                <WeekWidget data={homeData!} className="md:col-span-2" />
+                <StreakWidget data={homeData!} />
+                <GoalsWidget onSeeAll={() => setView('goals')} />
+                <LastSessionWidget data={homeData!} className="md:col-span-1 xl:col-span-2" />
+                <LibraryWidget
+                  data={homeData!}
+                  onOpenLibrary={() => setView('items')}
+                  className="md:col-span-1 xl:col-span-2"
+                />
               </>
             ) : (
               ['md:col-span-2', '', '', 'xl:col-span-2', 'xl:col-span-2'].map((span, i) => (
@@ -465,9 +545,21 @@ export default function PracticeApp() {
           </div>
         )}
 
-        {/* InventoryTable renders its own Goals and Library cards as separate frames */}
-        {view === 'library' && <InventoryTable />}
-        {view === 'foundations' && <FoundationsView />}
+        {/* Library views */}
+        {view === 'goals' && (
+          <GoalsPage
+            onPractice={goalId => {
+              setView('home');
+              generateBrief(goalId);
+            }}
+          />
+        )}
+        {view === 'items' && <PracticeItemsPage onOpenConcept={openConcept} highlightId={highlightItem} />}
+        {view === 'foundations' && (
+          // Keyed by concept so a cross-link opens it fresh
+          <FoundationsView key={foundationsConcept} initialConceptId={foundationsConcept} onOpenItem={openItem} />
+        )}
+        {view === 'tunes' && <TunesView onOpenConcept={openConcept} />}
       </div>
 
       {/* Coach Chat — floating Music Coach button (bottom-right) that expands the chat as an overlay */}
