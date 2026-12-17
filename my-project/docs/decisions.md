@@ -367,6 +367,9 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Reason: Ani told the Coach chat "1 3b 5 7b 6 and 7b 5 3b 1 6 of all 12 keys" and got a bare Notion item with no notation or key breakdown. He meant this flow when he said "using the coach"
 - Implication: new chat tool `break_down_practice` runs the same reader as the Teacher's work tile and shows the breakdown card in the chat (notation, keys, split, steps), saved only on tap. add_practice_topic is now only for a plain item asked for as is. Degrees may be typed "3b"; a line can end below the root ("-6"); a line is moved an octave when that keeps it on the horn
 
+## 2026-12-17 · Assignment reader: no forced tool call on Opus 5.5
+Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdown failed and the chat model kept saying "Let me try that again". The reader now offers `record_assignment` with `tool_choice: auto` and `strict: true`, adaptive thinking at low effort, and server-side fallbacks. When a breakdown fails, the chat says so plainly (nothing saved) instead of letting the model retry in text; its follow-up reply can no longer call tools.
+
 **Decision: A goal check runs before every plan; a dead goal is surfaced, never removed on its own** (2026-12-17)
 - Alternative: drop goals whose tune, skill or item disappeared automatically
 - Reason: Ani wants every plan checked against the goals, and to stop planning around goals whose practice item or skill was deleted. Removing a goal is his call, so the plan asks

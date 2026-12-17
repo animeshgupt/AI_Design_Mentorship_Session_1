@@ -94,7 +94,7 @@ For "add" or the "new_topic" side of "swap", new_topic must be the exact name of
 ];
 
 // goalAsk: a practice item was just added; the chat asks whether it should be a goal too
-type ToolOutcome = { result: string; draft?: AssignmentDraft; goalAsk?: { itemId: string; topic: string } };
+type ToolOutcome = { result: string; draft?: AssignmentDraft; failed?: boolean; goalAsk?: { itemId: string; topic: string } };
 
 async function executeTool(name: string, input: Record<string, any>, log: PracticeLogEntry[], today: string): Promise<ToolOutcome> {
   if (name === 'break_down_practice') {
@@ -105,7 +105,8 @@ async function executeTool(name: string, input: Record<string, any>, log: Practi
         result: `Shown as a card for the user to check and save (not saved yet): ${draft.understood}${draft.question ? ` Open question on the card: ${draft.question}` : ''} Say in one short line that it's below to check and save; don't repeat the details.`,
       };
     } catch (err) {
-      return { result: `Couldn't break it down: ${(err as Error).message}` };
+      console.error('[chat] break_down_practice failed', err);
+      return { result: `Couldn't break it down: ${(err as Error).message}`, failed: true };
     }
   }
   if (name === 'add_practice_topic') {
@@ -293,8 +294,10 @@ For everything else: keep responses short and practical. They're in the middle o
         if (stopReason === 'tool_use' && toolUses.length > 0) {
           const toolResults: Anthropic.ToolResultBlockParam[] = [];
 
+          let failure = '';
           for (const tool of toolUses) {
-            const { result, draft, goalAsk } = await executeTool(tool.name, tool.input, log, today);
+            const { result, draft, failed, goalAsk } = await executeTool(tool.name, tool.input, log, today);
+            if (failed) failure = result;
             // A breakdown to check: shown as a card, saved only when the user taps Save
             if (draft) controller.enqueue(encode({ type: 'assignment', draft }));
             // A new practice item: today's plan picks it up, and a card asks if it's a goal too
@@ -308,6 +311,13 @@ For everything else: keep responses short and practical. They're in the middle o
             });
           }
 
+          // A breakdown that failed is said plainly; the model would only try again in text
+          if (failure) {
+            controller.enqueue(encode({ type: 'text', text: `${failure} Nothing was saved.` }));
+            controller.close();
+            return;
+          }
+
           const followUp = client.messages.stream({
             model: 'claude-haiku-4-5-20251001',
             max_tokens: 256,
@@ -318,6 +328,8 @@ For everything else: keep responses short and practical. They're in the middle o
               { role: 'user' as const, content: toolResults },
             ],
             tools,
+            // This reply only talks: a tool call here would never run
+            tool_choice: { type: 'none' },
           });
 
           for await (const event of followUp) {
