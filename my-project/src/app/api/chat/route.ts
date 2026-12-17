@@ -8,7 +8,7 @@ import { setGoal, GoalsNotMigratedError } from '@/lib/goalActions';
 import { allTunes, normalizeTitle } from '@/lib/tunesStore';
 import { getConcept, library } from '@/lib/library';
 import { interpretAssignment } from '@/lib/assignmentCoach';
-import type { AssignmentDraft } from '@/lib/assignments';
+import { looksLikePracticeWork, type AssignmentDraft } from '@/lib/assignments';
 import { localDateKey, parseDateKey } from '@/lib/dates';
 
 type Message = { role: 'user' | 'assistant'; content: string };
@@ -217,12 +217,16 @@ For everything else: keep responses short and practical. They're in the middle o
   const readable = new ReadableStream({
     async start(controller) {
       try {
+        // Something to practise (degrees, a teacher's assignment): always the breakdown card. Left to
+        // itself the chat model often just replied in text, so nothing was offered to save.
+        const lastUser = [...messages].reverse().find(m => m.role === 'user')?.content ?? '';
         const stream = client.messages.stream({
           model: 'claude-haiku-4-5-20251001',
           max_tokens: 512,
           system,
           messages,
           tools,
+          ...(looksLikePracticeWork(lastUser) ? { tool_choice: { type: 'tool' as const, name: 'break_down_practice' } } : {}),
         });
 
         let stopReason = '';

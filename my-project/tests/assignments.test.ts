@@ -16,6 +16,7 @@ import {
   cleanFormula,
   concertFromWritten,
   keyLabel,
+  looksLikePracticeWork,
   nextLesson,
   normalizeDraft,
   parseCardId,
@@ -258,4 +259,13 @@ test('H13 · a line as typed ("1 3b 5 7b 6 and 7b 5 3b 1 6"): flats after the nu
       assert.ok(absolute >= 3 * 12 + 10 && absolute <= 6 * 12 + 5, `${keyLabel(k)}: ${note.key}`);
     }
   }
+});
+
+test('H14 · the Coach chat spots practice work: degrees or a teacher, not ordinary questions', () => {
+  assert.ok(looksLikePracticeWork('I need to practice 1 3b 5 7b 6 and 7b 5 3b 1 6 of all 12 keys'));
+  assert.ok(looksLikePracticeWork('1, 3, flat 5, 6 and 7 flat in all scales'));
+  assert.ok(looksLikePracticeWork('My teacher gave me the Niehaus etude 4 this week'));
+  assert.ok(!looksLikePracticeWork('How long should I spend on long tones?'));
+  assert.ok(!looksLikePracticeWork('Swap the second item for something easier'));
+  assert.ok(!looksLikePracticeWork('Set Autumn Leaves as a goal for March 1'));
 });
