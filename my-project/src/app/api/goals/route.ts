@@ -10,7 +10,7 @@ import {
   reorderGoals,
   swapIntoSlot,
 } from '@/lib/goals';
-import { addPrepItems, moveItemToGoal, setGoal } from '@/lib/goalActions';
+import { addPrepItems, moveItemToGoal, restoreGoalItem, setGoal } from '@/lib/goalActions';
 import { goalItems, goalLadder, pickFocusGoal, sessionsBeforeToday, type GoalProgress } from '@/lib/goals';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { ladderState, stepText } from '@/lib/tuneLadder';
@@ -99,7 +99,8 @@ import { fetchPracticeLog } from '@/lib/notion';
 // Goals: GET all (with derived progress, and focusId: the one today's session is built around);
 // POST { tuneId, items? } or { conceptId, label? } (+ targetDate?, replaceId?, fromItemId? to make
 // an existing practice item the goal's first item) to start one;
-// PATCH { id, targetDate?, label?, addItems?, moveItem?, action?: 'done' | 'activate' | 'later' }; DELETE { id }.
+// PATCH { id, targetDate?, label?, addItems?, moveItem?, action?: 'done' | 'activate' | 'later' | 'restore' }; DELETE { id }.
+// 'restore': put back the practice item of a goal the goal check flagged (see goalCheck.ts).
 // 409 with needsMigration when the goals table hasn't had the 20261214 update yet.
 
 function fail(err: unknown) {
@@ -159,7 +160,7 @@ export async function PATCH(req: NextRequest) {
     targetDate?: string | null;
     label?: string;
     finishPattern?: string | null; // skills: a pattern on the ladder, or null for the whole ladder
-    action?: 'done' | 'activate' | 'later';
+    action?: 'done' | 'activate' | 'later' | 'restore';
     addItems?: string[]; // tune goals: more of the coach's suggestions to add
     moveItem?: string; // "Add to goal…": a practice item id to move under this goal
   } = await req.json();
@@ -175,7 +176,8 @@ export async function PATCH(req: NextRequest) {
   if (finishPattern && !getPattern(finishPattern)) return NextResponse.json({ error: 'Unknown pattern' }, { status: 400 });
   try {
     if (finishPattern !== undefined) await updateGoal(id, { finishPattern });
-    if (action === 'activate' && replaceId) await swapIntoSlot(id, replaceId);
+    if (action === 'restore') await restoreGoalItem(id);
+    else if (action === 'activate' && replaceId) await swapIntoSlot(id, replaceId);
     else if (action === 'done') await markGoalDone(id);
     else if (action === 'activate') await setGoalStatus(id, 'active');
     else if (action === 'later') await setGoalStatus(id, 'next');

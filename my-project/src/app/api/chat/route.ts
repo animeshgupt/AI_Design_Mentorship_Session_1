@@ -93,7 +93,8 @@ For "add" or the "new_topic" side of "swap", new_topic must be the exact name of
   },
 ];
 
-type ToolOutcome = { result: string; draft?: AssignmentDraft };
+// goalAsk: a practice item was just added; the chat asks whether it should be a goal too
+type ToolOutcome = { result: string; draft?: AssignmentDraft; goalAsk?: { itemId: string; topic: string } };
 
 async function executeTool(name: string, input: Record<string, any>, log: PracticeLogEntry[], today: string): Promise<ToolOutcome> {
   if (name === 'break_down_practice') {
@@ -107,6 +108,15 @@ async function executeTool(name: string, input: Record<string, any>, log: Practi
       return { result: `Couldn't break it down: ${(err as Error).message}` };
     }
   }
+  if (name === 'add_practice_topic') {
+    const topic = String(input.topic ?? '').trim();
+    if (!topic) return { result: 'Say what to call the practice item.' };
+    const itemId = await addPracticeTopic(topic, input.notes ?? '');
+    return {
+      goalAsk: { itemId, topic },
+      result: `Added "${topic}" to the practice log. It will be in the next plan. A card below asks the user whether it should also be a goal: don't ask that yourself, just say it's added in one short line.`,
+    };
+  }
   return { result: await executeInventoryTool(name, input, log) };
 }
 
@@ -115,11 +125,6 @@ async function executeInventoryTool(
   input: Record<string, any>,
   log: PracticeLogEntry[]
 ): Promise<string> {
-  if (name === 'add_practice_topic') {
-    await addPracticeTopic(input.topic, input.notes ?? '');
-    return `Added "${input.topic}" to your Notion practice log.`;
-  }
-
   if (name === 'update_practice_topic') {
     const entry = log.find(
       e => e.topic.toLowerCase() === String(input.topic_name).toLowerCase()
@@ -289,9 +294,11 @@ For everything else: keep responses short and practical. They're in the middle o
           const toolResults: Anthropic.ToolResultBlockParam[] = [];
 
           for (const tool of toolUses) {
-            const { result, draft } = await executeTool(tool.name, tool.input, log, today);
+            const { result, draft, goalAsk } = await executeTool(tool.name, tool.input, log, today);
             // A breakdown to check: shown as a card, saved only when the user taps Save
             if (draft) controller.enqueue(encode({ type: 'assignment', draft }));
+            // A new practice item: today's plan picks it up, and a card asks if it's a goal too
+            else if (goalAsk) controller.enqueue(encode({ type: 'item-added', ...goalAsk }));
             // Goals or practice items changed: the app reloads its shared copy so every view updates
             else if (tool.name !== 'propose_plan_change') controller.enqueue(encode({ type: 'changed' }));
             toolResults.push({

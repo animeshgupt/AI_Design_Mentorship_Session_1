@@ -366,3 +366,13 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: keep add_practice_topic for everything typed in chat
 - Reason: Ani told the Coach chat "1 3b 5 7b 6 and 7b 5 3b 1 6 of all 12 keys" and got a bare Notion item with no notation or key breakdown. He meant this flow when he said "using the coach"
 - Implication: new chat tool `break_down_practice` runs the same reader as the Teacher's work tile and shows the breakdown card in the chat (notation, keys, split, steps), saved only on tap. add_practice_topic is now only for a plain item asked for as is. Degrees may be typed "3b"; a line can end below the root ("-6"); a line is moved an octave when that keeps it on the horn
+
+**Decision: A goal check runs before every plan; a dead goal is surfaced, never removed on its own** (2026-12-17)
+- Alternative: drop goals whose tune, skill or item disappeared automatically
+- Reason: Ani wants every plan checked against the goals, and to stop planning around goals whose practice item or skill was deleted. Removing a goal is his call, so the plan asks
+- Implication: `src/lib/goalCheck.ts` flags an unfinished goal when its tune is gone from Tunes, its skill from Foundations, or its own practice item from the Practice Log (deleted or archived). A goal under 10 minutes old is not flagged (Notion can lag). Flagged goals are left out of focus, the coach and recaps, and the plan card offers "Put item back" (tunes and Foundations skills) or "Remove goal". `fetchPracticeLog` now reads every page, not just the first 100, so a long log doesn't look deleted
+
+**Decision: New practice items are always in the next plan, and the chat asks if they're a goal** (2026-12-17)
+- Alternative: leave new items to the planner model, which in a goal session never saw them
+- Reason: Ani asked that an item added in the Coach chat reliably reaches the next plan, and that he's asked whether it should be a goal. He chose to ask only for practice items, not for teacher's assignments (those already get their own slot each session until the lesson)
+- Implication: an ungrouped item never played yet is "new": up to 2 a session (oldest first, 5 min each, in Technique) are put in by code, the rest come next time. After the chat adds an item, today's plan rebuilds (or asks, if edited) and a card asks "Make it a goal too?"

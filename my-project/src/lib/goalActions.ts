@@ -9,6 +9,8 @@ import { fetchProgress } from './tuneProgress';
 import { ladderState, stepText } from './tuneLadder';
 import { getConcept, ladderFor } from './library';
 import { findTune } from './tunesStore';
+import { checkGoals, type StaleGoal } from './goalCheck';
+import type { PracticeLogEntry } from './notion';
 
 export { GoalsNotMigratedError };
 
@@ -103,4 +105,28 @@ export async function moveItemToGoal(goalId: string, itemId: string): Promise<vo
   const goal = (await fetchGoals()).goals.find(g => g.id === goalId);
   if (!goal) throw new Error('Unknown goal');
   await setItemGoal(itemId, goalRef(goal));
+}
+
+/** The goal check (see goalCheck.ts), with the titles of the goal tunes still in Tunes. */
+export async function checkGoalsNow(goals: Goal[], log: PracticeLogEntry[]): Promise<{ live: Goal[]; stale: StaleGoal[] }> {
+  const tuneTitles: Record<string, string> = {};
+  for (const g of goals) {
+    if (!g.tuneId || g.status === 'done') continue;
+    const tune = await findTune(g.tuneId);
+    if (tune) tuneTitles[g.tuneId] = tune.title;
+  }
+  return checkGoals(goals, log, { tuneTitles });
+}
+
+/** "Put the item back" on a flagged goal: the tune's own item, or the skill's first item. */
+export async function restoreGoalItem(goalId: string): Promise<void> {
+  const goal = (await fetchGoals()).goals.find(g => g.id === goalId);
+  if (!goal) throw new Error('Unknown goal');
+  if (goal.kind === 'tune' && goal.tuneId) {
+    await setGoal({ tuneId: goal.tuneId });
+  } else if (goal.conceptId) {
+    await setGoal({ conceptId: goal.conceptId, label: goal.label });
+  } else {
+    throw new Error("This goal's item can't be put back. Remove the goal, or make another item a goal.");
+  }
 }

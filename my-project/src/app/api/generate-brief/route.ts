@@ -33,8 +33,10 @@ import {
   pickFocusGoal,
   sessionsBeforeToday,
   upcomingFocus,
+  type Goal,
   type GoalProgress,
 } from '@/lib/goals';
+import { checkGoalsNow } from '@/lib/goalActions';
 import { findTune } from '@/lib/tunesStore';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { ladderState, stepText, type ProgressRow } from '@/lib/tuneLadder';
@@ -132,19 +134,36 @@ function giveGoalItemHalf<T extends { notionId: string; minutes: number }>(items
   );
 }
 
+/** At most this many new items (see newItems) join one session; the rest come next time. */
+const MAX_NEW_ITEMS = 2;
+const NEW_ITEM_MINUTES = 5;
+
+/**
+ * Items you've just added (in the coach chat or on Practice items) that haven't been played yet
+ * and don't belong to a goal: they're in the next plan for sure, oldest first, MAX_NEW_ITEMS a
+ * session. Once played they're ordinary items.
+ */
+function newItems(log: PracticeLogEntry[]): PracticeLogEntry[] {
+  return log
+    .filter(e => !e.id.startsWith(STARTER_PREFIX) && !e.forTune && !e.tune && !e.timesPracticed && !e.lastPracticed)
+    .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))
+    .slice(0, MAX_NEW_ITEMS);
+}
+
 /**
  * The items a session may plan: never one tied to a goal that isn't active (its Tune field
  * points at a removed, waiting or finished goal). With a focus goal, only that goal's items plus
- * at most one ungrouped teacher item (the least recently played).
+ * at most one ungrouped teacher item (the least recently played) and the new items.
  */
 function plannable(log: PracticeLogEntry[], focusItems: PracticeLogEntry[] | null, activeRefs: Set<string>): PracticeLogEntry[] {
   const free = log.filter(e => !e.forTune || activeRefs.has(e.forTune));
   if (!focusItems) return free;
   const ids = new Set(focusItems.map(e => e.id));
+  const fresh = newItems(free).filter(e => !ids.has(e.id));
   const teacher = free
-    .filter(e => !ids.has(e.id) && !e.forTune && !e.tune && e.source === 'Teacher')
+    .filter(e => !ids.has(e.id) && !fresh.includes(e) && !e.forTune && !e.tune && e.source === 'Teacher')
     .sort((a, b) => (a.lastPracticed || '').localeCompare(b.lastPracticed || ''))[0];
-  return [...focusItems, ...(teacher ? [teacher] : [])];
+  return [...focusItems, ...(teacher ? [teacher] : []), ...fresh];
 }
 
 /** "Weakest" only when it's true: the lowest rating among at least two rated items in the plan. */
@@ -239,7 +258,11 @@ export async function GET(req: NextRequest) {
 
     // Today's focus: one active goal (due soon, else practiced longest ago). The session is
     // built around it; the other active goals get their turn in later sessions.
-    const { goals } = await fetchGoals().catch(() => ({ goals: [] }));
+    const { goals: allGoals } = await fetchGoals().catch(() => ({ goals: [] as Goal[] }));
+    // The goal check, before anything is planned: a goal whose tune, skill or practice item was
+    // deleted or archived is left out of today's plan and shown on the plan card to fix
+    const goalCheck = await checkGoalsNow(allGoals, notionLog);
+    const goals = goalCheck.live;
     const progress = goals.length ? await computeGoalProgress(goals, baseLog).catch(() => []) : [];
     const todayKey = new Date().toISOString().slice(0, 10);
     const askedFor = req.nextUrl.searchParams.get('goal');
@@ -430,7 +453,9 @@ export async function GET(req: NextRequest) {
       const newKeys = s.newKeys.length ? s.newKeys : s.order.filter(k => !s.learned.includes(k)).slice(0, 2);
       const names = writtenNames(newKeys, minor);
       const related = relatedExercise(coached.conceptId, newKeys[0]);
-      const teacher = plannable(log, [goalItem], new Set()).find(e => e.id !== goalItem.id);
+      const fresh = newItems(log).filter(e => e.id !== goalItem.id);
+      const teacher = plannable(log, [goalItem], new Set()).find(e => e.id !== goalItem.id && !fresh.includes(e));
+      const freshMinutes = fresh.length * NEW_ITEM_MINUTES;
       const tempo = decided(decisions, 'tempo', focus.id);
       const coach = (itemId: string, conceptId: string, pattern: string, recap: string | null, keys: string[], of?: { index: number; total: number }) => ({
         itemId,
@@ -495,12 +520,24 @@ export async function GET(req: NextRequest) {
           pattern: currentPattern(teacher) ?? undefined,
         });
       }
+      for (const e of fresh) {
+        items.push({
+          notionId: e.id,
+          topic: e.topic,
+          minutes: NEW_ITEM_MINUTES,
+          why: 'New: you added it, so it gets its first go today.',
+          isTechnique: true,
+          part: 'technique',
+          sheetMusicUrl: e.sheetMusicUrl ?? '',
+          pattern: currentPattern(e) ?? undefined,
+        });
+      }
       items.push(...teacherWork, ...otherRecaps, ...drills);
       // New: one time-boxed card per key, the goal's half shared evenly (less 2 min per other
       // recap and the coach's drills).
       // The first card is the goal's own item (its rating goes to Notion); the rest are logged
       // to session_log only. A key not clean when its time is up comes first next session.
-      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length - drillMinutes - teacherMinutes);
+      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length - drillMinutes - teacherMinutes - freshMinutes);
       newKeys.forEach((k, i) => {
         const minutes = Math.floor(newMinutes / newKeys.length) + (i < newMinutes % newKeys.length ? 1 : 0);
         const status = s.almost.includes(k) ? 'clean once already: clean again today to learn it' : '';
@@ -546,6 +583,7 @@ export async function GET(req: NextRequest) {
         goal: { kind: focus.kind, title: focus.label || concept.name },
         focusLine,
         coach: coachOut,
+        goalCheck: goalCheck.stale,
       });
     }
 
@@ -606,6 +644,11 @@ export async function GET(req: NextRequest) {
     // Only items from the inventory: drop anything the model made up (it can, with a tiny log)
     const known = new Set(planLog.map(e => e.id));
     brief.items = brief.items.filter((i: { notionId?: string }) => !!i.notionId && known.has(i.notionId));
+    // Items you just added are in for sure: the model may not leave them out
+    for (const e of newItems(planLog)) {
+      if (brief.items.some((i: { notionId: string }) => i.notionId === e.id)) continue;
+      brief.items.push({ notionId: e.id, topic: e.topic, minutes: NEW_ITEM_MINUTES, why: 'New: you added it, so it gets its first go today.', isTechnique: true });
+    }
     brief.items = normalizeMinutes(
       brief.items.filter(
         (i: { notionId?: string; topic?: string }) => !isRoutineId(i.notionId) && !/\b(warm[- ]?up|warm[- ]?down|cool[- ]?down)\b/i.test(i.topic ?? '')
@@ -741,6 +784,7 @@ export async function GET(req: NextRequest) {
       goal: goal ? { kind: goal.kind, title: goal.title } : undefined,
       focusLine,
       coach: coachOut,
+      goalCheck: goalCheck.stale,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
