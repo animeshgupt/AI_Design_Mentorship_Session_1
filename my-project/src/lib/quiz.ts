@@ -7,9 +7,7 @@
 // A card is identified by its key, and the same key always makes the same card.
 //   Notation:  note:<note><octave> · ivl:<root>:<interval>:<m|h> · name:<concept>:<root>
 //              spell:<concept>:<root> · wrong:<concept>:<root>:<position> · keysig:<key>
-//   Ear:       hear:interval:<interval> · hear:hinterval:<interval> · hear:quality:<chord>
-//              hear:scale:<scale> · hear:melody:<scale>:<root>:<n>
-//              hear:note:<written note>  (one note on its own: which is it?)
+//   Ear:       hear:note:<written note>  (one note on its own: which is it? Ani: ear is notes only, no chords)
 //   Sequences: seqp:read|hear:<progression>:<key> · seqp:tune:<tune>:<chord index>
 //              seqs:read|hear:<scale>:<pattern>:<root> · connect:prog|fit|bar:…
 //
@@ -24,7 +22,7 @@ import { pcOfName } from './pitch';
 export type QuizSection = 'notation' | 'ear' | 'sequences';
 export const SECTIONS: { id: QuizSection; label: string; blurb: string }[] = [
   { id: 'notation', label: 'Notation', blurb: 'Read notes, intervals, chords, scales and key signatures on the staff' },
-  { id: 'ear', label: 'Ear', blurb: 'Intervals, chord qualities, scales, and which melody you heard' },
+  { id: 'ear', label: 'Ear', blurb: 'Hear one note. Which is it? Tap it or play it' },
   { id: 'sequences', label: 'Sequences', blurb: 'Which progression or scale sequence it is, read or heard' },
 ];
 
@@ -47,6 +45,9 @@ export const QUIZ_SIZE = 5;
 export const NEW_PER_DAY = 2;
 export const INTERVALS = [1, 3, 7, 21, 60];
 export const WEAK_AFTER = 2; // missed this many times → a weak spot the weekly review mentions
+
+/** Ear cards from before ear became single notes only: still in quiz_cards, no longer asked. */
+export const isRetired = (key: string) => /^hear:(interval|hinterval|quality|scale|melody):/.test(key);
 
 /** Which section a card belongs to, from its key alone (so no extra column is needed). */
 export function sectionOf(key: string): QuizSection {
@@ -79,8 +80,6 @@ const CHORD_SUFFIX: Record<string, string> = {
 // Look-alikes to choose between
 const CHORD_CHOICES = ['maj7', 'dom7', 'm7', 'm7b5', 'six', 'm6', 'dim7', 'mmaj7'];
 const SCALE_CHOICES = ['major', 'dorian', 'mixolydian', 'lydian', 'aeolian', 'phrygian', 'locrian', 'melodic-minor', 'harmonic-minor'];
-const EAR_QUALITIES = ['maj7', 'dom7', 'm7', 'm7b5', 'dim7'];
-const EAR_SCALES = ['major', 'dorian', 'mixolydian', 'aeolian', 'lydian', 'phrygian', 'harmonic-minor', 'melodic-minor'];
 const ALL_INTERVALS = library.concepts.filter(c => c.type === 'interval').map(c => c.id);
 const SEQ_PROGRESSIONS = ['ii-v-i-major', 'ii-v-i-minor', 'i-vi-ii-v', 'iii-vi-ii-v', 'backdoor-ii-v', 'tritone-sub', 'jazz-blues', 'minor-blues'];
 const SEQ_SCALES = ['major', 'dorian', 'mixolydian', 'aeolian', 'lydian', 'melodic-minor', 'harmonic-minor', 'blues'];
@@ -368,62 +367,8 @@ function buildBody(key: string, tunes: Record<string, TuneForQuiz>): Body | null
 
   // ── Ear ──
   if (kind === 'hear') {
-    const root = 55 + (hash(key) % 8); // concert G3–D4: a comfortable middle register
-    if (a === 'interval' || a === 'hinterval') {
-      const concept = getConcept(b);
-      if (!concept?.semitones) return null;
-      const near = ALL_INTERVALS.filter(id => id !== b).sort((x, y) => Math.abs((getConcept(x)!.semitones ?? 0) - concept.semitones!) - Math.abs((getConcept(y)!.semitones ?? 0) - concept.semitones!));
-      const c4 = choices(key, concept.name, near.map(label));
-      const harmonic = a === 'hinterval';
-      return c4 && {
-        topic: `Hear a ${concept.name.toLowerCase()}${harmonic ? ' (together)' : ''}`,
-        prompt: `Which interval do you hear${harmonic ? ', played together' : ''}?`,
-        ...c4,
-        explain: `${concept.name}: ${concept.semitones} half steps.`,
-        audio: harmonic ? { groups: [[root, root + concept.semitones]], step: 1.6 } : { groups: [[root], [root + concept.semitones]], step: 0.9 },
-      };
-    }
-    if (a === 'quality') {
-      const s = spelled(b, 'C');
-      if (!s || !EAR_QUALITIES.includes(b)) return null;
-      const c4 = choices(key, label(b), rotate(EAR_QUALITIES.filter(id => id !== b), key).map(label));
-      return c4 && { topic: `Hear a ${label(b)} chord`, prompt: 'Which chord quality do you hear?', ...c4, explain: `${label(b)}.`, audio: { groups: [s.semitones.map(x => root + x)], step: 1.6 } };
-    }
-    if (a === 'scale') {
-      const s = spelled(b, 'C');
-      if (!s || !EAR_SCALES.includes(b)) return null;
-      const c4 = choices(key, label(b), rotate(EAR_SCALES.filter(id => id !== b), key).map(label));
-      return c4 && {
-        topic: `Hear ${label(b)}`,
-        prompt: 'Which scale do you hear? (up from the root)',
-        ...c4,
-        explain: `${label(b)}: ${getConcept(b)?.formula ?? ''}`,
-        audio: { groups: [...s.semitones, 12].map(x => [root + x]), step: 0.38 },
-      };
-    }
-    if (a === 'melody') {
-      const s = spelled(b, c);
-      if (!s || s.notes.length < 5) return null;
-      const scaleNote = (deg: number) => {
-        const n = s.notes[deg % s.notes.length];
-        const { absolute, letterIndex } = notePosition(n);
-        return deg >= s.notes.length ? noteAt(letterIndex, absolute + 12) : n;
-      };
-      const shapes = [[0, 1, 2, 4], [0, 2, 1, 3], [0, 1, 3, 2], [2, 1, 0, 4], [0, 2, 4, 2], [4, 3, 2, 0], [0, 4, 2, 1], [1, 2, 3, 0], [4, 2, 3, 1], [0, 3, 2, 4]];
-      const four = rotate(shapes, key).slice(0, 4);
-      const right = Number(d) % 4 || 0;
-      const melodies = four.map(sh => sh.map(scaleNote));
-      const letters = ['A', 'B', 'C', 'D'];
-      return {
-        topic: `Hear a melody in ${s.writtenRoot} ${label(b)}`,
-        prompt: 'Which of these is the melody you hear? (written for alto)',
-        options: letters,
-        answer: right,
-        explain: `It was ${letters[right]}: ${four[right].map(x => x + 1).join('-')} of ${s.writtenRoot} ${label(b)}.`,
-        optionStaffs: melodies.map(m => line(m)),
-        audio: { groups: melodies[right].map(n => [concertMidi(n)]), step: 0.55 },
-      };
-    }
+    // Ear is single notes only (Ani, 2026-12-17). Older interval, chord, scale and melody cards
+    // still saved in quiz_cards build nothing, so they drop out of rounds.
     if (a === 'note') return c === undefined ? singleNote(b) : null;
     if (a === 'cadence') return buildBody(`seqp:hear:${b}:C`, tunes); // older key for the same question
   }
@@ -545,18 +490,15 @@ function goalKeys(g: QuizGoal, w: Week): string[] {
         continue;
       }
       if (c.type === 'interval') {
-        out.push(`ivl:${k}:${c.id}:m`, `hear:interval:${c.id}`, `ivl:${k}:${c.id}:h`, `hear:hinterval:${c.id}`);
+        out.push(`ivl:${k}:${c.id}:m`, `ivl:${k}:${c.id}:h`);
         continue;
       }
       out.push(`spell:${c.id}:${k}`, `name:${c.id}:${k}`, `wrong:${c.id}:${k}:${2 + (hash(k) % 3)}`);
       if (c.type === 'scale') {
         if (c.fits?.length) out.push(`connect:fit:${c.id}:${k}`);
-        out.push(`hear:melody:${c.id}:${k}:${hash(k) % 4}`);
         for (const p of patterns.length ? patterns : ['straight']) out.push(`seqs:read:${c.id}:${p}:${k}`, `seqs:hear:${c.id}:${p}:${k}`);
       }
     }
-    if (c.type === 'chord') out.push(`hear:quality:${c.id}`);
-    if (c.type === 'scale') out.push(`hear:scale:${c.id}`);
   }
   if (g.kind === 'tune' && g.tuneId && w.tunes[g.tuneId]) {
     const tune = w.tunes[g.tuneId];
@@ -567,8 +509,6 @@ function goalKeys(g: QuizGoal, w: Week): string[] {
       if (seen.has(harte)) continue; // one card per chord, not per bar
       seen.add(harte);
       out.push(`connect:bar:${g.tuneId}:${bar}`);
-      const q = HARTE_CHORD[/^[A-G][#b]?:?([a-z0-9]*)/.exec(harte)?.[1] || 'maj'];
-      if (q && EAR_QUALITIES.includes(q)) out.push(`hear:quality:${q}`);
     }
     for (const cad of tuneCadences(tune).filter(x => bars.includes(x.bar))) out.push(`seqp:tune:${g.tuneId}:${cad.index}`);
   }
@@ -588,6 +528,8 @@ export function candidateKeys(w: Week): string[] {
       if (!bySection[s].includes(k) && buildCard(k, w.tunes)) bySection[s].push(k);
     }
   }
+  // Ear is single notes for everyone, goals or not: one new note card can join each day's set
+  if (w.goals.some(g => g.status === 'active')) bySection.ear.push(...shuffle(noteDrillKeys(), 'ear'));
   return interleave(Object.values(bySection));
 }
 
@@ -611,10 +553,6 @@ export function generalKeys(section: QuizSection, keys: string[] = KEY_ORDER.sli
     }
   }
   if (section === 'ear') {
-    for (const i of ALL_INTERVALS) out.push(`hear:interval:${i}`, `hear:hinterval:${i}`);
-    for (const q of EAR_QUALITIES) out.push(`hear:quality:${q}`);
-    for (const s of EAR_SCALES) out.push(`hear:scale:${s}`);
-    for (const k of keys.slice(0, 3)) for (const s of ['major', 'dorian', 'mixolydian']) out.push(`hear:melody:${s}:${k}:${hash(s + k) % 4}`);
     out.push(...noteDrillKeys());
   }
   if (section === 'sequences') {

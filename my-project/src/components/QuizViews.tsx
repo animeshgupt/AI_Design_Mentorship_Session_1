@@ -204,7 +204,6 @@ export function QuizHome({
   onStartDaily,
   onPractise,
   onPractiseWeak,
-  onNameNotes,
   onReading,
   reading,
   titleRef,
@@ -218,7 +217,6 @@ export function QuizHome({
   onStartDaily: (round: number) => void;
   onPractise: (s: PracticeChoice) => void;
   onPractiseWeak: () => void;
-  onNameNotes: () => void;
   onReading: () => void;
   reading: ReadingRecord | null;
   titleRef?: React.Ref<HTMLHeadingElement>;
@@ -285,10 +283,9 @@ export function QuizHome({
       <section aria-labelledby="drills" className="flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
           <h2 id="drills">Drills</h2>
-          <small>Tap the answer, or turn on Play to answer and play it on your sax.</small>
+          <small>Tap the answer, or turn on Play to answer and play it on your sax. The Ear tile below works the same way.</small>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <DrillTile icon={Ear} title="Name the note" blurb="Hear one note. Which is it? 10 cards." onStart={onNameNotes} />
           <DrillTile
             icon={Timer}
             title="Reading speed"

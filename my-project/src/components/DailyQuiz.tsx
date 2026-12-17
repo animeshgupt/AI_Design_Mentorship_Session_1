@@ -33,7 +33,7 @@ export function openDailyQuiz(opts: { start?: boolean } = {}) {
 type Daily = { configured: boolean; cards: QuizCard[]; answeredToday: number; done: boolean; streak: Streak | null };
 type Run =
   | { mode: 'daily'; round: number }
-  | { mode: 'practice'; section: PracticeChoice | 'weak' | 'notes'; count: 5 | 10; round: number }
+  | { mode: 'practice'; section: PracticeChoice | 'weak'; count: 5 | 10; round: number }
   | { mode: 'review'; cards: QuizCard[]; round: number }; // the misses from the last round, again
 
 async function getJson<T>(url: string): Promise<T> {
@@ -276,7 +276,6 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
         onStartDaily={round => setRun({ mode: 'daily', round })}
         onPractise={section => setRun({ mode: 'practice', section, count, round: 0 })}
         onPractiseWeak={() => setRun({ mode: 'practice', section: 'weak', count: 5, round: 0 })}
-        onNameNotes={() => setRun({ mode: 'practice', section: 'notes', count: 10, round: 0 })}
         onReading={() => setReadingOpen(true)}
         reading={reading}
         titleRef={titleRef}
@@ -432,9 +431,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
           ? 'Mixed'
           : run.section === 'weak'
             ? 'Weak spots'
-            : run.section === 'notes'
-              ? 'Name the note'
-              : (SECTIONS.find(s => s.id === run.section)?.label ?? '');
+            : (SECTIONS.find(s => s.id === run.section)?.label ?? '');
   const shown = Math.min(index + 1, queue.length);
   const progress = finished ? 1 : queue.length ? index / queue.length : 0;
 

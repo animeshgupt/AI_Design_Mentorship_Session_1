@@ -347,3 +347,8 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: a I–IV–V–I first, then the note, named by its role in the key
 - Reason: Ani asked for just the note and a guess, no chords
 - Implication: cards are `hear:note:<written note>` (12 in all), answered on the same 12-note pad as reading speed ("C#/Db" style labels). Hearing a note against a key or chord is still on the idea list
+
+**Decision: Ear is single notes only** (2026-12-17)
+- Alternative: keep interval, chord quality, scale and melody ear cards alongside Name the note
+- Reason: Ani: "Name the note and ear should be the same.. do only notes--no chords"
+- Implication: the Ear tile is the name-the-note round; the separate Name the note drill tile is gone (Drills keeps Reading speed). Old ear cards stay in quiz_cards but are filtered out (`isRetired`), so they never come due or show as weak spots. Goals no longer add ear cards; one note card can join the daily set when a goal is active. Sequences "hear" cards are unchanged

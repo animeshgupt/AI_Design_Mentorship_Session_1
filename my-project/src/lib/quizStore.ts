@@ -8,7 +8,7 @@ import { fetchPracticeLog } from './notion';
 import { fetchPatternProgress } from './patternProgress';
 import { fetchProgress } from './tuneProgress';
 import { findTune } from './tunesStore';
-import { addDays, afterAnswer, streakOf, type Streak, buildCard, candidateKeys, dailyMix, missedMost, noteDrillKeys, practiceMix, shuffle, sectionOf, sectionStats, weakSpots, type QuizCard, type QuizRow, type QuizSection, type SectionStats, type TuneForQuiz } from './quiz';
+import { addDays, afterAnswer, isRetired, streakOf, type Streak, buildCard, candidateKeys, dailyMix, missedMost, practiceMix, sectionOf, sectionStats, weakSpots, type QuizCard, type QuizRow, type QuizSection, type SectionStats, type TuneForQuiz } from './quiz';
 
 const COLUMNS = 'card_key, kind, due_on, interval_days, ease, last_result, reps, lapses, introduced_on, last_seen_on';
 
@@ -22,7 +22,8 @@ export async function fetchQuizRows(): Promise<{ configured: boolean; rows: Quiz
     if (isMissingTable(error)) return { configured: false, rows: [] };
     throw error;
   }
-  return { configured: true, rows: (data ?? []) as QuizRow[] };
+  // Retired ear cards (chords, intervals, scales, melodies) don't come due or count as weak spots
+  return { configured: true, rows: ((data ?? []) as QuizRow[]).filter(r => !isRetired(r.card_key)) };
 }
 
 /**
@@ -124,14 +125,7 @@ export async function todaysQuiz(today: string, round = 0): Promise<TodaysQuiz> 
 }
 
 /** Free practice: a round of `count` cards in one section, mixed, or your weak spots. */
-export async function practiceRound(today: string, section: QuizSection | 'mixed' | 'weak' | 'notes', count: number, round = 0): Promise<{ configured: boolean; cards: QuizCard[] }> {
-  if (section === 'notes') {
-    // Name the note by ear: due ones first, then the rest in a new order each round
-    const { configured, rows } = await fetchQuizRows();
-    const due = rows.filter(r => r.card_key.startsWith('hear:note:') && r.due_on <= today).map(r => r.card_key);
-    const keys = [...new Set([...shuffle(due, `${today}:${round}`), ...shuffle(noteDrillKeys(), `${today}:notes:${round}`)])];
-    return { configured, cards: keys.slice(0, count).map(k => buildCard(k)).filter((c): c is QuizCard => !!c) };
-  }
+export async function practiceRound(today: string, section: QuizSection | 'mixed' | 'weak', count: number, round = 0): Promise<{ configured: boolean; cards: QuizCard[] }> {
   const [{ configured, rows }, { candidates, tunes }] = await Promise.all([fetchQuizRows(), weekCandidates(today)]);
   await addSavedTunes(rows, tunes);
   if (section === 'weak') {
