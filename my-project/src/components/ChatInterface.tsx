@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { usePracticeData } from '@/components/PracticeData';
+import { DraftCard } from '@/components/TeacherWork';
+import type { AssignmentDraft } from '@/lib/assignments';
+import { localDateKey } from '@/lib/dates';
 
 type ProposalStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -14,6 +17,7 @@ type Message = {
   content: string;
   proposal?: PlanProposal;
   proposalStatus?: ProposalStatus;
+  draft?: AssignmentDraft; // a breakdown of something to practise, to check and save
 };
 
 function Avatar({ role }: { role: 'user' | 'assistant' }) {
@@ -129,7 +133,16 @@ export default function ChatInterface({
     const text = input.trim();
     if (!text || streaming) return;
 
-    const history = messages.map(({ role, content }) => ({ role, content }));
+    // The model needs non-empty turns that alternate: cards become a short note, empty turns go,
+    // and two assistant turns in a row are joined
+    const history: { role: 'user' | 'assistant'; content: string }[] = [];
+    for (const m of messages) {
+      const content = m.draft ? `(Showed a breakdown card for "${m.draft.title}" to check and save.)` : m.content.trim();
+      if (!content) continue;
+      const last = history.at(-1);
+      if (last && last.role === m.role) last.content += `\n${content}`;
+      else history.push({ role: m.role, content });
+    }
     const next: Message[] = [...messages, { role: 'user', content: text }];
     setMessages(next);
     setInput('');
@@ -142,7 +155,7 @@ export default function ChatInterface({
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: [...history, { role: 'user', content: text }], log, plan }),
+        body: JSON.stringify({ messages: [...history, { role: 'user', content: text }], log, plan, today: localDateKey() }),
       });
 
       if (!res.body) throw new Error('No response body');
@@ -170,6 +183,10 @@ export default function ChatInterface({
             setMessages(m => [...m.slice(0, -1), { role: 'assistant', content: accumulated }]);
           } else if (event.type === 'changed') {
             changed = true;
+          } else if (event.type === 'assignment') {
+            setThinking(false);
+            setMessages(m => [...m, { role: 'assistant', content: '', draft: event.draft }, { role: 'assistant', content: accumulated }]);
+            accumulated = '';
           } else if (event.type === 'proposal') {
             setThinking(false);
             setMessages(m => [
@@ -210,11 +227,19 @@ export default function ChatInterface({
         )}
         {messages.map((m, i) => {
           const isLast = i === messages.length - 1;
-          const showDots = m.role === 'assistant' && isLast && thinking && !m.content && !m.proposal;
-          if (m.role === 'assistant' && isLast && !m.content && !m.proposal && !thinking && !streaming) {
+          const showDots = m.role === 'assistant' && isLast && thinking && !m.content && !m.proposal && !m.draft;
+          if (m.role === 'assistant' && isLast && !m.content && !m.proposal && !m.draft && !thinking && !streaming) {
             return null;
           }
-          if (!m.content && !m.proposal && !showDots) return null;
+          if (!m.content && !m.proposal && !m.draft && !showDots) return null;
+          // The breakdown card takes the panel's full width
+          if (m.draft) {
+            return (
+              <div key={i} className="mb-4">
+                <DraftCard initial={m.draft} />
+              </div>
+            );
+          }
           return (
             <div
               key={i}

@@ -53,7 +53,7 @@ function shareText(a: Pick<AssignmentDraft, 'formula' | 'keys'>, share: TodaySha
 }
 
 export function TeacherWorkWidget({ className }: { className?: string }) {
-  const { planChanged } = usePracticeData();
+  const { planChanged, onGoalsChanged } = usePracticeData();
   const [list, setList] = useState<Listed[] | null>(null);
   const [configured, setConfigured] = useState(true);
   const [error, setError] = useState('');
@@ -69,6 +69,8 @@ export function TeacherWorkWidget({ className }: { className?: string }) {
       .catch(e => setError(e.message));
   }, []);
   useEffect(load, [load]);
+  // Saved from the Coach chat too: reload when anything the plan is built from changes
+  useEffect(() => onGoalsChanged(load), [onGoalsChanged, load]);
 
   const active = list?.filter(a => a.status === 'active') ?? [];
   const changed = () => {
@@ -223,6 +225,46 @@ function AddAssignment({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
       </div>
       {error && <small className="text-destructive">{error}</small>}
       {draft && <DraftReview draft={draft} today={today} onChange={setDraft} onSave={save} saving={busy === 'saving'} />}
+    </div>
+  );
+}
+
+/** A breakdown from the Coach chat: the same review, saved from the chat. */
+export function DraftCard({ initial }: { initial: AssignmentDraft }) {
+  const { planChanged } = usePracticeData();
+  const [draft, setDraft] = useState(initial);
+  const [state, setState] = useState<'' | 'saving' | 'saved'>('');
+  const [error, setError] = useState('');
+  const today = localDateKey();
+  if (state === 'saved') {
+    return (
+      <p className="flex items-center gap-1.5 rounded-inset bg-muted px-3 py-2 text-sm">
+        <Check className="size-4 text-success" aria-hidden /> Saved: {draft.title} is in your sessions from the next plan.
+      </p>
+    );
+  }
+  return (
+    <div className="w-full rounded-inset border border-border bg-card p-3">
+      <DraftReview
+        draft={draft}
+        today={today}
+        onChange={setDraft}
+        saving={state === 'saving'}
+        onSave={() => {
+          setState('saving');
+          setError('');
+          call('POST', { draft, today })
+            .then(() => {
+              setState('saved');
+              planChanged();
+            })
+            .catch(e => {
+              setError(e.message);
+              setState('');
+            });
+        }}
+      />
+      {error && <small className="text-destructive">{error}</small>}
     </div>
   );
 }

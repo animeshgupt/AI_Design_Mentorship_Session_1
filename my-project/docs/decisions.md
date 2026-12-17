@@ -361,3 +361,8 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 **Decision: One sax sound everywhere** (2026-12-17)
 - Reason: Ani chose it as the first next step; the pattern coach's synth sounded unlike the quiz
 - Implication: `src/lib/saxSampler.ts` is shared by the quiz and the pattern coach's Hear it (click track unchanged)
+
+**Decision: The Coach chat breaks practice down too, instead of adding a plain item** (2026-12-17)
+- Alternative: keep add_practice_topic for everything typed in chat
+- Reason: Ani told the Coach chat "1 3b 5 7b 6 and 7b 5 3b 1 6 of all 12 keys" and got a bare Notion item with no notation or key breakdown. He meant this flow when he said "using the coach"
+- Implication: new chat tool `break_down_practice` runs the same reader as the Teacher's work tile and shows the breakdown card in the chat (notation, keys, split, steps), saved only on tap. add_practice_topic is now only for a plain item asked for as is. Degrees may be typed "3b"; a line can end below the root ("-6"); a line is moved an octave when that keeps it on the horn
