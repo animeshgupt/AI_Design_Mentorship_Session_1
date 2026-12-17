@@ -262,3 +262,14 @@ export function assignmentItems(a: Assignment, share: TodayShare) {
     };
   });
 }
+
+/**
+ * True when a chat message reads like something to practise that should be broken down: a
+ * teacher's assignment, or a line of three or more degrees ("1 3b 5 7b 6"). The Coach chat then
+ * must answer with the breakdown card instead of a plain reply.
+ */
+export function looksLikePracticeWork(message: string): boolean {
+  const degrees = message.match(/(^|[\s,])-?(bb|b|##|#|♭|♯)?(1[0-5]|[1-9])(bb|b|##|#|♭|♯)?(?=[\s,.]|$)/g) ?? [];
+  if (degrees.length >= 3) return true;
+  return /\b(teacher|assign(ed|ment)?|homework)\b/i.test(message);
+}

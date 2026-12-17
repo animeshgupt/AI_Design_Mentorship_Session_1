@@ -509,3 +509,7 @@
 ## 2026-12-17 — Coach chat uses the breakdown
 
 - Coach chat: "I need to practise …" now shows the breakdown card (same as the Teacher's work tile), saved on tap; it no longer adds a bare Notion item. Lines with suffix flats and a low ending note render in every key. Chat history skips empty turns (cards) so the next message doesn't fail. 100 tests
+
+## 2026-12-17 — Coach chat always offers the breakdown for practice work
+
+- On Ani's Mac the chat model answered in text and never called break_down_practice (4 chats, no tool call, no save). Now a message with 3+ degrees, or about a teacher/assignment/homework, forces the tool (`looksLikePracticeWork`). 101 tests
