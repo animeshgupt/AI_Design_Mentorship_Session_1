@@ -24,7 +24,7 @@ type PracticeData = {
   log: PracticeLogEntry[] | null;
   logError: string;
   onGoalsChanged: (fn: () => void) => () => void; // subscribe; returns unsubscribe
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>; // true: the active goals changed, and the listeners were told
   goalAction: (method: 'POST' | 'PATCH' | 'DELETE', body: object) => Promise<void>; // throws with a readable message
   planChanged: () => void; // something else today's plan is built from changed (teacher's work)
 };
@@ -47,6 +47,7 @@ export function PracticeDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
+    let told = false;
     await Promise.all([
       fetch('/api/goals')
         .then(r => r.json())
@@ -62,6 +63,7 @@ export function PracticeDataProvider({ children }: { children: ReactNode }) {
           const changed = activeKey.current !== null && activeKey.current !== key;
           activeKey.current = key;
           if (changed) listeners.current.forEach(fn => fn());
+          told = changed;
         })
         .catch(e => setGoalsError(e.message || "Couldn't load your goals")),
       fetch('/api/inventory')
@@ -73,6 +75,7 @@ export function PracticeDataProvider({ children }: { children: ReactNode }) {
         })
         .catch(e => setLogError(e.message)),
     ]);
+    return told;
   }, []);
 
   useEffect(() => {

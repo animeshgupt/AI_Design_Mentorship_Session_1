@@ -21,6 +21,7 @@ export type PracticeLogEntry = {
   // Technique items the coach suggested for a tune (Tune field "for:<tune id>"): they're
   // ordinary concept items with a pattern ladder, linked to the tune they prepare you for.
   forTune: string;
+  createdAt?: string; // when the page was made (Notion's created_time)
 };
 
 const FOR_TUNE = 'for:';
@@ -28,11 +29,19 @@ const FOR_TUNE = 'for:';
 export async function fetchPracticeLog(): Promise<PracticeLogEntry[]> {
   const notion = new Client({ auth: process.env.NOTION_API_KEY });
 
-  const response = await notion.databases.query({
-    database_id: process.env.NOTION_DATABASE_ID!,
-  });
+  // Every page, not just the first 100: the goal check would read a missing item as deleted
+  const results: any[] = [];
+  let cursor: string | undefined;
+  do {
+    const response = await notion.databases.query({
+      database_id: process.env.NOTION_DATABASE_ID!,
+      ...(cursor ? { start_cursor: cursor } : {}),
+    });
+    results.push(...response.results);
+    cursor = response.has_more ? (response.next_cursor ?? undefined) : undefined;
+  } while (cursor);
 
-  return response.results.map((page: any) => {
+  return results.map((page: any) => {
     const props = page.properties;
     return {
       id: page.id,
@@ -49,6 +58,7 @@ export async function fetchPracticeLog(): Promise<PracticeLogEntry[]> {
       concepts: (props['Concept']?.multi_select ?? []).map((o: { name: string }) => o.name),
       pattern: props['Pattern']?.select?.name ?? '',
       source: props['Source']?.select?.name ?? '',
+      createdAt: page.created_time ?? '',
       ...splitTune((props['Tune']?.rich_text ?? []).map((t: { plain_text: string }) => t.plain_text).join('')),
     };
   });

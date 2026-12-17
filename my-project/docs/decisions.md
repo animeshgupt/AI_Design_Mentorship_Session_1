@@ -369,3 +369,13 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 ## 2026-12-17 · Assignment reader: no forced tool call on Opus 5.5
 Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdown failed and the chat model kept saying "Let me try that again". The reader now offers `record_assignment` with `tool_choice: auto` and `strict: true`, adaptive thinking at low effort, and server-side fallbacks. When a breakdown fails, the chat says so plainly (nothing saved) instead of letting the model retry in text; its follow-up reply can no longer call tools.
+
+**Decision: A goal check runs before every plan; a dead goal is surfaced, never removed on its own** (2026-12-17)
+- Alternative: drop goals whose tune, skill or item disappeared automatically
+- Reason: Ani wants every plan checked against the goals, and to stop planning around goals whose practice item or skill was deleted. Removing a goal is his call, so the plan asks
+- Implication: `src/lib/goalCheck.ts` flags an unfinished goal when its tune is gone from Tunes, its skill from Foundations, or its own practice item from the Practice Log (deleted or archived). A goal under 10 minutes old is not flagged (Notion can lag). Flagged goals are left out of focus, the coach and recaps, and the plan card offers "Put item back" (tunes and Foundations skills) or "Remove goal". `fetchPracticeLog` now reads every page, not just the first 100, so a long log doesn't look deleted
+
+**Decision: New practice items are always in the next plan, and the chat asks if they're a goal** (2026-12-17)
+- Alternative: leave new items to the planner model, which in a goal session never saw them
+- Reason: Ani asked that an item added in the Coach chat reliably reaches the next plan, and that he's asked whether it should be a goal. He chose to ask only for practice items, not for teacher's assignments (those already get their own slot each session until the lesson)
+- Implication: an ungrouped item never played yet is "new": up to 2 a session (oldest first, 5 min each, in Technique) are put in by code, the rest come next time. After the chat adds an item, today's plan rebuilds (or asks, if edited) and a card asks "Make it a goal too?"

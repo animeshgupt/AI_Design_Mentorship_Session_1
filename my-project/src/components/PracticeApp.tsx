@@ -13,6 +13,8 @@ import { GoalsWidget } from '@/components/Goals';
 import { TeacherWorkWidget } from '@/components/TeacherWork';
 import { PracticeItemsPage } from '@/components/PracticeItems';
 import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData';
+import { GoalCheckNotice } from '@/components/GoalCheckNotice';
+import type { StaleGoal } from '@/lib/goalCheck';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionTimeline from '@/components/SessionTimeline';
 import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
@@ -111,6 +113,7 @@ type Brief = {
   focusLine?: { focus: string; slot: number; next: string | null; then: string | null } | null; // goals' turns
   edited?: boolean; // you changed it (minutes, order, removals, chat) — don't rebuild it silently
   coach?: { summary: string; decisions: CoachDecisionView[] } | null; // the adaptive coach's changes
+  goalCheck?: StaleGoal[]; // goals left out: their tune, skill or practice item is gone
 };
 
 // Today's brief is saved per day in this browser, so refreshing or coming back later shows the
@@ -704,6 +707,8 @@ function PracticeAppInner() {
                           );
                         })}
                       </ol>
+
+                      {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}
 
                       {brief.coach && <CoachDecisions decisions={brief.coach.decisions} onUsualWay={usualWay} />}
 

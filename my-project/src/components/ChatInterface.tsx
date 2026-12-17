@@ -18,7 +18,47 @@ type Message = {
   proposal?: PlanProposal;
   proposalStatus?: ProposalStatus;
   draft?: AssignmentDraft; // a breakdown of something to practise, to check and save
+  goalAsk?: { itemId: string; topic: string }; // a practice item just added: make it a goal too?
 };
+
+/** After the chat adds a practice item: it's in the next plan; should it also be a goal? */
+function GoalAskCard({ itemId, topic }: { itemId: string; topic: string }) {
+  const { goalAction } = usePracticeData();
+  const [state, setState] = useState<'ask' | 'saving' | 'goal' | 'no'>('ask');
+  const [error, setError] = useState('');
+  async function makeGoal() {
+    setState('saving');
+    setError('');
+    try {
+      await goalAction('POST', { fromItemId: itemId });
+      setState('goal');
+    } catch (e) {
+      setError((e as Error).message);
+      setState('ask');
+    }
+  }
+  return (
+    <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-border bg-card p-3 text-sm">
+      <p className="font-medium text-foreground">&ldquo;{topic}&rdquo; is in your next plan. Make it a goal too?</p>
+      {state === 'goal' ? (
+        <p className="mt-2 text-xs font-medium text-primary">Set as a goal. See Goals for its slot.</p>
+      ) : state === 'no' ? (
+        <p className="mt-2 text-xs text-muted-foreground">Kept as a practice item.</p>
+      ) : (
+        <div className="mt-2 flex gap-2">
+          <Button size="sm" onClick={makeGoal} disabled={state === 'saving'}>
+            <Check />
+            Make it a goal
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setState('no')} disabled={state === 'saving'}>
+            Just a practice item
+          </Button>
+        </div>
+      )}
+      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
 
 function Avatar({ role }: { role: 'user' | 'assistant' }) {
   return (
@@ -105,7 +145,7 @@ export default function ChatInterface({
   plan: string;
   onApplyProposal?: (proposal: PlanProposal) => void;
 }) {
-  const { refresh: refreshPractice } = usePracticeData(); // chat can change goals and practice items
+  const { refresh: refreshPractice, planChanged } = usePracticeData(); // chat can change goals and practice items
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -137,7 +177,11 @@ export default function ChatInterface({
     // and two assistant turns in a row are joined
     const history: { role: 'user' | 'assistant'; content: string }[] = [];
     for (const m of messages) {
-      const content = m.draft ? `(Showed a breakdown card for "${m.draft.title}" to check and save.)` : m.content.trim();
+      const content = m.draft
+        ? `(Showed a breakdown card for "${m.draft.title}" to check and save.)`
+        : m.goalAsk
+          ? `(Asked on a card whether "${m.goalAsk.topic}" should also be a goal.)`
+          : m.content.trim();
       if (!content) continue;
       const last = history.at(-1);
       if (last && last.role === m.role) last.content += `\n${content}`;
@@ -165,6 +209,7 @@ export default function ChatInterface({
       let accumulated = '';
       let buffer = '';
       let changed = false;
+      let itemAdded = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -183,6 +228,12 @@ export default function ChatInterface({
             setMessages(m => [...m.slice(0, -1), { role: 'assistant', content: accumulated }]);
           } else if (event.type === 'changed') {
             changed = true;
+          } else if (event.type === 'item-added') {
+            changed = true;
+            itemAdded = true;
+            setThinking(false);
+            setMessages(m => [...m, { role: 'assistant', content: '', goalAsk: { itemId: event.itemId, topic: event.topic } }, { role: 'assistant', content: accumulated }]);
+            accumulated = '';
           } else if (event.type === 'assignment') {
             setThinking(false);
             setMessages(m => [...m, { role: 'assistant', content: '', draft: event.draft }, { role: 'assistant', content: accumulated }]);
@@ -198,7 +249,11 @@ export default function ChatInterface({
           }
         }
       }
-      if (changed) refreshPractice();
+      if (changed) {
+        // A new item: rebuild today's plan with it (refresh only does that when goals changed)
+        const told = await refreshPractice();
+        if (itemAdded && !told) planChanged();
+      }
     } catch {
       setMessages(m => [
         ...m.slice(0, -1),
@@ -227,11 +282,12 @@ export default function ChatInterface({
         )}
         {messages.map((m, i) => {
           const isLast = i === messages.length - 1;
-          const showDots = m.role === 'assistant' && isLast && thinking && !m.content && !m.proposal && !m.draft;
-          if (m.role === 'assistant' && isLast && !m.content && !m.proposal && !m.draft && !thinking && !streaming) {
+          const card = m.proposal || m.draft || m.goalAsk;
+          const showDots = m.role === 'assistant' && isLast && thinking && !m.content && !card;
+          if (m.role === 'assistant' && isLast && !m.content && !card && !thinking && !streaming) {
             return null;
           }
-          if (!m.content && !m.proposal && !m.draft && !showDots) return null;
+          if (!m.content && !card && !showDots) return null;
           // The breakdown card takes the panel's full width
           if (m.draft) {
             return (
@@ -246,7 +302,9 @@ export default function ChatInterface({
               className={`mb-4 flex items-end gap-2 ${m.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
             >
               <Avatar role={m.role} />
-              {m.proposal ? (
+              {m.goalAsk ? (
+                <GoalAskCard itemId={m.goalAsk.itemId} topic={m.goalAsk.topic} />
+              ) : m.proposal ? (
                 <ProposalCard
                   proposal={m.proposal}
                   status={m.proposalStatus ?? 'pending'}
