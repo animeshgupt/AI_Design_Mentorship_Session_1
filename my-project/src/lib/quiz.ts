@@ -9,17 +9,17 @@
 //              spell:<concept>:<root> · wrong:<concept>:<root>:<position> · keysig:<key>
 //   Ear:       hear:interval:<interval> · hear:hinterval:<interval> · hear:quality:<chord>
 //              hear:scale:<scale> · hear:melody:<scale>:<root>:<n>
-//              hear:note:<written key>:<semitones above the tonic>  (the key's cadence, then one note)
+//              hear:note:<written note>  (one note on its own: which is it?)
 //   Sequences: seqp:read|hear:<progression>:<key> · seqp:tune:<tune>:<chord index>
 //              seqs:read|hear:<scale>:<pattern>:<root> · connect:prog|fit|bar:…
 //
 // Spacing (Leitner): right moves a card up 1 → 3 → 7 → 21 → 60 days; wrong sends it back to 1.
 
 import { getConcept, library } from './library';
-import { concertNameFor, keyAccidentals, noteAt, notePosition, progressionRoots, spellFormula, type NotationLine, type NotationNote } from './notation';
+import { concertNameFor, noteAt, notePosition, progressionRoots, spellFormula, type NotationLine, type NotationNote } from './notation';
 import { writtenChord } from './chords';
 import { KEY_ORDER, patternLine } from './patternCoach';
-import { nameOfPc, pcOfName } from './pitch';
+import { pcOfName } from './pitch';
 
 export type QuizSection = 'notation' | 'ear' | 'sequences';
 export const SECTIONS: { id: QuizSection; label: string; blurb: string }[] = [
@@ -162,60 +162,34 @@ function nearMisses(names: string[]): string[] {
 
 // ─── Building blocks ──────────────────────────────────────────────────────────
 
-const CHROMATIC = '1 b2 2 b3 3 4 #4 5 b6 6 b7 7';
-const DEGREE = ['root', 'b2', '2nd', 'b3', '3rd', '4th', '#4', '5th', 'b6', '6th', 'b7', '7th'];
-/** Notes the "name the note" cards use: the major scale first, then the blue notes. */
-export const NOTE_DEGREES = [0, 2, 4, 5, 7, 9, 11, 3, 10];
-export const NOTE_KEYS = ['C', 'F', 'G', 'Bb']; // written; the easy end of the alto's key ladder
-
-/** The 12 notes from a written tonic, named by their role in the key (Bb7's 7th is Ab, not G#). */
-export function chromaticFrom(writtenKey: string): string[] | null {
-  const concert = concertNameFor(writtenKey);
-  const keyPc = pcOfName(writtenKey);
-  if (!concert || keyPc == null) return null;
-  const s = spellFormula(concert, CHROMATIC, keyAccidentals(writtenKey));
-  const sharps = keyAccidentals(writtenKey) === 'sharp';
-  const plain = (i: number) => nameOfPc(keyPc + i, sharps);
-  // Spelled another way (C# for Db): plain names. Plain too where the role would need B#, Fb or a double accidental
-  if (!s || s.writtenRoot !== writtenKey) return Array.from({ length: 12 }, (_, i) => plain(i));
-  return s.names.map((n, i) => (/^[A-G](#|b)?$/.test(n) && !['B#', 'E#', 'Cb', 'Fb'].includes(n) ? n : plain(i)));
-}
+/** The 12 notes for "name the note", from C; black keys carry both names, either is right. */
+export const NOTE_PAD = ['C', 'C#/Db', 'D', 'D#/Eb', 'E', 'F', 'F#/Gb', 'G', 'G#/Ab', 'A', 'A#/Bb', 'B'];
 
 /**
- * Name the note: a I–IV–V–I in the key, a breath, then one note. You name it in written pitch
- * (12 choices from the tonic up), or play it on the horn.
+ * Name the note: one note on its own, no chords first (Ani's call). You name it in written pitch
+ * on the 12-note pad, or play it on the horn.
  */
-function noteInKey(writtenKey: string, semis: number, key: string): Body | null {
-  if (!Number.isInteger(semis) || semis < 0 || semis > 11) return null;
-  const names = chromaticFrom(writtenKey);
-  const keyPc = pcOfName(writtenKey);
-  if (!names || keyPc == null) return null;
-  // Concert tonic between G3 and F#4: comfortable to hear, the note can sit above it
-  let t = 48 + ((keyPc + 3) % 12);
-  if (t < 55) t += 12;
-  const I = [t, t + 4, t + 7];
-  const IV = [t, t + 5, t + 9];
-  const V = [t - 1, t + 2, t + 7];
-  // Usually above the tonic, sometimes just below it
-  const below = semis >= 7 && hash(key) % 3 === 0;
-  const note = t + semis - (below ? 12 : 0);
-  const name = names[semis];
+function singleNote(writtenName: string): Body | null {
+  const pc = pcOfName(writtenName);
+  if (pc == null) return null;
+  // Concert pitch between G3 and F#4: the middle of the alto's sound
+  const concertPc = (pc + 3) % 12;
+  const note = 55 + ((concertPc - 7 + 12) % 12);
+  const label = NOTE_PAD[pc];
   return {
-    topic: `Hear the ${DEGREE[semis]} in ${writtenKey}`,
-    prompt: `Key of ${writtenKey}. Which note comes after the chords?`,
-    options: names,
-    answer: semis,
-    optionPcs: names.map(n => pcOfName(n) ?? -1),
-    explain: `It was ${name}, the ${DEGREE[semis]} of ${writtenKey} major (written for alto).`,
-    audio: { groups: [I, IV, V, I, [], [note]], step: 0.7 },
+    topic: `Hear ${label}`,
+    prompt: 'Which note is this? (written for alto)',
+    options: NOTE_PAD,
+    answer: pc,
+    optionPcs: NOTE_PAD.map((_, i) => i),
+    explain: `It was ${label} (written for alto).`,
+    audio: { groups: [[note]], step: 1.2 },
   };
 }
 
-/** Name-the-note cards for the drill: the major scale, then b3 and b7, in the easier keys. */
+/** Name-the-note cards for the drill: all 12 written notes (keys use flat names). */
 export function noteDrillKeys(): string[] {
-  const out: string[] = [];
-  for (const k of NOTE_KEYS) for (const s of NOTE_DEGREES) out.push(`hear:note:${k}:${s}`);
-  return out.filter(k => buildCard(k));
+  return ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'].map(n => `hear:note:${n}`);
 }
 
 /** A progression in a written key: chord symbols and stacked voicings (written), or null. */
@@ -450,7 +424,7 @@ function buildBody(key: string, tunes: Record<string, TuneForQuiz>): Body | null
         audio: { groups: melodies[right].map(n => [concertMidi(n)]), step: 0.55 },
       };
     }
-    if (a === 'note') return noteInKey(b, Number(c), key);
+    if (a === 'note') return c === undefined ? singleNote(b) : null;
     if (a === 'cadence') return buildBody(`seqp:hear:${b}:C`, tunes); // older key for the same question
   }
 
@@ -641,7 +615,7 @@ export function generalKeys(section: QuizSection, keys: string[] = KEY_ORDER.sli
     for (const q of EAR_QUALITIES) out.push(`hear:quality:${q}`);
     for (const s of EAR_SCALES) out.push(`hear:scale:${s}`);
     for (const k of keys.slice(0, 3)) for (const s of ['major', 'dorian', 'mixolydian']) out.push(`hear:melody:${s}:${k}:${hash(s + k) % 4}`);
-    for (const k of NOTE_KEYS.slice(0, 2)) for (const s of NOTE_DEGREES) out.push(`hear:note:${k}:${s}`);
+    out.push(...noteDrillKeys());
   }
   if (section === 'sequences') {
     for (const k of keys) {

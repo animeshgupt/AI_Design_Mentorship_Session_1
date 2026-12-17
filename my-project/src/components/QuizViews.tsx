@@ -288,7 +288,7 @@ export function QuizHome({
           <small>Tap the answer, or turn on Play to answer and play it on your sax.</small>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <DrillTile icon={Ear} title="Name the note" blurb="Hear the key, then one note. Which is it? 10 cards." onStart={onNameNotes} />
+          <DrillTile icon={Ear} title="Name the note" blurb="Hear one note. Which is it? 10 cards." onStart={onNameNotes} />
           <DrillTile
             icon={Timer}
             title="Reading speed"

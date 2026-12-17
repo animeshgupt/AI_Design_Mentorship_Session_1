@@ -7,7 +7,7 @@ import { NextRequest } from 'next/server';
 import { db, resetAll, today } from './fakes';
 import * as quizRoute from '@/app/api/quiz/route';
 import * as readingRoute from '@/app/api/reading/route';
-import { buildCard, chromaticFrom, generalKeys, noteDrillKeys, NOTE_DEGREES, NOTE_KEYS } from '@/lib/quiz';
+import { buildCard, generalKeys, noteDrillKeys, NOTE_PAD } from '@/lib/quiz';
 import { detectPitch, hzToMidi, nameOfPc, NoteListener, pcOfName, writtenPcOf } from '@/lib/pitch';
 import { medianMs, READING_SIZE, readingName, readingNotes, readingPc, readingRecord, type ReadingRun } from '@/lib/reading';
 import { notePosition } from '@/lib/notation';
@@ -83,40 +83,26 @@ test('listener: a note counts once it holds steady, once, until it stops or chan
 
 // ─── Name the note ──────────────────────────────────────────────────────────
 
-test('name the note: 12 choices from the tonic, named by their role in the key', () => {
-  assert.deepEqual(chromaticFrom('F'), ['F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B', 'C', 'Db', 'D', 'Eb', 'E']);
-  assert.equal(chromaticFrom('Bb')![10], 'Ab'); // b7 of Bb
-  assert.equal(chromaticFrom('G')![3], 'Bb'); // b3 of G
-  for (const k of ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb', 'E', 'Ab', 'B', 'Db', 'F#']) {
-    const names = chromaticFrom(k)!;
-    assert.equal(names.length, 12, k);
-    assert.equal(names[0], k);
-    assert.deepEqual(names.map(n => pcOfName(n)), Array.from({ length: 12 }, (_, i) => (pcOfName(k)! + i) % 12), k);
-    for (const n of names) assert.match(n, /^[A-G](#|b)?$/, `${k}: ${n}`);
-  }
-});
-
-test('name the note: the sound is the key, a pause, then the answer (heard at concert pitch)', () => {
+test('name the note: one note on its own, named on a 12-note pad (written for alto)', () => {
   const keys = noteDrillKeys();
-  assert.equal(keys.length, NOTE_KEYS.length * NOTE_DEGREES.length);
+  assert.equal(keys.length, 12);
   for (const key of keys) {
     const c = buildCard(key)!;
     assert.equal(c.section, 'ear');
-    assert.equal(c.options.length, 12);
-    assert.equal(c.optionPcs!.length, 12);
-    const groups = c.audio!.groups;
-    assert.equal(groups.length, 6);
-    assert.equal(groups[4].length, 0);
-    // The last note, heard as written, is the answer
-    assert.equal(writtenPcOf(groups[5][0]), c.optionPcs![c.answer], key);
-    // The cadence's first chord is the key's tonic triad
-    assert.equal(writtenPcOf(groups[0][0]), pcOfName(key.split(':')[2]), key);
+    assert.deepEqual(c.options, NOTE_PAD);
+    assert.deepEqual(c.optionPcs, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    // Just the note, no chords: heard at concert pitch, it is the written answer
+    assert.deepEqual(c.audio!.groups.map(g => g.length), [1]);
+    const m = c.audio!.groups[0][0];
+    assert.ok(m >= 55 && m <= 66, key);
+    assert.equal(writtenPcOf(m), c.answer, key);
+    assert.equal(c.answer, pcOfName(key.split(':')[2]));
   }
-  const c = buildCard('hear:note:Bb:10')!;
-  assert.equal(c.options[c.answer], 'Ab');
-  assert.match(c.explain, /Ab, the b7 of Bb major/);
-  assert.equal(buildCard('hear:note:Bb:12'), null);
-  assert.equal(buildCard('hear:note:H:2'), null);
+  const c = buildCard('hear:note:Bb')!;
+  assert.equal(c.options[c.answer], 'A#/Bb');
+  assert.match(c.explain, /A#\/Bb \(written for alto\)/);
+  assert.equal(buildCard('hear:note:H'), null);
+  assert.equal(buildCard('hear:note:C:4'), null);
 });
 
 test('name the note: in Ear practice too, and its own 10-card drill', async () => {
@@ -126,10 +112,10 @@ test('name the note: in Ear practice too, and its own 10-card drill', async () =
   assert.equal(r.cards.length, 10);
   for (const c of r.cards) assert.match(c.key, /^hear:note:/);
   // A missed one comes back first next time
-  await quizRoute.POST(req('/api/quiz', 'POST', { key: 'hear:note:G:7', right: false, today: T, practice: true }));
+  await quizRoute.POST(req('/api/quiz', 'POST', { key: 'hear:note:G', right: false, today: T, practice: true }));
   db.quiz_cards!.rows[0].due_on = T;
   const again = await json(await quizRoute.GET(req(`/api/quiz?today=${T}&mode=practice&section=notes&count=10&round=1`)));
-  assert.equal(again.cards[0].key, 'hear:note:G:7');
+  assert.equal(again.cards[0].key, 'hear:note:G');
 });
 
 test('reading cards can be answered on the horn: each choice has its pitch', () => {

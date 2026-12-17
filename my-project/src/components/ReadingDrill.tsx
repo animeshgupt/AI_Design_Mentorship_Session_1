@@ -12,13 +12,14 @@ import MusicNotation from '@/components/MusicNotation';
 import { MicToggle, NotePad, type ReadingRecord } from '@/components/QuizViews';
 import { useMicNotes, useMicPreference } from '@/components/useMicNotes';
 import { localDateKey } from '@/lib/dates';
+import { NOTE_PAD } from '@/lib/quiz';
 import { cn } from '@/lib/utils';
 import { writtenPcOf } from '@/lib/pitch';
 import { medianMs, READING_SIZE, readingName, readingNotes, readingPc, seconds } from '@/lib/reading';
 import type { NotationData, NotationNote } from '@/lib/notation';
 
 // Chromatic from C; black keys show both names, either is right
-const PAD = ['C', 'C#/Db', 'D', 'D#/Eb', 'E', 'F', 'F#/Gb', 'G', 'G#/Ab', 'A', 'A#/Bb', 'B'];
+const PAD = NOTE_PAD;
 type Answer = { note: NotationNote; right: boolean; ms: number; heard?: string };
 
 export function ReadingDrill({ record, onExit }: { record: ReadingRecord | null; onExit: () => void }) {

@@ -491,3 +491,4 @@
 
 **Next step:**
 - Ani tries the mic with the horn on the phone, iPad and Mac; apply the reading_runs migration once merged
+- Later the same day (Ani): Name the note now plays one note on its own, no chords. 12 cards, one per written note; pad labels match reading speed. 87 tests
