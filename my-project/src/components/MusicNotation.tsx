@@ -6,7 +6,11 @@ import type { NotationData, NotationLine } from '@/lib/notation';
 const ACCIDENTAL_GLYPH: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 1: '#', 2: '##' };
 const LINE_HEIGHT = 150;
 
-export default function MusicNotation({ data }: { data: NotationData }) {
+/**
+ * `compact`: a short staff with no label below (quiz answer choices).
+ * `scale`: draw everything larger (the quiz question staff), still fitting the width.
+ */
+export default function MusicNotation({ data, compact = false, scale = 1 }: { data: NotationData; compact?: boolean; scale?: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,13 +23,47 @@ export default function MusicNotation({ data }: { data: NotationData }) {
     import('vexflow').then(({ Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Annotation, BarNote }) => {
       if (cancelled || !container) return;
 
-      const width = Math.max(container.clientWidth - 16, 320);
+      // Drawn at `width` and then scaled up, so the scaled staff fills the box without scrolling
+      const fullWidth = Math.max(container.clientWidth - 16, compact ? 180 : 320);
+      const width = Math.max(fullWidth / scale, compact ? 180 : 280);
 
       // One staff per line (e.g. II–V–I major, then minor), stacked in a single SVG.
       function drawLine(line: NotationLine, top: number, context: ReturnType<InstanceType<typeof Renderer>['getContext']>) {
         const stave = new Stave(10, top + 20, width - 20);
         stave.addClef('treble');
+        if (line.keySignature) stave.addKeySignature(line.keySignature);
         stave.setContext(context).draw();
+        // Stacked chords, one a bar (a progression's voicings)
+        if (line.chords?.length) {
+          const ticks = line.chords.flatMap((notes, ci) => {
+            const chord = new StaveNote({ keys: notes.map(n => n.key), duration: 'w', clef: 'treble' });
+            notes.forEach((n, i) => {
+              const glyph = ACCIDENTAL_GLYPH[n.accidental];
+              if (glyph) chord.addModifier(new Accidental(glyph), i);
+            });
+            return ci < line.chords!.length - 1 ? [chord, new BarNote()] : [chord];
+          });
+          const v = new Voice({ numBeats: 4 * line.chords.length, beatValue: 4 }).setStrict(false);
+          v.addTickables(ticks);
+          new Formatter().joinVoices([v]).format([v], width - 70);
+          v.draw(context, stave);
+          return;
+        }
+        if (!line.notes.length) return; // a key signature on its own
+
+        // A chord: every note at once, stacked (accidentals by position in the chord)
+        if (line.stacked) {
+          const chord = new StaveNote({ keys: line.notes.map(n => n.key), duration: 'w', clef: 'treble' });
+          line.notes.forEach((n, i) => {
+            const glyph = ACCIDENTAL_GLYPH[n.accidental];
+            if (glyph) chord.addModifier(new Accidental(glyph), i);
+          });
+          const v = new Voice({ numBeats: 4, beatValue: 4 }).setStrict(false);
+          v.addTickables([chord]);
+          new Formatter().joinVoices([v]).format([v], Math.min(width - 70, 160));
+          v.draw(context, stave);
+          return;
+        }
 
         const tickables = line.notes.flatMap((n, i) => {
           const note = new StaveNote({ keys: [n.key], duration: 'q', clef: 'treble' });
@@ -56,25 +94,27 @@ export default function MusicNotation({ data }: { data: NotationData }) {
       }
 
       const renderer = new Renderer(container, Renderer.Backends.SVG);
-      renderer.resize(width, LINE_HEIGHT * data.lines.length);
+      const height = (compact ? 120 : LINE_HEIGHT) * data.lines.length;
+      renderer.resize(width * scale, height * scale);
       const context = renderer.getContext();
+      if (scale !== 1) context.scale(scale, scale);
       // VexFlow defaults to black fill/stroke — follow the theme instead so
       // notation stays visible against a dark background.
       context.setFillStyle('var(--foreground)');
       context.setStrokeStyle('var(--foreground)');
 
-      data.lines.forEach((line, i) => drawLine(line, i * LINE_HEIGHT, context));
+      data.lines.forEach((line, i) => drawLine(line, i * (compact ? 120 : LINE_HEIGHT), context));
     });
 
     return () => {
       cancelled = true;
     };
-  }, [data]);
+  }, [data, compact, scale]);
 
   return (
     <div className="flex flex-col gap-2">
       <div ref={containerRef} className="w-full overflow-x-auto rounded-inset border border-border bg-background p-2 [&_svg]:mx-auto" />
-      <p className="text-center text-xs text-muted-foreground">{data.writtenLabel}</p>
+      {!compact && data.writtenLabel && <p className="text-center text-xs text-muted-foreground">{data.writtenLabel}</p>}
     </div>
   );
 }

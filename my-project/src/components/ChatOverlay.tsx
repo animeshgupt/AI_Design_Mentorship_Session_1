@@ -161,9 +161,9 @@ export default function ChatOverlay({
         {!aboveBar && (
           <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
             {adaptive && <WeeklyReview />}
-            <Button variant="outline" size="sm" className="w-fit gap-1.5" onClick={openDailyQuiz}>
+            <Button variant="outline" size="sm" className="w-fit gap-1.5" onClick={() => openDailyQuiz()}>
               <GraduationCap aria-hidden />
-              Daily quiz
+              Quiz
             </Button>
           </div>
         )}

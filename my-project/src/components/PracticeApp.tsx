@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, Disc3, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
+import { BookOpen, Disc3, GraduationCap, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
@@ -24,13 +24,12 @@ import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
 import {
   LastSessionWidget,
-  LibraryWidget,
   StreakWidget,
   WeekWidget,
   Widget,
   type HomeData,
 } from '@/components/HomeWidgets';
-import { DailyQuizDialog, DailyQuizTile } from '@/components/DailyQuiz';
+import { DailyQuizTile, QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { localDateKey } from '@/lib/dates';
@@ -38,26 +37,27 @@ import { clearSession, loadSession } from '@/lib/sessionProgress';
 
 type Mode = 'plan' | 'playing' | 'review';
 
-type View = 'home' | 'items' | 'foundations' | 'tunes';
+type View = 'home' | 'quiz' | 'items' | 'foundations' | 'tunes';
 
-type Tab = 'home' | 'library';
+type Tab = 'home' | 'quiz' | 'library';
 type LibraryView = 'items' | 'foundations' | 'tunes';
 
-// Top tabs: Today, Goals, then Library, which holds everything you browse (its own tabs inside).
+// Top tabs: Today, Library (everything you browse, with its own tabs inside), then Quiz.
 // No side menu: the page, the tune grid and the chart get the full width.
 const TABS: { tab: Tab; label: string; icon: typeof House }[] = [
   { tab: 'home', label: 'Today', icon: House },
   { tab: 'library', label: 'Library', icon: Library },
+  { tab: 'quiz', label: 'Quiz', icon: GraduationCap },
 ];
 const LIBRARY_TABS: { view: LibraryView; label: string; icon: typeof House }[] = [
   { view: 'tunes', label: 'Tunes', icon: Disc3 },
   { view: 'foundations', label: 'Foundations', icon: BookOpen },
   { view: 'items', label: 'Practice items', icon: ListChecks },
 ];
-const VIEWS: View[] = ['home', 'items', 'foundations', 'tunes']; // ?view=goals (old) falls back to home
+const VIEWS: View[] = ['home', 'quiz', 'items', 'foundations', 'tunes']; // ?view=goals (old) falls back to home
 
 // Goals live on Today (the Goals tile has Up next and Done too)
-const tabOf = (v: View): Tab => (v === 'home' ? 'home' : 'library');
+const tabOf = (v: View): Tab => (v === 'home' || v === 'quiz' ? v : 'library');
 
 // Each screen lives in the URL (?view=tunes&tune=…), so Back, refresh and bookmarks keep your place
 type Place = { view: View; tune?: string; concept?: string };
@@ -194,7 +194,7 @@ function PracticeAppInner() {
 
   function applyPlace(p: Place) {
     setViewState(p.view);
-    if (p.view !== 'home') setLastLibrary(p.view);
+    if (p.view !== 'home' && p.view !== 'quiz') setLastLibrary(p.view);
     setSelectedTune(p.tune);
     if (p.concept) setFoundationsConcept(p.concept);
   }
@@ -207,6 +207,17 @@ function PracticeAppInner() {
   }
 
   const setView = (v: View) => navigate({ view: v });
+
+  // The Today tile and the coach panel open the Quiz page
+  useEffect(() => {
+    const onOpen = () => {
+      if (readPlace().view !== 'quiz') navigate({ view: 'quiz' });
+    };
+    window.addEventListener(QUIZ_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(QUIZ_OPEN_EVENT, onOpen);
+    // navigate only sets state and history: nothing here goes stale
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Open on the screen in the URL, and follow Back / Forward
   useEffect(() => {
@@ -478,7 +489,7 @@ function PracticeAppInner() {
   }
 
   // Large title → small title in the top bar once it scrolls out of view
-  const pageTitle = view === 'home' ? 'Today' : 'Library';
+  const pageTitle = view === 'home' ? 'Today' : view === 'quiz' ? 'Quiz' : 'Library';
 
   // Start a session on one goal (from its card's play button)
   function practiceGoal(goalId: string) {
@@ -497,8 +508,10 @@ function PracticeAppInner() {
         <span className="hidden min-w-28 font-heading text-[1.0625rem] font-semibold text-foreground sm:inline">
           {condensed ? pageTitle : 'Jazz Coach'}
         </span>
-        <div className="flex flex-1 sm:justify-center">
-          <nav aria-label="Main" className="inline-flex items-center gap-0.5 rounded-control bg-secondary p-0.5">
+        <div className="flex min-w-0 flex-1 sm:justify-center">
+          {/* On a phone the tabs you're not on show just their icon, so all three fit beside the
+              Coach and theme buttons */}
+          <nav aria-label="Main" className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-control bg-secondary p-0.5">
             {TABS.map(({ tab, label, icon: Icon }) => {
               const active = tabOf(view) === tab;
               return (
@@ -508,12 +521,12 @@ function PracticeAppInner() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setView(tab === 'library' ? lastLibrary : tab)}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-sm font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] pointer-coarse:min-h-11 px-4',
+                    'flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-sm font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] pointer-coarse:min-h-11 sm:px-4',
                     active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <Icon className="size-4" aria-hidden />
-                  {label}
+                  <span className={cn(!active && 'sr-only sm:not-sr-only')}>{label}</span>
                 </button>
               );
             })}
@@ -719,22 +732,22 @@ function PracticeAppInner() {
                 rather than compete with it */}
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
 
-            {/* A few minutes of theory and ear outside the session: one slim row */}
-            <DailyQuizTile className="md:col-span-2 xl:col-span-4" />
-
             {home ? (
               <>
                 <h2 className="sr-only">Progress</h2>
                 <WeekWidget data={homeData!} />
                 <StreakWidget data={homeData!} />
                 <LastSessionWidget data={homeData!} />
-                <LibraryWidget data={homeData!} onOpenLibrary={() => setView('items')} />
+                {/* A few minutes of theory and ear outside the session (opens the Quiz tab) */}
+                <DailyQuizTile />
               </>
             ) : (
               [0, 1, 2, 3].map(i => <div key={i} className="h-40 animate-pulse rounded-surface bg-muted/60" />)
             )}
           </div>
         )}
+
+        {view === 'quiz' && <QuizPage titleRef={titleRef} />}
 
         {/* Library: its own tabs, then the screen */}
         {tabOf(view) === 'library' && (
@@ -775,8 +788,6 @@ function PracticeAppInner() {
           />
         )}
       </div>
-
-      <DailyQuizDialog />
 
       {/* Music Coach — docked right-hand panel, opened from the Coach button in the top bar */}
       <ChatOverlay

@@ -331,6 +331,9 @@ export type NotationLine = {
   label?: string; // e.g. "Major" / "Minor" when one item has several lines
   notes: NotationNote[];
   barEvery?: number; // draw a barline after every N notes (one chord per bar)
+  stacked?: boolean; // all the notes sound together: one chord, stacked on the staff
+  keySignature?: string; // a major key's signature at the start, e.g. "D" (written)
+  chords?: NotationNote[][]; // stacked chords, one a bar (used instead of notes)
 };
 
 export type NotationData = {

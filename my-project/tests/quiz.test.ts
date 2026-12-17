@@ -123,7 +123,7 @@ test('E5 · cards use written pitch for alto, never the concert names', async ()
   assert.ok(!bar.options.some(o => o.startsWith(`${concertRoot} `)), 'no concert root in the answers');
   // Name it: the staff is written pitch (G major's F#)
   const name = buildCard('name:major:G')!;
-  assert.ok(name.staff!.some(n => n.key.startsWith('f#')));
+  assert.ok(name.staff![0].notes.some(n => n.key.startsWith("f#")));
   // Every card has one right answer among distinct options
   for (const k of ['spell:dorian:D', 'name:m7:Bb', 'connect:fit:mixolydian:F', 'hear:interval:interval-P5', 'hear:quality:m7b5', 'hear:cadence:ii-v-i-minor']) {
     const c = buildCard(k)!;
@@ -183,7 +183,10 @@ test('E9 · new cards come from active goals and this week\'s keys only', async 
   const q = await json(await quizRoute.GET(req(`/api/quiz?today=${T}`)));
   assert.equal(q.status, 200);
   const keys = (q.cards as { key: string }[]).map(c => c.key);
-  assert.deepEqual(keys, ['spell:major:G', 'connect:fit:major:G'], 'two new cards, from this week\'s key');
+  // Two new cards a day, from this week's key, mixed across sections (notation, then ear)
+  assert.equal(keys.length, 2);
+  assert.equal(keys[0], 'spell:major:G');
+  assert.match(keys[1], /^hear:melody:major:G:/);
   // The same goal waiting in Up next: no cards
   db.goals!.rows.find(g => g.id === goalId)!.status = 'next';
   const none = candidateKeys({ goals: [{ id: goalId, kind: 'skill', status: 'next', conceptId: 'major', tuneId: null }], keysThisWeek: { [goalId]: ['G'] }, barsThisWeek: {}, tunes: {} });
