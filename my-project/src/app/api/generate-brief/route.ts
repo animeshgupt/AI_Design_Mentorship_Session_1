@@ -4,6 +4,8 @@ import { fetchPracticeLog } from '@/lib/notion';
 import { fetchPracticeItemStates } from '@/lib/practiceItems';
 import { buildBriefPrompt } from '@/lib/prompt';
 import { fetchSessionLog } from '@/lib/sessionLog';
+import { fetchAssignments } from '@/lib/assignmentStore';
+import { assignmentItems, MAX_BLOCK_MINUTES, playsOf, todayShare, type Assignment } from '@/lib/assignments';
 import { parseTechniqueItem, writtenKeyName } from '@/lib/notation';
 import { isRoutineId, pickWarmup, routine, routineId } from '@/lib/routine';
 import { currentPattern } from '@/lib/progression';
@@ -285,6 +287,17 @@ export async function GET(req: NextRequest) {
     const coachOut = coachRun && coachCtx ? { summary: coachRun.summary, decisions: decisionViews(decisions, coachCtx) } : coachOn ? null : undefined;
     const drills = drillItems(decisions);
     const drillMinutes = drills.reduce((t, d) => t + d.minutes, 0);
+    // Teacher's work: today's share of each active assignment, one card per key, in Technique.
+    // Capped at MAX_BLOCK_MINUTES in all; a card that doesn't fit rolls over (it wasn't played).
+    const teacherWork: ReturnType<typeof assignmentItems> = [];
+    for (const a of (await fetchAssignments().catch(() => ({ assignments: [] as Assignment[] }))).assignments) {
+      if (a.status !== 'active') continue;
+      for (const card of assignmentItems(a, todayShare(a, playsOf(recentSessionRows, a.id), todayKey))) {
+        if (teacherWork.reduce((t, c) => t + c.minutes, 0) + card.minutes > MAX_BLOCK_MINUTES) break;
+        teacherWork.push(card);
+      }
+    }
+    const teacherMinutes = teacherWork.reduce((t, c) => t + c.minutes, 0);
     // "Focus today: … · Next session: … · Then: …" for the plan card
     const upcoming = upcomingFocus(progress, todayKey, sessionsSoFar).filter(g => g.id !== focus?.id);
     const goalName = async (g: GoalProgress) => (g.kind === 'tune' && g.tuneId ? ((await findTune(g.tuneId))?.title ?? g.tuneId) : g.label);
@@ -374,8 +387,8 @@ export async function GET(req: NextRequest) {
 
     // The model plans what's left of the 30–40 minute session after the warm-up (and, in a goal
     // session, the fun ending).
-    const reserved = warmupMinutes + (focus ? FUN_ENDING_MINUTES : 0);
-    const planMin = 30 - reserved;
+    const reserved = warmupMinutes + (focus ? FUN_ENDING_MINUTES : 0) + teacherMinutes;
+    const planMin = Math.max(5, 30 - reserved);
     const planMax = 40 - reserved;
     // The goal's main item gets the new-material half: the tune itself, or the skill's item
     const goalItem = focus
@@ -461,7 +474,7 @@ export async function GET(req: NextRequest) {
         items.push({
           notionId: routineId(`related:${related.conceptId}:${related.pattern}`),
           topic: `${rc.name}, ${rp.toLowerCase()}, in ${names.join(', ')}`,
-          minutes: teacher ? 5 : 6,
+          minutes: teacherWork.length ? 3 : teacher ? 5 : 6,
           why: `Gets today's keys under your fingers before the ${concept.type} itself.`,
           isTechnique: true,
           routine: true,
@@ -482,12 +495,12 @@ export async function GET(req: NextRequest) {
           pattern: currentPattern(teacher) ?? undefined,
         });
       }
-      items.push(...otherRecaps, ...drills);
+      items.push(...teacherWork, ...otherRecaps, ...drills);
       // New: one time-boxed card per key, the goal's half shared evenly (less 2 min per other
       // recap and the coach's drills).
       // The first card is the goal's own item (its rating goes to Notion); the rest are logged
       // to session_log only. A key not clean when its time is up comes first next session.
-      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length - drillMinutes);
+      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length - drillMinutes - teacherMinutes);
       newKeys.forEach((k, i) => {
         const minutes = Math.floor(newMinutes / newKeys.length) + (i < newMinutes % newKeys.length ? 1 : 0);
         const status = s.almost.includes(k) ? 'clean once already: clean again today to learn it' : '';
@@ -618,13 +631,14 @@ export async function GET(req: NextRequest) {
       brief.items = giveGoalItemHalf(brief.items, goal.mainItemId, goal.mainMinutes);
       brief.items = [
         ...brief.items.filter((i: { notionId: string }) => i.notionId !== goal.mainItemId),
+        ...teacherWork,
         ...otherRecaps,
         ...drills,
         ...brief.items
           .filter((i: { notionId: string }) => i.notionId === goal.mainItemId)
           .map((i: { minutes: number }) => ({ ...i, part: 'new', minutes: Math.max(10, i.minutes - 2 * otherRecaps.length - drillMinutes) })),
       ];
-    } else brief.items.push(...drills);
+    } else brief.items.push(...teacherWork, ...drills);
 
     const logById = Object.fromEntries(log.map(e => [e.id, e]));
     brief.items = brief.items.map((item: any) => {

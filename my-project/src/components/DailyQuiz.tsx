@@ -15,6 +15,7 @@ import { MicToggle, minutesFor, QuestionView, QuizHome, ResultsView, StreakLine,
 import { ReadingDrill } from '@/components/ReadingDrill';
 import { useMicNotes, useMicPreference } from '@/components/useMicNotes';
 import { nameOfPc, writtenPcOf } from '@/lib/pitch';
+import { loadSax, playSaxNote } from '@/lib/saxSampler';
 
 const OPEN = 'jazz-coach:open-quiz';
 const CHANGED = 'jazz-coach:quiz-changed';
@@ -121,26 +122,6 @@ export function DailyQuizTile({ className }: { className?: string }) {
 /** Frequency in Hz for a MIDI note (A4 = 69 = 440 Hz). */
 export const midiToHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
-// Alto sax samples, one per concert note (public/sounds/alto-sax, Musyng Kite, CC BY-SA 3.0).
-// Loaded once, the first time a quiz round opens. Notes outside the set are the nearest sample
-// pitched up or down; a note not loaded yet falls back to a soft synth.
-const SAX_LOW = 46;
-const SAX_HIGH = 86;
-const saxBuffers = new Map<number, AudioBuffer>();
-let saxLoading: Promise<void> | null = null;
-function loadSax(ctx: AudioContext) {
-  saxLoading ??= Promise.all(
-    Array.from({ length: SAX_HIGH - SAX_LOW + 1 }, (_, i) => SAX_LOW + i).map(m =>
-      fetch(`/sounds/alto-sax/${m}.mp3`)
-        .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-        .then(b => ctx.decodeAudioData(b))
-        .then(buf => void saxBuffers.set(m, buf))
-        .catch(() => {}) // that note uses the synth
-    )
-  ).then(() => {});
-  return saxLoading;
-}
-
 function useQuizAudio() {
   const ctxRef = useRef<AudioContext | null>(null);
   const masterRef = useRef<GainNode | null>(null);
@@ -167,35 +148,7 @@ function useQuizAudio() {
     audio.groups.forEach((group, i) => {
       const t = ctx.currentTime + 0.05 + i * step;
       const len = Math.max(step, group.length > 1 ? 1.2 : 0.3);
-      for (const m of group) {
-        const env = ctx.createGain();
-        const level = 1 / Math.sqrt(group.length);
-        const nearest = Math.max(SAX_LOW, Math.min(SAX_HIGH, Math.round(m)));
-        const buf = saxBuffers.get(nearest);
-        if (buf) {
-          // The sax: its own attack, held for the note's length, then a short release
-          const src = ctx.createBufferSource();
-          src.buffer = buf;
-          src.playbackRate.value = 2 ** ((m - nearest) / 12);
-          const end = t + Math.min(len, buf.duration);
-          env.gain.setValueAtTime(level, t);
-          env.gain.setValueAtTime(level, Math.max(t, end - 0.08));
-          env.gain.linearRampToValueAtTime(0.0001, end);
-          src.connect(env).connect(master);
-          src.start(t);
-          src.stop(end + 0.02);
-        } else {
-          const o = ctx.createOscillator();
-          o.type = 'triangle';
-          o.frequency.value = midiToHz(m);
-          env.gain.setValueAtTime(0, t);
-          env.gain.linearRampToValueAtTime(0.2 * level, t + 0.02);
-          env.gain.exponentialRampToValueAtTime(0.001, t + len * 0.95);
-          o.connect(env).connect(master);
-          o.start(t);
-          o.stop(t + len);
-        }
-      }
+      for (const m of group) playSaxNote(ctx, master, m, t, len, 1 / Math.sqrt(group.length));
       total = Math.max(total, i * step + len);
     });
     return total; // seconds until it's quiet

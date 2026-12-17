@@ -26,6 +26,7 @@ type PracticeData = {
   onGoalsChanged: (fn: () => void) => () => void; // subscribe; returns unsubscribe
   refresh: () => Promise<void>;
   goalAction: (method: 'POST' | 'PATCH' | 'DELETE', body: object) => Promise<void>; // throws with a readable message
+  planChanged: () => void; // something else today's plan is built from changed (teacher's work)
 };
 
 const Ctx = createContext<PracticeData | null>(null);
@@ -95,9 +96,11 @@ export function PracticeDataProvider({ children }: { children: ReactNode }) {
     [refresh]
   );
 
+  const planChanged = useCallback(() => listeners.current.forEach(fn => fn()), []);
+
   const value = useMemo(
-    () => ({ goals, goalsError, log, logError, onGoalsChanged, refresh, goalAction }),
-    [goals, goalsError, log, logError, onGoalsChanged, refresh, goalAction]
+    () => ({ goals, goalsError, log, logError, onGoalsChanged, refresh, goalAction, planChanged }),
+    [goals, goalsError, log, logError, onGoalsChanged, refresh, goalAction, planChanged]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

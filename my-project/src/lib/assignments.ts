@@ -1,0 +1,244 @@
+// Teacher's work: what your teacher assigned, as the coach understood it, and how it's spread
+// over the sessions before the next lesson. Pure functions, client-safe (no server imports).
+//
+// You type the assignment the way you'd say it ("1 3 b5 6 b7 in all keys"). The coach turns it
+// into a draft (normalizeDraft checks it), you confirm or fix it, and only then is it saved. It
+// never becomes a Notion practice item: each session gets one card per key in Technique, logged
+// to session_log as "routine:assignment:<id>:<concert key>", and progress is read back from there.
+
+import { concertNameFor, spellFormula, writtenKeyName, type NotationData } from './notation';
+import { cycleKey, KEY_ORDER } from './patternCoach';
+import { routineId } from './routine';
+
+/** The most teacher's work one session holds, so it never crowds out the goal. */
+export const MAX_BLOCK_MINUTES = 15;
+export const MAX_MINUTES_PER_KEY = 10;
+export const MAX_STEPS = 4;
+/** Your lesson day (Thursday): the default "by when". Matches HomeWidgets' WEEKLY_TARGET. */
+export const LESSON_WEEKDAY = 4;
+
+export type Split = 'spread' | 'all';
+export type Shape = 'upDown' | 'asWritten';
+
+/** What the coach understood, before you save it. Keys are concert names (the app's own). */
+export type AssignmentDraft = {
+  raw: string; // your words, kept as typed
+  title: string; // short name for the cards, e.g. "1 3 b5 6 b7"
+  understood: string; // one or two sentences: what it thinks you're asked to do
+  formula: string | null; // degrees to write out in every key, e.g. "1 3 b5 6 b7"; null when it isn't notes
+  shape: Shape; // how the staff shows it: the set up and back down, or the line exactly as written
+  keys: string[]; // concert keys, in playing order; [] = not key-based (one card a session)
+  split: Split; // spread the keys over the days until the lesson, or every key every session
+  minutesPerKey: number;
+  howTo: string[]; // the small steps, in order, for each key
+  due: string; // YYYY-MM-DD: the next lesson
+  question: string | null; // what it wasn't sure about, for you to check
+};
+
+export type Assignment = AssignmentDraft & {
+  id: string;
+  createdAt: string;
+  status: 'active' | 'done';
+};
+
+// ─── Dates ────────────────────────────────────────────────────────────────────
+
+const parseDay = (d: string) => {
+  const [y, m, day] = d.split('-').map(Number);
+  return Date.UTC(y, m - 1, day);
+};
+const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export const daysBetween = (a: string, b: string) => Math.round((parseDay(b) - parseDay(a)) / 86_400_000);
+
+/** The next lesson after today (a lesson today counts as done: next week's). */
+export function nextLesson(today: string, weekday = LESSON_WEEKDAY): string {
+  const now = parseDay(today);
+  const ahead = (weekday - new Date(now).getUTCDay() + 7) % 7 || 7;
+  return dayKey(now + ahead * 86_400_000);
+}
+
+// ─── Keys ─────────────────────────────────────────────────────────────────────
+
+/** A written key name ("Bb", "F#") → the app's concert key (as the pattern coach stores it). */
+export function concertFromWritten(written: string): string | null {
+  const c = concertNameFor(written.trim());
+  return c ? cycleKey(c) : null;
+}
+
+/** How a key is named: written, the readable spelling used everywhere else (Ab, not G#). The
+ *  staff may spell the notes from the other name to avoid double flats; the sound is the same. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function keyLabel(concertKey: string, _formula?: string | null): string {
+  return writtenKeyName(concertKey) ?? concertKey;
+}
+
+/** All 12, easiest → hardest on alto (the pattern coach's order). */
+export const ALL_KEYS = KEY_ORDER;
+
+// ─── Checking the coach's draft ───────────────────────────────────────────────
+
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+/** Degrees only ("1 3 b5 6 b7"), and only if every one of them can be written out. */
+export function cleanFormula(v: unknown): string | null {
+  const s = text(v, 60).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/,/g, ' ');
+  const tokens = s.split(/\s+/).filter(Boolean);
+  if (!tokens.length || tokens.length > 16 || !tokens.every(t => /^(bb|b|##|#)?(1[0-5]|[1-9])$/.test(t))) return null;
+  const formula = tokens.join(' ');
+  return spellFormula('C', formula) ? formula : null;
+}
+
+/**
+ * The coach's answer, made safe to show and save: unknown keys dropped (a draft that names
+ * keys but none survive is refused), minutes clamped, the block kept under MAX_BLOCK_MINUTES,
+ * a due date that's real and not in the past. Throws with a plain reason when it's unusable.
+ */
+export function normalizeDraft(
+  input: Record<string, unknown>,
+  raw: string,
+  today: string,
+  opts: { concertKeys?: boolean } = {} // a saved draft's keys are already concert names
+): AssignmentDraft {
+  const title = text(input.title, 40);
+  const understood = text(input.understood, 300);
+  if (!title || !understood) throw new Error("The coach couldn't make sense of that. Try saying it another way.");
+  const formula = cleanFormula(input.formula);
+
+  let keys: string[] = [];
+  if (input.allKeys === true) keys = [...ALL_KEYS];
+  else if (Array.isArray(input.keys)) {
+    const named = input.keys.map(k =>
+      typeof k !== 'string' ? null : opts.concertKeys ? (/^[A-G](b|#)?$/.test(k) && concertNameFor(writtenKeyName(k) ?? '') ? cycleKey(k) : null) : concertFromWritten(k)
+    );
+    keys = [...new Set(named.filter((k): k is string => !!k))];
+    if (input.keys.length && !keys.length) throw new Error("The coach named keys the app doesn't know. Try again.");
+  }
+
+  const split: Split = input.split === 'all' && keys.length > 1 ? 'all' : 'spread';
+  let minutesPerKey = Math.round(Number(input.minutesPerKey));
+  if (!Number.isFinite(minutesPerKey) || minutesPerKey < 1) minutesPerKey = keys.length ? 3 : 8;
+  minutesPerKey = Math.min(keys.length ? MAX_MINUTES_PER_KEY : MAX_BLOCK_MINUTES, minutesPerKey);
+  // Every key every session: the whole set has to fit in one block
+  if (split === 'all') minutesPerKey = Math.max(1, Math.min(minutesPerKey, Math.floor(MAX_BLOCK_MINUTES / keys.length)));
+
+  const howTo = (Array.isArray(input.howTo) ? input.howTo : [])
+    .map(s => text(s, 140))
+    .filter(Boolean)
+    .slice(0, MAX_STEPS);
+
+  const dueIn = typeof input.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.due) ? input.due : '';
+  const due = dueIn && !Number.isNaN(parseDay(dueIn)) && daysBetween(today, dueIn) >= 1 && daysBetween(today, dueIn) <= 60 ? dueIn : nextLesson(today);
+
+  return {
+    raw: raw.trim().slice(0, 600),
+    title,
+    understood,
+    formula,
+    shape: input.shape === 'asWritten' ? 'asWritten' : 'upDown',
+    keys,
+    split,
+    minutesPerKey,
+    howTo,
+    due,
+    question: text(input.question, 200) || null,
+  };
+}
+
+// ─── Today's share ────────────────────────────────────────────────────────────
+
+/** One logged card of an assignment (from session_log). */
+export type AssignmentPlay = { key: string | null; day: string };
+
+const PREFIX = 'assignment:';
+/** The session_log id of one key's card (or the single card when it isn't key-based). */
+export const assignmentCardId = (id: string, key: string | null) => routineId(`${PREFIX}${id}:${key ?? 'all'}`);
+/** Which assignment and key a session_log id belongs to, if it's an assignment card. */
+export function parseCardId(notionId: string): { id: string; key: string | null } | null {
+  const m = /^routine:assignment:([^:]+):(.+)$/.exec(notionId);
+  return m ? { id: m[1], key: m[2] === 'all' ? null : m[2] } : null;
+}
+
+export type TodayShare = {
+  keys: (string | null)[]; // concert keys today; [null] when it isn't key-based
+  minutesEach: number;
+  covered: number; // keys played at least once since it was set
+  total: number;
+  round: number; // 1 = first time through the keys, 2 = going round again
+};
+
+/**
+ * Today's keys and minutes. Spread: the keys not played yet, shared evenly over the days left
+ * before the lesson (missed ones roll forward; once all are done it goes round again, longest
+ * unplayed first). All: every key, every session. Today's own plays don't count, so the plan
+ * stays the same if you open it twice in a day.
+ */
+export function todayShare(a: Pick<AssignmentDraft, 'keys' | 'split' | 'minutesPerKey' | 'due'>, plays: AssignmentPlay[], today: string): TodayShare {
+  const before = plays.filter(p => p.day < today);
+  if (!a.keys.length) return { keys: [null], minutesEach: a.minutesPerKey, covered: before.length ? 1 : 0, total: 1, round: 1 };
+
+  const last: Record<string, string> = {};
+  for (const p of before) if (p.key && (!last[p.key] || p.day > last[p.key])) last[p.key] = p.day;
+  const covered = a.keys.filter(k => last[k]).length;
+
+  let keys: string[];
+  let round = 1;
+  if (a.split === 'all') keys = a.keys;
+  else {
+    let remaining = a.keys.filter(k => !last[k]);
+    if (!remaining.length) {
+      round = 2;
+      // Stable sort: equal dates keep the playing order
+      remaining = [...a.keys].sort((x, y) => (last[x] < last[y] ? -1 : last[x] > last[y] ? 1 : 0));
+    }
+    const daysLeft = Math.max(1, daysBetween(today, a.due));
+    const n = round === 1 ? Math.ceil(remaining.length / daysLeft) : Math.max(1, Math.ceil(a.keys.length / Math.max(daysLeft, 1)));
+    keys = remaining.slice(0, Math.max(1, n));
+  }
+  const minutesEach = Math.max(1, Math.min(a.minutesPerKey, Math.floor(MAX_BLOCK_MINUTES / keys.length)));
+  return { keys, minutesEach, covered, total: a.keys.length, round };
+}
+
+/** Plays of one assignment, from session_log rows. */
+export function playsOf(rows: { notion_id: string; practiced_at: string }[], id: string): AssignmentPlay[] {
+  return rows.flatMap(r => {
+    const c = parseCardId(r.notion_id);
+    return c && c.id === id ? [{ key: c.key, day: r.practiced_at }] : [];
+  });
+}
+
+// ─── Notation ─────────────────────────────────────────────────────────────────
+
+/** The formula in one key, written pitch: a set of notes up then back down, or a line as written. */
+export function assignmentNotation(formula: string, concertKey: string, shape: Shape = 'upDown'): NotationData | null {
+  const s = spellFormula(concertKey, formula);
+  if (!s) return null;
+  const down = shape === 'upDown' ? s.notes.slice(0, -1).reverse() : [];
+  return {
+    lines: [{ notes: [...s.notes, ...down] }],
+    concertLabel: '',
+    writtenLabel: `${s.names.join(' ')} · ${s.writtenRoot}`,
+  };
+}
+
+/** What the session player needs to show an assignment card. */
+export type AssignmentCard = { id: string; formula: string | null; shape: Shape; howTo: string[] };
+
+/** Today's cards for one assignment, in the brief's item shape. */
+export function assignmentItems(a: Assignment, share: TodayShare) {
+  const n = share.keys.length;
+  return share.keys.map((k, i) => {
+    const label = k ? keyLabel(k, a.formula) : null;
+    const where = k ? `${label}: key ${i + 1} of ${n} today${share.total > 1 ? `, ${share.covered}/${share.total} keys done so far` : ''}.` : '';
+    return {
+      notionId: assignmentCardId(a.id, k),
+      topic: label ? `${a.title} · ${label}` : a.title,
+      minutes: share.minutesEach,
+      why: ['From your teacher.', where].filter(Boolean).join(' '), // the steps show as a list on the card
+      isTechnique: true,
+      routine: true,
+      part: 'technique' as const,
+      ...(k ? { key: k } : {}),
+      assignment: { id: a.id, formula: a.formula, shape: a.shape, howTo: a.howTo } satisfies AssignmentCard,
+    };
+  });
+}

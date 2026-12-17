@@ -56,6 +56,11 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
     columns: ['day', 'cards', 'correct', 'completed_at'],
     defaults: () => ({ cards: 0, correct: 0, completed_at: new Date().toISOString() }),
   },
+  assignments: {
+    pk: ['id'],
+    columns: ['id', 'created_at', 'raw', 'title', 'understood', 'formula', 'shape', 'keys', 'split', 'minutes_per_key', 'how_to', 'due', 'question', 'status'],
+    defaults: () => ({ id: uuid(), created_at: new Date().toISOString(), shape: 'upDown', keys: [], split: 'spread', minutes_per_key: 3, how_to: [], question: null, status: 'active' }),
+  },
   reading_runs: {
     pk: ['id'],
     columns: ['id', 'day', 'notes', 'correct', 'median_ms', 'mode', 'created_at'],
