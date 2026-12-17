@@ -337,3 +337,13 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: keep the quiz as a dialog off the Today tile
 - Reason: Ani wanted notation, ear and sequence questions with room to practise one type at a time
 - Implication: a Quiz top tab (`?view=quiz`) with today's set and practice by type (Notation, Ear, Sequences, Mixed, rounds of 5 or 10). The section comes from the card key, so no new column. Free-practice answers move the spacing but leave `last_seen_on` alone, so they never finish today's set. "Sequences" means "which progression / which scale pattern is this", read or heard (Ani's pick on the decision card), not "what comes next"
+
+**Decision: Drills for hearing and reading notes, answered on the horn through the mic** (2026-12-17)
+- Alternative: borrow other ideas from teoria.com / TrainEar / musictheory.net first (notes against a chord, extended chords, rhythm)
+- Reason: Ani chose naming the note he hears first, said reading speed matters just as much, and will use the mic on iPhone, iPad and Mac. This lifts "audio analysis (pitch)" out of Parked, for note names only: no intonation or tempo scoring
+- Implication: "Name the note" cards (`hear:note:<written key>:<semitones>`: a I–IV–V–I, then one note; 12 written choices named by their role in the key) are spaced like other cards. Reading speed is a timed drill, not spaced cards, with runs kept in `reading_runs`. The mic matches by pitch class (any octave counts) and pauses while the app plays
+
+**Decision: Name the note plays the note on its own** (2026-12-17)
+- Alternative: a I–IV–V–I first, then the note, named by its role in the key
+- Reason: Ani asked for just the note and a guess, no chords
+- Implication: cards are `hear:note:<written note>` (12 in all), answered on the same 12-note pad as reading speed ("C#/Db" style labels). Hearing a note against a key or chord is still on the idea list

@@ -4,7 +4,7 @@
 // the results. DailyQuiz.tsx loads the data and runs a round.
 
 import { useMemo } from 'react';
-import { Check, Ear, Flame, GraduationCap, ListOrdered, Music2, Play, RotateCcw, Shuffle, Snail, Target, X } from 'lucide-react';
+import { Check, Ear, Flame, GraduationCap, ListOrdered, Mic, MicOff, Music2, Play, RotateCcw, Shuffle, Snail, Target, Timer, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,8 +12,11 @@ import MusicNotation from '@/components/MusicNotation';
 import { cn } from '@/lib/utils';
 import { SECTIONS, type QuizCard, type QuizSection, type SectionStats, type Streak } from '@/lib/quiz';
 import type { NotationData } from '@/lib/notation';
+import { seconds, type ReadingRun } from '@/lib/reading';
+import type { MicStatus } from '@/components/useMicNotes';
 
 export type PracticeChoice = QuizSection | 'mixed';
+export type ReadingRecord = { configured: boolean; last: ReadingRun | null; best: ReadingRun | null };
 export type OverviewData = {
   configured: boolean;
   cards: QuizCard[];
@@ -112,6 +115,83 @@ function Segmented<T extends string | number>({ value, options, onChange, label 
   );
 }
 
+/**
+ * "Play to answer": the mic listens and your horn answers. Shows whether it's listening, and a
+ * small level meter so you can see it hears you.
+ */
+export function MicToggle({ on, status, level, onChange }: { on: boolean; status: MicStatus; level: number; onChange: (on: boolean) => void }) {
+  const note =
+    status === 'denied'
+      ? 'Mic blocked. Allow it for this site in your browser settings.'
+      : status === 'unsupported'
+        ? "This browser can't use the mic."
+        : status === 'starting'
+          ? 'Starting the mic…'
+          : status === 'on'
+            ? 'Listening: play the note'
+            : null;
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Button variant={on ? 'secondary' : 'ghost'} size="sm" aria-pressed={on} className="gap-1.5 pointer-coarse:h-11" onClick={() => onChange(!on)}>
+        {on ? <Mic aria-hidden /> : <MicOff aria-hidden />} Play to answer
+      </Button>
+      {on && note && (
+        <small role="status" className={cn('flex items-center gap-2', status === 'denied' || status === 'unsupported' ? 'text-destructive' : 'text-muted-foreground')}>
+          {status === 'on' && (
+            <span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <span className="block h-full rounded-full bg-success transition-[width] duration-75" style={{ width: `${Math.round(level * 100)}%` }} />
+            </span>
+          )}
+          {note}
+        </small>
+      )}
+    </span>
+  );
+}
+
+/** A grid of note names to tap: 12 notes from the key's tonic (or C), like a keyboard laid flat. */
+export function NotePad({
+  labels,
+  onPick,
+  disabled,
+  right,
+  wrong,
+}: {
+  labels: string[];
+  onPick: (i: number) => void;
+  disabled?: boolean;
+  right?: number | null;
+  wrong?: number | null;
+}) {
+  return (
+    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" role="group" aria-label="Notes">
+      {labels.map((l, i) => {
+        const isRight = right === i;
+        const isWrong = wrong === i;
+        return (
+          <button
+            key={l}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(i)}
+            className={cn(
+              'flex min-h-14 items-center justify-center rounded-inset border-2 border-border bg-card px-1 text-lg font-semibold outline-none transition duration-150 ease-spring focus-visible:ring-2 focus-visible:ring-ring',
+              !disabled && 'hover:border-primary/50 hover:bg-muted/40 active:scale-95',
+              isRight && 'border-success bg-success/10',
+              isWrong && 'border-destructive bg-destructive/10 motion-safe:animate-shake',
+              disabled && !isRight && !isWrong && 'opacity-50'
+            )}
+          >
+            {l}
+            {isRight && <span className="sr-only"> (right answer)</span>}
+            {isWrong && <span className="sr-only"> (your answer)</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Overview ─────────────────────────────────────────────────────────────────
 
 export function QuizHome({
@@ -124,6 +204,9 @@ export function QuizHome({
   onStartDaily,
   onPractise,
   onPractiseWeak,
+  onNameNotes,
+  onReading,
+  reading,
   titleRef,
 }: {
   overview: OverviewData | null;
@@ -135,6 +218,9 @@ export function QuizHome({
   onStartDaily: (round: number) => void;
   onPractise: (s: PracticeChoice) => void;
   onPractiseWeak: () => void;
+  onNameNotes: () => void;
+  onReading: () => void;
+  reading: ReadingRecord | null;
   titleRef?: React.Ref<HTMLHeadingElement>;
 }) {
   const n = overview?.cards.length ?? 0;
@@ -194,6 +280,28 @@ export function QuizHome({
             </Button>
           ))}
       </Card>
+
+      {/* Drills: name the note by ear, and reading speed. Both can be answered on the horn. */}
+      <section aria-labelledby="drills" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2 id="drills">Drills</h2>
+          <small>Tap the answer, or turn on Play to answer and play it on your sax.</small>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DrillTile icon={Ear} title="Name the note" blurb="Hear one note. Which is it? 10 cards." onStart={onNameNotes} />
+          <DrillTile
+            icon={Timer}
+            title="Reading speed"
+            blurb="20 notes on the staff, against the clock."
+            detail={
+              reading?.last?.median_ms != null
+                ? `Last ${seconds(reading.last.median_ms)} a note${reading.best?.median_ms != null ? ` · best ${seconds(reading.best.median_ms)}` : ''}`
+                : undefined
+            }
+            onStart={onReading}
+          />
+        </div>
+      </section>
 
       {/* Practise by type: pick a tile, then 5 or 10, then Start */}
       <section aria-labelledby="by-type" className="flex flex-col gap-3">
@@ -297,6 +405,24 @@ export function QuizHome({
   );
 }
 
+function DrillTile({ icon: Icon, title, blurb, detail, onStart }: { icon: typeof Ear; title: string; blurb: string; detail?: string; onStart: () => void }) {
+  return (
+    <Card size="sm" className="flex-row items-center gap-3 p-5">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-inset bg-primary/10 text-primary">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h3>{title}</h3>
+        <small>{blurb}</small>
+        {detail && <small className="font-medium text-foreground tabular-nums">{detail}</small>}
+      </span>
+      <Button className="h-10 shrink-0 px-5" onClick={onStart}>
+        Start
+      </Button>
+    </Card>
+  );
+}
+
 // ─── One question ─────────────────────────────────────────────────────────────
 
 /** Bars that move while a sound plays. */
@@ -320,12 +446,14 @@ export function QuestionView({
   playing,
   onPick,
   onPlay,
+  heard,
 }: {
   card: QuizCard;
-  picked: number | null;
+  picked: number | null; // -1: you played a note that isn't one of the choices
   playing: boolean;
   onPick: (i: number) => void;
   onPlay: (slow: boolean) => void;
+  heard?: string | null; // the note the mic heard you play
 }) {
   const staffData = useMemo<NotationData | null>(() => (card.staff ? { lines: card.staff, concertLabel: '', writtenLabel: 'Written for Eb alto' } : null), [card]);
   const optionStaffs = useMemo<NotationData[] | null>(() => card.optionStaffs?.map(l => ({ lines: [l], concertLabel: '', writtenLabel: '' })) ?? null, [card]);
@@ -369,6 +497,9 @@ export function QuestionView({
         </div>
       )}
 
+      {card.options.length > 4 ? (
+        <NotePad labels={card.options} onPick={onPick} disabled={answered} right={answered ? card.answer : null} wrong={answered && picked !== card.answer ? picked : null} />
+      ) : (
       <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Answers">
         {card.options.map((o, i) => {
           const isRight = answered && i === card.answer;
@@ -407,6 +538,7 @@ export function QuestionView({
           );
         })}
       </div>
+      )}
 
       {answered && (
         <div
@@ -418,6 +550,7 @@ export function QuestionView({
         >
           {picked === card.answer ? <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <X className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />}
           <p>
+            {heard && <span>You played {heard}. </span>}
             <span className="font-semibold">{picked === card.answer ? 'Right. ' : `Not quite: it's ${card.options[card.answer]}. `}</span>
             {card.explain}
           </p>

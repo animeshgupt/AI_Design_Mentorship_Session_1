@@ -479,3 +479,17 @@
 - New table `quiz_days` (supabase/migrations/20261217_quiz_days.sql): one row per local day today's set was finished. Free practice doesn't count
 - Streak = days in a row ending today or yesterday (not broken until a whole day is missed); best = longest run. Shown with a flame on the Quiz overview (with best), the Today Quiz tile, and the results after today's set. Hidden if the table isn't there
 - Tests F8 (gaps, today vs yesterday, month/year and clock-change edges) and F9 (records once a day, practice doesn't, missing table) — 76 tests
+
+## 2026-12-17 — Drills: name the note, reading speed, play to answer
+
+- Recommendations pass on teoria.com, trainear.com and musictheory.net/tools. Ani picked: name the note by ear, reading speed, and answering on the horn
+- Quiz page: a Drills row. "Name the note" (10 cards: a I–IV–V–I in C, F, G or Bb, then one note; tap it on a 12-note pad or play it). These cards also join Ear practice and come back on the usual spacing
+- "Reading speed": 20 written notes from C4 to C6, about a third with sharps or flats; the clock runs from when each note appears. Results: middle time a note, right count, compared with last time, the slowest notes and the misses. New table `reading_runs` (migration 20261219); the drill still runs without it
+- "Play to answer": the mic hears the horn (pitch detection in `src/lib/pitch.ts`), turns concert pitch into the written note, and answers. Works on name-the-note, reading speed, and the "Which note is this?" reading cards. Remembered per device
+- Fixed: closing a quiz round crashed the page (an effect returned window.scrollTo's value)
+- Tests G1–G12 (88 in all), including pitch detection on sax-like tones across the whole alto range
+
+**Next step:**
+- Ani tries the mic with the horn on the phone, iPad and Mac; apply the reading_runs migration once merged
+- Later the same day (Ani): Name the note now plays one note on its own, no chords. 12 cards, one per written note; pad labels match reading speed. 87 tests
+- Later (Ani: "too digital"): quiz sounds now use recorded alto sax samples (public/sounds/alto-sax, 41 notes concert Bb2–D6, Musyng Kite via gleitz/midi-js-soundfonts, CC BY-SA 3.0, ~1.2 MB, loaded when a round opens). Falls back to the old synth for a note not loaded yet. The pattern coach's "Hear it" still uses its synth

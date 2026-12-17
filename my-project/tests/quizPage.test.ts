@@ -47,16 +47,18 @@ async function allCards(): Promise<QuizCard[]> {
   return keys.map(k => buildCard(k, tunes)!).filter(Boolean);
 }
 
-test('F1 · every question type gives 4 different options with exactly one right answer', async () => {
+test('F1 · every question type gives 4 different options (12 for name the note) with exactly one right answer', async () => {
   const cards = await allCards();
   const types = new Set(cards.map(c => c.key.split(':').slice(0, c.kind === 'hear' || c.kind.startsWith('seq') ? 2 : 1).join(':')));
-  for (const t of ['note', 'ivl', 'keysig', 'spell', 'name', 'wrong', 'hear:interval', 'hear:hinterval', 'hear:quality', 'hear:scale', 'hear:melody', 'seqp:read', 'seqp:hear', 'seqp:tune', 'seqs:read', 'seqs:hear']) {
+  for (const t of ['note', 'ivl', 'keysig', 'spell', 'name', 'wrong', 'hear:interval', 'hear:hinterval', 'hear:quality', 'hear:scale', 'hear:melody', 'hear:note', 'seqp:read', 'seqp:hear', 'seqp:tune', 'seqs:read', 'seqs:hear']) {
     assert.ok(types.has(t), `makes ${t} cards`);
   }
   for (const c of cards) {
-    assert.equal(c.options.length, 4, c.key);
-    assert.equal(new Set(c.options).size, 4, `${c.key}: ${c.options.join(' | ')}`);
-    assert.ok(Number.isInteger(c.answer) && c.answer >= 0 && c.answer < 4, c.key);
+    // Name the note offers all 12 notes (a pad); everything else is A–D
+    const n = c.key.startsWith('hear:note:') ? 12 : 4;
+    assert.equal(c.options.length, n, c.key);
+    assert.equal(new Set(c.options).size, n, `${c.key}: ${c.options.join(' | ')}`);
+    assert.ok(Number.isInteger(c.answer) && c.answer >= 0 && c.answer < n, c.key);
     if (c.optionStaffs) {
       assert.equal(c.optionStaffs.length, 4, c.key);
       const shapes = c.optionStaffs.map(l => l.notes.map(n => n.key).join());
