@@ -11,20 +11,31 @@ import {
   swapIntoSlot,
 } from '@/lib/goals';
 import { addPrepItems, moveItemToGoal, setGoal } from '@/lib/goalActions';
-import { goalItems, pickFocusGoal, sessionsBeforeToday, type GoalProgress } from '@/lib/goals';
+import { goalItems, goalLadder, pickFocusGoal, sessionsBeforeToday, type GoalProgress } from '@/lib/goals';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { ladderState, stepText } from '@/lib/tuneLadder';
 import { findTune } from '@/lib/tunesStore';
 import { getConcept, getPattern, ladderFor } from '@/lib/library';
 import { currentPattern } from '@/lib/progression';
+import { fetchPatternProgress } from '@/lib/patternProgress';
+import { fetchSessionLog } from '@/lib/sessionLog';
+import { KEYS_TOTAL, isMinor, recapDays, patternLine, patternSession, writtenNames } from '@/lib/patternCoach';
 import type { PracticeLogEntry } from '@/lib/notion';
 
 // The next step for a goal, in a few words — the tune's next rung and part on the learning
 // ladder, or the skill's current pattern — and how far along it is: ladder steps done.
-type Step = { nextStep: string | null; stepsDone: number; stepsTotal: number };
+type Step = {
+  nextStep: string | null;
+  stepsDone: number;
+  stepsTotal: number;
+  progressText?: string;
+  skill?: GoalProgress['skill'];
+};
 
 async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[]): Promise<Record<string, Step>> {
   const { rows } = await fetchProgress().catch(() => ({ rows: [] }));
+  const keyRows = await fetchPatternProgress().catch(() => ({ configured: false, rows: [] }));
+  const sessionRows = goals.some(g => g.kind === 'skill') ? (await fetchSessionLog(365).catch(() => ({ rows: [] }))).rows : [];
   const out: Record<string, Step> = {};
   for (const g of goals) {
     if (g.status === 'done') continue;
@@ -45,11 +56,38 @@ async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[]): Promis
       const item = goalItems(g, log)[0];
       const current = item ? currentPattern(item) : null;
       const concept = g.conceptId ? getConcept(g.conceptId) : undefined;
-      const ladder = concept ? ladderFor(concept.type) : [];
+      const ladder = concept ? goalLadder(g, ladderFor(concept.type)) : [];
       const name = getPattern(current ?? undefined)?.name;
+      const conceptId = item && current ? item.concepts.find(c => patternLine(c, current, 'C')) : undefined;
+      const rung = Math.max(0, ladder.indexOf(current ?? ''));
+      if (item && current && conceptId && ladder.length) {
+        // Pattern coach: progress = keys at target across the ladder's rungs
+        const s = patternSession(keyRows.rows.filter(r => r.itemId === item.id && r.pattern === current), {
+          pattern: current,
+          perSession: g.newKeys,
+          recaps: recapDays(sessionRows, item.id),
+        });
+        const keys = s.newKeys.length ? s.newKeys : s.order.filter(k => !s.learned.includes(k)).slice(0, 3);
+        out[g.id] = {
+          nextStep: s.done
+            ? rung === ladder.length - 1
+              ? `${name}: all 12 keys in`
+              : `${name}: all 12 keys in. Next pattern after you log a session`
+            : // Short enough for the tile: the goal's name is already above it
+              `Next: ${ladder.length > 1 ? `${name} · ` : ''}keys ${writtenNames(keys, isMinor(getConcept(conceptId))).join(', ')}`,
+          stepsDone: rung * KEYS_TOTAL + s.learned.length,
+          stepsTotal: ladder.length * KEYS_TOTAL,
+          progressText:
+            ladder.length > 1
+              ? `Step ${rung + 1} of ${ladder.length} · ${s.learned.length}/${KEYS_TOTAL} keys`
+              : `${s.learned.length}/${KEYS_TOTAL} keys`,
+          skill: { itemId: item.id, conceptId, pattern: current, ladder, almost: s.almost.length },
+        };
+        continue;
+      }
       out[g.id] = {
         nextStep: name ? `Next: ${name}` : null,
-        stepsDone: Math.max(0, ladder.indexOf(current ?? '')),
+        stepsDone: rung,
         stepsTotal: ladder.length,
       };
     }
@@ -100,7 +138,9 @@ export async function POST(req: NextRequest) {
     items?: string[];
     replaceId?: string;
     fromItemId?: string;
+    finishPattern?: string | null;
   } = await req.json();
+  if (body.finishPattern && !getPattern(body.finishPattern)) return NextResponse.json({ error: 'Unknown pattern' }, { status: 400 });
   if (!body.tuneId && !body.conceptId && !body.fromItemId) {
     return NextResponse.json({ error: 'Pick a tune, a skill or a practice item' }, { status: 400 });
   }
@@ -112,12 +152,13 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const { id, targetDate, label, action, addItems, moveItem, order, replaceId }: {
+  const { id, targetDate, label, finishPattern, action, addItems, moveItem, order, replaceId }: {
     id?: string;
     order?: string[]; // priority: every goal's id, in order (no id needed)
     replaceId?: string; // with action 'activate': the active goal it takes the slot of
     targetDate?: string | null;
     label?: string;
+    finishPattern?: string | null; // skills: a pattern on the ladder, or null for the whole ladder
     action?: 'done' | 'activate' | 'later';
     addItems?: string[]; // tune goals: more of the coach's suggestions to add
     moveItem?: string; // "Add to goal…": a practice item id to move under this goal
@@ -131,7 +172,9 @@ export async function PATCH(req: NextRequest) {
     }
   }
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+  if (finishPattern && !getPattern(finishPattern)) return NextResponse.json({ error: 'Unknown pattern' }, { status: 400 });
   try {
+    if (finishPattern !== undefined) await updateGoal(id, { finishPattern });
     if (action === 'activate' && replaceId) await swapIntoSlot(id, replaceId);
     else if (action === 'done') await markGoalDone(id);
     else if (action === 'activate') await setGoalStatus(id, 'active');

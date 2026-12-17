@@ -7,9 +7,32 @@ import { fetchSessionLog } from '@/lib/sessionLog';
 import { parseTechniqueItem, writtenKeyName } from '@/lib/notation';
 import { isRoutineId, pickWarmup, routine, routineId } from '@/lib/routine';
 import { currentPattern } from '@/lib/progression';
+import { fetchPatternProgress } from '@/lib/patternProgress';
+import {
+  isMinor,
+  relatedExercise,
+  recapDays,
+  patternLine,
+  patternSession,
+  todayKeysText,
+  writtenNames,
+  type PatternSession,
+} from '@/lib/patternCoach';
+import { getConcept, getPattern } from '@/lib/library';
+import type { PracticeLogEntry } from '@/lib/notion';
 import { entry, starterInventory, virtualTuneEntry, STARTER_PREFIX } from '@/lib/starter';
 import { tunePrep } from '@/lib/tunePrep';
-import { computeGoalProgress, fetchGoals, goalItems, goalRef, pickFocusGoal, sessionsBeforeToday } from '@/lib/goals';
+import {
+  computeGoalProgress,
+  fetchGoals,
+  goalItems,
+  goalRef,
+  itemGoal,
+  pickFocusGoal,
+  sessionsBeforeToday,
+  upcomingFocus,
+  type GoalProgress,
+} from '@/lib/goals';
 import { findTune } from '@/lib/tunesStore';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { ladderState, stepText, type ProgressRow } from '@/lib/tuneLadder';
@@ -104,6 +127,97 @@ function giveGoalItemHalf<T extends { notionId: string; minutes: number }>(items
   );
 }
 
+/**
+ * The items a session may plan: never one tied to a goal that isn't active (its Tune field
+ * points at a removed, waiting or finished goal). With a focus goal, only that goal's items plus
+ * at most one ungrouped teacher item (the least recently played).
+ */
+function plannable(log: PracticeLogEntry[], focusItems: PracticeLogEntry[] | null, activeRefs: Set<string>): PracticeLogEntry[] {
+  const free = log.filter(e => !e.forTune || activeRefs.has(e.forTune));
+  if (!focusItems) return free;
+  const ids = new Set(focusItems.map(e => e.id));
+  const teacher = free
+    .filter(e => !ids.has(e.id) && !e.forTune && !e.tune && e.source === 'Teacher')
+    .sort((a, b) => (a.lastPracticed || '').localeCompare(b.lastPracticed || ''))[0];
+  return [...focusItems, ...(teacher ? [teacher] : [])];
+}
+
+/** "Weakest" only when it's true: the lowest rating among at least two rated items in the plan. */
+function honestWeakest(topic: string | undefined, items: { topic: string; notionId: string }[], byId: Record<string, PracticeLogEntry>): string | undefined {
+  const rated = items.map(i => byId[i.notionId]).filter((e): e is PracticeLogEntry => !!e && e.selfRating > 0);
+  if (rated.length < 2 || !topic) return undefined;
+  const lowest = Math.min(...rated.map(e => e.selfRating));
+  const pick = rated.find(e => e.topic === topic);
+  return pick && pick.selfRating === lowest ? topic : undefined;
+}
+
+type BuiltItem = Record<string, unknown> & { notionId: string; topic: string; minutes: number };
+
+type Coached = Record<string, { session: PatternSession; minor: boolean; conceptId: string; pattern: string }>;
+
+/** A 2-minute recap card for an active goal that isn't today's focus, or null if nothing's learned yet. */
+async function goalRecapCard(g: GoalProgress, log: PracticeLogEntry[], coached: Coached, ladderRows: ProgressRow[]): Promise<BuiltItem | null> {
+  if (g.kind === 'tune' && g.tuneId) {
+    const tune = await findTune(g.tuneId);
+    if (!tune?.chordChanges.length) return null;
+    const s = ladderState(tune.chordChanges, ladderRows.filter(r => r.tuneId === tune.id));
+    if (!s.recap) {
+      // Nothing learned yet: a first look, so the goal is in the plan from day 1
+      return {
+        notionId: routineId(`first-look-tune:${tune.id}`),
+        topic: `First look: ${tune.title}`,
+        minutes: 2,
+        why: `Listen to ${tune.title} for 30 seconds, then sing its first phrase. It gets its own session soon.`,
+        isTechnique: false,
+        routine: true,
+        part: 'technique',
+      };
+    }
+    return {
+      notionId: routineId(`recap-tune:${tune.id}`),
+      topic: `Recap: ${tune.title}, ${stepText(s.recap)}`,
+      minutes: 2,
+      why: `Keeps ${tune.title} warm while another goal has the focus.`,
+      isTechnique: true,
+      routine: true,
+      part: 'technique',
+    };
+  }
+  const item = goalItems(g, log)[0];
+  const c = item ? coached[item.id] : undefined;
+  if (!item || !c) return null;
+  const key = c.session.recap ?? c.session.learned.at(-1);
+  const concept = getConcept(c.conceptId);
+  if (!key) {
+    // Nothing learned yet: hear the pattern in its first key, so the goal is in the plan from day 1
+    const first = c.session.newKeys[0] ?? c.session.order[0];
+    const firstName = writtenNames([first], c.minor)[0];
+    return {
+      notionId: routineId(`first-look:${item.id}`),
+      topic: `First look: ${concept?.name ?? g.label}, ${(getPattern(c.pattern)?.name ?? c.pattern).toLowerCase()}, in ${firstName}`,
+      minutes: 2,
+      why: `Press Hear it and play along once, slowly. ${g.label || concept?.name} gets its own session soon.`,
+      isTechnique: true,
+      routine: true,
+      part: 'technique',
+      key: first,
+      coach: { itemId: item.id, conceptId: c.conceptId, pattern: c.pattern, recap: null, newKeys: [first] },
+    };
+  }
+  const name = writtenNames([key], c.minor)[0];
+  return {
+    notionId: routineId(`recap:${item.id}`),
+    topic: `Recap: ${concept?.name ?? g.label}, ${(getPattern(c.pattern)?.name ?? c.pattern).toLowerCase()}, in ${name}`,
+    minutes: 2,
+    why: `Keeps ${g.label || concept?.name} going while another goal has the focus: once through in ${name}.`,
+    isTechnique: true,
+    routine: true,
+    part: 'technique',
+    key,
+    coach: { itemId: item.id, conceptId: c.conceptId, pattern: c.pattern, recap: key, newKeys: [] },
+  };
+}
+
 // ?goal=<id>: build today's session around that active goal (the play button on a goal card)
 export async function GET(req: NextRequest) {
   try {
@@ -125,9 +239,20 @@ export async function GET(req: NextRequest) {
     const todayKey = new Date().toISOString().slice(0, 10);
     const askedFor = req.nextUrl.searchParams.get('goal');
     const { rows: ladderRows } = await fetchProgress().catch(() => ({ rows: [] as ProgressRow[] }));
+    const sessionsSoFar = await sessionsBeforeToday(todayKey).catch(() => 0);
     const focus =
-      progress.find(g => g.id === askedFor && g.status === 'active') ??
-      pickFocusGoal(progress, todayKey, await sessionsBeforeToday(todayKey).catch(() => 0));
+      progress.find(g => g.id === askedFor && g.status === 'active') ?? pickFocusGoal(progress, todayKey, sessionsSoFar);
+    // "Focus today: … · Next session: … · Then: …" for the plan card
+    const upcoming = upcomingFocus(progress, todayKey, sessionsSoFar).filter(g => g.id !== focus?.id);
+    const goalName = async (g: GoalProgress) => (g.kind === 'tune' && g.tuneId ? ((await findTune(g.tuneId))?.title ?? g.tuneId) : g.label);
+    const focusLine = focus
+      ? {
+          focus: await goalName(focus),
+          slot: progress.filter(g => g.status === 'active').sort((a, b) => a.position - b.position).indexOf(focus) + 1,
+          next: upcoming[0] ? await goalName(upcoming[0]) : null,
+          then: upcoming[1] ? await goalName(upcoming[1]) : null,
+        }
+      : null;
     const goalTune = focus?.kind === 'tune' && focus.tuneId ? await findTune(focus.tuneId) : undefined;
     // A goal without its item in the log yet gets a stand-in (no Notion page)
     if (goalTune && !baseLog.some(e => e.tune === goalTune.id)) baseLog.push(virtualTuneEntry(goalTune));
@@ -162,6 +287,27 @@ export async function GET(req: NextRequest) {
     // A year of history: enough for the warm-up rotation (which exercise is longest unplayed)
     // and for last session's topic set below.
     const { rows: recentSessionRows } = await fetchSessionLog(365);
+
+    // Pattern coach: per concept item, today's recap key (the learned key most overdue) and new
+    // keys (easiest first; as many as its goal's ramp allows). The brief's key for the item
+    // becomes the first of them.
+    const patternRows = await fetchPatternProgress().catch(() => ({ configured: false, rows: [] }));
+    const patternToday: Record<string, { session: PatternSession; minor: boolean; conceptId: string; pattern: string }> = {};
+    for (const e of log) {
+      const pattern = currentPattern(e);
+      const conceptId = pattern ? e.concepts.find(c => patternLine(c, pattern, 'C')) : undefined;
+      if (!pattern || !conceptId) continue;
+      patternToday[e.id] = {
+        session: patternSession(patternRows.rows.filter(r => r.itemId === e.id && r.pattern === pattern), {
+          pattern,
+          perSession: itemGoal(progress, log, e.id)?.newKeys,
+          recaps: recapDays(recentSessionRows, e.id),
+        }),
+        minor: isMinor(getConcept(conceptId)),
+        conceptId,
+        pattern,
+      };
+    }
 
     // Warm-up: chosen in code, not by the model — the pool exercise least recently logged.
     // Rows are newest first, so the first date seen per id is its latest.
@@ -207,6 +353,147 @@ export async function GET(req: NextRequest) {
           }
         : undefined;
 
+    // A 2-minute recap for each other active goal, at the end of Technique: a skill's most
+    // overdue learned key, a tune's last finished step. Goals with nothing learned yet are skipped.
+    const otherRecaps: BuiltItem[] = [];
+    for (const g of progress.filter(g => g.status === 'active' && g.id !== focus?.id)) {
+      const card = await goalRecapCard(g, log, patternToday, ladderRows);
+      if (card) otherRecaps.push(card);
+    }
+
+    // A skill goal with a pattern coach: the whole session is built here, in four parts.
+    //   Warm-up · Technique (a spaced recap of a learned key, a related foundation exercise in
+    //   today's keys, one ungrouped teacher item if any, the other goals' recaps) · New (one
+    //   time-boxed card per new key) · Fun (improvise with the skill over a drone).
+    // Freshness comes from the keys moving on, so no model call is needed.
+    const coached = goalItem ? patternToday[goalItem.id] : undefined;
+    if (focus?.kind === 'skill' && goalItem && coached && !coached.session.done) {
+      const s = coached.session;
+      const minor = coached.minor;
+      const concept = getConcept(coached.conceptId)!;
+      const patternName = getPattern(coached.pattern)?.name ?? coached.pattern;
+      const newKeys = s.newKeys.length ? s.newKeys : s.order.filter(k => !s.learned.includes(k)).slice(0, 2);
+      const names = writtenNames(newKeys, minor);
+      const related = relatedExercise(coached.conceptId, newKeys[0]);
+      const teacher = plannable(log, [goalItem], new Set()).find(e => e.id !== goalItem.id);
+      const coach = (itemId: string, conceptId: string, pattern: string, recap: string | null, keys: string[], of?: { index: number; total: number }) => ({
+        itemId,
+        conceptId,
+        pattern,
+        recap,
+        newKeys: keys,
+        ...(of ? { of } : {}),
+      });
+      const ramp = focus.newKeys ?? 2;
+      const rampText = `${newKeys.length} new key${newKeys.length === 1 ? '' : 's'} today${ramp < 4 ? ' (ramping up)' : ''}`;
+      const items: BuiltItem[] = [
+        {
+          notionId: routineId(warmup.id),
+          topic: warmup.name,
+          minutes: warmupMinutes,
+          why: warmup.description,
+          isTechnique: false,
+          routine: true,
+          part: 'warmup',
+        },
+      ];
+      if (s.recap) {
+        const recapName = writtenNames([s.recap], minor)[0];
+        items.push({
+          notionId: routineId(`recap:${goalItem.id}`),
+          topic: `Recap: ${concept.name}, ${patternName.toLowerCase()}, in ${recapName}`,
+          minutes: 3,
+          why: `Once through in ${recapName}, a key you've learned and due for a look again, at its target tempo.`,
+          isTechnique: true,
+          routine: true,
+          part: 'technique',
+          key: s.recap,
+          coach: coach(goalItem.id, coached.conceptId, coached.pattern, s.recap, []),
+        });
+      }
+      if (related) {
+        const rc = getConcept(related.conceptId)!;
+        const rp = getPattern(related.pattern)?.name ?? related.pattern;
+        items.push({
+          notionId: routineId(`related:${related.conceptId}:${related.pattern}`),
+          topic: `${rc.name}, ${rp.toLowerCase()}, in ${names.join(', ')}`,
+          minutes: teacher ? 5 : 6,
+          why: `Gets today's keys under your fingers before the ${concept.type} itself.`,
+          isTechnique: true,
+          routine: true,
+          part: 'technique',
+          key: newKeys[0],
+          coach: coach(routineId(`related:${related.conceptId}`), related.conceptId, related.pattern, null, newKeys),
+        });
+      }
+      if (teacher) {
+        items.push({
+          notionId: teacher.id,
+          topic: teacher.topic,
+          minutes: 5,
+          why: 'From your teacher.',
+          isTechnique: true,
+          part: 'technique',
+          sheetMusicUrl: teacher.sheetMusicUrl ?? '',
+          pattern: currentPattern(teacher) ?? undefined,
+        });
+      }
+      items.push(...otherRecaps);
+      // New: one time-boxed card per key, the goal's half shared evenly (less 2 min per other recap).
+      // The first card is the goal's own item (its rating goes to Notion); the rest are logged
+      // to session_log only. A key not clean when its time is up comes first next session.
+      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length);
+      newKeys.forEach((k, i) => {
+        const minutes = Math.floor(newMinutes / newKeys.length) + (i < newMinutes % newKeys.length ? 1 : 0);
+        const status = s.almost.includes(k) ? 'clean once already: clean again today to learn it' : '';
+        items.push({
+          notionId: i === 0 ? goalItem.id : routineId(`key:${goalItem.id}:${k}`),
+          topic: `${concept.name} · ${names[i]}`,
+          minutes,
+          why: [
+            i === 0 ? `${focus.label || concept.name} is today's goal: ${rampText}, ${names.join(' and ')}.` : '',
+            `${patternName}, ${names[i]}, about ${minutes} min.`,
+            status && `${names[i]} is ${status}.`,
+          ]
+            .filter(Boolean)
+            .join(' '),
+          isTechnique: true,
+          routine: i > 0,
+          part: 'new',
+          key: k,
+          sheetMusicUrl: goalItem.sheetMusicUrl ?? '',
+          pattern: coached.pattern,
+          coach: coach(goalItem.id, coached.conceptId, coached.pattern, null, [k], { index: i, total: newKeys.length }),
+        });
+      });
+      // Fun: play with what you're learning, over a drone in one of today's keys
+      const droneKey = newKeys[newKeys.length - 1];
+      items.push({
+        notionId: routineId('fun-ending'),
+        topic: `Fun ending: improvise with ${concept.name} over a drone in ${writtenNames([droneKey], minor)[0]}`,
+        minutes: FUN_ENDING_MINUTES,
+        why: 'Start the drone and make up lines with the scale: no wrong notes, just listen. Or play something you know.',
+        isTechnique: false,
+        routine: true,
+        part: 'fun',
+        drone: droneKey,
+      });
+      return NextResponse.json({
+        items,
+        totalMinutes: items.reduce((t, i) => t + i.minutes, 0),
+        weakestTopic: undefined,
+        youtube: null,
+        log,
+        repeatWarning: false,
+        goal: { kind: focus.kind, title: focus.label || concept.name },
+        focusLine,
+      });
+    }
+
+    // Everything else: the model plans from the items this session may use
+    const activeRefs = new Set(progress.filter(g => g.status === 'active').map(goalRef));
+    const planLog = plannable(log, focus ? goalItems(focus, log).concat(goalItem && !goalItems(focus, log).includes(goalItem) ? [goalItem] : []) : null, activeRefs);
+
     const client = new Anthropic();
     const message = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
@@ -214,13 +501,21 @@ export async function GET(req: NextRequest) {
       messages: [
         {
           role: 'user',
-          content: buildBriefPrompt(log, previousTopics, {
+          content: buildBriefPrompt(planLog, previousTopics, {
             warmup,
             warmupMinutes,
             minMinutes: planMin,
             maxMinutes: planMax,
             starting,
-            tuneProgress: await tuneProgressFor(log, ladderRows),
+            tuneProgress: {
+              ...(await tuneProgressFor(log, ladderRows)),
+              ...Object.fromEntries(
+                Object.entries(patternToday).map(([id, p]) => [
+                  id,
+                  `pattern coach: ${p.session.learned.length}/12 keys at target tempo; today a short recap then ${p.session.newKeys.length} new keys (the app picks them)`,
+                ])
+              ),
+            },
             goal,
           }),
         },
@@ -236,7 +531,7 @@ export async function GET(req: NextRequest) {
     // item the model picked anyway (the old Notion items still exist until they're archived),
     // then fit the rest into the post-warm-up budget.
     // Only items from the inventory: drop anything the model made up (it can, with a tiny log)
-    const known = new Set(log.map(e => e.id));
+    const known = new Set(planLog.map(e => e.id));
     brief.items = brief.items.filter((i: { notionId?: string }) => !!i.notionId && known.has(i.notionId));
     brief.items = normalizeMinutes(
       brief.items.filter(
@@ -263,7 +558,10 @@ export async function GET(req: NextRequest) {
       brief.items = giveGoalItemHalf(brief.items, goal.mainItemId, goal.mainMinutes);
       brief.items = [
         ...brief.items.filter((i: { notionId: string }) => i.notionId !== goal.mainItemId),
-        ...brief.items.filter((i: { notionId: string }) => i.notionId === goal.mainItemId),
+        ...otherRecaps,
+        ...brief.items
+          .filter((i: { notionId: string }) => i.notionId === goal.mainItemId)
+          .map((i: { minutes: number }) => ({ ...i, part: 'new', minutes: Math.max(10, i.minutes - 2 * otherRecaps.length) })),
       ];
     }
 
@@ -271,8 +569,11 @@ export async function GET(req: NextRequest) {
     brief.items = brief.items.map((item: any) => {
       // The key drives the written notation — drop anything that isn't a plain key name rather
       // than render wrong notes; the player then just shows no notation for that item.
+      // Pattern coach items: today's first new key (or the recap) comes from code, not the model
+      const coached = patternToday[item.notionId];
+      const coachKey = coached ? (coached.session.newKeys[0] ?? coached.session.recap ?? undefined) : undefined;
       const key: string | undefined =
-        typeof item.key === 'string' && /^[A-G](#|b)?$/.test(item.key.trim()) ? item.key.trim() : undefined;
+        coachKey ?? (typeof item.key === 'string' && /^[A-G](#|b)?$/.test(item.key.trim()) ? item.key.trim() : undefined);
 
       // The model writes {key} instead of naming keys (prompt rule 3). Fill it with the alto's
       // written key — the same name the notation uses — so the text can never contradict the staff.
@@ -285,7 +586,10 @@ export async function GET(req: NextRequest) {
       return {
         ...item,
         key,
-        why: fillKey(item.why),
+        // The app names today's keys itself, in written pitch, so they match the staff
+        why: [fillKey(item.why), coached && todayKeysText(coached.session, coached.minor) && `Today: ${todayKeysText(coached.session, coached.minor)}.`]
+          .filter(Boolean)
+          .join(' '),
         variation: fillKey(item.variation),
         sheetMusicUrl: logById[item.notionId]?.sheetMusicUrl ?? '',
         // Today's pattern comes from code (the prompt told the model which one to use), so it's
@@ -338,6 +642,7 @@ export async function GET(req: NextRequest) {
       });
     }
     brief.totalMinutes = brief.items.reduce((s: number, i: any) => s + i.minutes, 0);
+    brief.weakestTopic = honestWeakest(brief.weakestTopic, brief.items, logById);
 
     const youtube = brief.weakestTopic
       ? await fetchYouTubeLink(brief.weakestTopic)
@@ -358,6 +663,7 @@ export async function GET(req: NextRequest) {
       log,
       repeatWarning,
       goal: goal ? { kind: goal.kind, title: goal.title } : undefined,
+      focusLine,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

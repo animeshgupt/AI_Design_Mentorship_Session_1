@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchPracticeLog, updatePracticeEntry, updatePracticePattern } from '@/lib/notion';
 import { fetchSessionLog } from '@/lib/sessionLog';
-import { currentPattern, nextPattern } from '@/lib/progression';
+import { currentPattern, nextPattern, nextPatternByKeys } from '@/lib/progression';
+import { fetchPatternProgress, resetKeysFrom } from '@/lib/patternProgress';
+import { KEYS_TOTAL, TEMPO_STEP, cycleKey, nextRamp, patternTarget, storedKey } from '@/lib/patternCoach';
+import { fetchGoals, goalItems, itemGoal, setGoalRamp } from '@/lib/goals';
+import { routineId } from '@/lib/routine';
 import { getPattern } from '@/lib/library';
 import { upsertPracticeItem } from '@/lib/practiceItems';
 import { parseDateKey } from '@/lib/dates';
@@ -45,23 +49,72 @@ export async function POST(req: NextRequest) {
 
   await Promise.all(updates);
 
-  // Pattern ladders: an item whose current pattern is now solid moves up a rung in Notion,
-  // so the next brief uses the harder pattern. History = earlier sessions from session_log
-  // plus today's (built here, since /api/session-log writes today's rows in parallel).
+  // Pattern ladders: an item moves up a rung in Notion once its current pattern is learned, so
+  // the next brief uses the harder pattern. With the pattern coach's table: learned = all 12
+  // keys at target tempo, and a 1–2 rating puts today's keys back to "not yet" (next session
+  // repeats them). Without the table: the older rule, the last 3 sessions rated 4+ (history =
+  // earlier sessions from session_log plus today's, since /api/session-log writes in parallel).
   const advancedPatterns: { topic: string; from: string; to: string }[] = [];
   try {
     const { rows } = await fetchSessionLog(365);
     const today = practicedAt ?? new Date().toISOString().split('T')[0];
+    const keys = await fetchPatternProgress().catch(() => ({ configured: false, rows: [] }));
+    const { goals } = await fetchGoals().catch(() => ({ goals: [] }));
+    const since = new Date(Date.now() - 20 * 3600_000).toISOString(); // "today", whatever the server's day
+    const below = (pattern: string) => patternTarget(pattern).bpm - TEMPO_STEP;
+
+    // The ramp, per active skill goal: today's new-key cards (the goal item's own card and its
+    // "routine:key:<item id>:<key>" cards) all clean at target and rated 3+ → a step toward more
+    // keys; any miss → one key fewer next time.
+    if (keys.configured) {
+      for (const g of goals.filter(g => g.kind === 'skill' && g.status === 'active')) {
+        const goalItem = goalItems(g, currentLog)[0];
+        if (!goalItem) continue;
+        const cards = items.filter(i => i.key && (i.id === goalItem.id || i.id.startsWith(routineId(`key:${goalItem.id}:`))));
+        if (!cards.length) continue;
+        const pattern = cards[0].pattern ?? currentPattern(goalItem) ?? '';
+        const clean = (k: string) => {
+          const row = keys.rows.find(r => r.itemId === goalItem.id && r.pattern === pattern && r.writtenKey === storedKey(k));
+          return !!row && row.bestBpm >= patternTarget(pattern).bpm && row.updatedAt >= since;
+        };
+        const success = cards.every(c => c.selfRating >= 3 && clean(c.key!));
+        await setGoalRamp(g.id, nextRamp({ newKeys: g.newKeys, streak: g.rampStreak }, success));
+      }
+      // A one-key card rated 1–2: that key goes back to "not yet"
+      for (const card of items.filter(i => i.id.startsWith(routineId('key:')) && i.key && i.pattern && i.selfRating > 0 && i.selfRating <= 2)) {
+        const itemId = card.id.slice(routineId('key:').length).split(':')[0];
+        await resetKeysFrom(itemId, card.pattern!, since, below(card.pattern!), storedKey(cycleKey(card.key!)));
+      }
+    }
+
     for (const item of items) {
       const entry = currentById[item.id];
       if (!entry || isVirtualId(item.id) || !item.pattern) continue;
-      const history = [
-        { pattern: item.pattern, self_rating: item.selfRating },
-        ...rows
-          .filter(r => r.notion_id === item.id && r.practiced_at !== today)
-          .map(r => ({ pattern: r.pattern, self_rating: r.self_rating })),
-      ];
-      const next = nextPattern(entry, history);
+      // A goal that finishes at this pattern keeps the item here (e.g. major scales, straight)
+      const finish = itemGoal(goals, currentLog, item.id)?.finishPattern;
+      const finishesHere = !!finish && finish === currentPattern(entry);
+      let next: string | null;
+      if (keys.configured) {
+        const mine = keys.rows.filter(r => r.itemId === item.id && r.pattern === item.pattern);
+        if (item.selfRating > 0 && item.selfRating <= 2) {
+          // Keys played today count again next time: just this card's key when the session gave the
+          // item one card per key, else every key played today
+          const oneKey = items.some(i => i.id.startsWith(routineId(`key:${item.id}:`))) || !!itemGoal(goals, currentLog, item.id);
+          await resetKeysFrom(item.id, item.pattern, since, below(item.pattern), oneKey && item.key ? storedKey(cycleKey(item.key)) : undefined);
+          continue;
+        }
+        next = finishesHere ? null : nextPatternByKeys(entry, mine.filter(r => r.reachedTarget).length, KEYS_TOTAL);
+      } else if (finishesHere) {
+        next = null;
+      } else {
+        const history = [
+          { pattern: item.pattern, self_rating: item.selfRating },
+          ...rows
+            .filter(r => r.notion_id === item.id && r.practiced_at !== today)
+            .map(r => ({ pattern: r.pattern, self_rating: r.self_rating })),
+        ];
+        next = nextPattern(entry, history);
+      }
       if (!next) continue;
       await updatePracticePattern(item.id, next);
       const from = currentPattern(entry) ?? '';

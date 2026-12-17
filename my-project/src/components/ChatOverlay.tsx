@@ -144,7 +144,7 @@ export default function ChatOverlay({
       >
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
           <div className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-2 text-sm font-semibold tracking-wider uppercase">
+            <span className="flex items-center gap-2 text-sm font-semibold">
               <Music className="size-4 text-primary" aria-hidden />
               {title}
             </span>

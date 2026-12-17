@@ -61,3 +61,18 @@ export function nextPattern(item: ProgressionItem, rows: PatternRow[]): string |
   if (i === -1) return null;
   return ladder[i + 1] ?? null;
 }
+
+/**
+ * With the pattern coach: the next rung once every key of the current pattern has reached its
+ * target tempo (learnedKeys = keys at target, of KEYS_TOTAL). Same exceptions as nextPattern:
+ * teacher items, tune items, no concepts, off the ladder, already at the top.
+ */
+export function nextPatternByKeys(item: ProgressionItem, learnedKeys: number, totalKeys = 12): string | null {
+  if (item.source === 'Teacher' || !item.concepts?.length || item.tune) return null;
+  const current = currentPattern(item);
+  if (!current || learnedKeys < totalKeys) return null;
+  const ladder = ladderOf(item);
+  const i = ladder.indexOf(current);
+  if (i === -1) return null;
+  return ladder[i + 1] ?? null;
+}

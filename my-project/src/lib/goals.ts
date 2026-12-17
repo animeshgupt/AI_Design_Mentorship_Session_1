@@ -32,13 +32,26 @@ export type Goal = {
   targetDate: string | null;
   finishedAt: string | null;
   createdAt: string;
+  finishPattern: string | null; // skills: done once this pattern is learned in all 12 keys; null = the whole ladder
+  newKeys: number; // skills: new keys a session right now (the ramp, 2 → 4)
+  rampStreak: number; // sessions in a row that went well, toward the next step up
 };
+
+/** A skill goal's ladder, cut off at its finish pattern (the whole ladder if none, or if off it). */
+export function goalLadder(goal: Pick<Goal, 'finishPattern'>, ladder: string[]): string[] {
+  const i = goal.finishPattern ? ladder.indexOf(goal.finishPattern) : -1;
+  return i === -1 ? ladder : ladder.slice(0, i + 1);
+}
+
+const FINISH_MIGRATION = 'Run the goal update in Supabase first (supabase/migrations/20261217_goal_finish_pattern.sql).';
 
 export type GoalProgress = Goal & {
   // Added by the goals API: "Next: B section · melody", and parts learned / ladder rungs done
   nextStep?: string | null;
   stepsDone?: number;
   stepsTotal?: number;
+  progressText?: string; // skills: "Step 2 of 5 · 7/12 keys"
+  skill?: { itemId: string; conceptId: string; pattern: string; ladder: string[]; almost: number }; // skills with a pattern coach
   itemIds: string[]; // practice items that belong to the goal
   sessionsInWindow: number;
   windowDays: number;
@@ -105,6 +118,9 @@ function toGoal(row: Row): Goal | null {
     targetDate: (row.target_date as string | null) ?? null,
     finishedAt: (row.finished_at as string | null) ?? null,
     createdAt: row.created_at as string,
+    finishPattern: (row.finish_pattern as string | null) ?? null,
+    newKeys: (row.new_keys as number | null) ?? 2,
+    rampStreak: (row.ramp_streak as number | null) ?? 0,
   };
 }
 
@@ -135,6 +151,7 @@ export async function addGoal(input: {
   conceptId?: string | null;
   label?: string;
   targetDate?: string | null;
+  finishPattern?: string | null;
 }): Promise<Goal> {
   const goals = await requireMigrated();
   // Already a goal: the same tune, or the same Foundations skill (skills without a concept,
@@ -159,20 +176,36 @@ export async function addGoal(input: {
       status: active < MAX_ACTIVE ? 'active' : 'next',
       position: Math.max(0, ...goals.map(g => g.position)) + 1,
       target_date: input.targetDate ?? null,
+      // Only when set, so goals still save before the finish_pattern column exists
+      ...(input.finishPattern ? { finish_pattern: input.finishPattern } : {}),
     })
     .select()
     .single();
+  if (isMissingColumnError(error)) throw new Error(FINISH_MIGRATION);
   if (error) throw error;
   return toGoal(data)!;
 }
 
-export async function updateGoal(id: string, patch: { targetDate?: string | null; label?: string }): Promise<void> {
+export async function updateGoal(
+  id: string,
+  patch: { targetDate?: string | null; label?: string; finishPattern?: string | null }
+): Promise<void> {
   await requireMigrated();
   const update: Record<string, unknown> = {};
   if (patch.targetDate !== undefined) update.target_date = patch.targetDate;
   if (patch.label !== undefined) update.label = patch.label;
+  if (patch.finishPattern !== undefined) update.finish_pattern = patch.finishPattern;
   const { error } = await supabase.from('goals').update(update).eq('id', id);
+  if (isMissingColumnError(error)) throw new Error(FINISH_MIGRATION);
   if (error) throw error;
+}
+
+/** Saves a skill goal's ramp. Before the 20261217_goal_key_ramp migration it isn't kept (stays at 2). */
+export async function setGoalRamp(id: string, r: { newKeys: number; streak: number }): Promise<{ saved: boolean }> {
+  const { error } = await supabase.from('goals').update({ new_keys: r.newKeys, ramp_streak: r.streak }).eq('id', id);
+  if (isMissingColumnError(error)) return { saved: false };
+  if (error) throw error;
+  return { saved: true };
 }
 
 /** Fills free active slots from Up next, in order. */
@@ -199,7 +232,13 @@ export async function setGoalStatus(id: string, status: 'active' | 'next', opts:
   if (status === 'active' && goals.filter(g => g.status === 'active' && g.id !== id).length >= MAX_ACTIVE) {
     throw new Error(`You already have ${MAX_ACTIVE} active goals. Mark one done or move it to Up next first.`);
   }
-  const { error } = await supabase.from('goals').update({ status, finished_at: null }).eq('id', id);
+  // Up next goes to the back of the line, so a waiting goal moves up rather than this one
+  // coming straight back
+  const position = status === 'next' ? Math.max(0, ...goals.map(g => g.position)) + 1 : undefined;
+  const { error } = await supabase
+    .from('goals')
+    .update({ status, finished_at: null, ...(position !== undefined ? { position } : {}) })
+    .eq('id', id);
   if (error) throw error;
   if (status === 'next' && opts.promote !== false) await promoteNext();
 }
@@ -209,6 +248,19 @@ export async function deleteGoal(id: string): Promise<void> {
   const { error } = await supabase.from('goals').delete().eq('id', id);
   if (error) throw error;
   await promoteNext();
+}
+
+/**
+ * The goal that decides whether a practice item may move up its pattern ladder: its unfinished
+ * goal if it has one, else the goal it most recently finished. Null: no goal.
+ */
+export function itemGoal(goals: Goal[], log: PracticeLogEntry[], itemId: string): Goal | null {
+  const mine = goals.filter(g => goalItems(g, log).some(e => e.id === itemId));
+  return (
+    mine.find(g => g.status !== 'done') ??
+    mine.sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))[0] ??
+    null
+  );
 }
 
 // Progress is always derived: sessions in a rolling window across the goal's items, their
@@ -238,6 +290,23 @@ const ROTATION = [0, 1, 0, 2];
 export async function sessionsBeforeToday(today: string): Promise<number> {
   const { rows } = await fetchSessionLog(365);
   return new Set(rows.map(r => r.practiced_at).filter(d => d < today)).size;
+}
+
+/**
+ * The focus for the next few sessions, by the same turn-taking as pickFocusGoal (a goal due
+ * soon would jump in). [today, next session, the one after], no repeats.
+ */
+export function upcomingFocus(goals: GoalProgress[], today: string, sessionsSoFar = 0): GoalProgress[] {
+  const slots = goals.filter(g => g.status === 'active').sort((a, b) => a.position - b.position);
+  if (!slots.length) return [];
+  const first = pickFocusGoal(goals, today, sessionsSoFar);
+  const turns = ROTATION.filter(i => i < slots.length);
+  const out: GoalProgress[] = first ? [first] : [];
+  for (let n = 1; out.length < slots.length && n <= turns.length * 2; n++) {
+    const g = slots[turns[(sessionsSoFar + n) % turns.length]];
+    if (!out.includes(g)) out.push(g);
+  }
+  return out;
 }
 
 /**

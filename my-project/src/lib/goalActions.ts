@@ -22,6 +22,7 @@ export async function setGoal(input: {
   // Make an existing practice item a goal: it becomes the goal's first item (keeping its
   // history and pattern) instead of a new one being created
   fromItemId?: string;
+  finishPattern?: string | null; // skills: finish once this pattern is learned in all 12 keys
 }): Promise<{ goal: Goal; title: string; itemAdded: boolean }> {
   if (input.replaceId) await setGoalStatus(input.replaceId, 'next', { promote: false });
   const fromItem = input.fromItemId ? (await fetchPracticeLog()).find(e => e.id === input.fromItemId) : undefined;
@@ -41,18 +42,21 @@ export async function setGoal(input: {
     }
     return { goal, title: tune.title, itemAdded };
   }
-  const concept = input.conceptId ? getConcept(input.conceptId) : undefined;
+  // A practice item made into a goal brings its own Foundations concept, so the goal gets the
+  // pattern ladder, key progress and the tile's Next line
+  const conceptId = input.conceptId ?? fromItem?.concepts.find(c => getConcept(c));
+  const concept = conceptId ? getConcept(conceptId) : undefined;
   if (input.conceptId && !concept) throw new Error('Unknown skill');
   if (fromItem) {
     // A skill goal from an item: with its Foundations concept if it has one, else just its label
     const label = input.label?.trim() || fromItem.topic;
-    const goal = await addGoal({ kind: 'skill', conceptId: concept?.id ?? null, label, targetDate: input.targetDate });
+    const goal = await addGoal({ kind: 'skill', conceptId: concept?.id ?? null, label, targetDate: input.targetDate, finishPattern: input.finishPattern });
     await setItemGoal(fromItem.id, goalRef(goal));
     return { goal, title: label, itemAdded: false };
   }
   if (!concept) throw new Error('Unknown skill');
   const label = input.label?.trim() || concept.name;
-  const goal = await addGoal({ kind: 'skill', conceptId: concept.id, label, targetDate: input.targetDate });
+  const goal = await addGoal({ kind: 'skill', conceptId: concept.id, label, targetDate: input.targetDate, finishPattern: input.finishPattern });
   const ref = `skill:${concept.id}`;
   const log = await fetchPracticeLog();
   let itemAdded = false;

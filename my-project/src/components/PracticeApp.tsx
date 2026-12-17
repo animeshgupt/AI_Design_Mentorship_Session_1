@@ -14,7 +14,9 @@ import { PracticeItemsPage } from '@/components/PracticeItems';
 import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionTimeline from '@/components/SessionTimeline';
-import { groupByPart, PART_LABEL, partColor } from '@/lib/sessionParts';
+import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
+import { onGoalsChange } from '@/lib/planRules';
+import type { PatternCoachPlan } from '@/lib/patternCoach';
 import SessionFeedback from '@/components/SessionFeedback';
 import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
@@ -89,6 +91,8 @@ type BriefItem = {
   key?: string; // concert key for today's notation (technique items)
   routine?: boolean; // the app-scheduled warm-up — not a Notion item
   pattern?: string; // library pattern id for today (set in code, see progression.ts)
+  part?: SessionPart; // which of the four parts, when the brief sets it
+  coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
 };
 
 type Brief = {
@@ -99,6 +103,7 @@ type Brief = {
   log: PracticeLogEntry[];
   repeatWarning?: boolean;
   goal?: { kind: 'tune' | 'skill'; title: string }; // the goal the session is built around
+  focusLine?: { focus: string; slot: number; next: string | null; then: string | null } | null; // goals' turns
   edited?: boolean; // you changed it (minutes, order, removals, chat) — don't rebuild it silently
 };
 
@@ -282,9 +287,15 @@ function PracticeAppInner() {
   const goalsChangedHandler = useRef<() => void>(() => {});
   useEffect(() => {
     goalsChangedHandler.current = () => {
-      if (mode !== 'plan' || (todayItems?.length && !brief)) return;
-      if (brief?.edited || savedSession) setGoalsChanged(true);
-      else generateBrief();
+      const action = onGoalsChange({
+        onPlan: mode === 'plan',
+        loggedToday: !!todayItems?.length,
+        hasPlan: !!brief,
+        edited: !!brief?.edited,
+        sessionInProgress: !!savedSession,
+      });
+      if (action === 'ask') setGoalsChanged(true);
+      else if (action === 'rebuild') generateBrief();
     };
   });
   useEffect(() => onGoalsChanged(() => goalsChangedHandler.current()), [onGoalsChanged]);
@@ -611,6 +622,13 @@ function PracticeAppInner() {
                             {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
                             {brief.goal ? ` · built around ${brief.goal.title}` : ''} · review and adjust, then start
                           </p>
+                          {brief.focusLine && (brief.focusLine.next || brief.focusLine.then) && (
+                            <p className="text-sm text-muted-foreground">
+                              <span className="font-medium text-foreground">Focus today:</span> {brief.focusLine.focus} (slot {brief.focusLine.slot})
+                              {brief.focusLine.next && <> · Next session: {brief.focusLine.next}</>}
+                              {brief.focusLine.then && <> · Then: {brief.focusLine.then}</>}
+                            </p>
+                          )}
                         </div>
                         <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
                           <Button size="lg" onClick={() => setMode('playing')} disabled={loading} className="w-full sm:w-auto pointer-coarse:h-12">

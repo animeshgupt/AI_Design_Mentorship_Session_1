@@ -295,3 +295,25 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: keep the indigo accent, serif headings and uppercase labels
 - Reason: Ani asked for an Apple-like feel
 - Implication: system font stack, system-blue accent, grouped greys / true black, translucent material token, segmented controls; component tweaks limited to ui/button, card, dialog
+
+## 2026-12-17
+
+**Decision: Skill-goal sessions are built in code, not by the model**
+- Alternative: let the model plan the keys and minutes
+- Reason: the ramp, two-day rule, recaps and daily cap are exact rules; the model drifted from them
+- Implication: no model call when today's focus is a skill goal with a pattern coach; tune goals still use the model
+
+**Decision: "All 12 keys" is learned 2 keys at a time, ramping to 4**
+- Alternative: all 12 keys every session, or a fixed number
+- Reason: Ani asked for a few keys at first, growing over sessions
+- Implication: two good sessions in a row add a key, a miss takes one away (2–4); a key is learned only when clean on two different days; learned keys come back at 1/3/7/21 days
+
+**Decision: A skill goal can finish after one pattern**
+- Alternative: every skill goal runs the whole pattern ladder
+- Reason: Ani chose "Done at 12 keys, straight up/down"; harder patterns become a new goal later
+- Implication: `finish_pattern` on goals; the next goal is suggested, never auto-added
+
+**Decision: Tests run on Node's own test runner with in-memory fakes**
+- Alternative: vitest against a test Supabase project
+- Reason: no new packages, and no way to touch real Notion/Supabase data
+- Implication: `npm test`; any network call outside the fakes fails the test

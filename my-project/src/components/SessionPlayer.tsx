@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Disc3, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video } from 'lucide-react';
+import { Check, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -11,12 +11,17 @@ import Metronome from '@/components/Metronome';
 import PracticeModule, { PRACTICE_BAR_HEIGHT } from '@/components/PracticeModule';
 import ChatOverlay from '@/components/ChatOverlay';
 import { parseTechniqueItem, generateNotation } from '@/lib/notation';
+import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { isRoutineId, isVirtualId } from '@/lib/routine';
 import TunePlayer from '@/components/TunePlayer';
+import PatternCoach from '@/components/PatternCoach';
+import { currentPattern } from '@/lib/progression';
+import { patternLine } from '@/lib/patternCoach';
 import { clearSession, loadSession, saveSession } from '@/lib/sessionProgress';
-import { PART_LABEL, partColor, partOf } from '@/lib/sessionParts';
+import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
+import type { PatternCoachPlan } from '@/lib/patternCoach';
 
 // Under this many seconds on an item, Done asks first: it's usually a timer that never started
 const SHORT_SECONDS = 30;
@@ -30,6 +35,9 @@ type BriefItem = {
   variation?: string;
   sheetMusicUrl?: string;
   key?: string; // concert key the brief picked for today — used when the topic names none
+  part?: SessionPart; // which of the four parts, when the brief sets it
+  coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
+  drone?: string; // fun ending: a concert key to drone in while you improvise
 };
 
 function formatTimer(totalSeconds: number): string {
@@ -141,6 +149,17 @@ export default function SessionPlayer({
     const parsed = parseTechniqueItem(current.topic, current.key);
     return parsed ? generateNotation(parsed) : null;
   }, [current.topic, current.isTechnique, current.key]);
+
+  // A concept item with a pattern gets the pattern coach (the first concept it can write out)
+  const coach = useMemo((): (PatternCoachPlan & { fixed: boolean }) | null => {
+    // Sessions built in code name the item, pattern and keys outright
+    if (current.coach) return { ...current.coach, fixed: true };
+    if (!currentEntry || currentEntry.tune || !currentEntry.concepts?.length) return null;
+    const pattern = currentPattern(currentEntry);
+    if (!pattern) return null;
+    const conceptId = currentEntry.concepts.find(c => patternLine(c, pattern, current.key ?? 'C'));
+    return conceptId ? { itemId: currentEntry.id, conceptId, pattern, recap: null, newKeys: [], fixed: false } : null;
+  }, [currentEntry, current.key, current.coach]);
 
   const embedUrl = useMemo(() => {
     if (!youtube || current.topic !== weakestTopic) return null;
@@ -375,12 +394,13 @@ export default function SessionPlayer({
   // first when there is one; only the open tab is mounted, so the video loads only when asked for.
   const refTabs = [
     currentTuneId && { value: 'tune', label: 'Play along', icon: <Disc3 aria-hidden /> },
+    coach && { value: 'pattern', label: 'Pattern coach', icon: <Gauge aria-hidden /> },
     notationData && { value: 'notation', label: 'Notation', icon: <Music aria-hidden /> },
     embedUrl && { value: 'video', label: 'Video', icon: <Video aria-hidden /> },
     // Sheet music is saved to the item's Notion page, so only items that have one get the tab
     !isVirtualId(current.notionId) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
   ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
-  const defaultTab = currentTuneId ? 'tune' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
+  const defaultTab = currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
   const activeTab = refTabs.length === 0 ? null : refTabs.length === 1 ? refTabs[0].value : openTab ?? defaultTab;
 
@@ -436,6 +456,16 @@ export default function SessionPlayer({
         key={current.notionId}
         tuneId={currentTuneId}
         itemId={current.notionId}
+      />
+    ),
+    pattern: coach && (
+      <PatternCoach
+        key={current.notionId}
+        itemId={coach.itemId}
+        conceptId={coach.conceptId}
+        patternId={coach.pattern}
+        fixedKeys={coach.fixed ? { recap: coach.recap, newKeys: coach.newKeys, of: coach.of } : undefined}
+        startBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
       />
     ),
     notation: notationData && <MusicNotation data={notationData} />,
@@ -564,11 +594,16 @@ export default function SessionPlayer({
         <div className="flex flex-col gap-6 rounded-surface border border-border bg-card px-4 py-6 sm:px-8 sm:py-8">
           {/* Item header — what to practice and why */}
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-2 text-center">
-            <span className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
+            <span className="text-sm font-semibold text-muted-foreground">
               {PART_LABEL[partOf(current)]}
             </span>
             <h2 className="text-2xl tracking-tight text-balance text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
+            {current.drone && (
+              <div className="mt-2">
+                <Drone key={current.notionId} concertKey={current.drone} />
+              </div>
+            )}
             {current.isTechnique && current.variation && (
               <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
                 <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -581,7 +616,7 @@ export default function SessionPlayer({
               Notion page, so there's nowhere to save sheet music for it. */}
           {!isRoutineId(current.notionId) && refTabs.length > 0 && (
             // The tune player takes the full width (its chart is read from the stand); the rest stays narrow
-            <div className={cn('mx-auto w-full border-t border-border pt-6', activeTab === 'tune' ? 'max-w-none' : 'max-w-2xl')}>
+            <div className={cn('mx-auto w-full border-t border-border pt-6', activeTab === 'tune' ? 'max-w-none' : activeTab === 'pattern' ? 'max-w-4xl' : 'max-w-2xl')}>
               {refTabs.length > 1 ? (
                 // Keyed per item so each item opens on its own best tab
                 <Tabs
@@ -662,7 +697,7 @@ export default function SessionPlayer({
             // Steps back (still usable) while a recording is the timekeeper
             className={cn(
               'min-w-56 flex-1 sm:flex-none',
-              activeTab === 'tune' && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
+              (activeTab === 'tune' || activeTab === 'pattern') && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
             )}
             initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
             timeSignature={currentEntry?.timeSignature}

@@ -6,7 +6,8 @@
 // - Every goal change goes through goalAction(), which saves it, reloads both and tells
 //   onGoalsChanged listeners (Home uses that to rebuild today's plan around the new goal).
 // - Anything else that changes the practice log (a logged session, a new item from chat or the
-//   tune player) calls refresh().
+//   tune player) calls refresh(). If that reload finds the active goals changed (a goal set in
+//   the coach chat, say), the listeners are told too.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GoalProgress } from '@/lib/goals';
@@ -35,6 +36,8 @@ export function PracticeDataProvider({ children }: { children: ReactNode }) {
   const [log, setLog] = useState<PracticeLogEntry[] | null>(null);
   const [logError, setLogError] = useState('');
   const listeners = useRef(new Set<() => void>());
+  // The active goals as last loaded ("id:position" list), to notice a change from anywhere
+  const activeKey = useRef<string | null>(null);
   const onGoalsChanged = useCallback((fn: () => void) => {
     listeners.current.add(fn);
     return () => {
@@ -50,6 +53,14 @@ export function PracticeDataProvider({ children }: { children: ReactNode }) {
           if (j.error) throw new Error(j.error);
           setGoals(j);
           setGoalsError('');
+          const key = (j.goals as GoalProgress[])
+            .filter(g => g.status === 'active')
+            .map(g => `${g.id}:${g.position}`)
+            .sort()
+            .join(',');
+          const changed = activeKey.current !== null && activeKey.current !== key;
+          activeKey.current = key;
+          if (changed) listeners.current.forEach(fn => fn());
         })
         .catch(e => setGoalsError(e.message || "Couldn't load your goals")),
       fetch('/api/inventory')
@@ -76,8 +87,10 @@ export function PracticeDataProvider({ children }: { children: ReactNode }) {
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.needsMigration ? MIGRATION_NOTE : j.error || 'Something went wrong');
+      const before = activeKey.current;
       await refresh();
-      listeners.current.forEach(fn => fn());
+      // refresh() already told the listeners if the active goals changed; tell them about any other change
+      if (activeKey.current === before) listeners.current.forEach(fn => fn());
     },
     [refresh]
   );

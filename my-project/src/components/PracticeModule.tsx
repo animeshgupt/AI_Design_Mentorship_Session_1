@@ -45,7 +45,7 @@ export default function PracticeModule({
     >
       <div className="flex min-w-0 flex-col justify-center gap-0.5">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{label}</span>
+          <span className="text-sm font-semibold text-muted-foreground">{label}</span>
           {aside}
         </div>
         {children}

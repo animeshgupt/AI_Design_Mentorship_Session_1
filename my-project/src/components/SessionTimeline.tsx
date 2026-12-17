@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { RatingPips } from '@/components/HomeWidgets';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { cn } from '@/lib/utils';
-import { PART_LABEL, partColor, partOf } from '@/lib/sessionParts';
+import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 
 type TimelineBriefItem = {
   notionId: string;
@@ -28,6 +28,7 @@ type TimelineBriefItem = {
   why: string;
   isTechnique: boolean;
   variation?: string;
+  part?: SessionPart;
 };
 
 type TimedItem = TimelineBriefItem & { start: number; end: number };
@@ -149,6 +150,15 @@ function lastPracticedLabel(dateKey: string): string {
 function ItemEvidence({ stats, why }: { stats: PracticeLogEntry; why: string }) {
   const last = stats.lastPracticed ? lastPracticedLabel(stats.lastPracticed) : 'Never played';
   const playedLabel = stats.timesPracticed ? `played ${stats.timesPracticed} times` : 'not played yet';
+  // Never played: one word, not three ways of saying it
+  if (!stats.timesPracticed && !stats.lastPracticed && !stats.selfRating) {
+    return (
+      <div className="text-sm text-muted-foreground" title={why}>
+        New
+        <span className="sr-only">. Why it&apos;s in today&apos;s plan: {why}</span>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-1 text-sm" title={why}>
       {/* Rating as the bar visual only — its aria-label carries "Rated n of 5" */}
@@ -241,7 +251,7 @@ function HorizontalCard({
           {index + 1}
         </span>
         {/* Which of the session's four parts this is: warm-up, technique, new material, fun */}
-        <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{PART_LABEL[partOf(item)]}</span>
+        <span className="text-sm font-semibold text-muted-foreground">{PART_LABEL[partOf(item)]}</span>
         {isWeakest && (
           <span className="rounded-control bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
             Weakest

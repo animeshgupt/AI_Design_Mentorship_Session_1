@@ -380,6 +380,19 @@ function spellNote(letterIndex: number, absolute: number): NotationNote {
   return { key: `${letter.toLowerCase()}${ACCIDENTAL_SUFFIX[accidental] ?? ''}/${octave}`, accidental };
 }
 
+/** A written note from a letter (index into C D E F G A B, any octave) and an absolute pitch
+ *  (12 × octave + pitch class, written). Used by the pattern coach. */
+export function noteAt(letterIndex: number, absolute: number): NotationNote {
+  return spellNote(letterIndex, absolute);
+}
+
+/** A written note's absolute pitch (12 × octave + pitch class) and letter index (C = 0). */
+export function notePosition(n: NotationNote): { absolute: number; letterIndex: number } {
+  const [pitch, octave] = n.key.split('/');
+  const letter = pitch[0].toUpperCase();
+  return { absolute: Number(octave) * 12 + NATURAL_PC[letter] + n.accidental, letterIndex: LETTERS.indexOf(letter) };
+}
+
 function noteName(n: NotationNote): string {
   const [pitch] = n.key.split('/');
   return pitch[0].toUpperCase() + pitch.slice(1);

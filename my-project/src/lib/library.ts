@@ -30,13 +30,21 @@ export type Pattern = {
   appliesTo: ConceptType[];
   description: string;
   tier: 1 | 2 | 3;
+  targetBpm?: number; // the pattern coach's target tempo for a key to count as learned
+  feel?: 'eighths' | 'quarters'; // how the pattern coach plays and counts it
 };
 
 // Patterns per concept type, ordered simplest → most complex. Practice items climb this
 // ladder one rung at a time (see src/lib/progression.ts).
 export type Ladders = Partial<Record<ConceptType, string[]>>;
 
-export type Library = { version: number; concepts: Concept[]; patterns: Pattern[]; ladders: Ladders };
+export type Library = {
+  version: number;
+  concepts: Concept[];
+  patterns: Pattern[];
+  ladders: Ladders;
+  keyOrder?: { written: string[] }; // the pattern coach's key order, easiest → hardest (written pitch)
+};
 
 export const library = raw as Library;
 

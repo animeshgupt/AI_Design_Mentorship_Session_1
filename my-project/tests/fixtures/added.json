@@ -1,0 +1,38 @@
+{
+ "tunes": [
+  {
+   "id": "test-no-chords",
+   "title": "Test Tune Without Chords",
+   "composer": "Joseph Kosma",
+   "concertKey": "E minor",
+   "timeSignature": "4/4",
+   "tempo": "MEDIUM",
+   "feel": "SWING",
+   "bars": 0,
+   "chordChanges": [],
+   "concepts": [],
+   "recordings": [
+    {
+     "youtubeId": "C1mMsz2I1c8",
+     "artist": "Bill Evans Trio",
+     "album": "Portrait in Jazz",
+     "instrumentation": "piano trio",
+     "bars": 32,
+     "annotated": false
+    }
+   ],
+   "source": "jsir",
+   "albumArt": {
+    "url": "https://coverartarchive.org/release-group/dc3d3207-9505-45ba-bd06-879806c6e0fd/front-500",
+    "artist": "Bill Evans Trio",
+    "album": "Portrait in Jazz",
+    "source": "coverartarchive",
+    "recordingYoutubeId": "C1mMsz2I1c8",
+    "confidence": "exact"
+   },
+   "era": "bebop+"
+  }
+ ],
+ "recordings": {},
+ "changes": {}
+}

@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Disc3, EllipsisVertical, ExternalLink, Headphones, Play, Plus, Target } from 'lucide-react';
 import type { Tune } from '@/lib/tunes';
 import { dayKey, ladderState, pacePlan, slotShare, type PacePlan, type ProgressRow } from '@/lib/tuneLadder';
+import { CLEAN_DAYS, KEYS_TOTAL, NEW_KEYS_MAX } from '@/lib/patternCoach';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -170,8 +171,61 @@ function planFor(opts: {
   });
 }
 
+/** The plan for a skill goal with a pattern coach: keys left on this pattern, then 12 per
+ *  pattern up the ladder. Each key takes a slot on 2 different days (the two-day rule), and a
+ *  session has as many slots as the goal's ramp (2 now, up to 4 as keys stick). */
+function skillPlanFor(opts: {
+  goal: GoalProgress | undefined;
+  targetDate: string | null;
+  slot: number;
+  activeCount: number;
+  days: number;
+}): PacePlan | null {
+  const g = opts.goal;
+  if (!g?.skill || !g.stepsTotal) return null;
+  const done = g.stepsDone ?? 0;
+  // One entry per key-slot still to play: 2 per key left, 1 for a key that's almost learned
+  const remaining = Array.from({ length: g.stepsTotal - done }, (_, i) => g.skill!.ladder[Math.floor((done + i) / KEYS_TOTAL)]).flatMap(
+    (p, i) => (i < g.skill!.almost ? [p] : Array(CLEAN_DAYS).fill(p))
+  );
+  if (!remaining.length) return null;
+  const today = dayKey(new Date());
+  return pacePlan({
+    remaining,
+    done,
+    total: g.stepsTotal,
+    today,
+    targetDate: opts.targetDate,
+    startedOn: dayKey(g.createdAt),
+    practiceDaysPerWeek: opts.days,
+    share: opts.slot < 0 ? slotShare(0, 3) / 2 : slotShare(opts.slot, opts.activeCount),
+    // The ramp grows as keys stick: plan on a key a session more than now, up to the max
+    perSession: Math.min(NEW_KEYS_MAX, (g.newKeys ?? 2) + 1),
+    maxPerSession: NEW_KEYS_MAX,
+    summarize: slots => {
+      const counts = new Map<string, number>();
+      for (const p of slots) counts.set(p, (counts.get(p) ?? 0) + 1);
+      return [...counts].map(([p, n]) => `${getPattern(p)?.name ?? p}: about ${Math.ceil(n / CLEAN_DAYS)} key${Math.ceil(n / CLEAN_DAYS) === 1 ? '' : 's'}`).join(' · ');
+    },
+  });
+}
+
 /** The week-by-week outline in the goal sheet. */
-function PlanOutline({ plan, slot, days, setDays }: { plan: PacePlan; slot: number; days: number; setDays: (n: number) => void }) {
+function PlanOutline({
+  plan,
+  slot,
+  days,
+  setDays,
+  keys = false,
+  keysNow = 2,
+}: {
+  plan: PacePlan;
+  slot: number;
+  days: number;
+  setDays: (n: number) => void;
+  keys?: boolean; // a skill's pattern keys, not a tune's ladder steps
+  keysNow?: number; // skills: new keys a session right now (the ramp)
+}) {
   const [all, setAll] = useState(false);
   const weeks = all ? plan.weeks : plan.weeks.slice(0, 4);
   return (
@@ -181,7 +235,10 @@ function PlanOutline({ plan, slot, days, setDays }: { plan: PacePlan; slot: numb
         <PaceChip status={plan.status} />
       </div>
       <small className="text-muted-foreground">
-        One new step a session, plus a short recap. {slot < 0 ? 'Once it has a slot, ' : `In slot ${slot + 1}, `}about{' '}
+        {keys
+          ? `${keysNow} new keys a session now, rising to ${NEW_KEYS_MAX} as they stick. A key is learned once it's clean at tempo on 2 different days; learned keys come back as short recaps.`
+          : 'One new step a session, plus a short recap.'}{' '}
+        {slot < 0 ? 'Once it has a slot, ' : `In slot ${slot + 1}, `}about{' '}
         {plan.sessionsPerWeek} session{plan.sessionsPerWeek === 1 ? '' : 's'} a week go to it
         {plan.stepsPerWeek > plan.sessionsPerWeek ? `, ${plan.stepsPerWeek} steps a week to meet the date` : ''}. Done around{' '}
         {shortDate(plan.finishBy ?? '')}.
@@ -309,6 +366,7 @@ export function GoalSheet({
 
   const [label, setLabel] = useState('');
   const [date, setDate] = useState('');
+  const [finish, setFinish] = useState(''); // skills: '' = the whole pattern ladder
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [replaceId, setReplaceId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -323,6 +381,7 @@ export function GoalSheet({
     setOpenedFor(key);
     setLabel(goal?.label ?? presetLabel);
     setDate(goal?.targetDate ?? '');
+    setFinish(goal?.finishPattern ?? '');
     setPicked(new Set());
     setReplaceId('');
     setError('');
@@ -352,6 +411,7 @@ export function GoalSheet({
     activeCount: goal || full ? Math.max(1, active.length) : active.length + 1,
     days,
   });
+  const skillPlan = skillPlanFor({ goal, targetDate: date || null, slot: planSlot, activeCount: Math.max(1, active.length), days });
   const notReady = !goals?.migrated;
 
   // New tune goal: tick the top suggestion of each section (up to PRETICK) once they load
@@ -391,13 +451,22 @@ export function GoalSheet({
         fromItemId,
         label: label.trim() || undefined,
         targetDate: date || null,
+        ...(finish ? { finishPattern: finish } : {}),
         items: [...picked],
         replaceId: replaceId || undefined,
       })
     );
 
   const save = () =>
-    act(() => goalAction('PATCH', { id: goal!.id, targetDate: date || null, ...(tuneId ? {} : { label: label.trim() || name }) }));
+    act(() =>
+      goalAction('PATCH', {
+        id: goal!.id,
+        targetDate: date || null,
+        ...(tuneId ? {} : { label: label.trim() || name }),
+        // Only when changed, so other edits still save before the finish_pattern column exists
+        ...(!tuneId && finish !== (goal!.finishPattern ?? '') ? { finishPattern: finish || null } : {}),
+      })
+    );
 
   const addSelected = () => {
     const n = picked.size;
@@ -409,6 +478,9 @@ export function GoalSheet({
   };
 
   const firstRung = concept ? getPattern(ladderFor(concept.type)[0])?.name : undefined;
+  // Skills: the patterns the goal can finish after (its concept's ladder)
+  const skillConcept = concept ?? (goal?.conceptId ? getConcept(goal.conceptId) : undefined);
+  const finishOptions = !tuneId && skillConcept ? ladderFor(skillConcept.type).filter(p => getPattern(p)) : [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -441,12 +513,27 @@ export function GoalSheet({
             </label>
           )}
 
+          {finishOptions.length > 1 && (
+            <label className="flex flex-col gap-1 text-sm">
+              Finish after
+              <select className={`${inputClass} w-fit`} value={finish} onChange={e => setFinish(e.target.value)}>
+                {finishOptions.map(p => (
+                  <option key={p} value={p}>
+                    {getPattern(p)!.name} in all 12 keys
+                  </option>
+                ))}
+                <option value="">The whole ladder ({finishOptions.length} patterns)</option>
+              </select>
+            </label>
+          )}
+
           <label className="flex flex-col gap-1 text-sm">
             Target date (optional)
             <input type="date" className={`${inputClass} w-fit`} value={date} onChange={e => setDate(e.target.value)} />
           </label>
 
           {plan && <PlanOutline plan={plan} slot={planSlot} days={days} setDays={setDays} />}
+          {skillPlan && <PlanOutline plan={skillPlan} slot={planSlot} days={days} setDays={setDays} keys keysNow={goal?.newKeys ?? 2} />}
           {tuneObj && <ListenTask tune={tuneObj} rows={ladderRows} />}
 
           {tuneId ? (
@@ -737,7 +824,9 @@ function HomeSlot({
   const pct = g.stepsTotal ? Math.round(((g.stepsDone ?? 0) / g.stepsTotal) * 100) : null;
   const { busy, slots, run, moveWithin } = board;
   const pace = g.targetDate
-    ? planFor({ tune, rows, targetDate: g.targetDate, startedOn: dayKey(g.createdAt), slot, activeCount: slots.length, days })
+    ? g.skill
+      ? skillPlanFor({ goal: g, targetDate: g.targetDate, slot, activeCount: slots.length, days })
+      : planFor({ tune, rows, targetDate: g.targetDate, startedOn: dayKey(g.createdAt), slot, activeCount: slots.length, days })
     : null;
   const dropping = board.dropSlot === slot;
   return (
@@ -831,7 +920,7 @@ function HomeSlot({
         {pct !== null && (
           <span className="flex items-center gap-2">
             <Meter value={g.stepsDone ?? 0} max={g.stepsTotal!} className="h-1 flex-1" />
-            <small className="text-muted-foreground tabular-nums">{pct}%</small>
+            <small className="text-muted-foreground tabular-nums">{g.progressText ?? `${pct}%`}</small>
             <PaceChip status={pace?.status ?? null} />
           </span>
         )}

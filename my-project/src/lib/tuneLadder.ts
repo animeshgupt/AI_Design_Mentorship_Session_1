@@ -281,8 +281,8 @@ export function summarizeSteps(steps: Step[]): string {
  * that fits it (never more than 2 a session — if that still doesn't fit, it's "behind" and
  * suggests a later date instead of cramming).
  */
-export function pacePlan(opts: {
-  remaining: Step[];
+export function pacePlan<T = Step>(opts: {
+  remaining: T[];
   done: number;
   total: number;
   today: string;
@@ -290,19 +290,25 @@ export function pacePlan(opts: {
   startedOn: string | null; // when the goal was set (for ahead/behind)
   practiceDaysPerWeek: number; // your sessions a week, all goals
   share: number; // this goal's share of them (slotShare)
+  perSession?: number; // new steps a session at the normal pace (tunes 1; pattern keys 3)
+  maxPerSession?: number; // the most a session takes to meet a date (tunes 2; pattern keys 4)
+  summarize?: (steps: T[]) => string; // a week's steps in words
 }): PacePlan {
+  const per = opts.perSession ?? 1;
+  const max = opts.maxPerSession ?? NEW_STEPS_PER_DAY;
+  const summarize = opts.summarize ?? ((s: T[]) => summarizeSteps(s as unknown as Step[]));
   const sessionsPerWeek = Math.max(1, Math.round(opts.practiceDaysPerWeek * opts.share));
   const left = opts.remaining.length;
-  let stepsPerWeek = sessionsPerWeek;
+  let stepsPerWeek = sessionsPerWeek * per;
   let status: PacePlan['status'] = null;
   let suggestedDate: string | null = null;
   if (opts.targetDate && left > 0) {
     const days = Math.max(1, Math.round((new Date(`${opts.targetDate}T12:00:00`).getTime() - new Date(`${opts.today}T12:00:00`).getTime()) / 86_400_000));
     const weeksLeft = Math.max(1, Math.ceil(days / 7));
     const needed = Math.ceil(left / weeksLeft);
-    if (needed > sessionsPerWeek * NEW_STEPS_PER_DAY) {
+    if (needed > sessionsPerWeek * max) {
       status = 'behind';
-      suggestedDate = addDays(opts.today, Math.ceil(left / sessionsPerWeek) * 7);
+      suggestedDate = addDays(opts.today, Math.ceil(left / (sessionsPerWeek * per)) * 7);
     } else {
       stepsPerWeek = Math.max(1, needed);
       // Ahead or behind where an even pace from the start would be by now
@@ -311,13 +317,13 @@ export function pacePlan(opts: {
         const elapsed = (new Date(`${opts.today}T12:00:00`).getTime() - new Date(`${opts.startedOn}T12:00:00`).getTime()) / 86_400_000;
         const expected = (opts.total * elapsed) / span;
         status = opts.done >= expected + 2 ? 'ahead' : opts.done < expected - 2 ? 'behind' : 'on-track';
-        if (status === 'behind' && needed > sessionsPerWeek) suggestedDate = addDays(opts.today, Math.ceil(left / sessionsPerWeek) * 7);
+        if (status === 'behind' && needed > sessionsPerWeek * per) suggestedDate = addDays(opts.today, Math.ceil(left / (sessionsPerWeek * per)) * 7);
       } else status = 'on-track';
     }
   }
   const weeks: { label: string; text: string }[] = [];
   for (let i = 0; i * stepsPerWeek < left; i++) {
-    weeks.push({ label: `Week ${i + 1}`, text: summarizeSteps(opts.remaining.slice(i * stepsPerWeek, (i + 1) * stepsPerWeek)) });
+    weeks.push({ label: `Week ${i + 1}`, text: summarize(opts.remaining.slice(i * stepsPerWeek, (i + 1) * stepsPerWeek)) });
   }
   return {
     sessionsPerWeek,

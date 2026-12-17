@@ -388,3 +388,24 @@
 **Next step:**
 - Check all of it in the browser (light and dark, narrow widths, a session with the coach open)
 - Pick next capability: pattern ladder, or coach-set pacing
+
+## 2026-12-16/17 — Pattern Coach, Key Ramp and Goal-Centred Plans, With Tests
+
+**Completed:** A pattern coach for skill goals, plans built around your goals, and a repeatable test suite.
+
+**What we built:**
+- Pattern coach in the session player: written-pitch staff, concert-pitch "Hear it", tempo ladder, Space/Enter shortcuts; key progress in `pattern_progress` (`supabase/migrations/20261214_pattern_progress.sql`, run by Animesh)
+- "Finish after" a pattern per skill goal (`finish_pattern`, run by Animesh): the goal is done at 12 learned keys, with a celebration and a next-goal idea that is not auto-added
+- Smaller bits for "all 12 keys": easy→hard key order (written pitch), one time-boxed card per key, 2 new keys a session ramping to 4 (`new_keys`, `ramp_streak`, run by Animesh), daily cap of 4, two-day rule (clean on two days = learned; once = "almost"), recaps at 1/3/7/21 days, fun ending = improvise over a drone
+- Plans: only focus-goal items plus at most one teacher item; four parts (Warm-up, Technique, New, Fun); other goals get 2-min first-look or recap cards; "Focus today · Next session · Then" line; honest "Weakest"
+- Plans rebuild when goals change in chat; the rule lives in `src/lib/planRules.ts`
+- Test suite (`npm test`, 42 tests): in-memory Supabase, Notion and Claude; adding/editing goals, plan generation, key spelling and rotation
+
+**Bugs the tests found (fixed):** a practice item made into a goal lost its skill; "Move to Up next" put the goal straight back in its slot.
+
+**What surprised me:**
+- A big goal ("all 12 keys") needed pacing rules more than more content
+
+**Next step:**
+- Play real sessions on the major-scale goal and check the ramp feels right
+- Vercel: production deploys from `main`, which is behind this branch
