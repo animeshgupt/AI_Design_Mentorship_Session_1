@@ -16,6 +16,7 @@ import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { isRoutineId, isVirtualId } from '@/lib/routine';
 import TunePlayer from '@/components/TunePlayer';
+import TuneListen from '@/components/TuneListen';
 import PatternCoach from '@/components/PatternCoach';
 import { currentPattern } from '@/lib/progression';
 import { patternLine } from '@/lib/patternCoach';
@@ -37,6 +38,7 @@ type BriefItem = {
   key?: string; // concert key the brief picked for today — used when the topic names none
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
+  tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
   drone?: string; // fun ending: a concert key to drone in while you improvise
 };
 
@@ -140,9 +142,13 @@ export default function SessionPlayer({
   const currentSheetUrl = sheetUrls[current.notionId];
   const currentEntry = log.find(e => e.id === current.notionId);
   // A tune item (added from Tunes, or the starter's suggested tune) gets the tune tools
+  // A tune item, a starter tune, or another goal's recap card opens the tune player
   const currentTuneId =
     currentEntry?.tune ||
-    (current.notionId.startsWith('starter:tune:') ? current.notionId.slice('starter:tune:'.length) : '');
+    (current.notionId.startsWith('starter:tune:') ? current.notionId.slice('starter:tune:'.length) : '') ||
+    (/^routine:recap-tune:(.+)$/.exec(current.notionId)?.[1] ?? '');
+  // A tune's first look only asks you to listen: a recording, not the whole ladder
+  const listenTuneId = /^routine:first-look-tune:(.+)$/.exec(current.notionId)?.[1] ?? '';
 
   const notationData = useMemo(() => {
     if (!current.isTechnique) return null;
@@ -393,6 +399,7 @@ export default function SessionPlayer({
   // Reference material for this item, shown as tabs (only the ones that exist). Notation opens
   // first when there is one; only the open tab is mounted, so the video loads only when asked for.
   const refTabs = [
+    listenTuneId && { value: 'listen', label: 'Listen', icon: <Video aria-hidden /> },
     currentTuneId && { value: 'tune', label: 'Play along', icon: <Disc3 aria-hidden /> },
     coach && { value: 'pattern', label: 'Pattern coach', icon: <Gauge aria-hidden /> },
     notationData && { value: 'notation', label: 'Notation', icon: <Music aria-hidden /> },
@@ -400,7 +407,7 @@ export default function SessionPlayer({
     // Sheet music is saved to the item's Notion page, so only items that have one get the tab
     !isVirtualId(current.notionId) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
   ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
-  const defaultTab = currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
+  const defaultTab = listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
   const activeTab = refTabs.length === 0 ? null : refTabs.length === 1 ? refTabs[0].value : openTab ?? defaultTab;
 
@@ -451,11 +458,13 @@ export default function SessionPlayer({
   );
 
   const refPanels: Record<string, React.ReactNode> = {
+    listen: listenTuneId && <TuneListen key={current.notionId} tuneId={listenTuneId} />,
     tune: currentTuneId && (
       <TunePlayer
         key={current.notionId}
         tuneId={currentTuneId}
         itemId={current.notionId}
+        startStep={current.tuneStep}
       />
     ),
     pattern: coach && (
@@ -465,7 +474,7 @@ export default function SessionPlayer({
         conceptId={coach.conceptId}
         patternId={coach.pattern}
         fixedKeys={coach.fixed ? { recap: coach.recap, newKeys: coach.newKeys, of: coach.of } : undefined}
-        startBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
+        startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
     ),
     notation: notationData && <MusicNotation data={notationData} />,
@@ -612,9 +621,10 @@ export default function SessionPlayer({
             )}
           </div>
 
-          {/* Reference material — one panel, one view at a time. Not for the warm-up: it has no
-              Notion page, so there's nowhere to save sheet music for it. */}
-          {!isRoutineId(current.notionId) && refTabs.length > 0 && (
+          {/* Reference material — one panel, one view at a time. Not for the warm-up or other
+              app-made cards with nothing to show; cards the app built with notes (the pattern coach's
+              recap, related exercise and key cards, a tune's first look or recap) get theirs. */}
+          {(!isRoutineId(current.notionId) || coach || currentTuneId || listenTuneId) && refTabs.length > 0 && (
             // The tune player takes the full width (its chart is read from the stand); the rest stays narrow
             <div className={cn('mx-auto w-full border-t border-border pt-6', activeTab === 'tune' ? 'max-w-none' : activeTab === 'pattern' ? 'max-w-4xl' : 'max-w-2xl')}>
               {refTabs.length > 1 ? (

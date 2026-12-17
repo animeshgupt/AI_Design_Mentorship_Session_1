@@ -16,6 +16,8 @@ import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionTimeline from '@/components/SessionTimeline';
 import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
+import { AdaptiveCoachToggle, CoachDecisions, type CoachDecisionView } from '@/components/CoachNotes';
+import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 import SessionFeedback from '@/components/SessionFeedback';
 import SessionPlayer from '@/components/SessionPlayer';
@@ -93,6 +95,7 @@ type BriefItem = {
   pattern?: string; // library pattern id for today (set in code, see progression.ts)
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
+  tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
 };
 
 type Brief = {
@@ -105,6 +108,7 @@ type Brief = {
   goal?: { kind: 'tune' | 'skill'; title: string }; // the goal the session is built around
   focusLine?: { focus: string; slot: number; next: string | null; then: string | null } | null; // goals' turns
   edited?: boolean; // you changed it (minutes, order, removals, chat) — don't rebuild it silently
+  coach?: { summary: string; decisions: CoachDecisionView[] } | null; // the adaptive coach's changes
 };
 
 // Today's brief is saved per day in this browser, so refreshing or coming back later shows the
@@ -314,7 +318,8 @@ function PracticeAppInner() {
     setPendingGoal(null);
     setMode('plan');
     try {
-      const res = await fetch(goalId ? `/api/generate-brief?goal=${encodeURIComponent(goalId)}` : '/api/generate-brief');
+      const query = [goalId ? `goal=${encodeURIComponent(goalId)}` : '', coachQuery()].filter(Boolean).join('&');
+      const res = await fetch(`/api/generate-brief${query ? `?${query}` : ''}`);
       const data = await res.json();
       if (data.error) throw new Error(data.error);
       // A new plan replaces any half-done session from the old one
@@ -326,6 +331,14 @@ function PracticeAppInner() {
     } finally {
       setLoading(false);
     }
+  }
+
+  // "Do it the usual way" on a coach change: keep a note of it (the coach learns from it), skip it
+  // for the rest of today, and rebuild the plan without it
+  async function usualWay(d: CoachDecisionView) {
+    await fetch('/api/coach/override', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: d.id }) }).catch(() => {});
+    skipToday(`${d.kind}:${d.goalId}`);
+    generateBrief();
   }
 
   function adjustItemMinutes(notionId: string, delta: number) {
@@ -629,6 +642,7 @@ function PracticeAppInner() {
                               {brief.focusLine.then && <> · Then: {brief.focusLine.then}</>}
                             </p>
                           )}
+                          <AdaptiveCoachToggle />
                         </div>
                         <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
                           <Button size="lg" onClick={() => setMode('playing')} disabled={loading} className="w-full sm:w-auto pointer-coarse:h-12">
@@ -675,6 +689,8 @@ function PracticeAppInner() {
                           );
                         })}
                       </ol>
+
+                      {brief.coach && <CoachDecisions decisions={brief.coach.decisions} onUsualWay={usualWay} />}
 
                       {brief.repeatWarning && (
                         <p className="rounded-inset border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">

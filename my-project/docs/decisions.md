@@ -317,3 +317,13 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: vitest against a test Supabase project
 - Reason: no new packages, and no way to touch real Notion/Supabase data
 - Implication: `npm test`; any network call outside the fakes fails the test
+
+**Decision: The coach decides pacing; the ladder sets the limits** (2026-12-17)
+- Alternative: keep deterministic pacing only, or let Claude plan freely
+- Reason: Ani chose "Both at once" — keys and tune steps paced together, with guardrails, reasons on the plan and an override
+- Implication: proposals that break a ladder rule are rejected back to Claude; every applied change is shown with a reason and can be undone for the day; the coach can be switched off and then the old planner runs unchanged
+
+**Decision: First-look tune cards show only a recording** (2026-12-17)
+- Alternative: open the full tune player
+- Reason: Ani: the card asks you to listen, the ladder controls had nothing to do with it
+- Implication: Listen tab with a recording picker; unplayable recordings are skipped automatically and remembered on the device

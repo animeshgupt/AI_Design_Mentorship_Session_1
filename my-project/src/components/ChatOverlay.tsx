@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { MessageCircle, Music, PanelRightClose } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { WeeklyReview, useAdaptiveCoach } from '@/components/CoachNotes';
 import { cn } from '@/lib/utils';
 import ChatInterface from '@/components/ChatInterface';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -97,6 +98,7 @@ export default function ChatOverlay({
     return null;
   });
   const [open, setOpen] = useCoachOpen(aboveBar);
+  const adaptive = useAdaptiveCoach();
 
   // Make room for the panel on wide screens (main and fixed bars read --coach-w)
   useEffect(() => {
@@ -154,6 +156,12 @@ export default function ChatOverlay({
             <PanelRightClose />
           </Button>
         </div>
+        {/* Weekly review: on the main screen only, and only with the adaptive coach on */}
+        {!aboveBar && adaptive && (
+          <div className="border-b border-border px-4 py-3">
+            <WeeklyReview />
+          </div>
+        )}
         <div className="min-h-0 flex-1 p-4">
           <ChatInterface log={log} plan={plan} onApplyProposal={onApplyProposal} />
         </div>
