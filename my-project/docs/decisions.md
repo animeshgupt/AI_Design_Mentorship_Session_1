@@ -164,3 +164,156 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: treat the existing repetition/freshness rubric as sufficient for the scaling reflection
 - Reason: at single-user scale, the user manually plays the role of a curriculum module system — deciding when they've outgrown material and adding the next thing via chat. At 100×, no learner would have that manual override; the system would need to detect readiness itself. This is a different failure mode than repetition (which Session 2/3's test matrix targeted) and wasn't previously named as a scored risk
 - Implication: two honest detection signals identified (sustained mastery-level rating across sessions, explicit self-report via chat) — a fixed time-in-module trigger was explicitly rejected as not honest enough. A **linear** module system (fixed skill/knowledge sequence, advanced by those signals, with spaced review pulled from earlier modules) is deferred as real-but-beyond-class, alongside cost/speed optimization, which has no informed lever yet since there's no real multi-user usage data to reason from
+
+**Decision: Removed the "Primary Quality Risk" (session structure) section from `CLAUDE.md`; recorded here instead**
+- Alternative: keep it in `CLAUDE.md`, either as-is or marked RESOLVED inline
+- Reason: a 3-pass review of `CLAUDE.md` (reusable / worked / stale) flagged it as stale — it described the pre-build problem ("the system generates a list, not a session," no sequencing/time-boxing/variation/inventory visibility) as if still open, but `CLAUDE.md`'s own "How The App Works" section confirms the session brief (sequenced items, time per item, variation suggestion, YouTube link) shipped and was verified. Left in place, it misleads a future read into thinking the core problem is unsolved. It's historical rationale for a decision already made, which belongs in this append-only log, not as a standing instruction in `CLAUDE.md`
+- Implication: original text preserved verbatim below for the record —
+  > **Session structure** — the system generates a list, not a session. Without sequencing, time allocation, within-session variety, and day-to-day freshness, the user still makes decisions mid-practice. Confirmed in a live practice session (not mock testing). Three specific problems: (1) No session structure — no ordering or time-boxing per item; (2) No variation injection — user only knows patterns the teacher wrote, system doesn't offer alternatives; (3) No inventory visibility — everything learned before the last 3 exercises is invisible, no sense of progress.
+
+---
+
+## 2026-11-11 — Session Player, Notation, Metronome, Dates
+
+**Decision: Log sessions by the player's local date, sent from the client**
+- Alternative: keep UTC timestamps, or pick a fixed server timezone
+- Reason: UTC pushed evening sessions onto the next day, breaking streaks and Last Practiced
+- Implication: `/api/log-session` and `/api/session-log` accept `practicedAt`; historical rows were corrected. `prompt.ts` days-since is still server-side UTC (known, small)
+
+**Decision: Show all notation in written (Eb alto) pitch; the AI picks the concert key**
+- Alternative: concert pitch, or a user-chosen key
+- Reason: the user reads and plays written pitch; letting the AI rotate keys adds variety without a decision before practice
+- Implication: the model returns a concert `key`; the server converts it to a readable written key and fills `{key}` in the text. The prompt forbids naming notes or keys directly
+
+**Decision: Metronome settings live per item in Notion (time signature, subdivision, tempo), and tempo changes are written back**
+- Alternative: one global metronome setting
+- Reason: different exercises need different meters and tempos; saving the last tempo lets the next session start where this one ended
+- Implication: three new Notion fields; tempo is saved on session submit, not on every click
+
+**Decision: Home practice card optimizes for "trust the plan, and swap"**
+- Alternative: show the AI's full why sentence on the card
+- Reason: in ideation the user said numbers (rating, days since, times played) convince more than a sentence
+- Implication: why moved to a tooltip (still readable by screen readers); cards are uniform with two-line titles
+
+**Decision: Three radius tiers (control / inset / surface) as the only radius tokens**
+- Alternative: ad-hoc `rounded-*` per component
+- Reason: nested surfaces looked inconsistent; tiers make nesting predictable
+- Implication: documented in `globals.css` and `CLAUDE.md`, with listed exceptions (chart marks, chat bubbles, edge-pinned panels, stepper segments)
+
+**Decision: Added the missing `Sheet Music` URL field to the Notion database**
+- Alternative: move sheet-music links to Supabase
+- Reason: the code already read and wrote this field; it just never existed in Notion, so saves were failing
+- Implication: no code change needed; verified with a round-trip write
+
+---
+
+## 2026-12-13 — Foundations Library (curriculum design, step 1)
+
+**Decision: Stable music facts live in a versioned file in the repo (`data/library/library.json`), not in Notion or Supabase**
+- Alternative: a Notion "Library" database, or Supabase tables loaded by a seed script
+- Reason: the facts (scales, chords, progressions, intervals, patterns and their relations) rarely change and Animesh wants to browse them inside the app, not in Notion. Reading the file directly needs no migration, no loader and no network call
+- Implication: `src/lib/library.ts` types and reads it; Notion keeps only practice items. Practice items will later point at library concept ids (step 2 of the design)
+
+**Decision: The new view is called "Foundations", separate from the existing "Library" (practice items)**
+- Alternative: rename the existing Library view, or merge both into one
+- Reason: "Library" already means the practice-item inventory in the app; reusing the name would mix stable facts with personal, changing items
+- Implication: new nav item `Foundations` (`FoundationsView.tsx`), read-only for now. Name can change if it doesn't feel right in use
+
+**Decision: Foundations shows notes in written Eb-alto pitch only, no concert keys**
+- Alternative: a concert-key picker with "Concert C · written A" labels (built first, then replaced the same day)
+- Reason: Animesh thinks in the keys he fingers; concert labels added a translation step he didn't want
+- Implication: the key picker lists written keys; the view converts to concert internally only because the spelling helpers in `notation.ts` take a concert root. The session player keeps its own labels unchanged
+
+**Decision: Spell notes from the library's degree formulas at view time, not store notes per key**
+- Alternative: store the notes for every key in `library.json`
+- Reason: one formula per concept stays the single source; the existing letter-based speller in `notation.ts` already spells correctly
+- Implication: new additive helpers in `notation.ts` (`spellFormula`, `modeParentRoot`, `progressionRoots`); the root spelling is whichever needs the fewest accidentals, so a few keys flip enharmonically (Db Locrian shows as C# Locrian)
+
+**Decision: Altered formulas use the standard book spelling**
+- Alternative: keep `1 b2 #2 3 b5 #5 b7`
+- Reason: the old spelling produced double flats and E#-style notes (Bbb in some keys)
+- Implication: altered is `1 b2 #2 3 #4 b6 b7`, alt7 is `1 3 b7 b9 #9 #11 b13`; the #9 still reads as a sharpened 2nd (B# in A altered)
+
+## 2026-12-14
+
+**Decision: The app shows written Eb-alto pitch only, everywhere**
+- Alternative: concert keys, or both
+- Reason: Animesh thinks in the keys he fingers; concert labels were removed from notation labels and tune suggestions
+- Implication: data stays in concert internally; the only concert-pitch UI left is the chord-entry box, because lead sheets are written in concert
+
+**Decision: The warm-up routine is set by the system, not stored as practice items; no cool-down**
+- Alternative: routine steps as Practice Log items, plus a cool-down block
+- Reason: a fixed opener shouldn't compete with items for plan time or clutter the log; a cool-down added time without value
+- Implication: `data/routine.json` + `src/lib/routine.ts`; routine ids are skipped for sheet music and write-back
+
+**Decision: Library is a side-menu group holding Goals, Practice items, Foundations and Tunes**
+- Alternative: tabs inside one Library page, or a combined "Goals & practice" page
+- Reason: the combined page mixed two jobs (what I'm working toward vs. what I practise) and felt wonky
+- Implication: Practice items only adds, edits and deletes; goal actions live only on Goals
+
+**Decision: Goals are a tune, a skill or a practice item, in 3 priority slots with a 1, 2, 1, 3 rotation**
+- Alternative: up to 3 unordered active goals, focus = least recently practised
+- Reason: Animesh wants to set priorities explicitly; slot 1 gets about half the sessions
+- Implication: priority = `goals.position`; Up next is unlimited; Done keeps finished goals; a goal due within 14 days overrides the rotation; adding happens only from an empty slot; goal progress stays derived
+
+**Decision: The coach suggests practice items for a tune; Animesh picks**
+- Alternative: the coach adds them automatically
+- Reason: keeps ownership with the player; the top 3 are pre-ticked to make the default easy
+- Implication: suggestions come from chord analysis (`tunePrep.ts`), never added without a tick
+
+**Decision: Tune data licences: JSIR (CC BY-SA 4.0) and JAAH (CC BY-NC-SA 4.0), personal use only**
+- Alternative: scrape chord sites, or enter changes by hand
+- Reason: open, citable datasets with recording timings
+- Implication: attribution kept in `tunes.json`; JAAH's non-commercial licence means this stays a personal app
+
+**Decision: Deleting a practice item sends its Notion page to Notion's trash**
+- Alternative: move it to the Practice Log Archive database
+- Reason: the Notion client used here can't move pages between databases; trash is restorable for 30 days and never a hard delete
+- Implication: the confirm dialog says it's archived, not erased
+
+**Decision: Tunes are learned on a 10-rung ladder, part by part**
+- Alternative: three stages (Melody, Backing, Improv) plus "Part learned"
+- Reason: common jazz-teaching order (listen, sing, by ear, roots, guide tones, arpeggios, from memory, keys, improv, review) gives a concrete next action
+- Implication: progress in `tune_progress` per rung + part; a repeated A counts once; code picks the next step (deterministic for now)
+
+**Decision: One new step plus a short recap per session, at most 2 new steps a day; listening is homework**
+- Alternative: run as many rungs as you like in one sitting, with Listen as step one in the session
+- Reason: Ani wants every session action-oriented and the material to consolidate between sessions
+- Implication: "Got it" asks for a 1–5 rating (1–2 repeats next time, 4–5 offers one more); "Come back tomorrow" with an override; Listen never blocks the ladder
+
+**Decision: Pace comes from the goal date and slot share, never cramming**
+- Alternative: fixed pace, or squeezing steps to hit the date
+- Reason: realistic plans; slot 1 gets about half the practice days, slots 2–3 a quarter each
+- Implication: week-by-week outline, ahead/on track/behind, and a suggested later date when the date doesn't fit at 2 steps a session; practice days a week is a setting (default 5)
+
+**Decision: Goals live only on Home (no Goals tab)**
+- Alternative: a separate Goals page alongside Home
+- Reason: Ani sees goals on Home already; one place to manage them
+- Implication: Home's goals tile holds every action (menu, drag, Up next / Done drawer)
+
+**Decision: Apple-like visual language via theme tokens**
+- Alternative: keep the indigo accent, serif headings and uppercase labels
+- Reason: Ani asked for an Apple-like feel
+- Implication: system font stack, system-blue accent, grouped greys / true black, translucent material token, segmented controls; component tweaks limited to ui/button, card, dialog
+
+## 2026-12-17
+
+**Decision: Skill-goal sessions are built in code, not by the model**
+- Alternative: let the model plan the keys and minutes
+- Reason: the ramp, two-day rule, recaps and daily cap are exact rules; the model drifted from them
+- Implication: no model call when today's focus is a skill goal with a pattern coach; tune goals still use the model
+
+**Decision: "All 12 keys" is learned 2 keys at a time, ramping to 4**
+- Alternative: all 12 keys every session, or a fixed number
+- Reason: Ani asked for a few keys at first, growing over sessions
+- Implication: two good sessions in a row add a key, a miss takes one away (2–4); a key is learned only when clean on two different days; learned keys come back at 1/3/7/21 days
+
+**Decision: A skill goal can finish after one pattern**
+- Alternative: every skill goal runs the whole pattern ladder
+- Reason: Ani chose "Done at 12 keys, straight up/down"; harder patterns become a new goal later
+- Implication: `finish_pattern` on goals; the next goal is suggested, never auto-added
+
+**Decision: Tests run on Node's own test runner with in-memory fakes**
+- Alternative: vitest against a test Supabase project
+- Reason: no new packages, and no way to touch real Notion/Supabase data
+- Implication: `npm test`; any network call outside the fakes fails the test

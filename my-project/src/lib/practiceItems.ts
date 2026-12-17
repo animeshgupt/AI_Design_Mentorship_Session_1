@@ -30,13 +30,13 @@ export async function upsertPracticeItem(
   notionId: string,
   topic: string,
   current: { timesPracticed: number; totalMinutes: number },
-  update: { minutesPracticed: number; selfRating: number }
+  update: { minutesPracticed: number; selfRating: number; practicedAt?: string }
 ): Promise<void> {
   const { error } = await supabase.from('practice_items').upsert({
     notion_id: notionId,
     topic,
     last_rating: update.selfRating,
-    last_practiced: new Date().toISOString().split('T')[0],
+    last_practiced: update.practicedAt ?? new Date().toISOString().split('T')[0],
     times_practiced: current.timesPracticed + 1,
     total_minutes: current.totalMinutes + update.minutesPracticed,
     updated_at: new Date().toISOString(),

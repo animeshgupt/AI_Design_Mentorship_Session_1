@@ -262,3 +262,150 @@
 
 **Next step:**
 - No immediate build items — this was a reflection workflow. Curriculum/pacing progression and the exit-guardrail residual are both documented as known, deferred gaps for whenever scope expands beyond class
+
+---
+
+## 2026-11-11 — Session Player Redesign, Notation, Per-Item Metronome, Timezone Fix
+
+**Completed:** A long build session across the session player, Home cards, Library, notation and the data layer. Committed as `8169cab` on branch `feat/session-player-notation-metronome`.
+
+**What we built:**
+- **Metronome per item:** new Notion fields `Time Signature`, `Subdivision`, `Tempo (BPM)`. Metronome accents the downbeat, plays quiet subdivision clicks, shows one dot per beat. Tempo changes made during a session are saved back to Notion on submit
+- **Timezone fix:** sessions were stamped in UTC, so evening practice landed on the next day. New `src/lib/dates.ts`; client sends its local date to the logging APIs. Corrected 19 misdated `session_log` rows and Last Practiced on 9 Notion / 5 Supabase items
+- **Notation (`src/lib/notation.ts`, `MusicNotation.tsx`):** direction (up / down / up-and-down), II–V–I patterns, multi-stave rendering, readable written keys; everything shown in written (Eb alto) pitch with the concert key as a label
+- **Prompt:** AI picks a concert `key` per technique item; text uses a `{key}` token filled server-side with the written key name. "Why" is now the selection reason only
+- **Session player:** reference material in tabs (Notation / Video / Sheet music); fixed bottom practice bar with Timer and Metronome modules (`PracticeModule.tsx`) and Previous / Done actions
+- **Home cards:** drag to reorder (dnd-kit), rating pips, days-since and times-played, why as tooltip, uniform two-line titles, compact time stepper
+- **Library:** goals as a horizontal card row, separate from the library table card
+- **Design system:** radius tiers `rounded-control / inset / surface` in `globals.css`, documented in `CLAUDE.md`
+- **Notion:** added the missing `Sheet Music` URL field — sheet-music links were silently failing to save before; verified with a write/restore round trip
+
+**Key decisions:**
+- Notation always in written pitch; the AI chooses the key (user's call)
+- Home card's job is "trust the plan, and swap" — numbers over sentences, why moved to a tooltip
+- Grab bar centered on the card's top edge for reordering
+
+**What surprised me:**
+- The UTC bug only showed up because practice happens in the evening — every evening session for months had been logged a day late
+- The `Sheet Music` field never existed in Notion even though the code read and wrote it; the Notion API fails that write without the UI noticing
+
+**Next step:**
+- Click Regenerate on Home to get a brief with the new key / why behavior, and check the cards and player visually
+- Known leftover: `prompt.ts` still computes "days since" in server UTC
+
+---
+
+## 2026-12-13 — Foundations Library: Browser + Actual Notes
+
+**Completed:** Wrote the curriculum/pacing design docs (v1 curriculum doc https://claude.ai/artifact/V55rWVWRGgge6ZYCeAAweZ, v2 practice-system doc https://claude.ai/artifact/HEKWKXXRYFgu9ZYU1RXQLY), then built the Foundations view (curriculum design, step 1) and made it show the actual notes to play in every key, in written Eb-alto pitch.
+
+**What we built:**
+- `data/library/library.json` — stable music facts: 59 concepts (scales, chords, progressions, intervals) with degree formulas, mode-of links, chord fits and relations, plus 12 practice patterns
+- `src/lib/library.ts` — types and lookups (`getConcept`, `linksFor` with two-way relations, `patternsFor`)
+- `src/components/FoundationsView.tsx` + nav item in `PracticeApp.tsx` — read-only browser: type filter and search on the left; detail with formula, relations and ways to practice on the right
+- "Notes to play" section: a picker for the 12 written keys, note names in a row, a staff (scales up and down; chords low to high), a mode line ("Same notes as Bb major, starting on its 2nd note") and progression chord symbols in the chosen key (C ii-V-I → Dm7 G7 Cmaj7)
+- `src/lib/notation.ts` — additive helpers `spellFormula`, `modeParentRoot`, `progressionRoots`, `CONCERT_KEYS`; existing session-player notation unchanged
+- Altered and alt7 formulas switched to the standard book spelling (altered: 1 b9 #9 3 #11 b13 b7)
+
+**Key decisions:**
+- The library lives in a repo file, not Notion/Supabase, so it can be browsed in the app
+- Named "Foundations" because "Library" already means practice items
+- Foundations shows written alto pitch only; the concert-key picker was built first and replaced after use
+- Notes are spelled from formulas at view time, not stored per key
+- Root spelling is chosen by fewest accidentals, with ties going to the normal key-signature spelling
+
+**What surprised me:**
+- GitHub `main` is behind the local branch: `8169cab` was never pushed
+- Per-key scale rows in Notion were exactly what the concept model replaces: the Practice Log cleanup merged 48 rows into 4
+- Showing concert keys, the app's convention elsewhere, felt like extra work inside a reference view; written pitch is the natural frame there
+- The library's altered formula (`b5 #5`) was theoretically valid but produced Bbb in some keys; the spelling problem was in the data, not the code
+
+**Next step:**
+- Use Foundations in a real practice session and check the staffs visually (long chromatic lines may scroll)
+- Step 2 of the curriculum design: link Practice Log items to concept ids (Concept / Pattern / Source fields, a matching pass, a key column in `session_log`)
+- Open: should the altered #9 read as B# (true #9) or C (how many players write it) in A altered
+- Known leftovers: `prompt.ts` "days since" in server UTC; exit-guardrail gap before the first "Done"
+
+## 2026-12-13/14 — Routine, Tunes, Tune Player, Goals Rework
+
+**Completed:** A fixed warm-up routine and pattern ladders, a Tunes catalogue with a part-by-part tune player, coach-suggested practice items for a tune, and a rebuilt goals model with separate Goals and Practice items pages.
+
+**What we built:**
+- Routine and pattern ladders: every session opens with a system-set warm-up (`data/routine.json`, `src/lib/routine.ts`, not Practice Log items); practice items climb their concept's pattern ladder (`src/lib/progression.ts`)
+- Empty-log start: with no Notion items, the plan uses starter items (`src/lib/starter.ts`) so there's always a session to play
+- Tunes catalogue: JSIR and JAAH merged into `data/tunes/tunes.json` (143 tunes, album art, recording timings; `scripts/import-jaah.mjs`, `scripts/build-timings.mjs`), with an era filter and "Add from YouTube" for your own recordings
+- Tune player (`TunePlayer.tsx`): learn a tune part by part (sections, stages, play-along), saved in Supabase `tune_segments`
+- Tune practice suggestions (`src/lib/tunePrep.ts`): chord analysis groups II–V–Is, V–i chains and blues dominants first, then scales by chord quality; 3–5 plain suggestions ranked by how much of the tune they cover, melody first, written pitch only
+- Goals: a goal is a tune, a skill or a practice item. The Goals page has three priority slots (poster cards, drag to reorder, ⋮ menu, play button to build today's session around one), Up next and Done. Sessions rotate slots 1, 2, 1, 3; a goal due within 14 days goes first
+- Practice items page: add, edit, delete (Notion trash); no goal actions
+- Shared live store (`PracticeData.tsx`): Home, Goals, Tunes, Foundations and the coach chat update together; the coach's `set_goal` can make a tune, skill or existing item a goal
+- Migrations: `20261213_session_log_key_pattern.sql`, `20261214_goals_simplify.sql`, `20261214_tune_segments.sql` (all run by Animesh)
+
+**Key decisions:** see `decisions.md`, 2026-12-14 entries.
+
+**What surprised me:**
+- Some recorded tunes write dominants as plain triads (Work Song's "A" is really A7), which made the first suggestions say "A major scale"
+- Combining goals and practice items on one page felt wonky in use; separating them made both simpler
+- The Notion client in use can't move a page into another database, so delete goes to Notion's trash rather than the Practice Log Archive
+
+**Next step:**
+- Use the new Goals and Practice items pages in real sessions
+- Session screen: decide between showing today's goal, a music-stand reading mode, the tune player inside the session, and rating each item on Done
+- Open: the `.removed-2026-12-14/` folder (old tune goal/add routes) is not committed; delete it once nothing is missed
+
+## 2026-12-14 (later) — Tune Learning Ladder, Spread Over Sessions
+
+**Completed:** Replaced the tune player's Melody / Backing / Improv stages and "Part learned" with a 10-rung learning ladder, then spread it over sessions so each one is one new step plus a recap.
+
+**What we built:**
+- `src/lib/tuneLadder.ts`: rungs (Listen, Sing, Melody by ear, Roots, Guide tones, Arpeggios, Over the recording, Other keys, Improv, Review); interleaved order (melody and harmony take turns once a part's melody is in); recap, 2-new-steps-a-day cap; spaced reviews at 3/7/21/60 days; guide-tone line by nearest voice leading; transposition for Other keys; week-by-week pace plan with ahead/on track/behind and a suggested date
+- `tune_progress` table (`supabase/migrations/20261214_tune_progress.sql`, run by Animesh) + `src/lib/tuneProgress.ts` + `/api/tunes/progress`; device-saved progress moves into the table once it exists
+- Tune player: today's new step with presets (loop, chart hidden/roots/guide line/arpeggios, call and response), "Hear it first (30 s)", "Got it" → rate 1–5 (1–2 repeats next time, 4–5 offers one more), recap, wrap-up, "Come back tomorrow"
+- Listening is homework: "Listen between sessions" task on goal cards and Home (3 listens, 2+ recordings)
+- Goals: tune progress = ladder steps; "Next: B section, Roots"; Plan box in the goal sheet; finishing the ladder moves the goal to Done; due reviews take the session's fun ending
+- Separate Goals / Practice items pages, poster goal cards with ⋮ menu and play-to-practise, slot rotation 1, 2, 1, 3
+
+**What surprised me:**
+- `tune_segments` was never created in Supabase, so the first migration failed on the copy step; the file now guards it
+- Ani wanted sessions action-oriented: listening fits better between sessions than inside them
+
+**Next step:**
+- Play real sessions on a tune goal and check the pacing feels right
+- Open: make ladder pacing agentic (coach decides pace within the ladder, with a reason); session screen polish; delete `.removed-2026-12-14/` and the unused tune_segments code
+
+## 2026-12-14 (evening) — Goals on Home, Coach Side Panel, Apple-like Look
+
+**Completed:**
+- Home goals: three poster tiles (cover, slot, Main focus, Today ring, next step, progress, pace chip, listening dot, date chip), play-on-hover to start a session, drag to swap, ⋮ menu (Edit, Mark done, Move to Up next, Raise/Lower, Remove…), "Up next · Done" drawer
+- Goals tab and page removed; `?view=goals` falls back to Today
+- Music Coach is a docked right panel (~380px, page makes room on 1024px+, sheet below), toggled from the top bar, remembered on this device; closed at the start of a session
+- Apple-like theme: system font, grouped grey / true black backgrounds, system-blue accent, hairlines, larger radii, translucent bars and sheets, segmented tabs, large titles that condense into the bar, bottom sheets with a grabber on phones, spring easing, thinner icons
+- Fixed: goal ⋮ menu clipped by the tile/card, and closed on blur before a click landed in Safari (Remove and other actions did nothing); Remove now confirms in-app and shows server errors
+
+**What surprised me:**
+- A blur-to-close menu silently breaks in Safari, which doesn't focus clicked buttons
+
+**Next step:**
+- Check all of it in the browser (light and dark, narrow widths, a session with the coach open)
+- Pick next capability: pattern ladder, or coach-set pacing
+
+## 2026-12-16/17 — Pattern Coach, Key Ramp and Goal-Centred Plans, With Tests
+
+**Completed:** A pattern coach for skill goals, plans built around your goals, and a repeatable test suite.
+
+**What we built:**
+- Pattern coach in the session player: written-pitch staff, concert-pitch "Hear it", tempo ladder, Space/Enter shortcuts; key progress in `pattern_progress` (`supabase/migrations/20261214_pattern_progress.sql`, run by Animesh)
+- "Finish after" a pattern per skill goal (`finish_pattern`, run by Animesh): the goal is done at 12 learned keys, with a celebration and a next-goal idea that is not auto-added
+- Smaller bits for "all 12 keys": easy→hard key order (written pitch), one time-boxed card per key, 2 new keys a session ramping to 4 (`new_keys`, `ramp_streak`, run by Animesh), daily cap of 4, two-day rule (clean on two days = learned; once = "almost"), recaps at 1/3/7/21 days, fun ending = improvise over a drone
+- Plans: only focus-goal items plus at most one teacher item; four parts (Warm-up, Technique, New, Fun); other goals get 2-min first-look or recap cards; "Focus today · Next session · Then" line; honest "Weakest"
+- Plans rebuild when goals change in chat; the rule lives in `src/lib/planRules.ts`
+- Test suite (`npm test`, 42 tests): in-memory Supabase, Notion and Claude; adding/editing goals, plan generation, key spelling and rotation
+
+**Bugs the tests found (fixed):** a practice item made into a goal lost its skill; "Move to Up next" put the goal straight back in its slot.
+
+**What surprised me:**
+- A big goal ("all 12 keys") needed pacing rules more than more content
+
+**Next step:**
+- Play real sessions on the major-scale goal and check the ramp feels right
+- Vercel: production deploys from `main`, which is behind this branch

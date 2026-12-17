@@ -3,7 +3,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { addPracticeTopic, updateTopicFields } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
-import { fetchGoals, createGoal, updateGoal } from '@/lib/goals';
+import { fetchGoals, updateGoal } from '@/lib/goals';
+import { setGoal, GoalsNotMigratedError } from '@/lib/goalActions';
+import { allTunes, normalizeTitle } from '@/lib/tunesStore';
+import { getConcept, library } from '@/lib/library';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -58,22 +61,20 @@ For "add" or the "new_topic" side of "swap", new_topic must be the exact name of
   },
   {
     name: 'set_goal',
-    description: `Create or update a practice goal — a group of EXISTING practice topics from the user's inventory with an optional finish date they can push later. Goals have no name; they're identified by their topics. Use this when the user asks to set, create, or update a goal or a finish date for one or more topics.
-
-Topics must already exist in the user's practice log — look them up, don't invent one. If a topic the user wants isn't in the log yet, tell them to add it via add_practice_topic first, then set the goal.
-
-If a goal already exists covering exactly this set of topics, this updates its finish date rather than creating a duplicate.`,
+    description: `Set a goal: a TUNE the user wants to learn, or a SKILL (a Foundations concept such as major II–V–I or dorian), with an optional target date. Up to 3 goals are active at once; more wait in "Up next". Each session focuses on one active goal. Setting a goal also adds its practice item, so don't call add_practice_topic for it. If it's already a goal, this updates its target date. Use this whenever the user says they want to learn/work toward a tune or a skill, or sets/changes a goal's date.`,
     input_schema: {
       type: 'object' as const,
       properties: {
-        topics: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Topic names from the existing practice log to group under this goal',
+        tune: { type: 'string', description: 'Title of the tune, for a tune goal' },
+        item: {
+          type: 'string',
+          description:
+            'Topic of an EXISTING practice item to make into a goal (it becomes the goal\'s first item and keeps its history). Use instead of tune/skill when the user says "make <item> a goal".',
         },
-        target_date: { type: 'string', description: 'Optional finish date, YYYY-MM-DD' },
+        skill: { type: 'string', description: `Foundations concept id, for a skill goal. One of: ${library.concepts.filter(c => c.type !== 'interval').map(c => c.id).join(', ')}` },
+        label: { type: 'string', description: 'Skill goals: the user\'s own wording, e.g. "II–V–Is in all 12 keys"' },
+        target_date: { type: 'string', description: 'Optional target date, YYYY-MM-DD' },
       },
-      required: ['topics'],
     },
   },
 ];
@@ -108,37 +109,46 @@ async function executeTool(
   }
 
   if (name === 'set_goal') {
-    const requested: string[] = input.topics ?? [];
-    const matchedIds: string[] = [];
-    const unmatched: string[] = [];
-    for (const topicName of requested) {
-      const entry = log.find(e => e.topic.toLowerCase() === String(topicName).toLowerCase());
-      if (entry) matchedIds.push(entry.id);
-      else unmatched.push(topicName);
+    try {
+      if (input.item) {
+        const wantedItem = String(input.item).toLowerCase().trim();
+        const item =
+          log.find(e => e.topic.toLowerCase().trim() === wantedItem) ??
+          log.find(e => e.topic.toLowerCase().includes(wantedItem));
+        if (!item) return `No practice item called "${input.item}".`;
+        const tune = item.tune || (item.forTune && !/^(skill|goal):/.test(item.forTune) ? item.forTune : '');
+        const concept = tune ? undefined : item.concepts?.find(c => getConcept(c));
+        const { goal, title } = await setGoal({
+          tuneId: tune || undefined,
+          conceptId: concept,
+          label: tune ? undefined : input.label ?? item.topic,
+          targetDate: input.target_date ?? null,
+          fromItemId: item.id,
+        });
+        return `${title} is ${goal.status === 'active' ? 'now an active goal' : 'in Up next (3 goals are already active)'}, with "${item.topic}" as its first practice item.`;
+      }
+      let tuneId: string | undefined;
+      if (input.tune) {
+        const wanted = normalizeTitle(String(input.tune));
+        const tune = (await allTunes()).find(t => normalizeTitle(t.title) === wanted);
+        if (!tune) return `"${input.tune}" isn't in the Tunes catalog. The user can add it from YouTube in Tunes, then set it as a goal there.`;
+        tuneId = tune.id;
+      } else if (!input.skill) {
+        return 'Say which tune or skill the goal is for.';
+      }
+      // Already a goal: just change its date
+      const { goals } = await fetchGoals();
+      const existing = goals.find(g => g.status !== 'done' && (tuneId ? g.tuneId === tuneId : g.conceptId === input.skill));
+      if (existing && input.target_date) {
+        await updateGoal(existing.id, { targetDate: input.target_date });
+        return `Updated the target date to ${input.target_date}.`;
+      }
+      const { goal, title } = await setGoal({ tuneId, conceptId: input.skill, label: input.label, targetDate: input.target_date ?? null });
+      return `${title} is ${goal.status === 'active' ? 'now an active goal' : 'in Up next (3 goals are already active)'}${goal.targetDate ? `, target ${goal.targetDate}` : ''}. Its practice item is in the practice log.`;
+    } catch (err) {
+      if (err instanceof GoalsNotMigratedError) return 'Goals can\'t be saved until the user runs the goals update in Supabase (supabase/migrations/20261214_goals_simplify.sql).';
+      return `Couldn't set the goal: ${(err as Error).message}`;
     }
-
-    if (!matchedIds.length) {
-      return `None of those topics exist in the practice log yet: ${unmatched.join(', ')}. Add them via add_practice_topic first, then set the goal.`;
-    }
-
-    const { configured, goals } = await fetchGoals();
-    if (!configured) {
-      return 'The goals table isn\'t set up yet in Supabase — tell the user to run the goals migration first.';
-    }
-
-    const matchedSet = new Set(matchedIds);
-    const existing = goals.find(
-      g => g.topicIds.length === matchedSet.size && g.topicIds.every(id => matchedSet.has(id))
-    );
-    if (existing) {
-      await updateGoal(existing.id, input.target_date ? { targetDate: input.target_date } : {});
-    } else {
-      await createGoal(matchedIds, input.target_date ?? null);
-    }
-
-    const note = unmatched.length ? ` (couldn't find: ${unmatched.join(', ')} — add those first if you want them included)` : '';
-    const topicNames = matchedIds.map(id => log.find(e => e.id === id)!.topic).join(', ');
-    return `${existing ? 'Updated finish date for' : 'Created'} goal covering: ${topicNames}${note}.`;
   }
 
   return 'Unknown tool.';
@@ -165,7 +175,7 @@ ${plan}
 Tools available:
 - add_practice_topic / update_practice_topic: mutate the long-term Notion inventory directly — these apply immediately.
 - propose_plan_change: suggest a change to TODAY's plan only. This never applies automatically — it shows the user a card to accept or reject. Use this, not the inventory tools, when the user is talking about today's session specifically (swap an item, remove one, add one, change timing).
-- set_goal: create or update a practice goal (a group of existing topics with an optional finish date, no name) — applies immediately, like the inventory tools. Topics must already exist in the log.
+- set_goal: set a goal (a tune or a Foundations skill, optional target date) — applies immediately. Use it, not add_practice_topic, when the user wants to work toward a tune or skill.
 
 For everything else: keep responses short and practical. They're in the middle of practicing — no lectures.`;
 
@@ -243,6 +253,8 @@ For everything else: keep responses short and practical. They're in the middle o
 
           for (const tool of toolUses) {
             const result = await executeTool(tool.name, tool.input, log);
+            // Goals or practice items changed: the app reloads its shared copy so every view updates
+            if (tool.name !== 'propose_plan_change') controller.enqueue(encode({ type: 'changed' }));
             toolResults.push({
               type: 'tool_result',
               tool_use_id: tool.id,

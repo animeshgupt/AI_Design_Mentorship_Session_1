@@ -27,13 +27,26 @@ type Quality =
   | 'major7'
   | 'minor7'
   | 'diminished7'
-  | 'augmented';
+  | 'augmented'
+  | 'dorian'
+  | 'mixolydian'
+  | 'locrian'
+  | 'halfDiminished7';
+
+// How to write the line out: up only, down only, or up and back down.
+export type Direction = 'up' | 'down' | 'upDown';
 
 export type ParsedItem = {
   concertRoot: string; // e.g. "Bb"
-  quality: Quality;
+  quality: Quality | 'iiVI';
   label: string; // human-readable, e.g. "Bb major scale"
+  direction: Direction;
+  // II–V–I only: which versions to write (one line each)
+  modes?: ('major' | 'minor')[];
 };
+
+// A concert key the brief picked, e.g. "Bb" or "F#" — anything else is ignored.
+const KEY_PATTERN = /^[A-G](#|b)?$/;
 
 // Each pattern is a list of (scale degree 1-8, alteration in semitones vs. the major scale
 // degree of the same number). Degree 8 is the octave.
@@ -138,6 +151,43 @@ const DEGREE_PATTERNS: Record<Exclude<Quality, 'chromatic'>, { degree: number; a
     { degree: 6, alter: 0 },
     { degree: 8, alter: 0 },
   ],
+  dorian: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: 0 },
+    { degree: 3, alter: -1 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: 0 },
+    { degree: 6, alter: 0 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
+  mixolydian: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: 0 },
+    { degree: 3, alter: 0 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: 0 },
+    { degree: 6, alter: 0 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
+  locrian: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: -1 },
+    { degree: 3, alter: -1 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: -1 },
+    { degree: 6, alter: -1 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
+  halfDiminished7: [
+    { degree: 1, alter: 0 },
+    { degree: 3, alter: -1 },
+    { degree: 5, alter: -1 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
   augmented: [
     { degree: 1, alter: 0 },
     { degree: 3, alter: 0 },
@@ -158,24 +208,53 @@ function spellPitchClass(letterIndex: number, targetPc: number): { letter: strin
 
 const ACCIDENTAL_SUFFIX: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: '', 1: '#', 2: '##' };
 
-export function parseTechniqueItem(topic: string): ParsedItem | null {
+function parseDirection(lower: string): Direction {
+  const asc = /ascend/.test(lower);
+  const desc = /descend/.test(lower);
+  if (desc && !asc && !/both/.test(lower)) return 'down';
+  if (desc || /both|up and down|up & down/.test(lower)) return 'upDown';
+  return 'up';
+}
+
+/**
+ * @param fallbackKey concert key chosen by the session brief, used when the topic itself
+ *   doesn't name one (e.g. "Major triads", "II–V–I patterns"). A key in the topic always wins.
+ */
+export function parseTechniqueItem(topic: string, fallbackKey?: string): ParsedItem | null {
   // Strip the "(Eb sax)" annotation some topics carry — it's a reminder, not the root note.
   const cleaned = topic.replace(/\(\s*e\s*b\s*sax\s*\)/gi, '');
   const lower = cleaned.toLowerCase();
 
   const rootMatch = cleaned.match(/(?<![A-Za-z])([A-G])(#|b)?(?![A-Za-z])/);
-  if (!rootMatch) return null;
-  const concertRoot = rootMatch[1].toUpperCase() + (rootMatch[2] ?? '');
+  const concertRoot = rootMatch
+    ? rootMatch[1].toUpperCase() + (rootMatch[2] ?? '')
+    : fallbackKey && KEY_PATTERN.test(fallbackKey)
+      ? fallbackKey
+      : null;
+  if (!concertRoot) return null;
+
+  const direction = parseDirection(lower);
+
+  // II–V–I (also written ii-V-I, 2-5-1, 251). Major unless the topic says minor; both if it says both.
+  if (/\bii\s*[–—-]\s*v\s*[–—-]\s*i\b|\b2\s*[–—-]\s*5\s*[–—-]\s*1\b|\b251\b/.test(lower)) {
+    const hasMinor = /minor/.test(lower);
+    const hasMajor = /major/.test(lower);
+    const modes: ('major' | 'minor')[] = hasMinor && !hasMajor ? ['minor'] : hasMinor ? ['major', 'minor'] : ['major'];
+    return { concertRoot, quality: 'iiVI', label: `${concertRoot} II–V–I`, direction, modes };
+  }
 
   const isArpeggio = /arpeggio|triad|chord/.test(lower);
-  const isScale = /scale/.test(lower);
+  const isScale = /scale|\b(dorian|mixolydian|locrian)\b/.test(lower);
   if (!isArpeggio && !isScale) return null;
 
   let quality: Quality | null = null;
   let qualityLabel = '';
 
   if (isArpeggio) {
-    if (/diminished/.test(lower)) {
+    if (/half[- ]?diminished|m7b5|ø/.test(lower)) {
+      quality = 'halfDiminished7';
+      qualityLabel = 'half-diminished arpeggio';
+    } else if (/diminished/.test(lower)) {
       quality = 'diminished7';
       qualityLabel = 'diminished 7th arpeggio';
     } else if (/augmented/.test(lower)) {
@@ -198,7 +277,16 @@ export function parseTechniqueItem(topic: string): ParsedItem | null {
       qualityLabel = 'major arpeggio';
     }
   } else {
-    if (/chromatic/.test(lower)) {
+    if (/\bdorian\b/.test(lower)) {
+      quality = 'dorian';
+      qualityLabel = 'dorian scale';
+    } else if (/\bmixolydian\b/.test(lower)) {
+      quality = 'mixolydian';
+      qualityLabel = 'mixolydian scale';
+    } else if (/\blocrian\b/.test(lower)) {
+      quality = 'locrian';
+      qualityLabel = 'locrian scale';
+    } else if (/chromatic/.test(lower)) {
       quality = 'chromatic';
       qualityLabel = 'chromatic scale';
     } else if (/whole.?tone/.test(lower)) {
@@ -230,15 +318,124 @@ export function parseTechniqueItem(topic: string): ParsedItem | null {
 
   if (!quality) return null;
 
-  return { concertRoot, quality, label: `${concertRoot} ${qualityLabel}` };
+  return { concertRoot, quality, label: `${concertRoot} ${qualityLabel}`, direction };
 }
 
+export type NotationNote = {
+  key: string; // VexFlow key string, e.g. "a/4", "c#/5"
+  accidental: number; // semitone offset shown as an accidental (0 = none)
+  chordSymbol?: string; // printed above this note — marks the start of a chord
+};
+
+export type NotationLine = {
+  label?: string; // e.g. "Major" / "Minor" when one item has several lines
+  notes: NotationNote[];
+  barEvery?: number; // draw a barline after every N notes (one chord per bar)
+};
+
 export type NotationData = {
-  keys: string[]; // VexFlow key strings, e.g. "a/4", "c#/5"
-  accidentals: number[]; // parallel array of accidental semitone offsets per key
+  lines: NotationLine[];
   concertLabel: string;
   writtenLabel: string;
 };
+
+// Readable written key per pitch class: the spelling with the fewest sharps/flats.
+// Minor keys differ where the major spelling would be awkward (C# minor, not Db minor).
+const READABLE_MAJOR_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const READABLE_MINOR_KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+const MINOR_QUALITIES = new Set<ParsedItem['quality']>([
+  'naturalMinor',
+  'melodicMinor',
+  'harmonicMinor',
+  'minorPentatonic',
+  'blues',
+  'minorTriad',
+  'minor7',
+  'diminished7',
+  'dorian',
+  'locrian',
+  'halfDiminished7',
+]);
+
+/**
+ * Concert key → the alto's written key name, spelled readably (concert F → "D", F# → "Eb").
+ * The single source for key names shown to the player, so text and notation can't disagree.
+ */
+export function writtenKeyName(concertKey: string, minor = false): string | null {
+  if (!KEY_PATTERN.test(concertKey)) return null;
+  const acc = concertKey[1] === '#' ? 1 : concertKey[1] === 'b' ? -1 : 0;
+  const writtenPc = (((NATURAL_PC[concertKey[0]] + acc + 9) % 12) + 12) % 12;
+  return (minor ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
+}
+
+// Lowest written note on alto sax (Bb3) — keep generated lines at or above it.
+const LOWEST_WRITTEN = 3 * 12 + 10;
+
+function spellNote(letterIndex: number, absolute: number): NotationNote {
+  const pc = ((absolute % 12) + 12) % 12;
+  const { letter, accidental } = spellPitchClass(letterIndex, pc);
+  // Octave follows the letter, not the raw semitone count (B#3 is the same pitch as C4).
+  const natural = NATURAL_PC[letter];
+  const octave = Math.round((absolute - accidental - natural) / 12);
+  return { key: `${letter.toLowerCase()}${ACCIDENTAL_SUFFIX[accidental] ?? ''}/${octave}`, accidental };
+}
+
+/** A written note from a letter (index into C D E F G A B, any octave) and an absolute pitch
+ *  (12 × octave + pitch class, written). Used by the pattern coach. */
+export function noteAt(letterIndex: number, absolute: number): NotationNote {
+  return spellNote(letterIndex, absolute);
+}
+
+/** A written note's absolute pitch (12 × octave + pitch class) and letter index (C = 0). */
+export function notePosition(n: NotationNote): { absolute: number; letterIndex: number } {
+  const [pitch, octave] = n.key.split('/');
+  const letter = pitch[0].toUpperCase();
+  return { absolute: Number(octave) * 12 + NATURAL_PC[letter] + n.accidental, letterIndex: LETTERS.indexOf(letter) };
+}
+
+function noteName(n: NotationNote): string {
+  const [pitch] = n.key.split('/');
+  return pitch[0].toUpperCase() + pitch.slice(1);
+}
+
+// Up the line, then back down without repeating the top note.
+function applyDirection(notes: NotationNote[], direction: Direction): NotationNote[] {
+  if (direction === 'down') return [...notes].reverse();
+  if (direction === 'upDown') return [...notes, ...[...notes].reverse().slice(1)];
+  return notes;
+}
+
+// Chord tones as (degree, alteration vs. the major-scale degree), arpeggiated 1-3-5-7.
+const CHORD_TONES: Record<'m7' | '7' | 'maj7' | 'm7b5', { degree: number; alter: number }[]> = {
+  m7: [{ degree: 1, alter: 0 }, { degree: 3, alter: -1 }, { degree: 5, alter: 0 }, { degree: 7, alter: -1 }],
+  '7': [{ degree: 1, alter: 0 }, { degree: 3, alter: 0 }, { degree: 5, alter: 0 }, { degree: 7, alter: -1 }],
+  maj7: [{ degree: 1, alter: 0 }, { degree: 3, alter: 0 }, { degree: 5, alter: 0 }, { degree: 7, alter: 0 }],
+  m7b5: [{ degree: 1, alter: 0 }, { degree: 3, alter: -1 }, { degree: 5, alter: -1 }, { degree: 7, alter: -1 }],
+};
+
+const CHORD_SUFFIX: Record<keyof typeof CHORD_TONES, string> = { m7: 'm7', '7': '7', maj7: 'maj7', m7b5: 'm7♭5' };
+
+// One II–V–I line: ii on degree 2, V on degree 5 (placed a 4th below the tonic when that's in
+// range, so the line doesn't climb out of the comfortable register), I on the tonic.
+function iiVILine(tonicLetter: number, tonicAbs: number, mode: 'major' | 'minor'): NotationLine {
+  const vBelow = tonicAbs - 5;
+  const chords: { letterOffset: number; rootAbs: number; type: keyof typeof CHORD_TONES }[] = [
+    { letterOffset: 1, rootAbs: tonicAbs + 2, type: mode === 'major' ? 'm7' : 'm7b5' },
+    { letterOffset: vBelow >= LOWEST_WRITTEN ? -3 : 4, rootAbs: vBelow >= LOWEST_WRITTEN ? vBelow : tonicAbs + 7, type: '7' },
+    { letterOffset: 0, rootAbs: tonicAbs, type: mode === 'major' ? 'maj7' : 'm7' },
+  ];
+
+  const notes: NotationNote[] = [];
+  for (const chord of chords) {
+    const rootLetter = tonicLetter + chord.letterOffset;
+    CHORD_TONES[chord.type].forEach(({ degree, alter }, i) => {
+      const note = spellNote(rootLetter + degree - 1, chord.rootAbs + MAJOR_REF[degree - 1] + alter);
+      if (i === 0) note.chordSymbol = `${noteName(note)}${CHORD_SUFFIX[chord.type]}`;
+      notes.push(note);
+    });
+  }
+  return { label: mode === 'major' ? 'Major' : 'Minor', notes, barEvery: 4 };
+}
 
 const QUALITY_LABEL: Record<Quality, string> = {
   major: 'major scale',
@@ -257,56 +454,224 @@ const QUALITY_LABEL: Record<Quality, string> = {
   minor7: 'minor 7th arpeggio',
   diminished7: 'diminished 7th arpeggio',
   augmented: 'augmented arpeggio',
+  dorian: 'dorian scale',
+  mixolydian: 'mixolydian scale',
+  locrian: 'locrian scale',
+  halfDiminished7: 'half-diminished arpeggio',
 };
 
 export function generateNotation(parsed: ParsedItem): NotationData {
   const rootLetterChar = parsed.concertRoot[0];
   const rootAccidentalChar = parsed.concertRoot.slice(1);
-  const concertLetterIndex = LETTERS.indexOf(rootLetterChar);
   const concertAccidental = rootAccidentalChar === '#' ? 1 : rootAccidentalChar === 'b' ? -1 : 0;
   const concertPc = (((NATURAL_PC[rootLetterChar] + concertAccidental) % 12) + 12) % 12;
 
-  // Transpose up a major 6th (9 semitones, +5 diatonic letter steps) for Eb alto sax.
-  const writtenLetterIndex = (concertLetterIndex + 5) % 7;
+  // Transpose up a major 6th (9 semitones) for Eb alto sax, then spell the written key the way
+  // a player would read it — e.g. concert F# gives written Eb, not D# (which needs double sharps).
   const writtenPc = (concertPc + 9) % 12;
+  const preferred = (MINOR_QUALITIES.has(parsed.quality) ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
+  const writtenLetterIndex = LETTERS.indexOf(preferred[0]);
   const writtenRoot = spellPitchClass(writtenLetterIndex, writtenPc);
 
+  // Written root in octave 4 (alto's comfortable middle register); a scale or arpeggio then
+  // spans at most up to the octave above, well inside the horn's range.
   const baseOctave = 4;
   const rootAbsolute = baseOctave * 12 + writtenPc;
+  const writtenRootName = `${writtenRoot.letter}${ACCIDENTAL_SUFFIX[writtenRoot.accidental] ?? ''}`;
 
-  const keys: string[] = [];
-  const accidentals: number[] = [];
+  if (parsed.quality === 'iiVI') {
+    const lines = (parsed.modes ?? ['major']).map(mode => {
+      const line = iiVILine(writtenLetterIndex, rootAbsolute, mode);
+      // Each chord's notes go up (or up-and-down) on their own; the chord order stays ii → V → I.
+      if (parsed.direction === 'up') return line;
+      const notes: NotationNote[] = [];
+      for (let i = 0; i < line.notes.length; i += 4) {
+        const chord = line.notes.slice(i, i + 4);
+        const shaped = applyDirection(chord.map(n => ({ ...n, chordSymbol: undefined })), parsed.direction);
+        shaped[0].chordSymbol = chord[0].chordSymbol; // symbol stays on the chord's first written note
+        notes.push(...shaped);
+      }
+      // One chord per bar: 4 notes going one way, 7 going up and back down
+      return { ...line, notes, barEvery: parsed.direction === 'upDown' ? 7 : 4 };
+    });
+    const modeText = (parsed.modes ?? ['major']).join(' + ');
+    return {
+      lines: lines.length > 1 ? lines : lines.map(l => ({ ...l, label: undefined })),
+      concertLabel: `II–V–I in ${parsed.concertRoot} (${modeText}), concert pitch`,
+      writtenLabel: `II–V–I in ${writtenRootName} (${modeText})`,
+    };
+  }
+
+  const notes: NotationNote[] = [];
 
   if (parsed.quality === 'chromatic') {
     for (let semitone = 0; semitone <= 12; semitone++) {
-      const absolute = rootAbsolute + semitone;
-      const pc = ((absolute % 12) + 12) % 12;
       // Ascend using the written root's letter progression, picking the nearest sensible letter.
       const letterIndex = writtenLetterIndex + Math.round((semitone / 12) * 7);
-      const { letter, accidental } = spellPitchClass(letterIndex, pc);
-      const octave = Math.floor(absolute / 12);
-      keys.push(`${letter.toLowerCase()}${ACCIDENTAL_SUFFIX[accidental] ?? ''}/${octave}`);
-      accidentals.push(accidental);
+      notes.push(spellNote(letterIndex, rootAbsolute + semitone));
     }
   } else {
     for (const { degree, alter } of DEGREE_PATTERNS[parsed.quality]) {
-      const semitoneOffset = MAJOR_REF[degree - 1] + alter;
-      const absolute = rootAbsolute + semitoneOffset;
-      const pc = ((absolute % 12) + 12) % 12;
-      const letterIndex = writtenLetterIndex + (degree - 1);
-      const { letter, accidental } = spellPitchClass(letterIndex, pc);
-      const octave = Math.floor(absolute / 12);
-      keys.push(`${letter.toLowerCase()}${ACCIDENTAL_SUFFIX[accidental] ?? ''}/${octave}`);
-      accidentals.push(accidental);
+      notes.push(spellNote(writtenLetterIndex + (degree - 1), rootAbsolute + MAJOR_REF[degree - 1] + alter));
     }
   }
 
-  const writtenRootName = `${writtenRoot.letter}${ACCIDENTAL_SUFFIX[writtenRoot.accidental] ?? ''}`;
+  const directionText = parsed.direction === 'upDown' ? ', up and down' : parsed.direction === 'down' ? ', descending' : '';
 
   return {
-    keys,
-    accidentals,
-    concertLabel: `${parsed.concertRoot} ${QUALITY_LABEL[parsed.quality]} (concert pitch)`,
-    writtenLabel: `${writtenRootName} ${QUALITY_LABEL[parsed.quality]} (written for Eb alto sax)`,
+    lines: [{ notes: applyDirection(notes, parsed.direction) }],
+    concertLabel: `${parsed.concertRoot} ${QUALITY_LABEL[parsed.quality]}${directionText}, concert pitch`,
+    // Written pitch first (what the player reads and fingers); concert key kept small for reference
+    writtenLabel: `${writtenRootName} ${QUALITY_LABEL[parsed.quality]}${directionText}`,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Foundations: spell any degree formula ("1 2 b3 4 5 6 b7", "1 3 5 b7 b9") from a
+// concert root, in written alto pitch. Additive helpers used by FoundationsView;
+// nothing above depends on them.
+
+/** The 12 concert keys offered in the Foundations key picker. */
+export const CONCERT_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+type Step = { degree: number; alter: number };
+
+function parseFormula(formula: string): Step[] {
+  const steps: Step[] = [];
+  for (const token of formula.trim().split(/\s+/)) {
+    const m = /^(bb|b|##|#)?(\d+)$/.exec(token);
+    if (!m) continue;
+    const alter = ({ bb: -2, b: -1, '##': 2, '#': 1 } as Record<string, number>)[m[1] ?? ''] ?? 0;
+    steps.push({ degree: Number(m[2]), alter });
+  }
+  return steps;
+}
+
+// Semitones above the root for a degree (9 = 2 an octave up) plus its alteration.
+function stepSemitones({ degree, alter }: Step): number {
+  const d = (degree - 1) % 7;
+  return MAJOR_REF[d] + 12 * Math.floor((degree - 1) / 7) + alter;
+}
+
+function parseNoteName(name: string): { letterIndex: number; pc: number } | null {
+  const m = /^([A-G])(bb|b|##|#)?$/.exec(name);
+  if (!m) return null;
+  const acc = ({ bb: -2, b: -1, '##': 2, '#': 1 } as Record<string, number>)[m[2] ?? ''] ?? 0;
+  return { letterIndex: LETTERS.indexOf(m[1]), pc: (((NATURAL_PC[m[1]] + acc) % 12) + 12) % 12 };
+}
+
+function nameOf(letterIndex: number, pc: number): string {
+  const { letter, accidental } = spellPitchClass(letterIndex, pc);
+  return `${letter}${ACCIDENTAL_SUFFIX[accidental] ?? ''}`;
+}
+
+export type SpelledFormula = {
+  writtenRoot: string; // e.g. "A" for concert C
+  names: string[]; // written note names in formula order, e.g. ["A", "B", "C", ...]
+  notes: NotationNote[]; // the same notes for the staff, root in octave 4
+  semitones: number[]; // each note's distance above the root, for sorting chord tones
+};
+
+/**
+ * Spell a degree formula from a concert root, in written (Eb alto) pitch.
+ * The written root's spelling (A# vs Bb) is whichever needs the fewest accidentals
+ * across the whole formula, avoiding double sharps/flats where another spelling can;
+ * ties go to the readable key spelling used everywhere else.
+ */
+export type Accidentals = 'sharp' | 'flat';
+
+/**
+ * Whether a written key's signature uses sharps or flats ("F#" minor → sharp, "Bb" → flat);
+ * undefined for C major / A minor. Lets chords inside a key area be spelled to match it.
+ */
+export function keyAccidentals(writtenKey: string, minor = false): Accidentals | undefined {
+  const k = parseNoteName(writtenKey);
+  if (!k) return undefined;
+  // Position on the circle of fifths from C (major) / A (minor): 1..6 sharps, -1..-6 flats
+  const majorPc = minor ? (k.pc + 3) % 12 : k.pc;
+  const fifths = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][majorPc];
+  const named = /#/.test(writtenKey) ? 'sharp' : /b/.test(writtenKey.slice(1)) ? 'flat' : undefined;
+  return named ?? (fifths > 0 ? 'sharp' : fifths < 0 ? 'flat' : undefined);
+}
+
+/** @param prefer spell the root with sharps or flats (the key area's signature) when both are readable */
+export function spellFormula(concertRoot: string, formula: string, prefer?: Accidentals): SpelledFormula | null {
+  const root = parseNoteName(concertRoot);
+  const steps = parseFormula(formula);
+  if (!root || steps.length === 0) return null;
+  const writtenPc = (root.pc + 9) % 12;
+  const readable = READABLE_MAJOR_KEYS[writtenPc];
+
+  let best: { score: number; letterIndex: number } | null = null;
+  for (let letterIndex = 0; letterIndex < 7; letterIndex++) {
+    const rootAcc = spellPitchClass(letterIndex, writtenPc).accidental;
+    if (Math.abs(rootAcc) > 1) continue;
+    let score = 0;
+    for (const step of steps) {
+      const acc = Math.abs(spellPitchClass(letterIndex + step.degree - 1, writtenPc + stepSemitones(step)).accidental);
+      score += acc + (acc >= 2 ? 5 : 0);
+    }
+    if (LETTERS[letterIndex] !== readable[0]) score += 0.5; // tie-break toward the readable key
+    // In a sharp key, C#7 not Db7 (and the reverse in a flat key)
+    if (prefer && rootAcc !== 0 && (rootAcc > 0) !== (prefer === 'sharp')) score += 3;
+    if (!best || score < best.score) best = { score, letterIndex };
+  }
+  if (!best) return null;
+
+  const rootAbsolute = 4 * 12 + writtenPc;
+  const notes = steps.map(step => spellNote(best.letterIndex + step.degree - 1, rootAbsolute + stepSemitones(step)));
+  return {
+    writtenRoot: nameOf(best.letterIndex, writtenPc),
+    names: notes.map(noteName),
+    notes,
+    semitones: steps.map(stepSemitones),
+  };
+}
+
+/** Concert key → its written name spelled the same way spellFormula spells the root. */
+export function concertNameFor(writtenRoot: string): string | null {
+  const w = parseNoteName(writtenRoot);
+  if (!w) return null;
+  // Written is a major 6th above concert: concert letter is 5 letters up (= 2 down), pc 9 down.
+  return nameOf(w.letterIndex + 2, w.pc + 3);
+}
+
+/**
+ * For a mode on `degree` of a parent scale: the parent scale's root, written and concert.
+ * E.g. concert C Dorian (written A Dorian), degree 2 of major → { written: "G", concert: "Bb" }.
+ */
+export function modeParentRoot(
+  writtenModeRoot: string,
+  degree: number,
+  parentFormula: string,
+): { written: string; concert: string } | null {
+  const w = parseNoteName(writtenModeRoot);
+  const step = parseFormula(parentFormula)[degree - 1];
+  if (!w || !step) return null;
+  const written = nameOf(w.letterIndex - (degree - 1), w.pc - stepSemitones(step));
+  return { written, concert: concertNameFor(written) ?? '' };
+}
+
+const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7 };
+
+/**
+ * Written chord roots for roman numerals ("ii", "bVII", "#iv") in a concert key.
+ * The written tonic uses the readable key spelling (minor spelling for minor keys).
+ */
+export function progressionRoots(
+  concertTonic: string,
+  numerals: string[],
+  minor = false,
+): { writtenTonic: string; roots: string[] } | null {
+  const writtenTonic = writtenKeyName(concertTonic, minor);
+  const t = writtenTonic && parseNoteName(writtenTonic);
+  if (!writtenTonic || !t) return null;
+  const roots = numerals.map(numeral => {
+    const m = /^(b|#)?([ivIV]+)$/.exec(numeral);
+    const degree = m ? ROMAN[m[2].toLowerCase()] : undefined;
+    if (!m || !degree) return '?';
+    const alter = m[1] === 'b' ? -1 : m[1] === '#' ? 1 : 0;
+    return nameOf(t.letterIndex + degree - 1, t.pc + MAJOR_REF[degree - 1] + alter);
+  });
+  return { writtenTonic, roots };
 }

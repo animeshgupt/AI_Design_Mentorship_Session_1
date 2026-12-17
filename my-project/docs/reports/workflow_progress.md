@@ -13,7 +13,7 @@
 ## user_research
 
 **status:** complete
-**last_step_completed:** Step 5 — Self-interview conducted, findings synthesized, user_research_findings.md saved
+**last_step_completed:** Step 6 — testing prompt saved to prompts/testing_prompt_home_overview.md (pending confirmation)
 **date:** 2026-06-23
 
 ---
@@ -21,7 +21,7 @@
 ## implementation
 
 **status:** complete
-**last_step_completed:** Step 5 — POC specs generated, implementation_design.md and docs/specs/poc_specs.md saved
+**last_step_completed:** Step 6 — testing prompt saved to prompts/testing_prompt_home_overview.md (pending confirmation)
 **date:** 2026-06-23
 
 ---
@@ -37,7 +37,7 @@
 ## user_experience
 
 **status:** complete
-**last_step_completed:** Step 4 — goals feature built (Supabase table, API, GoalsPanel tab, home-screen GoalsSummary widget, set_goal chat tool), YouTube relevance guardrail + verify cue applied, typography ramp + UI Conventions section added to CLAUDE.md
+**last_step_completed:** Step 6 — testing prompt saved to prompts/testing_prompt_home_overview.md (pending confirmation)
 **date:** 2026-08-03
 
 ---
@@ -45,5 +45,21 @@
 ## evaluating_for_scale
 
 **status:** complete
-**last_step_completed:** Step 3 — scaling reflection: named curriculum/pacing blindness as the quality risk most likely to surface at 100x (a genuinely new failure mode Session 2/3 never scoped for), identified two honest detection signals (sustained mastery rating, explicit chat self-report), deferred a linear module-system fix and cost/speed optimization as real-but-not-now, saved to docs/evaluating_for_scale_design.md
+**last_step_completed:** Step 6 — testing prompt saved to prompts/testing_prompt_home_overview.md (pending confirmation)
 **date:** 2026-08-11
+
+---
+
+## demoing_your_agent
+
+**status:** complete
+**last_step_completed:** Step 6 — testing prompt saved to prompts/testing_prompt_home_overview.md (pending confirmation)
+**date:** 2026-09-23
+
+---
+
+## ideation — feature: home screen overview
+
+**status:** complete
+**last_step_completed:** Step 6 — testing prompt saved to prompts/testing_prompt_home_overview.md — all 6 steps complete, output in docs/feature_ideation_home_overview.md
+**date:** 2026-11-09

@@ -28,8 +28,8 @@ export default function StreakPanel() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-lg border border-border p-3">
-        <p className="mb-2 text-xs font-medium tracking-widest text-muted-foreground uppercase">Streak</p>
+      <div className="rounded-inset border border-border p-3">
+        <p className="mb-2 text-sm font-semibold text-muted-foreground">Streak</p>
         <StreakCalendar
           practicedDates={data?.practicedDates ?? []}
           configured={data?.configured ?? true}
@@ -37,8 +37,8 @@ export default function StreakPanel() {
       </div>
 
       {data?.configured !== false && (
-        <div className="rounded-lg border border-border p-3">
-          <p className="mb-2 text-xs font-medium tracking-widest text-muted-foreground uppercase">
+        <div className="rounded-inset border border-border p-3">
+          <p className="mb-2 text-sm font-semibold text-muted-foreground">
             Recently Practiced
           </p>
           <RecentItems items={data?.recent ?? []} configured={data?.configured ?? true} />
