@@ -6,7 +6,7 @@ import { SECTIONS, type QuizSection } from '@/lib/quiz';
 // The quiz.
 //   GET  ?today=YYYY-MM-DD&round=0                 → today's daily cards (round 1, 2… for "One more round")
 //   GET  ?today&overview=1                         → the daily set plus each section's due count and accuracy
-//   GET  ?today&mode=practice&section=ear&count=10 → a free-practice round (section: notation, ear, sequences, mixed, weak, notes)
+//   GET  ?today&mode=practice&section=ear&count=10 → a free-practice round (section: notation, ear, sequences, mixed, weak)
 //   POST { key, right, today, practice? }          → saves the answer and returns when the card is due next
 //   POST { finished: { cards, correct }, today }    → today's set is done: records the day, returns the streak
 
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     if (q.get('overview')) return NextResponse.json(await quizOverview(today));
     if (q.get('mode') === 'practice') {
       const s = q.get('section') ?? 'mixed';
-      const section = s === 'mixed' || s === 'weak' || s === 'notes' || SECTIONS.some(x => x.id === s) ? (s as QuizSection | 'mixed' | 'weak' | 'notes') : 'mixed';
+      const section = s === 'mixed' || s === 'weak' || SECTIONS.some(x => x.id === s) ? (s as QuizSection | 'mixed' | 'weak') : 'mixed';
       const count = Number(q.get('count')) === 10 ? 10 : 5;
       return NextResponse.json(await practiceRound(today, section, count, round));
     }

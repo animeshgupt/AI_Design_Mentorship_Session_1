@@ -493,3 +493,7 @@
 - Ani tries the mic with the horn on the phone, iPad and Mac; apply the reading_runs migration once merged
 - Later the same day (Ani): Name the note now plays one note on its own, no chords. 12 cards, one per written note; pad labels match reading speed. 87 tests
 - Later (Ani: "too digital"): quiz sounds now use recorded alto sax samples (public/sounds/alto-sax, 41 notes concert Bb2–D6, Musyng Kite via gleitz/midi-js-soundfonts, CC BY-SA 3.0, ~1.2 MB, loaded when a round opens). Falls back to the old synth for a note not loaded yet. The pattern coach's "Hear it" still uses its synth
+
+## 2026-12-17 — Ear = single notes only
+
+- Ear practice and the daily set's ear cards are now just "which note is this?" (one note, sax sound, 12-note pad or play it). Interval/chord/scale/melody ear cards retired; their saved rows are ignored. Name the note drill tile removed (same thing as Ear now). 87 tests

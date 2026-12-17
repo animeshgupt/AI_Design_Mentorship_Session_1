@@ -125,7 +125,7 @@ test('E5 · cards use written pitch for alto, never the concert names', async ()
   const name = buildCard('name:major:G')!;
   assert.ok(name.staff![0].notes.some(n => n.key.startsWith("f#")));
   // Every card has one right answer among distinct options
-  for (const k of ['spell:dorian:D', 'name:m7:Bb', 'connect:fit:mixolydian:F', 'hear:interval:interval-P5', 'hear:quality:m7b5', 'hear:cadence:ii-v-i-minor']) {
+  for (const k of ['spell:dorian:D', 'name:m7:Bb', 'connect:fit:mixolydian:F', 'hear:note:F#', 'hear:cadence:ii-v-i-minor']) {
     const c = buildCard(k)!;
     assert.ok(c, k);
     assert.equal(new Set(c.options).size, c.options.length, k);
@@ -159,7 +159,7 @@ test('E7 · a wrong answer resets the saved card', async () => {
 });
 
 test('E8 · the daily mix: due cards first, 2 new a day, 5 cards; "One more round" adds more', () => {
-  const candidates = ['spell:major:C', 'name:major:C', 'connect:fit:major:C', 'hear:quality:maj7', 'spell:major:G'];
+  const candidates = ['spell:major:C', 'name:major:C', 'connect:fit:major:C', 'hear:note:A', 'spell:major:G'];
   const due = ['spell:dorian:D', 'name:dorian:D', 'spell:mixolydian:G'].map((k, i) => row(k, { due_on: daysAgo(3 - i) }));
   assert.deepEqual(dailyMix({ rows: due, candidates, today: T }), [...due.map(r => r.card_key), 'spell:major:C', 'name:major:C']);
   // Lots due: 5, no new
@@ -186,7 +186,7 @@ test('E9 · new cards come from active goals and this week\'s keys only', async 
   // Two new cards a day, from this week's key, mixed across sections (notation, then ear)
   assert.equal(keys.length, 2);
   assert.equal(keys[0], 'spell:major:G');
-  assert.match(keys[1], /^hear:melody:major:G:/);
+  assert.match(keys[1], /^hear:note:/);
   // The same goal waiting in Up next: no cards
   db.goals!.rows.find(g => g.id === goalId)!.status = 'next';
   const none = candidateKeys({ goals: [{ id: goalId, kind: 'skill', status: 'next', conceptId: 'major', tuneId: null }], keysThisWeek: { [goalId]: ['G'] }, barsThisWeek: {}, tunes: {} });

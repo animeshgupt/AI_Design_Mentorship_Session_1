@@ -50,7 +50,7 @@ async function allCards(): Promise<QuizCard[]> {
 test('F1 · every question type gives 4 different options (12 for name the note) with exactly one right answer', async () => {
   const cards = await allCards();
   const types = new Set(cards.map(c => c.key.split(':').slice(0, c.kind === 'hear' || c.kind.startsWith('seq') ? 2 : 1).join(':')));
-  for (const t of ['note', 'ivl', 'keysig', 'spell', 'name', 'wrong', 'hear:interval', 'hear:hinterval', 'hear:quality', 'hear:scale', 'hear:melody', 'hear:note', 'seqp:read', 'seqp:hear', 'seqp:tune', 'seqs:read', 'seqs:hear']) {
+  for (const t of ['note', 'ivl', 'keysig', 'spell', 'name', 'wrong', 'hear:note', 'seqp:read', 'seqp:hear', 'seqp:tune', 'seqs:read', 'seqs:hear']) {
     assert.ok(types.has(t), `makes ${t} cards`);
   }
   for (const c of cards) {
@@ -178,25 +178,18 @@ test('F5 · ear cards make playable sounds', async () => {
       assert.ok(f >= 60 && f <= 2000, `${c.key}: ${f.toFixed(0)} Hz`);
     }
   }
-  // The melody you hear is the staff you pick, a major 6th lower (concert)
-  const mel = buildCard('hear:melody:major:G:1')!;
-  const shown = mel.optionStaffs![mel.answer].notes;
-  assert.deepEqual(
-    mel.audio!.groups.map(g => g[0]),
-    shown.map(n => notePosition(n).absolute + 3)
-  );
-  const h = buildCard('hear:hinterval:interval-P5')!;
-  assert.equal(h.audio!.groups.length, 1, 'harmonic: both notes together');
-  assert.equal(h.audio!.groups[0][1] - h.audio!.groups[0][0], 7);
+  // Ear is single notes only: the old chord, interval, scale and melody cards build nothing
+  for (const k of ['hear:melody:major:G:1', 'hear:hinterval:interval-P5', 'hear:quality:m7', 'hear:scale:dorian', 'hear:interval:interval-P5']) assert.equal(buildCard(k), null, k);
+  for (const c of generalKeys('ear').map(k => buildCard(k)!)) assert.deepEqual(c.audio!.groups.map(g => g.length), [1], c.key);
 });
 
 test('F6 · practice rounds: due cards first, mixed spans sections, stats per section', () => {
   const rows: QuizRow[] = [
-    { card_key: 'hear:scale:dorian', kind: 'hear', due_on: addDays(T, -1), interval_days: 3, ease: 2.5, last_result: 'wrong', reps: 2, lapses: 1, introduced_on: addDays(T, -4), last_seen_on: addDays(T, -4) },
+    { card_key: 'hear:note:D', kind: 'hear', due_on: addDays(T, -1), interval_days: 3, ease: 2.5, last_result: 'wrong', reps: 2, lapses: 1, introduced_on: addDays(T, -4), last_seen_on: addDays(T, -4) },
     { card_key: 'keysig:D', kind: 'keysig', due_on: addDays(T, 5), interval_days: 7, ease: 2.6, last_result: 'right', reps: 3, lapses: 0, introduced_on: addDays(T, -10), last_seen_on: addDays(T, -2) },
   ];
   const ear = practiceMix({ rows, candidates: [], section: 'ear', count: 5, today: T });
-  assert.equal(ear[0], 'hear:scale:dorian', 'due first');
+  assert.equal(ear[0], 'hear:note:D', 'due first');
   assert.equal(ear.length, 5);
   const mixed = practiceMix({ rows, candidates: [], section: 'mixed', count: 6, today: T });
   assert.deepEqual(new Set(mixed.map(sectionOf)), new Set(['notation', 'ear', 'sequences']));
@@ -209,12 +202,12 @@ test('F6 · practice rounds: due cards first, mixed spans sections, stats per se
 
 test('F7 · weak spots: the 3 most-missed cards, and a round of just those', async () => {
   const r = (key: string, lapses: number): QuizRow => ({ card_key: key, kind: key.split(':')[0], due_on: addDays(T, 1), interval_days: 1, ease: 2.3, last_result: 'wrong', reps: lapses + 1, lapses, introduced_on: addDays(T, -9), last_seen_on: addDays(T, -1) });
-  db.quiz_cards!.rows.push(r('keysig:Ab', 2), r('hear:quality:m7b5', 4), r('note:C5', 0), r('seqp:read:backdoor-ii-v:C', 1), r('ivl:D:interval-m3:m', 3));
+  db.quiz_cards!.rows.push(r('keysig:Ab', 2), r('hear:note:Gb', 4), r('hear:quality:m7b5', 9), r('note:C5', 0), r('seqp:read:backdoor-ii-v:C', 1), r('ivl:D:interval-m3:m', 3));
   const ov = await json(await quizRoute.GET(req(`/api/quiz?today=${T}&overview=1`)));
-  assert.deepEqual(ov.weak.map((w: { key: string }) => w.key), ['hear:quality:m7b5', 'ivl:D:interval-m3:m', 'keysig:Ab']);
+  assert.deepEqual(ov.weak.map((w: { key: string }) => w.key), ['hear:note:Gb', 'ivl:D:interval-m3:m', 'keysig:Ab']);
   assert.equal(ov.weak[0].section, 'ear');
   const round = await json(await quizRoute.GET(req(`/api/quiz?today=${T}&mode=practice&section=weak&count=5`)));
-  assert.deepEqual(round.cards.map((c: QuizCard) => c.key), ['hear:quality:m7b5', 'ivl:D:interval-m3:m', 'keysig:Ab', 'seqp:read:backdoor-ii-v:C']);
+  assert.deepEqual(round.cards.map((c: QuizCard) => c.key), ['hear:note:Gb', 'ivl:D:interval-m3:m', 'keysig:Ab', 'seqp:read:backdoor-ii-v:C']);
 });
 
 test('F8 · streak maths: days in a row ending today or yesterday; gaps reset it; best is the longest run', () => {

@@ -105,16 +105,16 @@ test('name the note: one note on its own, named on a 12-note pad (written for al
   assert.equal(buildCard('hear:note:C:4'), null);
 });
 
-test('name the note: in Ear practice too, and its own 10-card drill', async () => {
+test('name the note is the Ear section: 10-card rounds, missed ones first', async () => {
   assert.ok(generalKeys('ear').some(k => k.startsWith('hear:note:')));
-  const r = await json(await quizRoute.GET(req(`/api/quiz?today=${T}&mode=practice&section=notes&count=10`)));
+  const r = await json(await quizRoute.GET(req(`/api/quiz?today=${T}&mode=practice&section=ear&count=10`)));
   assert.equal(r.status, 200);
   assert.equal(r.cards.length, 10);
   for (const c of r.cards) assert.match(c.key, /^hear:note:/);
   // A missed one comes back first next time
   await quizRoute.POST(req('/api/quiz', 'POST', { key: 'hear:note:G', right: false, today: T, practice: true }));
   db.quiz_cards!.rows[0].due_on = T;
-  const again = await json(await quizRoute.GET(req(`/api/quiz?today=${T}&mode=practice&section=notes&count=10&round=1`)));
+  const again = await json(await quizRoute.GET(req(`/api/quiz?today=${T}&mode=practice&section=ear&count=10&round=1`)));
   assert.equal(again.cards[0].key, 'hear:note:G');
 });
 
