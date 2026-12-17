@@ -1,0 +1,6 @@
+Alto saxophone samples, one file per concert MIDI note (46.mp3 = Bb2 ... 86.mp3 = D6).
+
+From the Musyng Kite soundfont as rendered by gleitz/midi-js-soundfonts
+(https://github.com/gleitz/midi-js-soundfonts, MusyngKite/alto_sax-mp3), renamed by MIDI number.
+Musyng Kite soundfont: released under the Creative Commons Attribution Share-Alike 3.0 license
+(https://creativecommons.org/licenses/by-sa/3.0/).

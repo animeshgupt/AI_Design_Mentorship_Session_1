@@ -492,3 +492,4 @@
 **Next step:**
 - Ani tries the mic with the horn on the phone, iPad and Mac; apply the reading_runs migration once merged
 - Later the same day (Ani): Name the note now plays one note on its own, no chords. 12 cards, one per written note; pad labels match reading speed. 87 tests
+- Later (Ani: "too digital"): quiz sounds now use recorded alto sax samples (public/sounds/alto-sax, 41 notes concert Bb2–D6, Musyng Kite via gleitz/midi-js-soundfonts, CC BY-SA 3.0, ~1.2 MB, loaded when a round opens). Falls back to the old synth for a note not loaded yet. The pattern coach's "Hear it" still uses its synth
