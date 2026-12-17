@@ -30,6 +30,7 @@ import {
   Widget,
   type HomeData,
 } from '@/components/HomeWidgets';
+import { DailyQuizDialog, DailyQuizTile } from '@/components/DailyQuiz';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { localDateKey } from '@/lib/dates';
@@ -718,6 +719,9 @@ function PracticeAppInner() {
                 rather than compete with it */}
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
 
+            {/* A few minutes of theory and ear outside the session: one slim row */}
+            <DailyQuizTile className="md:col-span-2 xl:col-span-4" />
+
             {home ? (
               <>
                 <h2 className="sr-only">Progress</h2>
@@ -771,6 +775,8 @@ function PracticeAppInner() {
           />
         )}
       </div>
+
+      <DailyQuizDialog />
 
       {/* Music Coach — docked right-hand panel, opened from the Coach button in the top bar */}
       <ChatOverlay

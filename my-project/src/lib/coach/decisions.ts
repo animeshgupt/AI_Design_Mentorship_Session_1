@@ -16,6 +16,7 @@ import { getConcept, getPattern } from '@/lib/library';
 import { findTune } from '@/lib/tunesStore';
 import { ladderState, progressKey, rungOf, stepKey, stepText, type ProgressRow } from '@/lib/tuneLadder';
 import { runCoach } from './agent';
+import { quizWeakSpots } from '@/lib/quizStore';
 import type { CoachContext, CoachGoal, Proposal, SkillLadder, TuneLadder } from './tools';
 
 export type DecisionPoint = 'pre-session' | 'after-rung' | 'weekly';
@@ -33,6 +34,7 @@ export async function buildCoachContext(d: {
   today: string;
   skip?: string[];
   decisions?: Decision[];
+  quizWeak?: { topic: string; misses: number }[];
 }): Promise<CoachContext> {
   const active = d.goals.filter(g => g.status === 'active').sort((a, b) => a.position - b.position);
   const goals: CoachGoal[] = [];
@@ -94,21 +96,23 @@ export async function buildCoachContext(d: {
     sessions: d.sessions,
     decisions: (d.decisions ?? []).map(x => ({ kind: x.kind, goalId: x.goalId, reason: x.reason, status: x.status, createdAt: x.createdAt })),
     skip: new Set(d.skip ?? []),
+    quizWeak: d.quizWeak ?? [],
   };
 }
 
 /** The same context, loaded fresh (for the after-rung and weekly calls). */
 export async function loadCoachContext(skip: string[] = []): Promise<CoachContext> {
   const today = new Date().toISOString().slice(0, 10);
-  const [log, { goals }, { rows: sessions }, patterns, ladder, decisions] = await Promise.all([
+  const [log, { goals }, { rows: sessions }, patterns, ladder, decisions, quizWeak] = await Promise.all([
     fetchPracticeLog(),
     fetchGoals(),
     fetchSessionLog(60),
     fetchPatternProgress().catch(() => ({ rows: [] as PatternKeyRow[] })),
     fetchProgress().catch(() => ({ rows: [] as ProgressRow[] })),
     recentDecisions(14),
+    quizWeakSpots().catch(() => []),
   ]);
-  return buildCoachContext({ goals, log, patternRows: patterns.rows, ladderRows: ladder.rows, sessions, today, skip, decisions });
+  return buildCoachContext({ goals, log, patternRows: patterns.rows, ladderRows: ladder.rows, sessions, today, skip, decisions, quizWeak });
 }
 
 /** A decision without its bookkeeping: the proposal to save when Ani accepts it. */
@@ -206,7 +210,7 @@ export async function weekly(ctx: CoachContext): Promise<{ proposals: Decision[]
   const run = await runCoach({
     ctx,
     effort: 'medium',
-    task: `Weekly review (${ctx.today}). Look at the last 7 to 14 days against each goal and its date. Propose what should change this coming week: when to look back at a goal (propose_review), which goal to focus on, new keys, or a drill. At most four proposals; Ani applies or skips each.`,
+    task: `Weekly review (${ctx.today}). Look at the last 7 to 14 days against each goal and its date. Read Ani's session notes and the daily quiz's weak spots (get_quiz_weak_spots) too. Propose what should change this coming week: when to look back at a goal (propose_review), which goal to focus on, new keys, or a drill (a weak quiz spot can become a 2-minute drill on the goal it belongs to). At most four proposals; Ani applies or skips each. Mention any quiz weak spots in your closing line.`,
   });
   if (!run) return null;
   const now = new Date().toISOString();

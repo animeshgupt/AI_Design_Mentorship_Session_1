@@ -327,3 +327,8 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: open the full tune player
 - Reason: Ani: the card asks you to listen, the ladder controls had nothing to do with it
 - Implication: Listen tab with a recording picker; unplayable recordings are skipped automatically and remembered on the device
+
+**Decision: Quiz cards are multiple choice and made in code** (2026-12-17)
+- Alternative: note-by-note tapping, or cards written by Claude
+- Reason: clear right/wrong feedback in a few minutes, deterministic and testable, no API cost
+- Implication: "Spell it" picks the correctly spelled set among near-misses; cards come only from active goals and this week's practice

@@ -32,7 +32,7 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
   },
   session_log: {
     pk: [],
-    columns: ['notion_id', 'topic', 'minutes_practiced', 'self_rating', 'practiced_at', 'created_at', 'key', 'pattern'],
+    columns: ['notion_id', 'topic', 'minutes_practiced', 'self_rating', 'practiced_at', 'created_at', 'key', 'pattern', 'notes'],
     defaults: () => ({ created_at: new Date().toISOString() }),
   },
   practice_items: {
@@ -46,6 +46,11 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
     defaults: () => ({ completed_at: new Date().toISOString() }),
   },
   tune_segments: { pk: [], columns: ['tune_id', 'start_bar', 'end_bar', 'learned_at'], defaults: () => ({}) },
+  quiz_cards: {
+    pk: ['card_key'],
+    columns: ['id', 'card_key', 'kind', 'due_on', 'interval_days', 'ease', 'last_result', 'reps', 'lapses', 'introduced_on', 'last_seen_on'],
+    defaults: () => ({ id: uuid(), interval_days: 0, ease: 2.5, reps: 0, lapses: 0 }),
+  },
   coach_decisions: {
     pk: ['id'],
     columns: ['id', 'created_at', 'point', 'goal_id', 'kind', 'payload', 'reason', 'status'],

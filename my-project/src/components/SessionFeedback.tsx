@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -17,7 +18,14 @@ type ItemState = {
   practiced: boolean;
   minutesPracticed: number;
   selfRating: number; // 0 = not rated yet: every practiced item needs a rating before logging
+  note: string; // optional one line on how it went; the coach reads it
 };
+
+// One tap for the notes that come up most; free text for the rest
+const NOTE_CHIPS = ['tone thin', 'fingers tripped on the break', 'rushed', 'felt easy'];
+const NOTE_MAX = 200;
+const inputClass =
+  'w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30';
 
 export default function SessionFeedback({
   log,
@@ -44,7 +52,7 @@ export default function SessionFeedback({
         const actual = actualMinutes?.[e.id];
         return [
           e.id,
-          { practiced: actualMinutes ? true : false, minutesPracticed: actual ?? 10, selfRating: 0 },
+          { practiced: actualMinutes ? true : false, minutesPracticed: actual ?? 10, selfRating: 0, note: '' },
         ];
       })
     )
@@ -79,6 +87,7 @@ export default function SessionFeedback({
         tempoBpm: changedTempos?.[e.id],
         key: itemMeta?.[e.id]?.key,
         pattern: itemMeta?.[e.id]?.pattern,
+        notes: items[e.id].note.trim() || undefined,
       }));
 
     if (!practiced.length || practiced.some(p => !p.selfRating)) return;
@@ -145,7 +154,8 @@ export default function SessionFeedback({
           {visibleLog.map(entry => {
             const state = items[entry.id];
             return (
-              <TableRow key={entry.id} className={state.practiced ? '' : 'opacity-50'}>
+              <Fragment key={entry.id}>
+              <TableRow className={cn(state.practiced ? '' : 'opacity-50', state.selfRating > 0 && 'border-b-0')}>
                 {showCheckbox && (
                   <TableCell>
                     <input
@@ -189,6 +199,15 @@ export default function SessionFeedback({
                   </div>
                 </TableCell>
               </TableRow>
+              {/* Once rated: an optional note, never required */}
+              {state.practiced && state.selfRating > 0 && (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={showCheckbox ? 4 : 3} className="whitespace-normal pt-0">
+                    <NoteField topic={entry.topic} value={state.note} onChange={note => update(entry.id, { note })} />
+                  </TableCell>
+                </TableRow>
+              )}
+              </Fragment>
             );
           })}
         </TableBody>
@@ -218,6 +237,40 @@ export default function SessionFeedback({
               : "Couldn't save the session. Check your connection and retry."}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Quick chips plus a line of your own words. A chip adds its words to the note (tap again to take them out). */
+function NoteField({ topic, value, onChange }: { topic: string; value: string; onChange: (v: string) => void }) {
+  const parts = value.split(/\s*;\s*/).filter(Boolean);
+  const toggle = (chip: string) => onChange((parts.includes(chip) ? parts.filter(p => p !== chip) : [...parts, chip]).join('; '));
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Quick notes for ${topic}`}>
+        {NOTE_CHIPS.map(chip => (
+          <button
+            key={chip}
+            type="button"
+            aria-pressed={parts.includes(chip)}
+            onClick={() => toggle(chip)}
+            className={cn(
+              'rounded-control px-2.5 py-1 text-xs pointer-coarse:min-h-9',
+              parts.includes(chip) ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
+            )}>
+            {chip}
+          </button>
+        ))}
+      </div>
+      <input
+        type="text"
+        value={value}
+        maxLength={NOTE_MAX}
+        onChange={e => onChange(e.target.value)}
+        placeholder="Note (optional): how did it go?"
+        aria-label={`Note on ${topic}`}
+        className={inputClass}
+      />
     </div>
   );
 }
