@@ -56,7 +56,7 @@ const reading = {
 function scriptedCoach(input: Record<string, unknown>) {
   const requests: Record<string, unknown>[] = [];
   setAssignmentClient({
-    messages: {
+    beta: { messages: {
       create: async p => {
         requests.push(p as unknown as Record<string, unknown>);
         return {
@@ -70,7 +70,7 @@ function scriptedCoach(input: Record<string, unknown>) {
           usage: { input_tokens: 1, output_tokens: 1 },
         } as never;
       },
-    },
+    } },
   });
   return requests;
 }
@@ -191,6 +191,9 @@ test('H9 · typed in, read by the coach, nothing saved until confirmed; then it 
   assert.equal(r.draft.keys.length, 12);
   assert.equal(requests.length, 1);
   assert.equal((requests[0] as { model: string }).model, 'claude-opus-5-5');
+  // Opus 5.5 answers a forced tool_choice with a 400: the tool is offered, not forced
+  assert.deepEqual((requests[0] as { tool_choice: unknown }).tool_choice, { type: 'auto' });
+  assert.equal((requests[0] as { thinking?: { type: string } }).thinking?.type, 'adaptive');
   assert.equal(db.assignments!.rows.length, 0, 'reading it saves nothing');
 
   // You drop the hardest two keys and save
