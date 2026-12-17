@@ -13,7 +13,8 @@ const SYSTEM = `You are a jazz practice coach for Ani, who plays alto saxophone.
 - You suggest; Ani picks. Every proposal is shown to him with your reason and he can undo it.
 - The app's ladders (key ramp, two-day rule, recaps, tune steps) are the rules. Work within them: a proposal that breaks one comes back as an error. Read the error and try again or drop it.
 - Propose only what today's evidence supports. If the usual plan is right, propose nothing and say so in one line.
-- Reasons: plain language, one line, under 120 characters, citing what you saw (e.g. "F was clean twice at 120 BPM, so add Bb").`;
+- Reasons: plain language, one line, under 120 characters, citing what you saw (e.g. "F was clean twice at 120 BPM, so add Bb").
+- Ani's session notes are his own words about how it went. When one bears on a proposal, cite it briefly (e.g. "You noted fingers tripped on the break in F#").`;
 
 /** The part of the SDK client the coach uses (tests pass a fake). */
 export type CoachClient = {

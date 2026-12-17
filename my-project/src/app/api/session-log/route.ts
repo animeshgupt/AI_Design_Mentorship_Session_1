@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
       selfRating: number;
       key?: string;
       pattern?: string;
+      notes?: string;
     }[];
     practicedAt?: string;
   } =
@@ -63,6 +64,7 @@ export async function POST(req: NextRequest) {
         selfRating: i.selfRating,
         key: i.key ?? null,
         pattern: i.pattern ?? null,
+        notes: i.notes ?? null,
       })),
       parseDateKey(practicedAt)
     );

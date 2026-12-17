@@ -427,3 +427,17 @@
 
 **Next step:**
 - Use the coach in real sessions and judge its reasons; adjust before adding anything new
+
+## 2026-12-17 — Session Notes and Daily Quiz
+
+**Completed:** Notes the coach can read, and a 3-minute daily quiz outside the session.
+
+**What we built:**
+- Optional one-line note per item on the log screen (chips + free text), saved in `session_log.notes` (`supabase/migrations/20261218_session_log_notes.sql`); the coach reads the last 14 days and cites notes in its reasons
+- Daily quiz (`src/lib/quiz.ts`): Spell it, Name it, Connect it, Hear it cards made in code from the library, active goals and this week's practice; all names in written Eb, sounds at concert pitch
+- Spaced review in `quiz_cards` (`supabase/migrations/20261218_quiz_cards.sql`): right → 1/3/7/21/60 days, wrong → back to 1 and again at the end of today's quiz; due first, 2 new a day, 5 cards; "One more round"
+- Today tile and a Coach panel button; weak spots (missed twice) go into the weekly review and can become a 2-minute drill
+- Tests: 67 (10 new)
+
+**Next step:**
+- Run the two SQL files, then try notes and the quiz for a week

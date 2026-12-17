@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { MessageCircle, Music, PanelRightClose } from 'lucide-react';
+import { GraduationCap, MessageCircle, Music, PanelRightClose } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WeeklyReview, useAdaptiveCoach } from '@/components/CoachNotes';
+import { openDailyQuiz } from '@/components/DailyQuiz';
 import { cn } from '@/lib/utils';
 import ChatInterface from '@/components/ChatInterface';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -157,9 +158,13 @@ export default function ChatOverlay({
           </Button>
         </div>
         {/* Weekly review: on the main screen only, and only with the adaptive coach on */}
-        {!aboveBar && adaptive && (
-          <div className="border-b border-border px-4 py-3">
-            <WeeklyReview />
+        {!aboveBar && (
+          <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
+            {adaptive && <WeeklyReview />}
+            <Button variant="outline" size="sm" className="w-fit gap-1.5" onClick={openDailyQuiz}>
+              <GraduationCap aria-hidden />
+              Daily quiz
+            </Button>
           </div>
         )}
         <div className="min-h-0 flex-1 p-4">

@@ -19,7 +19,7 @@ import {
   type PatternSession,
 } from '@/lib/patternCoach';
 import { NEW_STEPS_PER_DAY } from '@/lib/tuneLadder';
-import type { SessionLogRow } from '@/lib/sessionLog';
+import { NOTE_MAX, type SessionLogRow } from '@/lib/sessionLog';
 
 // ─── What the coach can see ───────────────────────────────────────────────────
 
@@ -67,6 +67,7 @@ export type CoachContext = {
   sessions: SessionLogRow[]; // newest first
   decisions: { kind: string; goalId: string | null; reason: string; status: string; createdAt: string }[];
   skip: Set<string>; // "kind:goalId" you put back to the usual way today
+  quizWeak?: { topic: string; misses: number }[]; // daily-quiz cards missed twice or more
 };
 
 // ─── What the coach can propose ───────────────────────────────────────────────
@@ -101,9 +102,10 @@ export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
     "One goal's ladder. Skill: each key in written pitch (learned / almost / started / new, best tempo), the key ramp and today's usual new keys. Tune: steps done, today's usual new step, the last step and the one before.",
     { goal_id: goalId }
   ),
-  tool('get_recent_sessions', 'Logged practice: date, item, minutes, rating 1–5, key (written), pattern.', {
+  tool('get_recent_sessions', "Logged practice: date, item, minutes, rating 1–5, key (written), pattern, and Ani's own one-line note when he wrote one.", {
     days: { type: 'integer', description: 'How many days back, 1–60.' },
   }),
+  tool('get_quiz_weak_spots', 'Daily-quiz cards Ani has missed twice or more (theory and ear), most-missed first.', {}),
   tool('propose_focus', "Make a goal today's focus instead of the usual rotation.", {
     goal_id: goalId,
     part: str('What to work on within it, e.g. "B section" or "keys Eb and E".'),
@@ -295,6 +297,9 @@ function readSessions(ctx: CoachContext, days: number) {
   const d = new Date(`${ctx.today}T12:00:00`);
   d.setDate(d.getDate() - n);
   const since = d.toISOString().slice(0, 10);
+  const n14 = new Date(`${ctx.today}T12:00:00`);
+  n14.setDate(n14.getDate() - 14);
+  const noteSince = n14.toISOString().slice(0, 10);
   return ctx.sessions
     .filter(r => r.practiced_at >= since)
     .slice(0, 80)
@@ -305,7 +310,8 @@ function readSessions(ctx: CoachContext, days: number) {
       rating: r.self_rating,
       key: r.key ? writtenNames([r.key])[0] : null,
       pattern: r.pattern ?? null,
-      ...((r as { notes?: string }).notes ? { notes: (r as { notes?: string }).notes } : {}),
+      // Notes from the last 14 days only, one line each
+      ...(r.notes && r.practiced_at >= noteSince ? { note: r.notes.slice(0, NOTE_MAX) } : {}),
     }));
 }
 
@@ -318,6 +324,7 @@ export function runTool(name: string, input: Input, ctx: CoachContext, accepted:
     return 'error' in r ? { content: String(r.error), isError: true } : ok(r);
   }
   if (name === 'get_recent_sessions') return ok(readSessions(ctx, Number(input.days)));
+  if (name === 'get_quiz_weak_spots') return ok(ctx.quizWeak ?? []);
   const p = proposalOf(name, input);
   if (!p) return { content: `Unknown tool ${name}.`, isError: true };
   const r = check(p, ctx, accepted);
