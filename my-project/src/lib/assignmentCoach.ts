@@ -7,14 +7,17 @@ import { COACH_MODEL } from './coach/agent';
 import { MAX_BLOCK_MINUTES, MAX_STEPS, nextLesson, normalizeDraft, type AssignmentDraft } from './assignments';
 
 /** The part of the SDK client used here (tests pass a fake). */
-export type AssignmentClient = { messages: { create: (p: Anthropic.MessageCreateParamsNonStreaming) => Promise<Anthropic.Message> } };
+export type AssignmentClient = {
+  beta: { messages: { create: (p: Anthropic.Beta.MessageCreateParamsNonStreaming) => Promise<Anthropic.Beta.BetaMessage> } };
+};
 let testClient: AssignmentClient | null = null;
 export function setAssignmentClient(c: AssignmentClient | null) {
   testClient = c;
 }
 
-const TOOL: Anthropic.Tool = {
+const TOOL = {
   name: 'record_assignment',
+  strict: true,
   description: "Record what the teacher's assignment asks Ani to practise, and how to fit it into his sessions.",
   input_schema: {
     type: 'object',
@@ -54,10 +57,11 @@ const TOOL: Anthropic.Tool = {
       question: { type: 'string', description: 'One short question if something is ambiguous (e.g. "all scales" could mean all 12 keys or all scale types). Empty if clear.' },
     },
     required: ['title', 'understood', 'formula', 'shape', 'allKeys', 'keys', 'split', 'minutesPerKey', 'howTo', 'due', 'question'],
+    additionalProperties: false,
   },
 };
 
-const system = (today: string) => `You read a jazz teacher's weekly assignment for Ani, who plays alto saxophone, and turn it into practice.
+const system = (today: string) => `You read a jazz teacher's weekly assignment for Ani, who plays alto saxophone, and turn it into practice. Always answer by calling record_assignment, never in plain text.
 - Today is ${today}. His next lesson is ${nextLesson(today)}. Sessions are 30–40 minutes, about one a day; teacher's work gets at most ${MAX_BLOCK_MINUTES} minutes of a session.
 - Keys are written (alto) pitch. Never concert pitch.
 - Work out what he's really asked to do. "In all scales" or "in all keys" for a set of degrees usually means the same degrees from all 12 roots; if it could mean something else, take the likely reading and ask in "question".
@@ -71,15 +75,37 @@ export async function interpretAssignment(raw: string, today: string): Promise<A
   const said = raw.trim();
   if (!said) throw new Error('Type what your teacher assigned first.');
   const client: AssignmentClient = testClient ?? new Anthropic();
-  const res = await client.messages.create({
+  // Opus 5.5 refuses a forced tool_choice (400), so the tool is offered with `auto` and the
+  // prompt asks for it; `strict` keeps its input to the schema. `fallbacks` is newer than this
+  // SDK's types: sent as is.
+  const params = {
     model: COACH_MODEL,
-    max_tokens: 2000,
+    max_tokens: 8000,
     system: system(today),
+    thinking: { type: 'adaptive' },
+    output_config: { effort: 'low' },
     tools: [TOOL],
-    tool_choice: { type: 'tool', name: TOOL.name },
-    messages: [{ role: 'user', content: `The assignment, as Ani typed it:\n\n${said.slice(0, 600)}` }],
-  });
-  const use = res.content.find(b => b.type === 'tool_use');
-  if (!use || use.type !== 'tool_use') throw new Error("The coach didn't answer. Try again.");
+    tool_choice: { type: 'auto' },
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    messages: [
+      {
+        role: 'user',
+        content: `The assignment, as Ani typed it:\n\n${said.slice(0, 600)}\n\nAnswer by calling ${TOOL.name} once.`,
+      },
+    ],
+  } as unknown as Anthropic.Beta.MessageCreateParamsNonStreaming;
+  let res: Anthropic.Beta.BetaMessage;
+  try {
+    res = await client.beta.messages.create(params);
+  } catch (err) {
+    console.error('[assignmentCoach] request failed', err);
+    throw new Error("The coach couldn't be reached. Try again in a moment.");
+  }
+  const use = res.content.find(b => b.type === 'tool_use' && b.name === TOOL.name);
+  if (!use || use.type !== 'tool_use') {
+    console.error('[assignmentCoach] no tool call', res.stop_reason);
+    throw new Error("The coach didn't read it this time. Try again, or say it a little differently.");
+  }
   return normalizeDraft((use.input ?? {}) as Record<string, unknown>, said, today);
 }

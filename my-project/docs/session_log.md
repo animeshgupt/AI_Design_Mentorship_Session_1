@@ -513,3 +513,8 @@
 ## 2026-12-17 — Coach chat always offers the breakdown for practice work
 
 - On Ani's Mac the chat model answered in text and never called break_down_practice (4 chats, no tool call, no save). Now a message with 3+ degrees, or about a teacher/assignment/homework, forces the tool (`looksLikePracticeWork`). 101 tests
+
+## 2026-12-17 · Fix stuck Coach chat breakdown
+- assignmentCoach.ts: beta endpoint, tool_choice auto + strict schema, adaptive thinking, effort low, fallbacks default; logs request failures and missing tool calls.
+- chat route: a failed break_down_practice is streamed as a plain error and logged; follow-up reply uses tool_choice none.
+- Tests: 101 pass (H9 checks tool_choice auto).
