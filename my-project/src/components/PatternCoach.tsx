@@ -35,8 +35,9 @@ import {
   type PatternKeyRow,
 } from '@/lib/patternCoach';
 import { getConcept } from '@/lib/library';
+import { loadSax, playSaxNote } from '@/lib/saxSampler';
 
-// ─── Playback: a soft synth and a click, scheduled with Web Audio ─────────────
+// ─── Playback: alto sax samples and a click, scheduled with Web Audio ─────────────
 
 function usePatternAudio() {
   const ctxRef = useRef<AudioContext | null>(null);
@@ -58,9 +59,14 @@ function usePatternAudio() {
     setPlaying(false);
   }, []);
 
-  useEffect(() => () => {
-    stop();
-    void ctxRef.current?.close();
+  useEffect(() => {
+    // Fetch the samples as soon as the coach opens, so the first Hear it is the sax
+    void loadSax((ctxRef.current ??= new AudioContext()));
+    return () => {
+      stop();
+      void ctxRef.current?.close();
+      ctxRef.current = null;
+    };
   }, [stop]);
 
   const play = useCallback(
@@ -70,34 +76,15 @@ function usePatternAudio() {
       void ctx.resume();
       const beat = 60 / bpm;
       const step = feel === 'eighths' ? beat / 2 : beat;
-      const master = ctx.createGain();
-      master.gain.value = 0.22;
-      const tone = ctx.createBiquadFilter();
-      tone.type = 'lowpass';
-      tone.frequency.value = 2200;
-      tone.connect(master).connect(ctx.destination);
+      const out = ctx.createGain();
+      out.gain.value = 0.8;
+      out.connect(ctx.destination);
 
       const schedule = (t0: number) => {
         midi.forEach((m, i) => {
           const t = t0 + i * step;
-          const freq = 440 * 2 ** ((m - 69) / 12);
-          const env = ctx.createGain();
-          env.gain.setValueAtTime(0, t);
-          env.gain.linearRampToValueAtTime(1, t + 0.015);
-          env.gain.exponentialRampToValueAtTime(0.35, t + step * 0.6);
-          env.gain.exponentialRampToValueAtTime(0.001, t + step * 0.98);
-          env.connect(tone);
-          for (const [type, mult, level] of [['triangle', 1, 1], ['sine', 2, 0.15]] as const) {
-            const o = ctx.createOscillator();
-            o.type = type;
-            o.frequency.value = freq * mult;
-            const g = ctx.createGain();
-            g.gain.value = level;
-            o.connect(g).connect(env);
-            o.start(t);
-            o.stop(t + step);
-            nodes.current.push(o);
-          }
+          // Slightly detached, like tonguing each note
+          nodes.current.push(playSaxNote(ctx, out, m, t, step * 0.92));
         });
         // Click on every beat, accent on the bar
         const beats = Math.ceil((midi.length * step) / beat);

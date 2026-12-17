@@ -1,0 +1,85 @@
+// The coach reads a teacher's assignment as you typed it and answers with a draft: what it
+// understood, the notes as degrees, the keys, the split over the days to the lesson, and the
+// small steps. Server-only. normalizeDraft (assignments.ts) checks everything it says.
+
+import Anthropic from '@anthropic-ai/sdk';
+import { COACH_MODEL } from './coach/agent';
+import { MAX_BLOCK_MINUTES, MAX_STEPS, nextLesson, normalizeDraft, type AssignmentDraft } from './assignments';
+
+/** The part of the SDK client used here (tests pass a fake). */
+export type AssignmentClient = { messages: { create: (p: Anthropic.MessageCreateParamsNonStreaming) => Promise<Anthropic.Message> } };
+let testClient: AssignmentClient | null = null;
+export function setAssignmentClient(c: AssignmentClient | null) {
+  testClient = c;
+}
+
+const TOOL: Anthropic.Tool = {
+  name: 'record_assignment',
+  description: "Record what the teacher's assignment asks Ani to practise, and how to fit it into his sessions.",
+  input_schema: {
+    type: 'object',
+    properties: {
+      title: { type: 'string', description: 'Short name for the session cards, under 40 characters, e.g. "1 3 b5 6 b7".' },
+      understood: {
+        type: 'string',
+        description: "One or two plain sentences: what you understood he's asked to do. Written (alto) pitch only.",
+      },
+      formula: {
+        type: 'string',
+        description: 'The notes as scale degrees from the root, space-separated, e.g. "1 3 b5 6 b7". Empty when the assignment is not a set of notes (an etude, a tune, a technique).',
+      },
+      shape: {
+        type: 'string',
+        enum: ['upDown', 'asWritten'],
+        description: '"upDown": a set of notes (scale, chord tones), shown going up then back down. "asWritten": a line or lick whose order matters, shown exactly as given (repeats allowed, degrees above 7 for the upper octave, e.g. 9 for the 2nd an octave up).',
+      },
+      allKeys: { type: 'boolean', description: 'True when it should be played in all 12 keys.' },
+      keys: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'When not all 12: the written (alto) keys named, e.g. ["C", "F", "Bb"]. Empty when keys do not apply.',
+      },
+      split: {
+        type: 'string',
+        enum: ['spread', 'all'],
+        description: `"spread": share the keys over the days until the lesson (a few keys a day). "all": every key every session (only for short material, all keys must fit in ${MAX_BLOCK_MINUTES} minutes).`,
+      },
+      minutesPerKey: { type: 'integer', description: 'Minutes for each key (or for the whole thing when keys do not apply).' },
+      howTo: {
+        type: 'array',
+        items: { type: 'string' },
+        description: `Up to ${MAX_STEPS} short steps for each key, in order, smallest first (e.g. "Slowly, quarter notes, say each degree", "Up and down in eighths", "Over the chord, improvise using only these notes").`,
+      },
+      due: { type: 'string', description: 'YYYY-MM-DD: when it should be ready. The next lesson unless the text says otherwise.' },
+      question: { type: 'string', description: 'One short question if something is ambiguous (e.g. "all scales" could mean all 12 keys or all scale types). Empty if clear.' },
+    },
+    required: ['title', 'understood', 'formula', 'shape', 'allKeys', 'keys', 'split', 'minutesPerKey', 'howTo', 'due', 'question'],
+  },
+};
+
+const system = (today: string) => `You read a jazz teacher's weekly assignment for Ani, who plays alto saxophone, and turn it into practice.
+- Today is ${today}. His next lesson is ${nextLesson(today)}. Sessions are 30–40 minutes, about one a day; teacher's work gets at most ${MAX_BLOCK_MINUTES} minutes of a session.
+- Keys are written (alto) pitch. Never concert pitch.
+- Work out what he's really asked to do. "In all scales" or "in all keys" for a set of degrees usually means the same degrees from all 12 roots; if it could mean something else, take the likely reading and ask in "question".
+- Degrees: "flat 5" is b5, "sharp 9" is #9, "flat 7" is b7. Keep his order.
+- Choose the split: spread keys over the days left for anything that needs real time per key; every key every session only when each key takes a minute or two.
+- Whenever it can be written as notes, give the formula so he gets notation in every key: a set of tones, or a line or lick as degrees in order.
+- Break it into small steps that build up, so each key's time has a clear shape.
+- Always answer with the record_assignment tool.`;
+
+export async function interpretAssignment(raw: string, today: string): Promise<AssignmentDraft> {
+  const said = raw.trim();
+  if (!said) throw new Error('Type what your teacher assigned first.');
+  const client: AssignmentClient = testClient ?? new Anthropic();
+  const res = await client.messages.create({
+    model: COACH_MODEL,
+    max_tokens: 2000,
+    system: system(today),
+    tools: [TOOL],
+    tool_choice: { type: 'tool', name: TOOL.name },
+    messages: [{ role: 'user', content: `The assignment, as Ani typed it:\n\n${said.slice(0, 600)}` }],
+  });
+  const use = res.content.find(b => b.type === 'tool_use');
+  if (!use || use.type !== 'tool_use') throw new Error("The coach didn't answer. Try again.");
+  return normalizeDraft((use.input ?? {}) as Record<string, unknown>, said, today);
+}

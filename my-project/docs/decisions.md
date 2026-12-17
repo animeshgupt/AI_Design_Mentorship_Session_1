@@ -352,3 +352,12 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: keep interval, chord quality, scale and melody ear cards alongside Name the note
 - Reason: Ani: "Name the note and ear should be the same.. do only notes--no chords"
 - Implication: the Ear tile is the name-the-note round; the separate Name the note drill tile is gone (Drills keeps Reading speed). Old ear cards stay in quiz_cards but are filtered out (`isRetired`), so they never come due or show as weak spots. Goals no longer add ear cards; one note card can join the daily set when a goal is active. Sequences "hear" cards are unchanged
+
+**Decision: Teacher's work is typed in, read by the coach, and confirmed before it's saved** (2026-12-17)
+- Alternative: add the teacher's item straight to the Practice Log as a Notion item (Source = Teacher)
+- Reason: Ani wants the coach to understand what he's asked to do (e.g. "1, 3, flat 5, 6, flat 7 in all scales" = those degrees from all 12 roots), break it into small steps, and share the time out evenly, not just store a row. He picked "let the coach decide each time" for how keys fit: the coach proposes spread (a few keys a day until the lesson) or every key every session, plus minutes per key, and he can change it before saving. Notation in written Eb whenever it's notes
+- Implication: new `assignments` table (not Notion). Each session's Technique gets one card per key (`routine:assignment:<id>:<key>`, logged to session_log only); progress is read back from session_log, never stored. At most 15 minutes of teacher's work a session; missed keys roll forward; once all keys are played it goes round again. The coach (Opus 5.5) only reads the text; `normalizeDraft` checks keys, degrees, minutes and dates. Lifts "Teacher plan integration" out of Parked. The old Notion Source = Teacher items still work
+
+**Decision: One sax sound everywhere** (2026-12-17)
+- Reason: Ani chose it as the first next step; the pattern coach's synth sounded unlike the quiz
+- Implication: `src/lib/saxSampler.ts` is shared by the quiz and the pattern coach's Hear it (click track unchanged)

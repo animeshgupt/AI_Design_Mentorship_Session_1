@@ -21,6 +21,7 @@ import PatternCoach from '@/components/PatternCoach';
 import { currentPattern } from '@/lib/progression';
 import { patternLine } from '@/lib/patternCoach';
 import { clearSession, loadSession, saveSession } from '@/lib/sessionProgress';
+import { assignmentNotation, type AssignmentCard } from '@/lib/assignments';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 
@@ -40,6 +41,7 @@ type BriefItem = {
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
   drone?: string; // fun ending: a concert key to drone in while you improvise
+  assignment?: AssignmentCard; // teacher's work: its notes in today's key
 };
 
 function formatTimer(totalSeconds: number): string {
@@ -151,10 +153,15 @@ export default function SessionPlayer({
   const listenTuneId = /^routine:first-look-tune:(.+)$/.exec(current.notionId)?.[1] ?? '';
 
   const notationData = useMemo(() => {
+    // Teacher's work: the coach's reading of it, written out in this card's key
+    if (current.assignment) {
+      const { formula, shape } = current.assignment;
+      return formula && current.key ? assignmentNotation(formula, current.key, shape) : null;
+    }
     if (!current.isTechnique) return null;
     const parsed = parseTechniqueItem(current.topic, current.key);
     return parsed ? generateNotation(parsed) : null;
-  }, [current.topic, current.isTechnique, current.key]);
+  }, [current.topic, current.isTechnique, current.key, current.assignment]);
 
   // A concept item with a pattern gets the pattern coach (the first concept it can write out)
   const coach = useMemo((): (PatternCoachPlan & { fixed: boolean }) | null => {
@@ -608,6 +615,13 @@ export default function SessionPlayer({
             </span>
             <h2 className="text-2xl tracking-tight text-balance text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
+            {!!current.assignment?.howTo.length && (
+              <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
+                {current.assignment.howTo.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ol>
+            )}
             {current.drone && (
               <div className="mt-2">
                 <Drone key={current.notionId} concertKey={current.drone} />

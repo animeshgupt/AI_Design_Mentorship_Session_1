@@ -497,3 +497,11 @@
 ## 2026-12-17 — Ear = single notes only
 
 - Ear practice and the daily set's ear cards are now just "which note is this?" (one note, sax sound, 12-note pad or play it). Interval/chord/scale/melody ear cards retired; their saved rows are ignored. Name the note drill tile removed (same thing as Ear now). 87 tests
+
+## 2026-12-17 — Teacher's work, and the sax sound in the pattern coach
+
+- Pattern coach "Hear it" plays the alto sax samples (shared `saxSampler.ts`).
+- Teacher's work tile on Today: type the assignment → the coach's reading (title, what it understood, a question if unsure, the notes on the staff in written Eb, keys easiest first, spread vs every key, minutes per key, ready-by date defaulting to the next Thursday lesson, steps) → change anything → Save. Sessions then carry one Technique card per key with the notation and the steps as a list. Done / Remove on each assignment. Table `assignments` created in Supabase. 99 tests (H1–H12 new)
+
+**Next step:**
+- Ani tries it with this week's real assignment; check the coach's reading on a few different kinds (a scale set, a lick, an etude)
