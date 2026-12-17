@@ -30,12 +30,13 @@ export type PlanItem = {
   why: string;
   isTechnique: boolean;
   part?: import('@/lib/sessionParts').SessionPart;
+  tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null };
   key?: string;
   drone?: string;
-  coach?: { itemId: string; conceptId: string; pattern: string; recap: string | null; newKeys: string[]; of?: { index: number; total: number } };
+  coach?: { itemId: string; conceptId: string; pattern: string; recap: string | null; newKeys: string[]; of?: { index: number; total: number }; bpm?: number };
 };
 
-export async function plan(goalId?: string): Promise<{
+export async function plan(goalId?: string, query = ''): Promise<{
   status: number;
   error?: string;
   items: PlanItem[];
@@ -43,8 +44,10 @@ export async function plan(goalId?: string): Promise<{
   weakestTopic?: string;
   goal?: { kind: string; title: string };
   focusLine?: { focus: string; slot: number; next: string | null; then: string | null } | null;
+  coach?: { summary: string; decisions: { id: string; kind: string; goalId: string; part: string | null; label: string; reason: string }[] } | null;
 }> {
-  return out(await briefRoute.GET(req(`/api/generate-brief${goalId ? `?goal=${goalId}` : ''}`)));
+  const q = [goalId ? `goal=${goalId}` : '', query].filter(Boolean).join('&');
+  return out(await briefRoute.GET(req(`/api/generate-brief${q ? `?${q}` : ''}`)));
 }
 
 export const keyProgress = (body: object) => progressRoute.POST(req('/api/patterns/progress', 'POST', body)).then(out);

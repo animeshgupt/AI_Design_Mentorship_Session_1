@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Headphones, PartyPopper, Plus, Repeat, Square, Check, X } from 'lucide-react';
 import { usePracticeData } from '@/components/PracticeData';
+import { CoachSuggestion, useAfterRung } from '@/components/CoachNotes';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -236,6 +237,9 @@ export default function PatternCoach({
   const [bestToday, setBestToday] = useState<number | null>(null);
   const [loop, setLoop] = useState(true);
   const audio = usePatternAudio();
+  // Two misses in a row on a key: ask the adaptive coach once whether to change course
+  const [misses, setMisses] = useState(0);
+  const coachTip = useAfterRung();
 
   // A new key starts a little under its best (or at the item's tempo)
   const startFor = useCallback(
@@ -248,6 +252,7 @@ export default function PatternCoach({
 
   function goToKey(i: number) {
     audio.stop();
+    setMisses(0);
     setIndex(i);
     setStreak(0);
     setBestToday(null);
@@ -298,6 +303,7 @@ export default function PatternCoach({
         updatedAt: new Date().toISOString(),
       });
     }
+    setMisses(0);
     if (streak + 1 >= 2) {
       setStreak(0);
       setBpm(b => Math.min(target.bpm + 40, b + TEMPO_STEP));
@@ -308,6 +314,8 @@ export default function PatternCoach({
   function missed() {
     setStreak(0);
     setBpm(b => Math.max(40, b - TEMPO_STEP));
+    if (misses + 1 >= 2) coachTip.ask({ itemId, rating: 2, notes: `missed twice in a row at ${bpm} BPM` });
+    setMisses(m => m + 1);
   }
 
   const learnedToday = mine.filter(r => r.reachedTarget && dayOf(r.updatedAt) === dayOf(new Date().toISOString())).length;
@@ -350,6 +358,17 @@ export default function PatternCoach({
   return (
     <section aria-label="Pattern coach" className="flex flex-col gap-5">
       {finished && <GoalFinished finished={finished} onClose={() => setFinished(null)} />}
+      {coachTip.suggestion && (
+        <CoachSuggestion
+          label={coachTip.suggestion.label}
+          reason={coachTip.suggestion.reason}
+          onAccept={async () => {
+            const s = await coachTip.accept();
+            if (s?.proposal.kind === 'tempo' && typeof s.proposal.bpm === 'number') setBpm(s.proposal.bpm);
+          }}
+          onDismiss={coachTip.dismiss}
+        />
+      )}
       {/* Where you are: recap or new key, and the count */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5">

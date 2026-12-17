@@ -47,51 +47,8 @@ import {
   type Step,
 } from '@/lib/tuneLadder';
 import { usePracticeData } from '@/components/PracticeData';
-
-// ---------- YouTube IFrame API (loaded once, no dependency) ----------
-type YTPlayer = {
-  playVideo(): void;
-  pauseVideo(): void;
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
-  getCurrentTime(): number;
-  getPlayerState(): number; // 1 playing, 2 paused
-  getDuration(): number;
-  setPlaybackRate(rate: number): void;
-  destroy(): void;
-};
-type YTNamespace = {
-  Player: new (
-    el: HTMLElement,
-    opts: {
-      videoId: string;
-      width?: string;
-      height?: string;
-      playerVars?: Record<string, number | string>;
-      events?: { onReady?: () => void };
-    }
-  ) => YTPlayer;
-};
-declare global {
-  interface Window {
-    YT?: YTNamespace;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-let ytApi: Promise<YTNamespace> | null = null;
-function loadYouTubeApi(): Promise<YTNamespace> {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  ytApi ??= new Promise(resolve => {
-    const previous = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      previous?.();
-      resolve(window.YT!);
-    };
-    const script = document.createElement('script');
-    script.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(script);
-  });
-  return ytApi;
-}
+import { CoachSuggestion, useAfterRung } from '@/components/CoachNotes';
+import { loadYouTubeApi, markUnplayable, playableOrder, UNPLAYABLE_CODES, type YTPlayer } from '@/lib/youtubePlayer';
 
 // ---------- data ----------
 type Timing = {
@@ -156,10 +113,14 @@ const RECORDINGS_NEEDED = 2;
 
 export default function TunePlayer({
   tuneId,
+  startStep,
 }: {
   tuneId: string;
   itemId?: string;
+  /** The adaptive coach's step for today (repeat or step back); none: the ladder's next */
+  startStep?: { rung: string; part: Span | null };
 }) {
+  const coachTip = useAfterRung();
   const [tune, setTune] = useState<Tune | null>(null);
   const [loadError, setLoadError] = useState('');
   const [recIndex, setRecIndex] = useState(0);
@@ -177,7 +138,9 @@ export default function TunePlayer({
   const [progressInDb, setProgressInDb] = useState(false);
   const [saving, setSaving] = useState(false);
   // A rung + part you picked; null: the ladder's next step
-  const [picked, setPicked] = useState<{ rung: RungId | 'review'; part: Span | null } | null>(null);
+  const [picked, setPicked] = useState<{ rung: RungId | 'review'; part: Span | null } | null>(
+    startStep && rungOf(startStep.rung) ? { rung: startStep.rung as RungId, part: startStep.part } : null
+  );
   const [peek, setPeek] = useState(false); // show a hidden chart anyway
   // Stand view: the chart first and large, the video a small strip (remembered on this device)
   // (The player only renders after a tap — never in the server HTML — so it can read storage here.)
@@ -235,8 +198,9 @@ export default function TunePlayer({
         const t: Tune | undefined = j.tunes?.find((x: Tune) => x.id === tuneId);
         if (!t) throw new Error('Tune not found');
         setTune(t);
-        const firstSynced = t.recordings.findIndex(r => r.annotated && r.youtubeId);
-        setRecIndex(firstSynced >= 0 ? firstSynced : 0);
+        // Synced recordings first, and any that refused to play here before go last
+        const order = playableOrder(t.recordings.map(r => r.youtubeId), i => !!t.recordings[i].annotated);
+        setRecIndex(order[0] ?? 0);
       })
       .catch(e => setLoadError(e.message || 'Could not load the tune'));
   }, [tuneId]);
@@ -301,6 +265,26 @@ export default function TunePlayer({
   }, [tuneId, localKey]);
 
   const recording = tune?.recordings[recIndex];
+  const [skipNote, setSkipNote] = useState('');
+  const failedHere = useRef(new Set<string>());
+  const onUnplayableRef = useRef<(id: string) => void>(() => {});
+  // Kept current in an effect, so the player's error handler sees the latest state
+  useEffect(() => {
+    onUnplayableRef.current = (id: string) => {
+      if (!tune) return;
+      markUnplayable(id);
+      failedHere.current.add(id);
+      const failedName = tune.recordings[recIndex]?.artist ?? 'That recording';
+      const order = playableOrder(tune.recordings.map(r => r.youtubeId), i => !!tune.recordings[i].annotated);
+      const next = order.find(i => !failedHere.current.has(tune.recordings[i].youtubeId));
+      if (next === undefined) {
+        setSkipNote(`None of these recordings will play here. Open one on YouTube instead.`);
+        return;
+      }
+      setSkipNote(`${failedName} won't play here, switched to ${tune.recordings[next].artist}.`);
+      chooseRecording(next);
+    };
+  });
   function chooseRecording(i: number) {
     setRecIndex(i);
     setTiming(null);
@@ -470,6 +454,11 @@ export default function TunePlayer({
             if (cancelled) return;
             setReady(true);
             setDuration(playerRef.current?.getDuration() ?? 0);
+          },
+          // Won't play on other sites (or is gone): try the next recording, quietly
+          onError: e => {
+            if (cancelled || !UNPLAYABLE_CODES.has(e.data)) return;
+            onUnplayableRef.current(videoId);
           },
         },
       });
@@ -679,6 +668,7 @@ export default function TunePlayer({
     const span = rungScope === 'tune' ? WHOLE : stepPart ?? WHOLE;
     const justDid = progressKey(rungId, span);
     if (r >= 3) await saveRung(rungId, span, true);
+    else coachTip.ask({ tuneId, rating: r });
     const recapKey = recap ? progressKey(recap.rung.id, recap.part ?? WHOLE) : null;
     if (r >= 3 && recap && recapKey !== justDid) {
       goTo(recap.rung.id, recap.part);
@@ -780,6 +770,20 @@ export default function TunePlayer({
     // the transport with the video as a small strip, then the form. CSS order moves the bands, so the
     // video never leaves its place in the page (moving it would restart the YouTube player).
     <div className="flex flex-col gap-4 text-left">
+      {coachTip.suggestion && (
+        <CoachSuggestion
+          label={coachTip.suggestion.label}
+          reason={coachTip.suggestion.reason}
+          onAccept={async () => {
+            const s = await coachTip.accept();
+            if (s?.step && rungOf(s.step.rung)) {
+              goTo(s.step.rung as RungId, s.step.part);
+              setFlow('new');
+            }
+          }}
+          onDismiss={coachTip.dismiss}
+        />
+      )}
       <div className="flex justify-end">
         <Button
           size="xs"
@@ -1133,6 +1137,16 @@ export default function TunePlayer({
             </select>
           )}
         </div>
+        {skipNote && (
+          <small className="text-muted-foreground">
+            {skipNote}{' '}
+            {recording?.youtubeId && (
+              <a href={`https://www.youtube.com/watch?v=${recording.youtubeId}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                Open on YouTube
+              </a>
+            )}
+          </small>
+        )}
         <div
           ref={hostRef}
           className={cn(

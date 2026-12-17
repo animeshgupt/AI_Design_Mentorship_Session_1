@@ -409,3 +409,21 @@
 **Next step:**
 - Play real sessions on the major-scale goal and check the ramp feels right
 - Vercel: production deploys from `main`, which is behind this branch
+
+## 2026-12-17 — Adaptive Coach and Session Player Fixes
+
+**Completed:** A Claude coach that makes pacing calls inside the ladder's rules, plus fixes to what the session player shows.
+
+**What we built:**
+- Adaptive coach (`src/lib/coach/`): Claude Opus 5.5 with strict tools proposes focus, new keys, starting tempo, a tune step, a short drill or a later review; guardrails reject anything outside the ladder (ramp/daily cap, ±8 BPM, one rung at a time, active goals only, no writes)
+- Three decision points: before each plan (8 s limit, else the usual plan), after a low rating (two misses or a 1–2 step rating → one Accept/Keep going card), weekly review in the Coach panel (Apply/Skip)
+- Every change shows a "Coach" tag, a one-line reason and "Do it the usual way"; "Adaptive coach" checkbox (off = the old plan exactly); history in `coach_decisions` (`supabase/migrations/20261217_coach_decisions.sql`, run by Animesh)
+- Session player: pattern coach notation now shows on app-built cards (related exercise, recap, extra keys); first-look tune cards get a Listen tab; recap tune cards open the tune player; recordings that won't play inside the app are skipped and tried last next time (`src/lib/youtubePlayer.ts`)
+- Tests: 57 (15 new for the coach, with a scripted fake model)
+
+**What surprised me:**
+- A rule meant for the warm-up ("routine cards have no panel") quietly hid notation on every app-built card
+- YouTube says a video exists (oEmbed OK) even when it refuses to play on other sites; only the player's error tells you
+
+**Next step:**
+- Use the coach in real sessions and judge its reasons; adjust before adding anything new

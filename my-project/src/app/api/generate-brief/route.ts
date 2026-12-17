@@ -36,6 +36,9 @@ import {
 import { findTune } from '@/lib/tunesStore';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { ladderState, stepText, type ProgressRow } from '@/lib/tuneLadder';
+import { buildCoachContext, preSession, recentDecisions, saveDecisions, type Decision } from '@/lib/coach/decisions';
+import { decided, decisionViews, drillItems, rungStep, rungText, withTimeout } from '@/lib/coach/apply';
+import type { CoachContext } from '@/lib/coach/tools';
 
 // For each tune item: today's new step on the learning ladder and a short recap of the last
 // one ("B section, Melody by ear; recap A section, Roots"). The tune player opens on the same.
@@ -240,8 +243,48 @@ export async function GET(req: NextRequest) {
     const askedFor = req.nextUrl.searchParams.get('goal');
     const { rows: ladderRows } = await fetchProgress().catch(() => ({ rows: [] as ProgressRow[] }));
     const sessionsSoFar = await sessionsBeforeToday(todayKey).catch(() => 0);
+    // A year of history: enough for the warm-up rotation (which exercise is longest unplayed)
+    // and for last session's topic set below.
+    const { rows: recentSessionRows } = await fetchSessionLog(365);
+    const patternRows = await fetchPatternProgress().catch(() => ({ configured: false, rows: [] }));
+
+    // Adaptive coach: before the plan is built, it may change today's focus, a skill goal's new
+    // keys or starting tempo, a tune goal's step, or add a short drill, within the ladders' rules.
+    // Off (?coach=off), no active goals, a failure or 8 seconds without an answer: the usual plan.
+    // ?skip=kind:goalId,… are the changes you put back to the usual way today.
+    const coachOn = req.nextUrl.searchParams.get('coach') !== 'off' && goals.some(g => g.status === 'active');
+    const skip = (req.nextUrl.searchParams.get('skip') ?? '').split(',').filter(Boolean);
+    let coachCtx: CoachContext | null = null;
+    const coachRun = coachOn
+      ? await withTimeout(
+          (async () => {
+            coachCtx = await buildCoachContext({
+              goals,
+              log: baseLog,
+              patternRows: patternRows.rows,
+              ladderRows,
+              sessions: recentSessionRows,
+              today: todayKey,
+              skip,
+              decisions: await recentDecisions(14),
+            });
+            return preSession(coachCtx);
+          })()
+        )
+      : null;
+    // A goal you picked yourself wins over the coach's focus. Saved only once they're applied.
+    const decisions: Decision[] = coachRun
+      ? await saveDecisions('pre-session', coachRun.proposals.filter(p => !(p.kind === 'focus' && askedFor)))
+      : [];
+    const coachFocus = decided(decisions, 'focus');
     const focus =
-      progress.find(g => g.id === askedFor && g.status === 'active') ?? pickFocusGoal(progress, todayKey, sessionsSoFar);
+      progress.find(g => g.id === askedFor && g.status === 'active') ??
+      progress.find(g => g.id === coachFocus?.goalId && g.status === 'active') ??
+      pickFocusGoal(progress, todayKey, sessionsSoFar);
+    // Off: no coach field at all, so the response is exactly the usual planner's
+    const coachOut = coachRun && coachCtx ? { summary: coachRun.summary, decisions: decisionViews(decisions, coachCtx) } : coachOn ? null : undefined;
+    const drills = drillItems(decisions);
+    const drillMinutes = drills.reduce((t, d) => t + d.minutes, 0);
     // "Focus today: … · Next session: … · Then: …" for the plan card
     const upcoming = upcomingFocus(progress, todayKey, sessionsSoFar).filter(g => g.id !== focus?.id);
     const goalName = async (g: GoalProgress) => (g.kind === 'tune' && g.tuneId ? ((await findTune(g.tuneId))?.title ?? g.tuneId) : g.label);
@@ -284,25 +327,24 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // A year of history: enough for the warm-up rotation (which exercise is longest unplayed)
-    // and for last session's topic set below.
-    const { rows: recentSessionRows } = await fetchSessionLog(365);
-
     // Pattern coach: per concept item, today's recap key (the learned key most overdue) and new
     // keys (easiest first; as many as its goal's ramp allows). The brief's key for the item
     // becomes the first of them.
-    const patternRows = await fetchPatternProgress().catch(() => ({ configured: false, rows: [] }));
     const patternToday: Record<string, { session: PatternSession; minor: boolean; conceptId: string; pattern: string }> = {};
     for (const e of log) {
       const pattern = currentPattern(e);
       const conceptId = pattern ? e.concepts.find(c => patternLine(c, pattern, 'C')) : undefined;
       if (!pattern || !conceptId) continue;
+      const owner = itemGoal(progress, log, e.id);
+      const usual = patternSession(patternRows.rows.filter(r => r.itemId === e.id && r.pattern === pattern), {
+        pattern,
+        perSession: owner?.newKeys,
+        recaps: recapDays(recentSessionRows, e.id),
+      });
+      // The coach's new keys for this goal, if it picked them (already checked against the ramp)
+      const coachKeys = owner ? decided(decisions, 'keys', owner.id) : undefined;
       patternToday[e.id] = {
-        session: patternSession(patternRows.rows.filter(r => r.itemId === e.id && r.pattern === pattern), {
-          pattern,
-          perSession: itemGoal(progress, log, e.id)?.newKeys,
-          recaps: recapDays(recentSessionRows, e.id),
-        }),
+        session: coachKeys ? { ...usual, newKeys: coachKeys.keys } : usual,
         minor: isMinor(getConcept(conceptId)),
         conceptId,
         pattern,
@@ -376,6 +418,7 @@ export async function GET(req: NextRequest) {
       const names = writtenNames(newKeys, minor);
       const related = relatedExercise(coached.conceptId, newKeys[0]);
       const teacher = plannable(log, [goalItem], new Set()).find(e => e.id !== goalItem.id);
+      const tempo = decided(decisions, 'tempo', focus.id);
       const coach = (itemId: string, conceptId: string, pattern: string, recap: string | null, keys: string[], of?: { index: number; total: number }) => ({
         itemId,
         conceptId,
@@ -383,6 +426,7 @@ export async function GET(req: NextRequest) {
         recap,
         newKeys: keys,
         ...(of ? { of } : {}),
+        ...(tempo && itemId === goalItem.id && !recap ? { bpm: tempo.bpm } : {}),
       });
       const ramp = focus.newKeys ?? 2;
       const rampText = `${newKeys.length} new key${newKeys.length === 1 ? '' : 's'} today${ramp < 4 ? ' (ramping up)' : ''}`;
@@ -438,11 +482,12 @@ export async function GET(req: NextRequest) {
           pattern: currentPattern(teacher) ?? undefined,
         });
       }
-      items.push(...otherRecaps);
-      // New: one time-boxed card per key, the goal's half shared evenly (less 2 min per other recap).
+      items.push(...otherRecaps, ...drills);
+      // New: one time-boxed card per key, the goal's half shared evenly (less 2 min per other
+      // recap and the coach's drills).
       // The first card is the goal's own item (its rating goes to Notion); the rest are logged
       // to session_log only. A key not clean when its time is up comes first next session.
-      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length);
+      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length - drillMinutes);
       newKeys.forEach((k, i) => {
         const minutes = Math.floor(newMinutes / newKeys.length) + (i < newMinutes % newKeys.length ? 1 : 0);
         const status = s.almost.includes(k) ? 'clean once already: clean again today to learn it' : '';
@@ -487,12 +532,26 @@ export async function GET(req: NextRequest) {
         repeatWarning: false,
         goal: { kind: focus.kind, title: focus.label || concept.name },
         focusLine,
+        coach: coachOut,
       });
     }
 
     // Everything else: the model plans from the items this session may use
     const activeRefs = new Set(progress.filter(g => g.status === 'active').map(goalRef));
     const planLog = plannable(log, focus ? goalItems(focus, log).concat(goalItem && !goalItems(focus, log).includes(goalItem) ? [goalItem] : []) : null, activeRefs);
+
+    // The coach's call on a tune goal's step: the planner is told, and the tune player opens on it
+    const rungTexts: Record<string, string> = {};
+    const rungSteps: Record<string, NonNullable<ReturnType<typeof rungStep>>> = {};
+    for (const d of decisions) {
+      if (d.kind !== 'rung' || !coachCtx) continue;
+      const tuneId = progress.find(g => g.id === d.goalId)?.tuneId;
+      const item = tuneId ? log.find(e => e.tune === tuneId) : undefined;
+      const text = rungText(d, coachCtx);
+      const step = rungStep(d, coachCtx);
+      if (item && text) rungTexts[item.id] = text;
+      if (item && step) rungSteps[item.id] = step;
+    }
 
     const client = new Anthropic();
     const message = await client.messages.create({
@@ -509,6 +568,7 @@ export async function GET(req: NextRequest) {
             starting,
             tuneProgress: {
               ...(await tuneProgressFor(log, ladderRows)),
+              ...rungTexts,
               ...Object.fromEntries(
                 Object.entries(patternToday).map(([id, p]) => [
                   id,
@@ -559,11 +619,12 @@ export async function GET(req: NextRequest) {
       brief.items = [
         ...brief.items.filter((i: { notionId: string }) => i.notionId !== goal.mainItemId),
         ...otherRecaps,
+        ...drills,
         ...brief.items
           .filter((i: { notionId: string }) => i.notionId === goal.mainItemId)
-          .map((i: { minutes: number }) => ({ ...i, part: 'new', minutes: Math.max(10, i.minutes - 2 * otherRecaps.length) })),
+          .map((i: { minutes: number }) => ({ ...i, part: 'new', minutes: Math.max(10, i.minutes - 2 * otherRecaps.length - drillMinutes) })),
       ];
-    }
+    } else brief.items.push(...drills);
 
     const logById = Object.fromEntries(log.map(e => [e.id, e]));
     brief.items = brief.items.map((item: any) => {
@@ -595,6 +656,7 @@ export async function GET(req: NextRequest) {
         // Today's pattern comes from code (the prompt told the model which one to use), so it's
         // logged with the session and can move the item up its ladder.
         pattern: logById[item.notionId] ? (currentPattern(logById[item.notionId]) ?? undefined) : undefined,
+        ...(rungSteps[item.notionId] ? { tuneStep: rungSteps[item.notionId] } : {}),
       };
     });
 
@@ -664,6 +726,7 @@ export async function GET(req: NextRequest) {
       repeatWarning,
       goal: goal ? { kind: goal.kind, title: goal.title } : undefined,
       focusLine,
+      coach: coachOut,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

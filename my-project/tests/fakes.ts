@@ -8,6 +8,7 @@
 // Any other network call throws.
 
 import { supabase } from '@/lib/supabase';
+import { setCoachClient, type CoachClient } from '@/lib/coach/agent';
 
 type Row = Record<string, unknown>;
 type Table = { rows: Row[]; pk: string[]; columns: Set<string>; defaults: () => Row };
@@ -45,6 +46,11 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
     defaults: () => ({ completed_at: new Date().toISOString() }),
   },
   tune_segments: { pk: [], columns: ['tune_id', 'start_bar', 'end_bar', 'learned_at'], defaults: () => ({}) },
+  coach_decisions: {
+    pk: ['id'],
+    columns: ['id', 'created_at', 'point', 'goal_id', 'kind', 'payload', 'reason', 'status'],
+    defaults: () => ({ id: uuid(), created_at: new Date().toISOString(), status: 'applied', payload: {} }),
+  },
 };
 
 export const db: Record<string, Table | undefined> = {};
@@ -288,9 +294,38 @@ export async function globalFetch(input: string | URL | Request, init?: RequestI
   throw new Error(`Unexpected network call in a test: ${url}`);
 }
 
+// ─── The adaptive coach's model ───────────────────────────────────────────────
+// Scripted replies, one per request: tool calls, a closing line, a refusal… With no script left
+// the coach says it has nothing to change (so the usual plan stands).
+
+type Reply = { stop_reason: string; content: unknown[] };
+export const coach = { calls: 0, script: [] as Reply[], requests: [] as Record<string, unknown>[] };
+let toolSeq = 0;
+export const toolUse = (...calls: [string, Record<string, unknown>][]): Reply => ({
+  stop_reason: 'tool_use',
+  content: [{ type: 'thinking', thinking: '', signature: 'sig' }, ...calls.map(([name, input]) => ({ type: 'tool_use', id: `toolu_${++toolSeq}`, name, input }))],
+});
+export const endTurn = (text = 'The usual plan is right today.'): Reply => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }] });
+export const refusal = (): Reply => ({ stop_reason: 'refusal', content: [] });
+export const maxTokens = (): Reply => ({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Let me th' }] });
+
+const fakeCoach: CoachClient = {
+  beta: {
+    messages: {
+      create: async params => {
+        coach.calls++;
+        coach.requests.push(JSON.parse(JSON.stringify(params)));
+        const r = coach.script.shift() ?? endTurn();
+        return { id: `msg_${coach.calls}`, type: 'message', role: 'assistant', model: params.model, usage: { input_tokens: 1, output_tokens: 1 }, ...r } as never;
+      },
+    },
+  },
+};
+
 export function installFakes() {
   (supabase as unknown as { from: (t: string) => Query }).from = (t: string) => new Query(t);
   globalThis.fetch = globalFetch as typeof fetch;
+  setCoachClient(fakeCoach);
 }
 
 /** Everything back to empty: tables, Notion, the fake model. */
@@ -300,6 +335,9 @@ export function resetAll(opts: Parameters<typeof resetDb>[0] = {}) {
   notion.writes.length = 0;
   model.extraIds = [];
   model.calls = 0;
+  coach.calls = 0;
+  coach.script = [];
+  coach.requests = [];
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

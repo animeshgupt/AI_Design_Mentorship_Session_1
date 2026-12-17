@@ -484,4 +484,5 @@ export type PatternCoachPlan = {
   recap: string | null;
   newKeys: string[];
   of?: { index: number; total: number };
+  bpm?: number; // the coach's starting tempo for today
 };
