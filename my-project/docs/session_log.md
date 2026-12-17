@@ -441,3 +441,41 @@
 
 **Next step:**
 - Run the two SQL files, then try notes and the quiz for a week
+
+## 2026-12-17 — Quiz page: notation, ear and sequences (not committed)
+
+**What was built:**
+- Quiz tab next to Today and Library; the Today tile and the coach panel button open it (Start on the tile begins today's set)
+- Today's set as before (due first, 2 new a day), plus Practise by type with per-section due count and 7-day accuracy
+- New cards. Notation: read a note, interval (melodic or stacked), key signature, find the wrong note; spell and name stay. Ear: harmonic intervals, scales, dim7, and pick-the-melody from 4 staffs; Slower replay. Sequences: which progression (read as voicings or heard) and which scale + pattern (read or heard), plus ii-V-Is found in a goal tune's changes
+- Staff renderer: stacked chords, a progression's chords one a bar, key signatures, compact staffs
+- Tests F1–F6 (73 in all): 4 distinct options and one answer for every type, written names only, all 12 keys, free practice doesn't finish the daily set, playable sounds
+
+**Next step:**
+- Ani tries the page; commit when he says
+
+## 2026-12-17 — Quiz UI redesign (not committed)
+
+**What was built:**
+- Quiz stays its own tab. Overview: a "Today's set" card with a progress ring (x of 5) and Start/Continue; four large type tiles in a 2×2 grid (tap one, pick 5 or 10, Start) with cards due and a 7-day accuracy bar; a Weak spots row (3 most-missed cards) with "Practise these"
+- A round now fills the screen (only a close X): thin progress bar, "3 of 5", a section chip, the question, a larger staff, a big round Play button with Play again / Slower and moving bars while it plays, answers A–D in a 2×2 grid
+- Keys: 1–4 or A–D to answer, Enter for Next, Esc to close. Green/red answers, a shake on wrong and a check pop on right (off with reduced motion). Next pinned bottom-right
+- Results: big score, per-section breakdown, misses with the right answer (Hear it for ear cards), Review misses / One more round / Done
+- Views split into `QuizViews.tsx` (draws from props) so they can be previewed with stub data. Test F7 for weak spots (74 tests)
+- No streak count: answers keep only the last day each card was seen, so days in a row can't be counted without a history table
+
+**Next step:**
+- Ani tries it on the iPad and phone; commit when he says
+
+## 2026-12-17 — Quiz full screen, and a small Quiz tile on Today (not committed)
+
+- Top tabs: Today · Library · Quiz; on a phone the tabs you're not on show only their icon, so all three fit
+- The Quiz page runs edge to edge, with a Full screen button (browser full screen; not on iPhone). A round enters full screen when allowed and leaves it at the end
+- Today: the Practice items tile is gone; a small Quiz tile (cards left today, Start, Open) takes its place in the row with Week, Streak and Last session. The wide quiz row is gone too
+- Later the same day: Ani only wanted Quiz as its own tab, not full screen. The Full screen button and browser full screen are gone; the Quiz page uses the normal page width, and a round or its results now show as a card on the Quiz tab with the top bar still there. The redesigned look, A–D answers, keys and animations stay
+
+## 2026-12-17 — Quiz streak (not committed)
+
+- New table `quiz_days` (supabase/migrations/20261217_quiz_days.sql): one row per local day today's set was finished. Free practice doesn't count
+- Streak = days in a row ending today or yesterday (not broken until a whole day is missed); best = longest run. Shown with a flame on the Quiz overview (with best), the Today Quiz tile, and the results after today's set. Hidden if the table isn't there
+- Tests F8 (gaps, today vs yesterday, month/year and clock-change edges) and F9 (records once a day, practice doesn't, missing table) — 76 tests

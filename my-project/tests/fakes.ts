@@ -51,6 +51,11 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
     columns: ['id', 'card_key', 'kind', 'due_on', 'interval_days', 'ease', 'last_result', 'reps', 'lapses', 'introduced_on', 'last_seen_on'],
     defaults: () => ({ id: uuid(), interval_days: 0, ease: 2.5, reps: 0, lapses: 0 }),
   },
+  quiz_days: {
+    pk: ['day'],
+    columns: ['day', 'cards', 'correct', 'completed_at'],
+    defaults: () => ({ cards: 0, correct: 0, completed_at: new Date().toISOString() }),
+  },
   coach_decisions: {
     pk: ['id'],
     columns: ['id', 'created_at', 'point', 'goal_id', 'kind', 'payload', 'reason', 'status'],

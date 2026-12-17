@@ -332,3 +332,8 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 - Alternative: note-by-note tapping, or cards written by Claude
 - Reason: clear right/wrong feedback in a few minutes, deterministic and testable, no API cost
 - Implication: "Spell it" picks the correctly spelled set among near-misses; cards come only from active goals and this week's practice
+
+**Decision: The quiz gets its own page, in three sections** (2026-12-17)
+- Alternative: keep the quiz as a dialog off the Today tile
+- Reason: Ani wanted notation, ear and sequence questions with room to practise one type at a time
+- Implication: a Quiz top tab (`?view=quiz`) with today's set and practice by type (Notation, Ear, Sequences, Mixed, rounds of 5 or 10). The section comes from the card key, so no new column. Free-practice answers move the spacing but leave `last_seen_on` alone, so they never finish today's set. "Sequences" means "which progression / which scale pattern is this", read or heard (Ani's pick on the decision card), not "what comes next"
