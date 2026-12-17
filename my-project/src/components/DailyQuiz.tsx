@@ -11,7 +11,10 @@ import { Card } from '@/components/ui/card';
 import { Widget } from '@/components/HomeWidgets';
 import { localDateKey } from '@/lib/dates';
 import { SECTIONS, type QuizCard, type Streak } from '@/lib/quiz';
-import { minutesFor, QuestionView, QuizHome, ResultsView, StreakLine, type OverviewData, type PracticeChoice, type Result } from '@/components/QuizViews';
+import { MicToggle, minutesFor, QuestionView, QuizHome, ResultsView, StreakLine, type OverviewData, type PracticeChoice, type ReadingRecord, type Result } from '@/components/QuizViews';
+import { ReadingDrill } from '@/components/ReadingDrill';
+import { useMicNotes, useMicPreference } from '@/components/useMicNotes';
+import { nameOfPc, writtenPcOf } from '@/lib/pitch';
 
 const OPEN = 'jazz-coach:open-quiz';
 const CHANGED = 'jazz-coach:quiz-changed';
@@ -30,7 +33,7 @@ export function openDailyQuiz(opts: { start?: boolean } = {}) {
 type Daily = { configured: boolean; cards: QuizCard[]; answeredToday: number; done: boolean; streak: Streak | null };
 type Run =
   | { mode: 'daily'; round: number }
-  | { mode: 'practice'; section: PracticeChoice | 'weak'; count: 5 | 10; round: number }
+  | { mode: 'practice'; section: PracticeChoice | 'weak' | 'notes'; count: 5 | 10; round: number }
   | { mode: 'review'; cards: QuizCard[]; round: number }; // the misses from the last round, again
 
 async function getJson<T>(url: string): Promise<T> {
@@ -41,6 +44,7 @@ async function getJson<T>(url: string): Promise<T> {
 }
 const loadDaily = (round: number) => getJson<Daily>(`/api/quiz?today=${localDateKey()}&round=${round}`);
 const loadOverview = () => getJson<OverviewData>(`/api/quiz?today=${localDateKey()}&overview=1`);
+const loadReading = () => getJson<ReadingRecord>('/api/reading');
 const loadPractice = (section: string, count: number, round: number) =>
   getJson<{ cards: QuizCard[] }>(`/api/quiz?today=${localDateKey()}&mode=practice&section=${section}&count=${count}&round=${round}`);
 
@@ -166,6 +170,8 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
   });
   const [selected, setSelected] = useState<PracticeChoice | null>(null);
   const [count, setCount] = useState<5 | 10>(5);
+  const [reading, setReading] = useState<ReadingRecord | null>(null);
+  const [readingOpen, setReadingOpen] = useState(false);
   const refresh = useCallback(() => {
     loadOverview()
       .then(o => {
@@ -173,9 +179,13 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
         setError('');
       })
       .catch(e => setError(e.message));
+    loadReading()
+      .then(setReading)
+      .catch(() => setReading(null)); // the drill still runs without its history
   }, []);
   const endRun = () => {
     setRun(null);
+    setReadingOpen(false);
     refresh();
   };
   useEffect(() => {
@@ -194,6 +204,8 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
     window.addEventListener(OPEN, onOpen);
     return () => window.removeEventListener(OPEN, onOpen);
   }, []);
+
+  if (readingOpen) return <ReadingDrill record={reading} onExit={endRun} />;
 
   // A round takes the overview's place on the Quiz tab (the top bar stays)
   if (run) {
@@ -219,6 +231,9 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
         onStartDaily={round => setRun({ mode: 'daily', round })}
         onPractise={section => setRun({ mode: 'practice', section, count, round: 0 })}
         onPractiseWeak={() => setRun({ mode: 'practice', section: 'weak', count: 5, round: 0 })}
+        onNameNotes={() => setRun({ mode: 'practice', section: 'notes', count: 10, round: 0 })}
+        onReading={() => setReadingOpen(true)}
+        reading={reading}
         titleRef={titleRef}
       />
   );
@@ -235,6 +250,8 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
   const [error, setError] = useState('');
   const [round, setRound] = useState(run.round);
   const [playing, setPlaying] = useState(false);
+  const [heard, setHeard] = useState<string | null>(null);
+  const [micOn, setMicOn] = useMicPreference();
   const requeued = useRef(new Set<string>());
   const playTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const sound = useQuizAudio();
@@ -261,7 +278,9 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
 
   useEffect(() => () => clearTimeout(playTimer.current), []);
   // Each new question starts at the top of the page
-  useEffect(() => window.scrollTo({ top: 0 }), [index]);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [index]);
 
   const card = queue[index];
   const finished = state === 'ready' && index >= queue.length;
@@ -296,9 +315,10 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
   );
 
   const answer = useCallback(
-    (i: number) => {
+    (i: number, played: string | null = null) => {
       if (!card || picked !== null) return;
       setPicked(i);
+      setHeard(played);
       const right = i === card.answer;
       if (!results.some(r => r.card.key === card.key)) {
         setResults(rs => [...rs, { card, right }]);
@@ -317,8 +337,22 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
     [card, picked, results, practice]
   );
 
+  // Played on the horn: the written note, matched to a choice (a note that isn't one is wrong)
+  const canPlay = !!card?.optionPcs && !finished;
+  const onNote = useCallback(
+    (concertMidi: number) => {
+      if (!card?.optionPcs || picked !== null) return;
+      const pc = writtenPcOf(concertMidi);
+      const i = card.optionPcs.indexOf(pc);
+      answer(i, i >= 0 ? card.options[i] : nameOfPc(pc));
+    },
+    [card, picked, answer]
+  );
+  const mic = useMicNotes(onNote, { enabled: micOn && canPlay, paused: playing || picked !== null });
+
   const next = useCallback(() => {
     setPicked(null);
+    setHeard(null);
     setIndex(i => i + 1);
     if (index + 1 >= queue.length) window.dispatchEvent(new Event(CHANGED));
   }, [index, queue.length]);
@@ -330,7 +364,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
       if (e.key === 'Escape') return onExit();
       if (!card || finished) return;
       const i = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase());
-      if (picked === null && i >= 0 && e.key.length === 1) {
+      if (picked === null && i >= 0 && e.key.length === 1 && card.options.length <= 4) {
         e.preventDefault();
         answer(i);
       } else if (picked !== null && (e.key === 'Enter' || e.key === 'ArrowRight')) {
@@ -353,7 +387,9 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
           ? 'Mixed'
           : run.section === 'weak'
             ? 'Weak spots'
-            : (SECTIONS.find(s => s.id === run.section)?.label ?? '');
+            : run.section === 'notes'
+              ? 'Name the note'
+              : (SECTIONS.find(s => s.id === run.section)?.label ?? '');
   const shown = Math.min(index + 1, queue.length);
   const progress = finished ? 1 : queue.length ? index / queue.length : 0;
 
@@ -375,6 +411,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
         <div className="h-1 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={finished ? queue.length : index}>
           <div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-spring" style={{ width: `${progress * 100}%` }} />
         </div>
+        {canPlay && state === 'ready' && <MicToggle on={micOn} status={mic.status} level={mic.level} onChange={setMicOn} />}
       </div>
 
       <Card className="overflow-x-hidden px-5 pb-24 sm:px-8">
@@ -391,7 +428,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
             </div>
           )}
           {state === 'ready' && card && !finished && (
-            <QuestionView key={`${card.key}:${index}`} card={card} picked={picked} playing={playing} onPick={answer} onPlay={slow => card.audio && play(card.audio, slow)} />
+            <QuestionView key={`${card.key}:${index}`} card={card} picked={picked} heard={heard} playing={playing} onPick={i => answer(i)} onPlay={slow => card.audio && play(card.audio, slow)} />
           )}
           {finished && (
             <ResultsView
