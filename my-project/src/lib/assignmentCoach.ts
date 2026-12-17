@@ -31,7 +31,7 @@ const TOOL: Anthropic.Tool = {
       shape: {
         type: 'string',
         enum: ['upDown', 'asWritten'],
-        description: '"upDown": a set of notes (scale, chord tones), shown going up then back down. "asWritten": a line or lick whose order matters, shown exactly as given (repeats allowed, degrees above 7 for the upper octave, e.g. 9 for the 2nd an octave up).',
+        description: '"upDown": a set of notes (scale, chord tones), shown going up then back down. "asWritten": a line or lick whose order matters, shown exactly as given (repeats allowed; 9 for the 2nd an octave up; a leading minus for a note below the root, e.g. \"-6\" for the 6th under it).',
       },
       allKeys: { type: 'boolean', description: 'True when it should be played in all 12 keys.' },
       keys: {
@@ -61,7 +61,7 @@ const system = (today: string) => `You read a jazz teacher's weekly assignment f
 - Today is ${today}. His next lesson is ${nextLesson(today)}. Sessions are 30–40 minutes, about one a day; teacher's work gets at most ${MAX_BLOCK_MINUTES} minutes of a session.
 - Keys are written (alto) pitch. Never concert pitch.
 - Work out what he's really asked to do. "In all scales" or "in all keys" for a set of degrees usually means the same degrees from all 12 roots; if it could mean something else, take the likely reading and ask in "question".
-- Degrees: "flat 5" is b5, "sharp 9" is #9, "flat 7" is b7. Keep his order.
+- Degrees: "flat 5" or "5b" is b5, "sharp 9" is #9, "7b" is b7. Keep his order. A sequence he lists in a set order (e.g. "1 b3 5 b7 6 and b7 5 b3 1 6") is a line: shape asWritten, the whole line as one formula, and a note that falls below the root after coming down (the last 6 there) is "-6".
 - Choose the split: spread keys over the days left for anything that needs real time per key; every key every session only when each key takes a minute or two.
 - Whenever it can be written as notes, give the formula so he gets notation in every key: a set of tones, or a line or lick as degrees in order.
 - Break it into small steps that build up, so each key's time has a clear shape.

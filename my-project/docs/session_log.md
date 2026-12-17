@@ -505,3 +505,7 @@
 
 **Next step:**
 - Ani tries it with this week's real assignment; check the coach's reading on a few different kinds (a scale set, a lick, an etude)
+
+## 2026-12-17 — Coach chat uses the breakdown
+
+- Coach chat: "I need to practise …" now shows the breakdown card (same as the Teacher's work tile), saved on tap; it no longer adds a bare Notion item. Lines with suffix flats and a low ending note render in every key. Chat history skips empty turns (cards) so the next message doesn't fail. 100 tests

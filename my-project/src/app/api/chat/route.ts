@@ -7,13 +7,16 @@ import { fetchGoals, updateGoal } from '@/lib/goals';
 import { setGoal, GoalsNotMigratedError } from '@/lib/goalActions';
 import { allTunes, normalizeTitle } from '@/lib/tunesStore';
 import { getConcept, library } from '@/lib/library';
+import { interpretAssignment } from '@/lib/assignmentCoach';
+import type { AssignmentDraft } from '@/lib/assignments';
+import { localDateKey, parseDateKey } from '@/lib/dates';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
 const tools: Anthropic.Tool[] = [
   {
     name: 'add_practice_topic',
-    description: 'Add a new practice topic to the user\'s Notion practice log (their long-term inventory, not today\'s plan). Use this when the user asks to add a new topic, exercise, or item to their practice list in general.',
+    description: 'Add a plain topic to the user\'s Notion practice log (their long-term inventory, not today\'s plan), exactly as named. Only when they ask for a plain item as is. For something they need to practise (an exercise, notes or degrees, a pattern or scale in keys, a teacher\'s assignment), use break_down_practice instead.',
     input_schema: {
       type: 'object' as const,
       properties: {
@@ -21,6 +24,17 @@ const tools: Anthropic.Tool[] = [
         notes: { type: 'string', description: 'Optional notes about this topic (e.g. what to focus on, context)' },
       },
       required: ['topic'],
+    },
+  },
+  {
+    name: 'break_down_practice',
+    description: 'When the user says what they need to practise (a teacher\'s assignment, an exercise, degrees like "1 3 b5 6 b7", a pattern in all keys): read it into a breakdown with notation in every key, the keys, how they spread over the days to the lesson, minutes and small steps. It is shown to the user as a card to check, change and save; nothing is saved until they tap Save. Pass their words as they said them.',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        text: { type: 'string', description: 'What they need to practise, in their own words (add any detail from the conversation)' },
+      },
+      required: ['text'],
     },
   },
   {
@@ -79,7 +93,24 @@ For "add" or the "new_topic" side of "swap", new_topic must be the exact name of
   },
 ];
 
-async function executeTool(
+type ToolOutcome = { result: string; draft?: AssignmentDraft };
+
+async function executeTool(name: string, input: Record<string, any>, log: PracticeLogEntry[], today: string): Promise<ToolOutcome> {
+  if (name === 'break_down_practice') {
+    try {
+      const draft = await interpretAssignment(String(input.text ?? ''), today);
+      return {
+        draft,
+        result: `Shown as a card for the user to check and save (not saved yet): ${draft.understood}${draft.question ? ` Open question on the card: ${draft.question}` : ''} Say in one short line that it's below to check and save; don't repeat the details.`,
+      };
+    } catch (err) {
+      return { result: `Couldn't break it down: ${(err as Error).message}` };
+    }
+  }
+  return { result: await executeInventoryTool(name, input, log) };
+}
+
+async function executeInventoryTool(
   name: string,
   input: Record<string, any>,
   log: PracticeLogEntry[]
@@ -155,8 +186,9 @@ async function executeTool(
 }
 
 export async function POST(req: NextRequest) {
-  const { messages, log, plan }: { messages: Message[]; log: PracticeLogEntry[]; plan: string } =
+  const { messages, log, plan, today: sentToday }: { messages: Message[]; log: PracticeLogEntry[]; plan: string; today?: string } =
     await req.json();
+  const today = parseDateKey(sentToday) ?? localDateKey();
 
   const client = new Anthropic();
 
@@ -173,7 +205,8 @@ Today's generated plan:
 ${plan}
 
 Tools available:
-- add_practice_topic / update_practice_topic: mutate the long-term Notion inventory directly — these apply immediately.
+- break_down_practice: when the user tells you something they need to practise (a teacher's assignment, degrees, a pattern in keys, an exercise). Shows a breakdown card (notation per key, keys, time split, steps) they check and save. Prefer it over add_practice_topic.
+- add_practice_topic / update_practice_topic: mutate the long-term Notion inventory directly — these apply immediately. add_practice_topic only for a plain item they ask to add as is.
 - propose_plan_change: suggest a change to TODAY's plan only. This never applies automatically — it shows the user a card to accept or reject. Use this, not the inventory tools, when the user is talking about today's session specifically (swap an item, remove one, add one, change timing).
 - set_goal: set a goal (a tune or a Foundations skill, optional target date) — applies immediately. Use it, not add_practice_topic, when the user wants to work toward a tune or skill.
 
@@ -252,9 +285,11 @@ For everything else: keep responses short and practical. They're in the middle o
           const toolResults: Anthropic.ToolResultBlockParam[] = [];
 
           for (const tool of toolUses) {
-            const result = await executeTool(tool.name, tool.input, log);
+            const { result, draft } = await executeTool(tool.name, tool.input, log, today);
+            // A breakdown to check: shown as a card, saved only when the user taps Save
+            if (draft) controller.enqueue(encode({ type: 'assignment', draft }));
             // Goals or practice items changed: the app reloads its shared copy so every view updates
-            if (tool.name !== 'propose_plan_change') controller.enqueue(encode({ type: 'changed' }));
+            else if (tool.name !== 'propose_plan_change') controller.enqueue(encode({ type: 'changed' }));
             toolResults.push({
               type: 'tool_result',
               tool_use_id: tool.id,

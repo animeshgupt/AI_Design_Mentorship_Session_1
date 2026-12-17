@@ -6,7 +6,7 @@
 // never becomes a Notion practice item: each session gets one card per key in Technique, logged
 // to session_log as "routine:assignment:<id>:<concert key>", and progress is read back from there.
 
-import { concertNameFor, spellFormula, writtenKeyName, type NotationData } from './notation';
+import { concertNameFor, notePosition, spellFormula, writtenKeyName, type NotationData, type NotationNote } from './notation';
 import { cycleKey, KEY_ORDER } from './patternCoach';
 import { routineId } from './routine';
 
@@ -79,13 +79,19 @@ export const ALL_KEYS = KEY_ORDER;
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
-/** Degrees only ("1 3 b5 6 b7"), and only if every one of them can be written out. */
+/**
+ * Degrees only ("1 3 b5 6 b7"), and only if every one of them can be written out. Accepts
+ * "3b" for b3 and ♭/♯; a leading "-" is the degree an octave below the root ("-6").
+ */
 export function cleanFormula(v: unknown): string | null {
-  const s = text(v, 60).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/,/g, ' ');
-  const tokens = s.split(/\s+/).filter(Boolean);
-  if (!tokens.length || tokens.length > 16 || !tokens.every(t => /^(bb|b|##|#)?(1[0-5]|[1-9])$/.test(t))) return null;
+  const s = text(v, 80).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/,/g, ' ');
+  const tokens = s
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(t => t.replace(/^(-?)(\d+)(bb|b|##|#)$/, '$1$3$2')); // "3b" → "b3"
+  if (!tokens.length || tokens.length > 24 || !tokens.every(t => /^-?(bb|b|##|#)?(1[0-5]|[1-9])$/.test(t))) return null;
   const formula = tokens.join(' ');
-  return spellFormula('C', formula) ? formula : null;
+  return spellFormula('C', formula.replace(/(^|\s)-/g, '$1')) ? formula : null;
 }
 
 /**
@@ -208,13 +214,27 @@ export function playsOf(rows: { notion_id: string; practiced_at: string }[], id:
 
 // ─── Notation ─────────────────────────────────────────────────────────────────
 
-/** The formula in one key, written pitch: a set of notes up then back down, or a line as written. */
+const ALTO_LOW = 3 * 12 + 10; // written Bb3
+const ALTO_HIGH = 6 * 12 + 5; // written F6
+const shiftOctave = (n: NotationNote, by: number): NotationNote => ({ ...n, key: n.key.replace(/\/(\d+)$/, (_, o) => `/${Number(o) + by}`) });
+
+/**
+ * The formula in one key, written pitch: a set of notes up then back down, or a line as written
+ * ("-6" an octave below the root). Moved by an octave when that keeps it on the horn.
+ */
 export function assignmentNotation(formula: string, concertKey: string, shape: Shape = 'upDown'): NotationData | null {
-  const s = spellFormula(concertKey, formula);
+  const tokens = formula.split(/\s+/).filter(Boolean);
+  const s = spellFormula(concertKey, tokens.map(t => t.replace(/^-/, '')).join(' '));
   if (!s) return null;
-  const down = shape === 'upDown' ? s.notes.slice(0, -1).reverse() : [];
+  let notes = s.notes.map((n, i) => (tokens[i].startsWith('-') ? shiftOctave(n, -1) : n));
+  if (shape === 'upDown') notes = [...notes, ...notes.slice(0, -1).reverse()];
+  const abs = notes.map(n => notePosition(n).absolute);
+  const lo = Math.min(...abs);
+  const hi = Math.max(...abs);
+  if (lo < ALTO_LOW && hi + 12 <= ALTO_HIGH) notes = notes.map(n => shiftOctave(n, 1));
+  else if (hi > ALTO_HIGH && lo - 12 >= ALTO_LOW) notes = notes.map(n => shiftOctave(n, -1));
   return {
-    lines: [{ notes: [...s.notes, ...down] }],
+    lines: [{ notes }],
     concertLabel: '',
     writtenLabel: `${s.names.join(' ')} · ${s.writtenRoot}`,
   };

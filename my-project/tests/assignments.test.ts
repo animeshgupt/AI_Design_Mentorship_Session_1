@@ -242,3 +242,20 @@ test('H12 · without the table: the list is empty and saving names the migration
   assert.equal(saved.status, 500);
   assert.match(saved.error, /20261220_assignments/);
 });
+
+test('H13 · a line as typed ("1 3b 5 7b 6 and 7b 5 3b 1 6"): flats after the number, a low 6, on the horn in every key', () => {
+  assert.equal(cleanFormula('1 3b 5 7b 6 7b 5 3b 1 -6'), '1 b3 5 b7 6 b7 5 b3 1 -6');
+  assert.equal(cleanFormula('1 3b 5 x'), null);
+  const line = '1 b3 5 b7 6 b7 5 b3 1 -6';
+  const c = assignmentNotation(line, concertFromWritten('C')!, 'asWritten')!;
+  assert.equal(c.lines[0].notes.length, 10);
+  // In C the low 6 (A3) is below the horn, so the whole line moves up an octave
+  const abs = c.lines[0].notes.map(n => notePosition(n).absolute);
+  assert.equal(abs[9], abs[0] - 3);
+  for (const k of ALL_KEYS) {
+    for (const note of assignmentNotation(line, k, 'asWritten')!.lines[0].notes) {
+      const { absolute } = notePosition(note);
+      assert.ok(absolute >= 3 * 12 + 10 && absolute <= 6 * 12 + 5, `${keyLabel(k)}: ${note.key}`);
+    }
+  }
+});
