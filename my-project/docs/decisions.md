@@ -379,3 +379,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: leave new items to the planner model, which in a goal session never saw them
 - Reason: Ani asked that an item added in the Coach chat reliably reaches the next plan, and that he's asked whether it should be a goal. He chose to ask only for practice items, not for teacher's assignments (those already get their own slot each session until the lesson)
 - Implication: an ungrouped item never played yet is "new": up to 2 a session (oldest first, 5 min each, in Technique) are put in by code, the rest come next time. After the chat adds an item, today's plan rebuilds (or asks, if edited) and a card asks "Make it a goal too?"
+
+**Decision: The login cookie holds a signed token, and wrong guesses are slowed and locked out** (2026-12-18)
+- Alternative: keep storing APP_PASSWORD itself in the cookie with no limit on guesses
+- Reason: a live-app security check found the cookie held the password for a year and nothing stopped repeated guesses; anyone who guessed it could run up the Claude API bill. Ani chose to fix it along with the Next.js upgrade
+- Implication: `src/lib/auth.ts` signs a fixed label with the password (HMAC-SHA256) and the middleware compares in constant time. Changing APP_PASSWORD signs everyone out, and the upgrade signs out existing devices once. A wrong password waits 1 s; 5 wrong tries from one IP lock it for the rest of 15 minutes. The count is in server memory, so it is best-effort on Vercel (per instance, reset by a cold start)
