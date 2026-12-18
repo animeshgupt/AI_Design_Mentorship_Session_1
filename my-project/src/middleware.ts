@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { AUTH_COOKIE, isValidSession } from '@/lib/auth';
 
-const COOKIE_NAME = 'app_auth';
 const PUBLIC_PATHS = ['/login', '/api/login'];
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (PUBLIC_PATHS.some(p => pathname.startsWith(p)) || pathname.startsWith('/_next') || pathname === '/favicon.ico') {
     return NextResponse.next();
   }
 
-  const authed = req.cookies.get(COOKIE_NAME)?.value === process.env.APP_PASSWORD;
+  const authed = await isValidSession(req.cookies.get(AUTH_COOKIE)?.value, process.env.APP_PASSWORD);
   if (authed) return NextResponse.next();
 
   if (pathname.startsWith('/api')) {
