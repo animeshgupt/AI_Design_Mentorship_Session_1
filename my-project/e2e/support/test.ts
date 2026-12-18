@@ -34,7 +34,9 @@ export const test = base.extend<Fixtures>({
     const api = new MockApi();
     await api.install(page, baseURL!);
     if (signedIn) {
-      await context.addCookies([{ name: 'app_auth', value: APP_PASSWORD, url: baseURL! }]);
+      // Sign in through the real /api/login, so the cookie is whatever the server issues
+      const res = await context.request.post('/api/login', { data: { password: APP_PASSWORD } });
+      expect(res.ok(), `signing in with E2E_APP_PASSWORD failed (${res.status()})`).toBe(true);
     }
     await use(api);
     expect.soft(api.unknown, 'API calls the fake backend has no answer for').toEqual([]);
