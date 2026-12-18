@@ -69,6 +69,8 @@ export function CoachToggle({ session = false, className }: { session?: boolean;
       onClick={() => setOpen(o => !o)}
       aria-expanded={open}
       aria-controls="practice-chat"
+      // The word is hidden on a phone, so the label keeps a name for screen readers
+      aria-label="Coach"
       className={cn('gap-2 pointer-coarse:h-11', !open && 'text-muted-foreground', className)}
     >
       <MessageCircle className="size-4" aria-hidden />

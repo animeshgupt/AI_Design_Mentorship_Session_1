@@ -379,3 +379,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: leave new items to the planner model, which in a goal session never saw them
 - Reason: Ani asked that an item added in the Coach chat reliably reaches the next plan, and that he's asked whether it should be a goal. He chose to ask only for practice items, not for teacher's assignments (those already get their own slot each session until the lesson)
 - Implication: an ungrouped item never played yet is "new": up to 2 a session (oldest first, 5 min each, in Technique) are put in by code, the rest come next time. After the chat adds an item, today's plan rebuilds (or asks, if edited) and a card asks "Make it a goal too?"
+
+**Decision: End-to-end tests run against the Vercel preview with a fake backend in the browser** (2026-12-18)
+- Alternative: let the tests use the preview's real Notion, Supabase and Claude
+- Reason: previews share production's data, so a test that logs a session or adds an item would write into Ani's real Practice Log and streak, and Claude answers differ run to run. Ani asked for every flow to be tested on every PR, before it goes live
+- Implication: Playwright (`e2e/`) answers every `/api` call from `e2e/support/mockApi.ts`; only sign-in and the 401 checks use the real server, read-only. Flows are listed in `FLOWS.md`. `.github/workflows/e2e.yml` runs on each finished jazzcoach preview (needs the `E2E_APP_PASSWORD` and `VERCEL_AUTOMATION_BYPASS_SECRET` repo secrets). A test fails on any red console error or an API call the fake backend doesn't know
