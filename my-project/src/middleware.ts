@@ -4,7 +4,7 @@ const COOKIE_NAME = 'app_auth';
 const PUBLIC_PATHS = ['/login', '/api/login'];
 
 export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const { pathname, search } = req.nextUrl;
 
   if (PUBLIC_PATHS.some(p => pathname.startsWith(p)) || pathname.startsWith('/_next') || pathname === '/favicon.ico') {
     return NextResponse.next();
@@ -18,7 +18,8 @@ export function middleware(req: NextRequest) {
   }
 
   const loginUrl = new URL('/login', req.url);
-  loginUrl.searchParams.set('next', pathname);
+  // Keep the query too (?view=tunes&tune=…), so you land on the screen you asked for
+  loginUrl.searchParams.set('next', pathname + search);
   return NextResponse.redirect(loginUrl);
 }
 

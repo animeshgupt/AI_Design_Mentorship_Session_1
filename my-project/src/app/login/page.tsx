@@ -4,6 +4,13 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+// Only go back to a page on this site: a link like /login?next=https://other.site must not send
+// you somewhere else after you sign in
+function safeNext(next: string | null): string {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
+  return next;
+}
+
 export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,7 +32,7 @@ export default function LoginPage() {
         return;
       }
       const params = new URLSearchParams(window.location.search);
-      window.location.href = params.get('next') || '/';
+      window.location.href = safeNext(params.get('next'));
     } finally {
       setSubmitting(false);
     }
