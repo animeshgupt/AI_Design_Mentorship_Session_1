@@ -1,6 +1,10 @@
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { Google_Sans } from 'next/font/google';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { safeNext } from '@/lib/session';
+import { SignInFailed } from '@/components/SignInFailed';
+import { currentPerson } from '@/lib/people';
+import { accessTokenFrom, safeNext } from '@/lib/session';
 import { cn } from '@/lib/utils';
 
 // Google's rules for this button (developers.google.com/identity/branding-guidelines, checked
@@ -15,10 +19,19 @@ const ERRORS: Record<string, string> = {
   failed: "Couldn't sign you in. Try again.",
 };
 
+/** Signed in with an account here. An old or made-up session counts as no. */
+async function signedIn(): Promise<boolean> {
+  const jar = await cookies();
+  if (!(await accessTokenFrom(name => jar.get(name)?.value))) return false;
+  return currentPerson().then(Boolean, () => false);
+}
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[]; error?: string | string[] }> }) {
   const { next, error } = await searchParams;
   const message = typeof error === 'string' ? (ERRORS[error] ?? ERRORS.failed) : null;
   const to = safeNext(typeof next === 'string' ? next : null);
+  // Only after a failure: the middleware sends people here without one, so this can't loop
+  if (error === 'failed' && (await signedIn())) redirect(to);
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm">
@@ -28,7 +41,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {message && (
+          {message === ERRORS.failed && <SignInFailed message={message} />}
+          {message && message !== ERRORS.failed && (
             <p className="text-sm text-destructive" role="alert">
               {message}
             </p>
