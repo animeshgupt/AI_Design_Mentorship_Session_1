@@ -1,4 +1,4 @@
-# Jazz Saxophone Practice Coach
+# Blue Bridge: Jazz Saxophone Practice Coach
 
 ---
 
