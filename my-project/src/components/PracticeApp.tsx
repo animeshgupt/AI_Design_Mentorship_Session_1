@@ -1,5 +1,6 @@
 'use client';
 
+import type { AssignmentCard } from '@/lib/assignments';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +11,6 @@ import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import FoundationsView from '@/components/FoundationsView';
 import TunesView from '@/components/TunesView';
 import { GoalsWidget } from '@/components/Goals';
-import { TeacherWorkWidget } from '@/components/TeacherWork';
 import { PracticeItemsPage } from '@/components/PracticeItems';
 import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData';
 import { GoalCheckNotice } from '@/components/GoalCheckNotice';
@@ -100,6 +100,7 @@ type BriefItem = {
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
+  assignment?: AssignmentCard; // teacher's work or your own breakdown (its keys when one card holds several)
 };
 
 type Brief = {
@@ -474,7 +475,7 @@ function PracticeAppInner() {
             ]}
             actualMinutes={actualMinutes}
             changedTempos={changedTempos}
-            itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern }]))}
+            itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern, keys: i.assignment?.keys }]))}
             onLogged={() => {
               refreshPractice(); // goal progress, ratings and practice items reflect the session
               clearSession();
@@ -737,8 +738,6 @@ function PracticeAppInner() {
             {/* Then your goals, then the numbers: one row of equal tiles that support the plan
                 rather than compete with it */}
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
-            {/* What your teacher assigned: the coach spreads it over the sessions until the lesson */}
-            <TeacherWorkWidget className="md:col-span-2 xl:col-span-4" />
 
             {home ? (
               <>
