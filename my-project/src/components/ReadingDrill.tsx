@@ -175,7 +175,7 @@ function Results({ answers, record, onAgain, onDone }: { answers: Answer[]; reco
   return (
     <div className="flex flex-col gap-6 py-4">
       <div className="flex flex-col items-center gap-1 text-center">
-        <span className="font-heading text-6xl font-bold tabular-nums tracking-tight">{median != null ? seconds(median) : '–'}</span>
+        <span className="font-heading text-6xl font-bold">{median != null ? seconds(median) : '–'}</span>
         <p className="text-muted-foreground">
           a note · {right.length}/{answers.length} right
         </p>

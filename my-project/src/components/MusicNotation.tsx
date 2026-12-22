@@ -27,6 +27,9 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
       const fullWidth = Math.max(container.clientWidth - 16, compact ? 180 : 320);
       const width = Math.max(fullWidth / scale, compact ? 180 : 280);
 
+      // Words on the staff use the app's text font (globals.css), not VexFlow's own
+      const textFont = getComputedStyle(container).fontFamily;
+
       // One staff per line (e.g. II–V–I major, then minor), stacked in a single SVG.
       function drawLine(line: NotationLine, top: number, context: ReturnType<InstanceType<typeof Renderer>['getContext']>) {
         const stave = new Stave(10, top + 20, width - 20);
@@ -71,7 +74,7 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
           if (glyph) note.addModifier(new Accidental(glyph), 0);
           if (n.chordSymbol) {
             note.addModifier(
-              new Annotation(n.chordSymbol).setVerticalJustification(Annotation.VerticalJustify.TOP),
+              new Annotation(n.chordSymbol).setFont(textFont, 13, 600).setVerticalJustification(Annotation.VerticalJustify.TOP),
               0
             );
           }
@@ -87,7 +90,7 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
 
         if (line.label) {
           context.save();
-          context.setFont('sans-serif', 11);
+          context.setFont(textFont, 11);
           context.fillText(line.label, 14, top + 14);
           context.restore();
         }
