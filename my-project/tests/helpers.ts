@@ -17,7 +17,7 @@ async function out(res: Response) {
 
 export const goals = {
   list: async (): Promise<{ status: number; goals: (GoalProgress & { nextStep?: string; progressText?: string })[]; focusId: string | null; migrated: boolean }> =>
-    out(await goalsRoute.GET()),
+    out(await goalsRoute.GET(req('/api/goals'))),
   add: async (body: object) => out(await goalsRoute.POST(req('/api/goals', 'POST', body))),
   patch: async (body: object) => out(await goalsRoute.PATCH(req('/api/goals', 'PATCH', body))),
   remove: async (id: string) => out(await goalsRoute.DELETE(req('/api/goals', 'DELETE', { id }))),

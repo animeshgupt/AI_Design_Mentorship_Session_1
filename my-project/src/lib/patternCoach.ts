@@ -7,6 +7,7 @@
 // then NEW work in the next few keys (circle of 4ths from where you are). At most
 // NEW_KEYS_PER_DAY new keys a day per item.
 
+import { addDays, daysBetween, localDateKey } from './dates';
 import { getConcept, getPattern, ladderFor, library, type Concept } from './library';
 import {
   concertNameFor,
@@ -308,10 +309,8 @@ export type PatternKeyRow = {
   updatedAt: string; // ISO
 };
 
-export const dayOf = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+/** The day a timestamp falls on, in local time or in `timeZone` (on the server: the user's). */
+export const dayOf = (iso: string, timeZone?: string) => localDateKey(new Date(iso), timeZone);
 
 /** The 12 concert keys, easiest → hardest on alto (library.json keyOrder, written pitch). */
 export const KEY_ORDER: string[] = (() => {
@@ -320,16 +319,6 @@ export const KEY_ORDER: string[] = (() => {
   // Any key the data leaves out goes last, round the circle of 4ths
   return [...new Set([...keys, ...CYCLE_4THS])];
 })();
-
-const addDay = (day: string, n: number) => {
-  const [y, m, d] = day.split('-').map(Number);
-  return dayOf(new Date(y, m - 1, d + n, 12).toISOString());
-};
-const daysBetween = (a: string, b: string) => {
-  const [y1, m1, d1] = a.split('-').map(Number);
-  const [y2, m2, d2] = b.split('-').map(Number);
-  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
-};
 
 export type KeyStatus = 'learned' | 'almost' | 'started' | 'new';
 
@@ -361,9 +350,9 @@ export type PatternSession = {
  */
 export function patternSession(
   rows: PatternKeyRow[],
-  opts: { pattern?: string; perSession?: number; recaps?: Record<string, string[]>; today?: string } = {}
+  opts: { pattern?: string; perSession?: number; recaps?: Record<string, string[]>; today?: string; timeZone?: string } = {}
 ): PatternSession {
-  const today = opts.today ?? dayOf(new Date().toISOString());
+  const today = opts.today ?? localDateKey(new Date(), opts.timeZone);
   const pattern = opts.pattern ?? rows[0]?.pattern;
   const target = pattern ? patternTarget(pattern).bpm : 100;
   const order = KEY_ORDER;
@@ -371,7 +360,7 @@ export function patternSession(
   const status = (k: string) => keyStatus(byKey.get(storedKey(k)), target);
   const learned = order.filter(k => status(k) === 'learned');
   const almost = order.filter(k => status(k) === 'almost');
-  const learnedToday = rows.filter(r => r.reachedTarget && dayOf(r.updatedAt) === today).length;
+  const learnedToday = rows.filter(r => r.reachedTarget && dayOf(r.updatedAt, opts.timeZone) === today).length;
   const capped = learnedToday >= NEW_KEYS_PER_DAY;
   const rank: Record<KeyStatus, number> = { almost: 0, started: 1, new: 2, learned: 3 };
   const left = order.filter(k => status(k) !== 'learned').sort((a, b) => rank[status(a)] - rank[status(b)]);
@@ -381,11 +370,11 @@ export function patternSession(
   let recap: string | null = null;
   let mostOverdue = -1;
   for (const k of learned) {
-    const learnedOn = dayOf(byKey.get(storedKey(k))!.updatedAt);
+    const learnedOn = dayOf(byKey.get(storedKey(k))!.updatedAt, opts.timeZone);
     if (learnedOn >= today) continue;
     const done = (opts.recaps?.[k] ?? []).filter(d => d > learnedOn && d < today).sort();
     const last = done.at(-1) ?? learnedOn;
-    const due = addDay(last, RECAP_INTERVALS[Math.min(done.length, RECAP_INTERVALS.length - 1)]);
+    const due = addDays(last, RECAP_INTERVALS[Math.min(done.length, RECAP_INTERVALS.length - 1)]);
     const overdue = daysBetween(due, today);
     if (overdue >= 0 && overdue > mostOverdue) {
       mostOverdue = overdue;
