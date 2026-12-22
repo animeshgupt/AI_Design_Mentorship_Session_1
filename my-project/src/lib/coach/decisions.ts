@@ -223,7 +223,7 @@ export async function weekly(ctx: CoachContext): Promise<{ proposals: Decision[]
   const run = await runCoach({
     ctx,
     effort: 'medium',
-    task: `Weekly review (${ctx.today}). Look at the last 7 to 14 days against each goal and its date. Read Ani's session notes and the daily quiz's weak spots (get_quiz_weak_spots) too. Propose what should change this coming week: when to look back at a goal (propose_review), which goal to focus on, new keys, or a drill (a weak quiz spot can become a 2-minute drill on the goal it belongs to). At most four proposals; Ani applies or skips each. Mention any quiz weak spots in your closing line.`,
+    task: `Weekly review (${ctx.today}). Look at the last 7 to 14 days against each goal and its date. Read Ani's session notes and the daily quiz's weak spots (get_quiz_weak_spots) too. Propose what should change this coming week: when to look back at a goal (propose_review), which goal to focus on, new keys, or a drill (a weak quiz spot can become a 2-minute drill on the goal it belongs to). At most four proposals; Ani applies or skips each. End with a summary for Ani of at most three short sentences: how the week went, then any quiz weak spots. Each proposal is shown as its own card under the summary, so don't list or repeat them. Plain text only: no Markdown, bold, lists or headings.`,
   });
   if (!run) return null;
   const now = new Date().toISOString();

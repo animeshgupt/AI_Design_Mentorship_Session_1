@@ -253,8 +253,9 @@ is hidden at that size).
 - Pattern coach Play (the mic scores each run: 9 of 10 notes with the tempo held is clean) and
   "Play to answer": a browser in CI has no horn to listen to. The scoring itself is unit-tested
   (`tests/onePass.test.ts`).
-- Weekly review by itself (Thursday morning cron, shown on Today for two days): unit-tested only.
-- Weekly review and the adaptive coach's changes on the plan.
+- Weekly review: the Thursday morning cron is unit-tested only; how its text reads on Today is in
+  `e2e/weekly-review.spec.ts`. Apply and Skip are not covered.
+- The adaptive coach's changes on the plan.
 - Add from YouTube, sheet-music and recording uploads.
 - Notation images have no text alternative yet: a screen reader hears "image" on a quiz card.
 

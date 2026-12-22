@@ -8,6 +8,7 @@
 // - WeeklyReviewToday: on Today, the review that ran by itself before Thursday's lesson.
 
 import { useEffect, useRef, useState } from 'react';
+import { plainText } from '@/lib/plainText';
 import { cn } from '@/lib/utils';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -108,13 +109,13 @@ function WeeklyList({ summary, items }: { summary: string; items: WeeklyItem[] }
   }
   return (
     <>
-      {summary && <p className="text-xs text-muted-foreground">{summary}</p>}
+      {summary && <p className="text-xs whitespace-pre-line text-muted-foreground">{plainText(summary)}</p>}
       {!items.length && <p className="text-xs text-muted-foreground">Nothing to change this week.</p>}
       <ul className="flex flex-col gap-1.5">
         {items.map(item => (
           <li key={item.id} className="flex flex-col gap-1 rounded-inset bg-muted px-3 py-2 text-sm">
-            <span className="font-medium">{item.label}</span>
-            <span className="text-xs text-muted-foreground">{item.reason}</span>
+            <span className="font-medium">{plainText(item.label)}</span>
+            <span className="text-xs text-muted-foreground">{plainText(item.reason)}</span>
             {handled[item.id] ? (
               <small className="text-muted-foreground">{handled[item.id] === 'applied' ? 'Applied' : 'Skipped'}</small>
             ) : (

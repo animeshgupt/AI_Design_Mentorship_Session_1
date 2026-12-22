@@ -574,3 +574,11 @@
 
 **Next step:**
 - Ani tries it on the phone from the preview link
+
+## 2026-12-22 — Weekly review reads as plain text
+
+- The coach's Markdown (`**bold**`, headings, bullets) no longer shows as raw marks, and its line breaks are kept; this also fixes reviews already saved
+- The coach is now asked for at most three plain sentences, without repeating the suggestions shown as cards below
+
+**Next step:**
+- Ani looks at it on localhost before Thursday's first automatic review
