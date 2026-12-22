@@ -4,7 +4,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
-import { coach, db, daysAgo, endTurn, isoDaysAgo, notion, resetAll, rows, today, toolUse } from './fakes';
+import { coach, db, daysAgo, endTurn, isoDaysAgo, itemIdByTune, resetAll, rows, today, toolUse } from './fakes';
 import { goals } from './helpers';
 import * as sessionLogRoute from '@/app/api/session-log/route';
 import * as quizRoute from '@/app/api/quiz/route';
@@ -26,7 +26,7 @@ const T = today();
 
 async function majorGoal() {
   const { goal } = await goals.add({ conceptId: 'major', label: 'Major scale in all 12 keys', finishPattern: 'straight' });
-  const item = notion.pages.find(p => String(JSON.stringify(p.properties.Tune)).includes('for:skill:major'))!;
+  const item = { id: itemIdByTune('for:skill:major') };
   return { goalId: goal.id as string, itemId: item.id };
 }
 function practisedKey(itemId: string, written: string, daysAgoN = 1) {

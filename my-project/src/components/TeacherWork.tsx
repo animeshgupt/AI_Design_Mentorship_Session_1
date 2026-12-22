@@ -4,8 +4,8 @@
 // (notes on the staff in written Eb, keys, how it's spread to the lesson, the small steps),
 // change anything, then save. Saved work shows up in each session's Technique part.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Loader2, NotebookPen, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Check, Loader2, NotebookPen, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Widget } from '@/components/HomeWidgets';
 import MusicNotation from '@/components/MusicNotation';
@@ -23,6 +23,7 @@ import {
   type TodayShare,
 } from '@/lib/assignments';
 import { localDateKey } from '@/lib/dates';
+import { breakdownOf } from '@/lib/itemBreakdown';
 import { cn } from '@/lib/utils';
 
 type Listed = Assignment & { today: TodayShare | null };
@@ -57,7 +58,6 @@ export function TeacherWorkWidget({ className }: { className?: string }) {
   const [list, setList] = useState<Listed[] | null>(null);
   const [configured, setConfigured] = useState(true);
   const [error, setError] = useState('');
-  const [adding, setAdding] = useState(false);
 
   const load = useCallback(() => {
     call('GET', undefined, `?today=${localDateKey()}`)
@@ -83,25 +83,9 @@ export function TeacherWorkWidget({ className }: { className?: string }) {
       icon={<NotebookPen />}
       label="Teacher's work"
       className={className}
-      action={
-        !adding && (
-          <Button variant="ghost" size="xs" onClick={() => setAdding(true)} className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4">
-            <Plus aria-hidden /> Add
-          </Button>
-        )
-      }
     >
       {error && <small className="text-destructive">{error}</small>}
       {!configured && <small className="text-muted-foreground">Run supabase/migrations/20261220_assignments.sql in Supabase to save teacher&apos;s work.</small>}
-      {adding && (
-        <AddAssignment
-          onCancel={() => setAdding(false)}
-          onSaved={() => {
-            setAdding(false);
-            changed();
-          }}
-        />
-      )}
       {!list && !error ? (
         <div className="h-16 animate-pulse rounded-inset bg-muted/60" />
       ) : active.length ? (
@@ -111,11 +95,10 @@ export function TeacherWorkWidget({ className }: { className?: string }) {
           ))}
         </ul>
       ) : (
-        !adding && (
-          <p className="text-sm text-muted-foreground">
-            Type in what your teacher gave you this week. The coach breaks it into keys and steps and fits it into your sessions until the lesson.
-          </p>
-        )
+        <p className="text-sm text-muted-foreground">
+          Tell the Coach chat what your teacher gave you this week. It breaks it into keys and steps, checks with you, then fits
+          it into your sessions until the lesson.
+        </p>
       )}
     </Widget>
   );
@@ -176,84 +159,72 @@ function AssignmentRow({ a, onChange }: { a: Listed; onChange: () => void }) {
   );
 }
 
-function AddAssignment({ onCancel, onSaved }: { onCancel: () => void; onSaved: () => void }) {
-  const [text, setText] = useState('');
-  const [draft, setDraft] = useState<AssignmentDraft | null>(null);
-  const [busy, setBusy] = useState<'' | 'reading' | 'saving'>('');
-  const [error, setError] = useState('');
-  const today = localDateKey();
+const FROM_TEACHER = /\b(teacher|assign(ed|ment)?|homework|lesson)\b/i;
 
-  const read = () => {
-    setBusy('reading');
-    setError('');
-    call('POST', { text, today })
-      .then(j => setDraft(j.draft))
-      .catch(e => setError(e.message))
-      .finally(() => setBusy(''));
-  };
-  const save = () => {
-    if (!draft) return;
-    setBusy('saving');
-    setError('');
-    call('POST', { draft, today })
-      .then(onSaved)
-      .catch(e => setError(e.message))
-      .finally(() => setBusy(''));
-  };
-
-  return (
-    <div className="flex flex-col gap-3 rounded-inset border border-border p-4">
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">What did your teacher assign?</span>
-        <textarea
-          value={text}
-          onChange={e => setText(e.target.value)}
-          rows={3}
-          maxLength={600}
-          placeholder="e.g. 1, 3, flat 5, 6 and flat 7 in all keys"
-          className={cn(inputClass, 'resize-y')}
-        />
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={read} disabled={!text.trim() || !!busy}>
-          {busy === 'reading' ? <Loader2 className="animate-spin" aria-hidden /> : draft ? <RotateCcw aria-hidden /> : null}
-          {busy === 'reading' ? 'Reading it…' : draft ? 'Read it again' : 'Read it'}
-        </Button>
-        <Button variant="ghost" onClick={onCancel} disabled={!!busy}>
-          Cancel
-        </Button>
-      </div>
-      {error && <small className="text-destructive">{error}</small>}
-      {draft && <DraftReview draft={draft} today={today} onChange={setDraft} onSave={save} saving={busy === 'saving'} />}
-    </div>
-  );
-}
-
-/** A breakdown from the Coach chat: the same review, saved from the chat. */
-export function DraftCard({ initial }: { initial: AssignmentDraft }) {
+/**
+ * A breakdown from the Coach chat, checked and saved here. Teacher's work is saved as an
+ * assignment (spread over the days to the lesson); your own practice as a Practice Log item that
+ * keeps the breakdown (one card per key when planned), and `afterSavedItem` can then ask whether
+ * it should be a goal.
+ */
+export function DraftCard({ initial, afterSavedItem }: { initial: AssignmentDraft; afterSavedItem?: (itemId: string, topic: string) => ReactNode }) {
   const { planChanged } = usePracticeData();
   const [draft, setDraft] = useState(initial);
+  const [teacher, setTeacher] = useState(FROM_TEACHER.test(initial.raw));
   const [state, setState] = useState<'' | 'saving' | 'saved'>('');
+  const [itemId, setItemId] = useState('');
   const [error, setError] = useState('');
   const today = localDateKey();
   if (state === 'saved') {
     return (
-      <p className="flex items-center gap-1.5 rounded-inset bg-muted px-3 py-2 text-sm">
-        <Check className="size-4 text-success" aria-hidden /> Saved: {draft.title} is in your sessions from the next plan.
-      </p>
+      <div className="flex w-full flex-col gap-2">
+        <p className="flex items-center gap-1.5 rounded-inset bg-muted px-3 py-2 text-sm">
+          <Check className="size-4 text-success" aria-hidden /> Saved: {draft.title} is in your sessions from the next plan.
+        </p>
+        {itemId && afterSavedItem?.(itemId, draft.title)}
+      </div>
     );
   }
+  const saveItem = async () => {
+    const res = await fetch('/api/inventory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: draft.title, notes: draft.understood, source: 'Me', breakdown: breakdownOf(draft) }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || j.error) throw new Error(j.error || 'Something went wrong');
+    setItemId(j.id);
+  };
   return (
     <div className="w-full rounded-inset border border-border bg-card p-3">
+      <div className="inline-flex rounded-control bg-secondary p-0.5" role="group" aria-label="Whose practice is it?">
+        {(
+          [
+            [false, 'My own practice'],
+            [true, 'From my teacher'],
+          ] as [boolean, string][]
+        ).map(([v, label]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={teacher === v}
+            onClick={() => setTeacher(v)}
+            className={cn('rounded-control px-3 py-1.5 text-sm', teacher === v ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground')}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <DraftReview
         draft={draft}
         today={today}
         onChange={setDraft}
+        ownPractice={!teacher}
         saving={state === 'saving'}
         onSave={() => {
           setState('saving');
           setError('');
-          call('POST', { draft, today })
+          (teacher ? call('POST', { draft, today }) : saveItem())
             .then(() => {
               setState('saved');
               planChanged();
@@ -275,12 +246,14 @@ function DraftReview({
   onChange,
   onSave,
   saving,
+  ownPractice = false,
 }: {
   draft: AssignmentDraft;
   today: string;
   onChange: (d: AssignmentDraft) => void;
   onSave: () => void;
   saving: boolean;
+  ownPractice?: boolean; // your own: no lesson date, keys go round a few a session
 }) {
   const set = (p: Partial<AssignmentDraft>) => onChange({ ...draft, ...p });
   const share = useMemo(() => todayShare(draft, [], today), [draft, today]);
@@ -338,7 +311,7 @@ function DraftReview({
         </fieldset>
       )}
 
-      {keyBased && draft.keys.length > 1 && (
+      {!ownPractice && keyBased && draft.keys.length > 1 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">How to fit it in</span>
           <div className="inline-flex self-start rounded-control bg-secondary p-0.5">
@@ -382,10 +355,12 @@ function DraftReview({
             className={cn(inputClass, 'w-24')}
           />
         </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Ready by</span>
-          <input type="date" min={today} value={draft.due} onChange={e => e.target.value && set({ due: e.target.value })} className={cn(inputClass, 'w-44')} />
-        </label>
+        {!ownPractice && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">Ready by</span>
+            <input type="date" min={today} value={draft.due} onChange={e => e.target.value && set({ due: e.target.value })} className={cn(inputClass, 'w-44')} />
+          </label>
+        )}
       </div>
 
       {draft.howTo.length > 0 && (

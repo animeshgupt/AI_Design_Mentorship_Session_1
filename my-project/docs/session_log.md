@@ -526,6 +526,15 @@
 **Next step:**
 - Ani adds an item in the chat and checks it lands in the plan; tries the goal question
 
+## 2026-12-18 — Flows written down, end-to-end tests on every PR
+
+- `FLOWS.md`: 12 flows (sign in, Today's plan, session, goals, teacher's work, quiz, practice items, tunes, foundations, coach chat, getting around, phone/iPad) with their empty, loading, error, bad-input, logged-out, keyboard and mobile states, what isn't covered yet, and a manual pass before each release.
+- Playwright tests in `e2e/` (`npm run e2e`): 71 runs across desktop, iPad and phone, all passing locally. GitHub Action `e2e / Vercel preview` runs them against each PR's preview.
+- Bugs the tests found and fixed: sign-in followed `?next=` to other sites (open redirect); the redirect to sign-in dropped `?view=…`; a chat server error left an empty bubble; the Coach button had no screen-reader name on a phone.
+
+**Next step:**
+- Ani adds the two repo secrets and makes the check required for main
+
 ## 2026-12-18 — Live-app health check and security fixes
 - Checked Supabase advisors and logs and Vercel runtime errors: no crashes, no DB errors, RLS on everywhere (info notes only). Only warning is a library's `url.parse` deprecation.
 - Next.js 16.2.7 → 16.5.3 (eslint-config-next too): clears all Next.js security advisories in `npm audit`.
