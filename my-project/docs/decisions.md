@@ -465,3 +465,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the switch, on Today or in the Coach panel
 - Reason: Ani asked to remove both from the coach chat. Any single coach change can still be undone on the plan card, and Quiz has its own tab
 - Implication: a browser that had saved the switch as off now gets the coach too. `?coach=off` stays on the plan route as the baseline the tests compare against
+
+**Decision: A tune's cover plays a snippet; the full player opens only in a session** (2026-12-22)
+- Alternative: keep the "Open player" button in the tune's details; or keep the cover on screen with only the sound playing
+- Reason: Ani asked to remove the button and play a snippet from the album art instead. The recordings come from YouTube, whose terms need the video to stay visible, so it takes the cover's place while it plays
+- Implication: `TuneSnippet.tsx` plays about 30 seconds from the first head (`src/lib/tuneSnippet.ts`), the album's own recording first. Play shows on hover, and always on touch screens. The tune ladder is reached from a session's Play along tab
