@@ -2,6 +2,7 @@
 
 import type { Page } from '@playwright/test';
 import { test, expect } from './support/test';
+import { sampleDraft } from './support/fixtures';
 
 test('happy path: ask a question and read the answer', async ({ page, api }) => {
   await page.goto('/');
@@ -138,4 +139,60 @@ test("a plan change is applied, or says plainly that it wasn't", async ({ page, 
   await say(page, 'Add Giant Steps');
   await panelOf(page).getByRole('button', { name: 'Accept' }).click();
   await expect(panelOf(page).getByText(/Not changed\. Couldn't find "Giant Steps"/)).toBeVisible();
+});
+
+test('nothing in the chat runs past the panel, whatever the labels @mobile', async ({ page }) => {
+  const long = 'Blues scale: 1 b3 4 b5 5 b7 in all twelve keys, slowly, with the metronome';
+  const word = 'Supercalifragilisticexpialidocious'.repeat(2);
+  const draft = { ...sampleDraft('My teacher assigned 1 3 b5 6 b7'), title: long, question: `${long}?`, questionOptions: [long, word] };
+  const proposal = { id: 'p', action: 'swap' as const, targetTopic: long, newTopic: word, minutes: 10, reason: long };
+  await page.goto('/');
+  await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('person:')));
+  const message = (id: string, m: object) => ({ id, role: 'assistant', content: '', ...m });
+  await page.evaluate(
+    ([messages]) => {
+      const d = new Date();
+      const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+      const mine = Object.keys(localStorage).find(k => k.startsWith('person:'))!.split(':').slice(0, 2).join(':');
+      localStorage.setItem(`${mine}:jazz-coach:chat:${day}`, JSON.stringify(messages));
+      localStorage.setItem('coach-open', '1');
+    },
+    [
+      [
+        { id: 'u', role: 'user', content: word },
+        message('a', { card: { draft } }),
+        message('b', { card: { draft: { ...draft, title: 'Blues scale: 1 b3 4 b5 5 b7' }, saved: { itemId: 'item-1' } } }),
+        message('c', { goalAsk: { itemId: 'item-1', topic: word } }),
+        message('d', { proposal, proposalStatus: 'pending' }),
+        message('e', { proposal, proposalStatus: 'failed', proposalError: `Couldn't find "${word}" in today's plan.` }),
+        message('f', { content: `${word}?`, options: [long, word] }),
+      ],
+    ]
+  );
+  await page.reload();
+  const panel = panelOf(page);
+  await expect(panel.getByRole('button', { name: 'Just a practice item' })).toHaveCount(2);
+  // Every element stays inside its panel and, for buttons, inside the card or bubble that holds it.
+  // What sits in a box that scrolls sideways (the notation) is measured by that box.
+  const out = await panel.evaluate(el => {
+    const right = el.getBoundingClientRect().right;
+    const scrolls = (n: Element | null): boolean => !!n && n !== el && (/(auto|scroll)/.test(getComputedStyle(n).overflowX) && !/(auto|scroll)/.test(getComputedStyle(n).overflowY) ? true : scrolls(n.parentElement));
+    const bad: string[] = [];
+    for (const n of el.querySelectorAll('*')) {
+      const r = n.getBoundingClientRect();
+      if (!r.width || n.closest('svg') || n.closest('.sr-only') || scrolls(n.parentElement)) continue;
+      const parent = n.parentElement!.getBoundingClientRect();
+      if (r.right > right + 1 || r.right > parent.right + 1) bad.push(`${n.tagName} "${n.textContent?.slice(0, 40)}" ${Math.round(r.right)} > ${Math.round(Math.min(right, parent.right))}`);
+    }
+    return bad;
+  });
+  expect(out).toEqual([]);
+  // Every note is on its staff: none is cut off at the right
+  const past = () =>
+    panel.evaluate(el => {
+      const note = [...el.querySelectorAll('.vf-stavenote')].at(-1);
+      const box = note?.closest('.overflow-x-auto');
+      return note && box ? note.getBoundingClientRect().right - box.getBoundingClientRect().right : Infinity;
+    });
+  await expect.poll(past).toBeLessThanOrEqual(0);
 });

@@ -30,14 +30,14 @@ function GoalAskCard({ itemId, topic, answer, onAnswer }: { itemId: string; topi
     }
   }
   return (
-    <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-border bg-card p-3 text-sm">
+    <div className="max-w-[85%] min-w-0 rounded-2xl wrap-anywhere rounded-bl-md border border-border bg-card p-3 text-sm">
       <p className="font-medium text-foreground">&ldquo;{topic}&rdquo; is in your next plan. Make it a goal too?</p>
       {answer === 'goal' ? (
         <p className="mt-2 text-xs font-medium text-primary">Set as a goal. See Goals for its slot.</p>
       ) : answer === 'no' ? (
         <p className="mt-2 text-xs text-muted-foreground">Kept as a practice item.</p>
       ) : (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           <Button size="sm" onClick={makeGoal} disabled={saving}>
             <Check />
             Make it a goal
@@ -107,11 +107,11 @@ function ProposalCard({
   onReject: () => void;
 }) {
   return (
-    <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-border bg-card p-3 text-sm">
+    <div className="max-w-[85%] min-w-0 rounded-2xl wrap-anywhere rounded-bl-md border border-border bg-card p-3 text-sm">
       <p className="font-medium text-foreground">{proposalSummary(proposal)}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">{proposal.reason}</p>
       {status === 'pending' ? (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           <Button size="sm" onClick={onAccept}>
             <Check />
             Accept
@@ -363,7 +363,7 @@ export default function ChatInterface({
                   <TypingDots />
                 ) : (
                   <div
-                    className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+                    className={`max-w-[80%] min-w-0 whitespace-pre-wrap wrap-anywhere rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                       m.role === 'user'
                         ? 'rounded-br-md bg-primary text-primary-foreground'
                         : 'rounded-bl-md bg-muted text-foreground'

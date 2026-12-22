@@ -195,7 +195,8 @@ export function DraftCard({
     return (
       <div className="flex w-full flex-col gap-2">
         <p className="flex items-center gap-1.5 rounded-inset bg-muted px-3 py-2 text-sm">
-          <Check className="size-4 text-success" aria-hidden /> Saved: {draft.title} is in your sessions from the next plan.
+          <Check className="size-4 shrink-0 text-success" aria-hidden />
+          <span className="min-w-0 wrap-anywhere">Saved: {draft.title} is in your sessions from the next plan.</span>
         </p>
         {itemId && afterSavedItem?.(itemId, draft.title)}
       </div>
@@ -212,7 +213,7 @@ export function DraftCard({
     return j.id;
   };
   return (
-    <div className="w-full rounded-inset border border-border bg-card p-3">
+    <div className="flex w-full flex-col items-start gap-3 rounded-inset border border-border bg-card p-3 wrap-anywhere">
       <div className="inline-flex rounded-control bg-secondary p-0.5" role="group" aria-label="Whose practice is it?">
         {(
           [
@@ -292,7 +293,7 @@ function DraftReview({
   const maxMinutes = draft.split === 'all' ? Math.max(1, Math.floor(MAX_BLOCK_MINUTES / Math.max(1, draft.keys.length))) : keyBased ? MAX_MINUTES_PER_KEY : MAX_BLOCK_MINUTES;
 
   return (
-    <div className="flex flex-col gap-4 border-t border-border pt-4">
+    <div className="flex w-full min-w-0 flex-col gap-4 border-t border-border pt-4">
       <div className="flex flex-col gap-1">
         <h3>{draft.title}</h3>
         <p className="text-sm">{draft.understood}</p>
@@ -396,7 +397,7 @@ function DraftReview({
       {draft.howTo.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Steps</span>
-          <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
+          <ol className="flex list-decimal flex-col gap-1 pl-6 text-sm">
             {draft.howTo.map((s, i) => (
               <li key={i}>{s}</li>
             ))}

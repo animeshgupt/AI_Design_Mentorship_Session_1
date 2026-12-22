@@ -15,7 +15,7 @@ export default function AnswerButtons({
   onOwn: () => void;
   disabled?: boolean;
 }) {
-  const wide = 'h-auto min-h-11 w-full justify-start rounded-control px-4 py-2 text-left text-sm whitespace-normal';
+  const wide = 'h-auto wrap-anywhere min-h-11 w-full justify-start rounded-control px-4 py-2 text-left text-sm whitespace-normal';
   return (
     <div role="group" aria-label="Answers" className="flex w-full flex-col gap-1.5">
       {options.map((o, i) => (
