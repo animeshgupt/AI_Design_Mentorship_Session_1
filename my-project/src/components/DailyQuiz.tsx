@@ -438,9 +438,9 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
         </div>
       </Card>
 
-      {/* Next, pinned to the bottom of the screen (right side) once you've answered */}
+      {/* Next, pinned to the bottom of the screen (right side) once you've answered; on a phone, above the tabs */}
       {state === 'ready' && card && !finished && picked !== null && (
-        <div className="pointer-events-none sticky bottom-0 -mt-20 flex justify-end pb-[max(1rem,env(safe-area-inset-bottom))] pr-4 sm:pr-8">
+        <div className="pointer-events-none sticky bottom-0 -mt-20 flex justify-end pb-[max(1rem,env(safe-area-inset-bottom))] pr-4 max-sm:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-sm:pb-4 sm:pr-8">
           <div className="flex justify-end">
             <Button autoFocus className="pointer-events-auto h-12 min-w-36 px-6 text-base shadow-lg" onClick={next}>
               {index + 1 >= queue.length ? 'See results' : 'Next'}
