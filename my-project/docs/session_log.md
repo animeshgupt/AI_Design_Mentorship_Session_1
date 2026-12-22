@@ -666,4 +666,4 @@
 - `20261226_profiles_and_coach_usage.sql` is on the test copy and, after a backup, on the live database
 
 **Next step:**
-- Ani tries it on localhost. PR 39 also holds PRs 36, 37, 40 and 41, with their conflicts solved; the chat's answer buttons count toward the cap
+- Ani tries it on localhost. PR 39 also holds PR 41 (album covers)
