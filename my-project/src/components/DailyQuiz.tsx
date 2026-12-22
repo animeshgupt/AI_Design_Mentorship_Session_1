@@ -4,7 +4,7 @@
 // (Notation, Ear, Sequences, or Mixed) in rounds of 5 or 10. The Today tile and the coach panel
 // both open this page. Every name is written for the player's horn; sounds play at concert pitch.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, GraduationCap, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -353,8 +353,9 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
     if (index + 1 >= queue.length) window.dispatchEvent(new Event(CHANGED));
   }, [index, queue.length]);
 
-  // Keys: 1–4 or A–D answer, Enter (or →) goes on, Esc closes
-  useEffect(() => {
+  // Keys: 1–4 or A–D answer, Enter (or →) goes on, Esc closes. A layout effect, so a key pressed
+  // the moment a card appears isn't lost
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') return onExit();
