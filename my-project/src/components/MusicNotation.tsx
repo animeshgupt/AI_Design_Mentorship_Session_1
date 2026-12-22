@@ -20,11 +20,19 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
 
     let cancelled = false;
 
-    import('vexflow').then(({ Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Annotation, BarNote }) => {
+    // VexFlow spaces notes by measuring its music font. Drawn before that font has loaded, the
+    // measures are wrong and the last notes fall off the staff, so wait for it.
+    const loadVexFlow = async () => {
+      const vexflow = await import('vexflow');
+      await Promise.all(['Bravura', 'Academico'].map(f => document.fonts.load(`30px ${f}`))).catch(() => {});
+      return vexflow;
+    };
+
+    loadVexFlow().then(({ Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Annotation, BarNote }) => {
       if (cancelled || !container) return;
 
       // Drawn at `width` and then scaled up, so the scaled staff fills the box without scrolling
-      const fullWidth = Math.max(container.clientWidth - 16, compact ? 180 : 320);
+      const fullWidth = Math.max(container.clientWidth - 16, compact ? 180 : 280);
       const width = Math.max(fullWidth / scale, compact ? 180 : 280);
 
       // Words on the staff use the app's text font (globals.css), not VexFlow's own
