@@ -6,6 +6,7 @@
 // never becomes a Notion practice item: each session gets one card per key in Technique, logged
 // to session_log as "routine:assignment:<id>:<concert key>", and progress is read back from there.
 
+import { cleanOptions } from './answers';
 import { concertNameFor, notePosition, spellFormula, writtenKeyName, type NotationData, type NotationNote } from './notation';
 import { cycleKey, keyOrder } from './patternCoach';
 import { player, soundingMidi } from './player';
@@ -32,6 +33,7 @@ export type AssignmentDraft = {
   howTo: string[]; // the small steps, in order, for each key
   due: string; // YYYY-MM-DD: the next lesson
   question: string | null; // what it wasn't sure about, for you to check
+  questionOptions?: string[]; // likely answers, the reading it took first (only on the card, not saved)
 };
 
 export type Assignment = AssignmentDraft & {
@@ -146,7 +148,15 @@ export function normalizeDraft(
     howTo,
     due,
     question: text(input.question, 200) || null,
+    questionOptions: text(input.question, 200) ? readingOptions(input.questionOptions) : [],
   };
+}
+
+/** The first answer has to be the reading already taken: tapping it keeps the card as it is. */
+function readingOptions(raw: unknown): string[] {
+  const options = cleanOptions(raw);
+  const first = Array.isArray(raw) && typeof raw[0] === 'string' ? raw[0].trim().replace(/\.$/, '') : '';
+  return options[0] === first ? options : [];
 }
 
 // ─── Today's share ────────────────────────────────────────────────────────────

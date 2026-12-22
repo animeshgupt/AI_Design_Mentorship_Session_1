@@ -57,8 +57,13 @@ const TOOL = {
       },
       due: { type: 'string', description: 'YYYY-MM-DD: when it should be ready. The next lesson unless the text says otherwise.' },
       question: { type: 'string', description: 'One short question if something is ambiguous (e.g. "all scales" could mean all 12 keys or all scale types). Empty if clear.' },
+      questionOptions: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Two to four short answers to "question", under 40 characters each, shown as buttons. The first is the reading you took. No "other" option. Empty when there is no question.',
+      },
     },
-    required: ['title', 'understood', 'formula', 'shape', 'allKeys', 'keys', 'split', 'minutesPerKey', 'howTo', 'due', 'question'],
+    required: ['title', 'understood', 'formula', 'shape', 'allKeys', 'keys', 'split', 'minutesPerKey', 'howTo', 'due', 'question', 'questionOptions'],
     additionalProperties: false,
   },
 };

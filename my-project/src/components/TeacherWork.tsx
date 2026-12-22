@@ -6,7 +6,9 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, Loader2, NotebookPen, Trash2 } from 'lucide-react';
+import AnswerButtons from '@/components/AnswerButtons';
 import { Button } from '@/components/ui/button';
+import type { DraftState } from '@/lib/chatStore';
 import { Widget } from '@/components/HomeWidgets';
 import MusicNotation from '@/components/MusicNotation';
 import { usePracticeData } from '@/components/PracticeData';
@@ -164,27 +166,43 @@ const FROM_TEACHER = /\b(teacher|assign(ed|ment)?|homework|lesson)\b/i;
  * A breakdown from the Coach chat, checked and saved here. Teacher's work is saved as an
  * assignment (spread over the days to the lesson); your own practice as a Practice Log item that
  * keeps the breakdown (one card per key when planned), and `afterSavedItem` can then ask whether
- * it should be a goal.
+ * it should be a goal. The chat keeps the card's state, so it survives a refresh and a saved card
+ * can't be saved twice.
  */
-export function DraftCard({ initial, afterSavedItem }: { initial: AssignmentDraft; afterSavedItem?: (itemId: string, topic: string) => ReactNode }) {
-  const { planChanged } = usePracticeData();
-  const [draft, setDraft] = useState(initial);
-  const [teacher, setTeacher] = useState(FROM_TEACHER.test(initial.raw));
-  const [state, setState] = useState<'' | 'saving' | 'saved'>('');
-  const [itemId, setItemId] = useState('');
+export function DraftCard({
+  state: card,
+  onChange,
+  onAnswer,
+  onOwnAnswer,
+  busy = false,
+  afterSavedItem,
+}: {
+  state: DraftState;
+  onChange: (next: DraftState) => void;
+  onAnswer: (answer: string) => void; // the card's question: read it again with this answer
+  onOwnAnswer: () => void; // …or type one
+  busy?: boolean; // the coach is answering
+  afterSavedItem?: (itemId: string, topic: string) => ReactNode;
+}) {
+  const { planChanged, refresh } = usePracticeData();
+  const { draft } = card;
+  const teacher = card.teacher ?? FROM_TEACHER.test(draft.raw);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const today = localDateKey();
-  if (state === 'saved') {
+  if (card.saved) {
+    const { itemId } = card.saved;
     return (
       <div className="flex w-full flex-col gap-2">
         <p className="flex items-center gap-1.5 rounded-inset bg-muted px-3 py-2 text-sm">
-          <Check className="size-4 text-success" aria-hidden /> Saved: {draft.title} is in your sessions from the next plan.
+          <Check className="size-4 shrink-0 text-success" aria-hidden />
+          <span className="min-w-0 wrap-anywhere">Saved: {draft.title} is in your sessions from the next plan.</span>
         </p>
         {itemId && afterSavedItem?.(itemId, draft.title)}
       </div>
     );
   }
-  const saveItem = async () => {
+  const saveItem = async (): Promise<string> => {
     const res = await fetch('/api/inventory', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -192,10 +210,10 @@ export function DraftCard({ initial, afterSavedItem }: { initial: AssignmentDraf
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || j.error) throw new Error(j.error || 'Something went wrong');
-    setItemId(j.id);
+    return j.id;
   };
   return (
-    <div className="w-full rounded-inset border border-border bg-card p-3">
+    <div className="flex w-full flex-col items-start gap-3 rounded-inset border border-border bg-card p-3 wrap-anywhere">
       <div className="inline-flex rounded-control bg-secondary p-0.5" role="group" aria-label="Whose practice is it?">
         {(
           [
@@ -207,7 +225,7 @@ export function DraftCard({ initial, afterSavedItem }: { initial: AssignmentDraf
             key={label}
             type="button"
             aria-pressed={teacher === v}
-            onClick={() => setTeacher(v)}
+            onClick={() => onChange({ ...card, teacher: v })}
             className={cn('rounded-control px-3 py-1.5 text-sm', teacher === v ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             {label}
@@ -217,21 +235,23 @@ export function DraftCard({ initial, afterSavedItem }: { initial: AssignmentDraf
       <DraftReview
         draft={draft}
         today={today}
-        onChange={setDraft}
+        onChange={d => onChange({ ...card, draft: d })}
+        onAnswer={onAnswer}
+        onOwnAnswer={onOwnAnswer}
+        busy={busy}
         ownPractice={!teacher}
-        saving={state === 'saving'}
+        saving={saving}
         onSave={() => {
-          setState('saving');
+          setSaving(true);
           setError('');
-          (teacher ? call('POST', { draft, today }) : saveItem())
-            .then(() => {
-              setState('saved');
-              planChanged();
+          (teacher ? call('POST', { draft, today }).then(() => undefined) : saveItem())
+            .then(async itemId => {
+              onChange({ ...card, teacher, saved: { itemId } });
+              // The new item is known everywhere, then the plan is rebuilt with it
+              if (!(await refresh())) planChanged();
             })
-            .catch(e => {
-              setError(e.message);
-              setState('');
-            });
+            .catch(e => setError(e.message))
+            .finally(() => setSaving(false));
         }}
       />
       {error && <small className="text-destructive">{error}</small>}
@@ -243,6 +263,9 @@ function DraftReview({
   draft,
   today,
   onChange,
+  onAnswer,
+  onOwnAnswer,
+  busy,
   onSave,
   saving,
   ownPractice = false,
@@ -250,6 +273,9 @@ function DraftReview({
   draft: AssignmentDraft;
   today: string;
   onChange: (d: AssignmentDraft) => void;
+  onAnswer: (answer: string) => void;
+  onOwnAnswer: () => void;
+  busy: boolean;
   onSave: () => void;
   saving: boolean;
   ownPractice?: boolean; // your own: no lesson date, keys go round a few a session
@@ -267,14 +293,21 @@ function DraftReview({
   const maxMinutes = draft.split === 'all' ? Math.max(1, Math.floor(MAX_BLOCK_MINUTES / Math.max(1, draft.keys.length))) : keyBased ? MAX_MINUTES_PER_KEY : MAX_BLOCK_MINUTES;
 
   return (
-    <div className="flex flex-col gap-4 border-t border-border pt-4">
+    <div className="flex w-full min-w-0 flex-col gap-4 border-t border-border pt-4">
       <div className="flex flex-col gap-1">
         <h3>{draft.title}</h3>
         <p className="text-sm">{draft.understood}</p>
         {draft.question && (
-          <p className="rounded-inset bg-primary/10 px-3 py-2 text-sm text-primary">
-            {draft.question} <span className="text-foreground/70">If it&apos;s wrong, add the answer above and read it again.</span>
-          </p>
+          <div className="mt-2 flex flex-col gap-2 rounded-inset bg-primary/10 p-3">
+            <p className="text-sm font-medium">{draft.question}</p>
+            <AnswerButtons
+              options={draft.questionOptions ?? []}
+              disabled={busy || saving}
+              // The first answer is the reading the card already shows
+              onPick={(answer, i) => (i === 0 ? set({ question: null, questionOptions: [] }) : onAnswer(answer))}
+              onOwn={onOwnAnswer}
+            />
+          </div>
         )}
       </div>
 
@@ -364,7 +397,7 @@ function DraftReview({
       {draft.howTo.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Steps</span>
-          <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
+          <ol className="flex list-decimal flex-col gap-1 pl-6 text-sm">
             {draft.howTo.map((s, i) => (
               <li key={i}>{s}</li>
             ))}
