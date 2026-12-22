@@ -22,12 +22,15 @@ export type Recording = {
   sections?: { name: string; start: number; end: number }[]; // seconds, JAAH only
 };
 
+// The cover is the first album on which the artist released the tune, so it can be older than the
+// recording the app plays. A tune first out on a 78 gets the first album that collected it, or the
+// 78's own label where no album cover could be found.
 export type AlbumArt = {
   url: string; // remote cover image (not downloaded)
   artist: string;
   album: string;
   source: 'coverartarchive' | 'itunes';
-  recordingYoutubeId?: string; // the recording the cover belongs to
+  recordingYoutubeId?: string; // the artist's recording to play first
   confidence: 'exact' | 'fuzzy' | 'override';
 };
 
@@ -59,6 +62,11 @@ export const ERA_LABEL: Record<Era, string> = { early: 'Early jazz', swing: 'Swi
 
 export function getTune(id: string): Tune | undefined {
   return tunes.find(t => t.id === id);
+}
+
+/** The artist a tune is listed under: whose album is on the cover, else who plays its first recording. */
+export function tuneArtist(tune: Pick<Tune, 'albumArt' | 'recordings'>): string {
+  return tune.albumArt?.artist || tune.recordings.find(r => r.artist)?.artist || 'Unknown artist';
 }
 
 /** Concert key ("Ab major") → the player's written key ("F major" on alto). Null when unknown. */

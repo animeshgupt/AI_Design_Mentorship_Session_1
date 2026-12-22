@@ -566,6 +566,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani said the button sizes looked weird. There were five heights (25 to 40 px), edges that didn't line up, and buttons with no outline that read as plain text
 - Implication: 40 px high (44 on touch), in halves; the form's parts are equal quarters, so their width no longer shows their length (the bar marks under them do). Play is the only filled button, a mode that is on is grey, and the part you're on is tinted. "Call and response" is shortened to "Call & response" to fit half a phone
 
+**Decision: A tune's cover is the first album on which its artist released it, and its tile names the artist** (2026-12-22)
+- Alternative: the album the app's recording comes from, often a later compilation (before); the composer or key under the title (before)
+- Reason: Ani asked for the debut album, and for the artist's name every time instead of sometimes the scale
+- Implication: covers in `tunes.json` can be older than the recording that plays (Watermelon Man shows Takin' Off, 1962, and plays the 1973 take). Tunes first out on a 78 show the first album with a cover image, or the 78's label. Composer and key stay in the tune's details. Search finds artists too
+
 **Decision: On a tune, Sheet music takes the chart's place and nothing else moves** (2026-12-22)
 - Alternative: a separate, centred view for the sheet, as other items have
 - Reason: Ani asked for the same layout when moving between Play along and Sheet music
