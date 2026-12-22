@@ -10,7 +10,7 @@
 // guide tones and arpeggios are scheduled alongside the next part's melody.
 
 import { writtenChord } from './chords';
-import { formParts, type FormPart } from './tuneStage';
+import { formParts, type FormPart, type TuneStage } from './tuneStage';
 
 export type RungId =
   | 'listen'
@@ -121,7 +121,20 @@ export type LadderState = {
   newToday: number; // new steps finished today (the daily cap is 2)
   reviewsDone: number; // 0–4
   reviewDue: string | null; // YYYY-MM-DD the next review is due, once the ladder is done
+  stage: TuneStage; // Melody → Backing → Improv, worked out from the steps done (see stageOf)
 };
+
+/**
+ * The tune's stage, read off the ladder rather than stored: Melody until Sing and Melody by ear
+ * are done for every part, then Backing until Over the recording and Other keys are done too,
+ * then Improv. It only moves forward, as the steps do.
+ */
+export function stageOf(steps: Step[], isDone: (s: Step) => boolean): TuneStage {
+  const left = (ids: RungId[]) => steps.some(s => ids.includes(s.rung.id) && !isDone(s));
+  if (left(['listen', 'sing', 'melody'])) return 'Melody';
+  if (left(['roots', 'guides', 'arpeggios', 'recording', 'keys'])) return 'Backing';
+  return 'Improv';
+}
 
 export const NEW_STEPS_PER_DAY = 2;
 
@@ -161,7 +174,8 @@ export function ladderState(
       reviewDue = d.toISOString().slice(0, 10);
     }
   }
-  return { steps, done, total: steps.length, next, remaining, recap, listened, newToday, reviewsDone, reviewDue };
+  const stage = stageOf(steps, s => doneKeys.has(stepKey(s)));
+  return { steps, done, total: steps.length, next, remaining, recap, listened, newToday, reviewsDone, reviewDue, stage };
 }
 
 /** "B section, Roots" / "the whole tune, Listen" — for goal cards and the plan. */

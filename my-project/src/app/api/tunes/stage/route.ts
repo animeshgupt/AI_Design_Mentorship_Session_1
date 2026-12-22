@@ -3,7 +3,8 @@ import { updatePracticePattern } from '@/lib/notion';
 import { isVirtualId } from '@/lib/routine';
 import { TUNE_STAGES } from '@/lib/tuneStage';
 
-// A tune item's learning stage (Melody → Backing → Improv), saved in the Practice Log item's
+// UNUSED since 2026-12-22 (the stage is now worked out from the ladder, see stageOf in tuneLadder.ts;
+// nothing in the app calls this). Kept until Ani OKs deleting it. Was: a tune item's learning stage (Melody → Backing → Improv), saved in the Practice Log item's
 // "Pattern" select: tune items have no pattern ladder, so the field is free for this.
 export async function POST(req: NextRequest) {
   try {

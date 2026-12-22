@@ -48,7 +48,7 @@ async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[]): Promis
       }
       const state = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === tune.id));
       out[g.id] = {
-        nextStep: state.next ? `Next: ${stepText(state.next)}` : 'Every rung done: reviews next',
+        nextStep: `${state.stage} · ${state.next ? `Next: ${stepText(state.next)}` : 'Every rung done: reviews next'}`,
         stepsDone: state.done,
         stepsTotal: state.total,
       };
