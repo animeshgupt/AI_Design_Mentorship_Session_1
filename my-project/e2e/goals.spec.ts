@@ -5,11 +5,12 @@ import { sampleGoal } from './support/fixtures';
 const strip = (page: import('@playwright/test').Page) => page.getByRole('region', { name: 'Goals' });
 
 test('active and Up next goals are chips, and a chip opens its goal @mobile', async ({ page, api }) => {
-  api.goals = [sampleGoal(), sampleGoal({ id: 'goal-2', label: 'Blues heads', status: 'next' })];
+  api.goals = [sampleGoal({ nextStep: 'Next: D and A' }), sampleGoal({ id: 'goal-2', label: 'Blues heads', status: 'next' })];
   await page.goto('/');
   await expect(strip(page).getByRole('button', { name: 'Blues heads, up next. Edit goal' })).toBeVisible();
   await strip(page).getByRole('button', { name: /^Major scales in all 12 keys.*Edit goal$/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Edit goal: Major scales in all 12 keys' })).toBeVisible();
+  const sheet = page.getByRole('dialog', { name: 'Edit goal: Major scales in all 12 keys' });
+  await expect(sheet.getByText('Next: D and A')).toBeVisible();
 });
 
 test('the menu practises a goal now, and marks it done', async ({ page, api }) => {

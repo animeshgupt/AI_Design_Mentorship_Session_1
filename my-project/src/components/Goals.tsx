@@ -482,6 +482,7 @@ export function GoalSheet({
       <DialogContent className="flex max-h-[85vh] flex-col gap-4 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{goal ? `Edit goal: ${goal.label || name}` : `Start a goal: ${name}`}</DialogTitle>
+          {goal?.nextStep && <DialogDescription>{goal.nextStep}</DialogDescription>}
         </DialogHeader>
 
         <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1">

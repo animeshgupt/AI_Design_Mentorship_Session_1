@@ -430,6 +430,12 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani asked for type that doesn't look like every AI-made site, compared the three on the real Today and practice screens, and picked this one. Bold, tight titles sit closest to the jazz posters on his mood board
 - Implication: `globals.css` maps Tailwind's `text-*` names to 14/17/20/24/29 (17px × 1.2) plus 42 for the practice topic and big numbers; `text-sm` and `text-base` are both 17px. Badges are sentence case, not spaced capitals. Secondary text, blue, red, green and orange were darkened in light mode (and button text is ink on blue in dark mode) so text passes 4.5:1. The practice bar is taller so the timer and tempo can be read from the stand
 
+**Decision: A tune's Melody / Backing / Improv stage is a label read off the ladder, not stored** (2026-12-22)
+- Alternative: drop the stage and show only the ladder; or keep storing it separately (in the item's Pattern field)
+- Reason: Ani picked "keep it as a label worked out from the ladder" so the two can't disagree
+- Implication: `stageOf` in tuneLadder.ts: Melody until Sing and Melody by ear are done for every part, Backing until Roots, Guide tones, Arpeggios, Over the recording and Other keys are done, then Improv. Shown on the tune player ("Backing stage · 9 of 22 done") and in the goal's next step ("Melody · Next: …"). The old `/api/tunes/stage` route is unused and marked so; deleting it waits for Ani's OK
+- Follow-up (2026-12-22): Ani OK'd deleting the unused `/api/tunes/stage` route; removed
+
 **Decision: Less text in every widget, and goals as a strip of chips** (2026-12-22)
 - Alternatives: keep the explanations behind an info icon; keep the three wide goal tiles
 - Reason: Ani asked for a cleaner look, then for goals as a thin strip of chips for all goals with smaller thumbnails
