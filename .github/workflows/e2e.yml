@@ -9,8 +9,7 @@
 # test Supabase project, never the real one.
 #
 # Secrets (Settings › Secrets and variables › Actions):
-#   E2E_SUPABASE_URL, E2E_SUPABASE_KEY   the test project's address and publishable key
-#   E2E_EMAIL, E2E_PASSWORD              the test account in that project
+#   E2E_PASSWORD                     the password of the test account (E2E_EMAIL below)
 #   VERCEL_AUTOMATION_BYPASS_SECRET  Vercel › jazzcoach › Settings › Deployment Protection ›
 #                                    Protection Bypass for Automation (previews sit behind Vercel sign-in)
 
@@ -41,9 +40,10 @@ jobs:
         working-directory: my-project
     env:
       E2E_BASE_URL: ${{ github.event.deployment_status.target_url }}
-      E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
-      E2E_SUPABASE_KEY: ${{ secrets.E2E_SUPABASE_KEY }}
-      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      # The test project. Its publishable key is public by design: it opens nothing without signing in
+      E2E_SUPABASE_URL: https://vcopsvamhbtncxmclifx.supabase.co
+      E2E_SUPABASE_KEY: sb_publishable_o_QgWuboPpxcDXzi2mvX1Q_XWr7meFN
+      E2E_EMAIL: e2e@example.com
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
@@ -54,7 +54,7 @@ jobs:
       - name: Check the secrets are set
         run: |
           missing=""
-          for name in E2E_SUPABASE_URL E2E_SUPABASE_KEY E2E_EMAIL E2E_PASSWORD VERCEL_AUTOMATION_BYPASS_SECRET; do
+          for name in E2E_PASSWORD VERCEL_AUTOMATION_BYPASS_SECRET; do
             [ -z "${!name}" ] && missing="$missing $name"
           done
           if [ -n "$missing" ]; then
