@@ -559,3 +559,10 @@
 
 **Next step:**
 - Ani checks on the iPad that one tap starts the sound (Safari may ask for a second tap on the video)
+
+## 2026-12-22 — Snippet Play and Stop below the cover
+
+- The snippet's button moved from the cover to just below it, and turns into Stop while it plays
+
+**Next step:**
+- Ani looks at it on localhost and checks the sound starts on the iPad

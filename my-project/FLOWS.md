@@ -158,7 +158,7 @@ Library → Practice items → edit or delete an item (adding is in the Coach ch
 
 ## 8. Tunes (Library) · `e2e/library.spec.ts`
 
-Library → Tunes → search or filter by era → open a tune → play a snippet from its cover, set it as a goal.
+Library → Tunes → search or filter by era → open a tune → play a snippet with the button below its cover, set it as a goal.
 The snippet is about 30 seconds from the start of the melody. Its video takes the cover's place while it plays.
 The full tune player opens inside a session (Play along), not from here.
 
@@ -170,11 +170,11 @@ invisible layer over the page that blocked every click.
 | Happy | Search narrows the grid; a tune opens and Back closes it | ✓ |
 | Link | `?view=tunes&tune=airegin` opens that tune | ✓ |
 | Scroll | On iPad landscape and laptop the open tune stays in view while the grid scrolls | ✓ |
-| Snippet | Hover the cover and press Play: the album's recording plays from the melody, then the cover comes back; Stop ends it early | ✓ |
-| Snippet: touch | Play is always on the cover on iPad and phone | ✓ |
-| Snippet: keyboard | Enter plays, focus moves to Stop and back to Play | ✓ |
+| Snippet | Play is below the cover: the album's recording plays from the melody, then the cover comes back; Stop, in the same place, ends it early | ✓ |
+| Snippet: touch | Play and Stop work by tap on iPad and phone, and are 44 px tall | ✓ |
+| Snippet: keyboard | Enter plays, Enter again stops; the focus stays on the button | ✓ |
 | Snippet: error | A recording that won't play here is skipped for the next one; when none will, it says so | ✓ |
-| No recordings | The cover has no Play | ✓ |
+| No recordings | No Play button | ✓ |
 | Empty search | "No tunes match." | ✓ |
 | Error | The built-in catalog still shows | ✓ |
 
