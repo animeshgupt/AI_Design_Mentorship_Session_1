@@ -2,7 +2,7 @@
 // survives a refresh.
 
 import { test, expect } from './support/test';
-import { daysAgoKey, sampleBrief, todayKey } from './support/fixtures';
+import { daysAgoKey, sampleBrief, sampleLog, todayKey } from './support/fixtures';
 
 const session = (page: import('@playwright/test').Page) => page.getByRole('region', { name: 'Session', exact: true });
 
@@ -113,4 +113,63 @@ test.describe('in the evening, west of UTC', () => {
     await expect(session(page).getByText('3 items')).toBeVisible();
     expect(cookies[0]).toContain('time-zone=America%2FChicago');
   });
+});
+
+test('more items than fit: one row of cards that scrolls sideways and still reorders @mobile', async ({ page, api }) => {
+  const brief = sampleBrief(sampleLog());
+  brief.items = Array.from({ length: 8 }, (_, i) => ({ ...brief.items[0], notionId: `item-${i}`, topic: `Long tones ${i + 1}` }));
+  api.on('GET /api/generate-brief', { body: brief });
+  await page.goto('/');
+  const phone = page.viewportSize()!.width < 640;
+  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
+  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
+  const cards = row.getByRole('listitem');
+  await expect(cards).toHaveCount(8);
+
+  // One row, wider than the tile; the page itself doesn't scroll sideways
+  const tops = await cards.evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  await row.scrollIntoViewIfNeeded();
+  await expect(cards.last()).not.toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+  // Scroll to the end of the row
+  await row.evaluate(el => el.scrollTo({ left: el.scrollWidth }));
+  await expect(cards.last()).toBeInViewport({ ratio: 0.9 });
+
+  // Move the last card one place left with the keyboard (the phone's sheet keeps the arrow keys to itself)
+  if (phone) return;
+  await row.getByRole('button', { name: /^Reorder Long tones 8/ }).focus();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Space');
+  await expect(cards.last().getByRole('heading')).toHaveText('Long tones 7');
+});
+
+test('dragging a card to the edge scrolls the row to its end, not past it @mobile', async ({ page, api }) => {
+  const brief = sampleBrief(sampleLog());
+  brief.items = Array.from({ length: 8 }, (_, i) => ({ ...brief.items[0], notionId: `item-${i}`, topic: `Long tones ${i + 1}` }));
+  api.on('GET /api/generate-brief', { body: brief });
+  await page.goto('/');
+  const phone = page.viewportSize()!.width < 640;
+  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
+  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
+  if (phone) await page.waitForTimeout(500); // the sheet slides up
+  const grip = row.getByRole('button', { name: /^Reorder Long tones 1/ });
+  await grip.scrollIntoViewIfNeeded();
+  const from = (await grip.boundingBox())!;
+  const edge = (await row.boundingBox())!;
+  const end = await row.evaluate(el => el.scrollWidth - el.clientWidth);
+  const y = from.y + from.height / 2;
+  await page.mouse.move(from.x + from.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(edge.x + edge.width / 2, y, { steps: 8 });
+  await page.mouse.move(edge.x + edge.width - 10, y, { steps: 8 });
+  await expect.poll(() => row.evaluate(el => el.scrollLeft)).toBeGreaterThanOrEqual(end - 1);
+  await page.waitForTimeout(500);
+  expect(await row.evaluate(el => el.scrollLeft)).toBeLessThanOrEqual(end + 1);
+  await page.mouse.up();
+  await expect(row.getByRole('listitem').last().getByRole('heading')).toHaveText('Long tones 1');
 });

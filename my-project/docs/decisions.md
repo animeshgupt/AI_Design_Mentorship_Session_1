@@ -516,6 +516,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
 
+**Decision: The session's cards stay in one row and scroll sideways** (2026-12-22)
+- Alternative: wrap onto a second row (as before)
+- Reason: Ani asked for a horizontal scroll when the items don't fit the screen
+- Implication: cards share the width down to 13rem each, then the row scrolls. The same in the phone's sheet and in the recap after a session
+
 **Decision: The tune player in a session has three groups: the step, the reference, the controls** (2026-12-22)
 - Alternative: keep the bands (step, chart, recording, transport, form) and only restyle them
 - Reason: Ani found the view unorganized. Play buttons sat in three bands, the loop picker was the furthest from Play, and the chart and recording were apart. Music apps such as Logic keep playback controls in one fixed bar, and Soundslice moved its scattered controls into one always-visible bar. Nielsen Norman Group's advice is to group by closeness first and add borders only where needed

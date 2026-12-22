@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { CARD_ROW, ROW_CARD } from '@/components/SessionTimeline';
+import { cn } from '@/lib/utils';
 
 type TodayItem = {
   topic: string;
@@ -20,7 +22,7 @@ export default function TodayRecap({
   const totalMinutes = items.reduce((sum, i) => sum + i.minutesPracticed, 0);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2>Nice work today</h2>
@@ -33,11 +35,11 @@ export default function TodayRecap({
         </Button>
       </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:flex">
+      <ul aria-label="Session items" className={CARD_ROW}>
         {items.map((item, i) => (
           <li
             key={i}
-            className="flex min-w-0 flex-col gap-2 rounded-inset border border-border bg-background/50 p-3 lg:flex-1"
+            className={cn(ROW_CARD, 'flex flex-col gap-2 rounded-inset border border-border bg-background/50 p-3')}
           >
             <span className="text-sm font-medium text-foreground">{item.topic}</span>
             <div className="mt-auto flex items-center justify-between gap-2">
