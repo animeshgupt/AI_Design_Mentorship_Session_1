@@ -478,3 +478,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the "Open player" button in the tune's details; or keep the cover on screen with only the sound playing
 - Reason: Ani asked to remove the button and play a snippet from the album art instead. The recordings come from YouTube, whose terms need the video to stay visible, so it takes the cover's place while it plays
 - Implication: `TuneSnippet.tsx` plays about 30 seconds from the first head (`src/lib/tuneSnippet.ts`), the album's own recording first. Play shows on hover, and always on touch screens. The tune ladder is reached from a session's Play along tab
+
+**Decision: The snippet's Play and Stop sit below the cover, not on it** (2026-12-22)
+- Alternative: Play over the cover on hover (always shown on touch), the first version
+- Reason: Ani asked for both below the album art
+- Implication: one button in `TuneSnippet.tsx` that changes from Play to Stop in place; it is always visible, on every device
+
+**Decision: On phones the covers take the full width** (2026-12-22)
+- Alternative: keep the shelf inside a padded card, and the opened tune's cover at 256 px, as on larger screens
+- Reason: Ani found the album art too small on mobile, with too much padding
+- Implication: below 640 px the Tunes shelf has no card around it, and an opened tune's cover fills the sheet, capped by the screen's height so Play stays visible. iPad and laptop are unchanged

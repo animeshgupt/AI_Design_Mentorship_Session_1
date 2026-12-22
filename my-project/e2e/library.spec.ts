@@ -91,18 +91,23 @@ const timings = { bars: [2, 4, 6, 8], sections: [{ name: 'Intro', bar: 0 }, { na
 
 const detailOf = (page: Page) => page.getByRole('complementary', { name: 'Tune details' });
 
-test('tunes: hover the cover and play a snippet from the melody', async ({ page, api }) => {
+test('tunes: Play below the cover plays a snippet from the melody', async ({ page, api }) => {
+  // A cover that loads (outside images are blocked in tests), so its place can be measured
+  await page.route(airegin.albumArt!.url, route =>
+    route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"/>' })
+  );
   await fakeYouTube(page);
   api.on(`GET /api/tunes/timings/${coverVideo}`, { body: timings });
   await page.goto('/?view=tunes&tune=airegin');
   const play = detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' });
-  const icon = play.locator('span');
-  await expect(icon).toHaveCSS('opacity', '0');
-  await play.hover();
-  await expect(icon).toHaveCSS('opacity', '1');
+  const cover = (await detailOf(page).getByRole('img').first().boundingBox())!;
+  const button = (await play.boundingBox())!;
+  expect(button.y).toBeGreaterThanOrEqual(cover.y + cover.height);
   await play.click();
   await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: 1 }]);
+  // Stop takes Play's place, without moving
   await expect(play).toBeHidden();
+  expect((await detailOf(page).getByRole('button', { name: 'Stop' }).boundingBox())!.y).toBeCloseTo(button.y, 0);
   // 30 seconds in, the snippet is over and the cover is back
   await page.evaluate(() => ((window as unknown as { __yt: FakePlayer[] }).__yt[0].time = 35));
   await expect(play).toBeVisible();
@@ -134,24 +139,40 @@ test('tunes: a recording that will not play here is skipped, and says so when no
   await expect(play).toBeVisible();
 });
 
-test('tunes: a tune with no recordings has no Play on its cover', async ({ page, api }) => {
+test('tunes: a tune with no recordings has no Play', async ({ page, api }) => {
   api.on('GET /api/tunes', { body: { tunes: [{ ...airegin, recordings: [] }] } });
   await page.goto('/?view=tunes&tune=airegin');
   await expect(detailOf(page).getByText('No recordings yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: /Play a snippet/ })).toHaveCount(0);
 });
 
-test('@mobile tunes: Play is on the cover without hovering', async ({ page, api, isMobile }) => {
+test('@mobile tunes: play and stop a snippet by touch', async ({ page, api, isMobile }) => {
   test.skip(!isMobile, 'touch screens only');
   await fakeYouTube(page);
   api.on(`GET /api/tunes/timings/${coverVideo}`, { body: timings });
   await page.goto('/?view=tunes&tune=airegin');
   const play = page.getByRole('button', { name: 'Play a snippet of Airegin' });
-  await expect(play.locator('span')).toHaveCSS('opacity', '1');
+  // Polled: the sheet grows a little as it opens
+  await expect.poll(async () => (await play.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await play.tap();
   await expect.poll(async () => (await players(page)).map(p => p.state)).toEqual([1]);
   await page.getByRole('button', { name: 'Stop' }).tap();
   await expect(play).toBeVisible();
+});
+
+test('@mobile tunes: covers are large on a phone, with Play on screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'phone layout only');
+  await page.route(/coverartarchive|mzstatic|ytimg/, route =>
+    route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"/>' })
+  );
+  const width = page.viewportSize()!.width;
+  await page.goto('/?view=tunes');
+  const tile = page.getByRole('button', { name: /Airegin/ });
+  await expect.poll(async () => (await tile.boundingBox())!.width).toBeGreaterThan(width * 0.42);
+  await tile.tap();
+  const sheet = page.getByRole('dialog', { name: 'Airegin' });
+  await expect.poll(async () => (await sheet.getByRole('img').first().boundingBox())!.width).toBeGreaterThan(width * 0.8);
+  await expect(sheet.getByRole('button', { name: 'Play a snippet of Airegin' })).toBeInViewport({ ratio: 1 });
 });
 
 test('foundations: browse a concept and search', async ({ page }) => {

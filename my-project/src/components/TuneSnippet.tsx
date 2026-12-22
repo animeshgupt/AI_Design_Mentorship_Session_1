@@ -1,7 +1,6 @@
 'use client';
 
-// A tune's cover that plays a short snippet of it: hover (or, on a touch screen, just tap) and
-// press Play. The YouTube video takes the cover's place while it plays (YouTube's terms: the
+// A tune's cover with a Play / Stop button below it, for a short snippet of the tune. The YouTube video takes the cover's place while it plays (YouTube's terms: the
 // player stays visible, with nothing over it), then the cover comes back.
 
 import { useEffect, useRef, useState } from 'react';
@@ -18,8 +17,6 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
   const [run, setRun] = useState<{ order: number[]; pos: number } | null>(null);
   const [error, setError] = useState('');
   const hostRef = useRef<HTMLDivElement>(null);
-  const playRef = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false); // Stop was pressed: hand the focus back to Play
 
   const rec = run ? tune.recordings[run.order[run.pos]] : undefined;
 
@@ -32,17 +29,6 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
     setError('');
     setRun({ order, pos: 0 });
   }
-
-  function stop() {
-    refocus.current = true;
-    setRun(null);
-  }
-
-  useEffect(() => {
-    if (run || !refocus.current) return;
-    refocus.current = false;
-    playRef.current?.focus();
-  }, [run]);
 
   useEffect(() => {
     if (!rec || !hostRef.current) return;
@@ -103,33 +89,21 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
   }, [rec, run]);
 
   return (
-    <div className="mx-auto flex w-full max-w-64 flex-col items-center gap-2">
-      {rec ? (
-        <>
-          <div ref={hostRef} className="aspect-square w-full overflow-hidden rounded-inset bg-muted" />
-          <Button size="sm" variant="outline" autoFocus onClick={stop} className="pointer-coarse:h-11">
-            <Square aria-hidden />
-            Stop
-          </Button>
-        </>
-      ) : (
-        <div className="group relative w-full">
-          {children}
-          {tune.recordings.length > 0 && (
-            <button
-              ref={playRef}
-              type="button"
-              onClick={play}
-              aria-label={`Play a snippet of ${tune.title}`}
-              className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-inset outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-            >
-              {/* Appears on hover and keyboard focus; always there on touch screens, which have no hover */}
-              <span className="flex size-16 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-has-focus-visible:opacity-100 pointer-coarse:opacity-100">
-                <Play className="ml-1 size-7 fill-current" aria-hidden />
-              </span>
-            </button>
-          )}
-        </div>
+    // Phones: the cover fills the sheet, but never so tall that Play is off the screen
+    <div className="mx-auto flex w-full max-w-[52dvh] flex-col items-center gap-2 sm:max-w-64">
+      {rec ? <div ref={hostRef} className="aspect-square w-full overflow-hidden rounded-inset bg-muted" /> : children}
+      {tune.recordings.length > 0 && (
+        // One button that changes in place, so it keeps the focus and nothing below it moves
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={rec ? () => setRun(null) : play}
+          aria-label={rec ? 'Stop' : `Play a snippet of ${tune.title}`}
+          className="pointer-coarse:h-11"
+        >
+          {rec ? <Square aria-hidden /> : <Play aria-hidden />}
+          {rec ? 'Stop' : 'Play'}
+        </Button>
       )}
       {error && (
         <p role="alert" className="text-center text-sm text-destructive">
