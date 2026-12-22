@@ -579,6 +579,7 @@
 
 - The coach's Markdown (`**bold**`, headings, bullets) no longer shows as raw marks, and its line breaks are kept; this also fixes reviews already saved
 - The coach is now asked for at most three plain sentences, without repeating the suggestions shown as cards below
+- The Coach panel shows the latest review by itself; the Weekly review button is gone, so new reviews come from the Thursday run
 
 **Next step:**
 - Ani looks at it on localhost before Thursday's first automatic review

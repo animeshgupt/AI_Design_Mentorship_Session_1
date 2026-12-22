@@ -23,3 +23,31 @@ test('the review on Today shows no Markdown marks and keeps its line breaks @mob
   await expect(card).not.toContainText('**');
   await expect(card.getByText('A steady week on Autumn Leaves.')).toHaveCSS('white-space', 'pre-line');
 });
+
+test('the Coach panel shows the latest review by itself, with room left for the chat @mobile', async ({ page, api }) => {
+  api.on('GET /api/coach/weekly', {
+    body: {
+      review: {
+        id: 'review-2',
+        createdAt: new Date().toISOString(),
+        source: 'asked',
+        summary: Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1} of a long review.`).join('\n\n'),
+        proposals: [{ id: 'p1', kind: 'review', goalId: 'g1', part: null, label: 'Look back at Autumn Leaves in 7 days', reason: 'Not started yet', proposal: { kind: 'review' } }],
+      },
+    },
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: 'Music Coach' });
+  const review = panel.getByRole('region', { name: 'Weekly review' });
+  await expect(review.getByText('Paragraph 1 of a long review.')).toBeVisible();
+  await expect(panel.getByRole('button', { name: /review/i })).toHaveCount(0);
+  expect((await review.boundingBox())!.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.4 + 1);
+  await expect(panel.getByRole('textbox', { name: /Ask your coach/ })).toBeInViewport();
+  // The suggestions are a scroll away, and applying one saves it
+  await review.getByRole('button', { name: 'Apply' }).click();
+  await expect(review.getByText('Applied')).toBeVisible();
+  expect(api.callsTo('POST /api/coach/weekly')[0].body.apply).toEqual({ kind: 'review' });
+  // Opening the panel never runs a new review
+  expect(api.callsTo('POST /api/coach/weekly')).toHaveLength(1);
+});

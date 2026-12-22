@@ -16,7 +16,7 @@ export async function GET() {
   }
 }
 
-// Weekly review, on demand from the coach panel.
+// Apply a suggestion, or run a review now (no button does that any more; Thursday's run is the usual one).
 //   {}                → { proposals: [{ id, label, reason, proposal }], summary } (kept for Today; nothing applied)
 //   { apply: proposal } → saved as an applied decision; the coach reads it before later sessions
 export async function POST(req: NextRequest) {

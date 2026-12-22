@@ -218,7 +218,7 @@ read a teacher's assignment).
 | Error: network | "Something went wrong. Try again." | ✓ |
 | Error: server | Same, not an empty bubble | ✓ |
 | Open / close | The Coach button says whether the panel is open | ✓ |
-| Panel | Only the weekly review sits above the chat; adaptive coaching is always on | ✓ |
+| Panel | Only the latest weekly review sits above the chat, by itself, and nothing when there is none; adaptive coaching is always on | ✓ |
 
 Fixed while writing these: a server error from the chat left an empty bubble with no message.
 
@@ -253,8 +253,8 @@ is hidden at that size).
 - Pattern coach Play (the mic scores each run: 9 of 10 notes with the tempo held is clean) and
   "Play to answer": a browser in CI has no horn to listen to. The scoring itself is unit-tested
   (`tests/onePass.test.ts`).
-- Weekly review: the Thursday morning cron is unit-tested only; how its text reads on Today is in
-  `e2e/weekly-review.spec.ts`. Apply and Skip are not covered.
+- Weekly review: the Thursday morning cron is unit-tested only; how it shows on Today and in
+  the Coach panel is in `e2e/weekly-review.spec.ts`.
 - The adaptive coach's changes on the plan.
 - Add from YouTube, sheet-music and recording uploads.
 - Notation images have no text alternative yet: a screen reader hears "image" on a quiz card.

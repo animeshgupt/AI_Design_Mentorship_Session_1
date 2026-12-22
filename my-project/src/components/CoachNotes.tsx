@@ -4,7 +4,7 @@
 // - CoachDecisions: on the plan card, one line per change the coach made, with its reason and
 //   "Undo" (rebuild today's plan without it).
 // - CoachSuggestion: a quiet inline card after a low rating, with Accept / Keep going.
-// - WeeklyReview: in the coach panel, a list of suggestions to apply or skip.
+// - WeeklyReview: in the coach panel, the latest review and its suggestions to apply or skip.
 // - WeeklyReviewToday: on Today, the review that ran by itself before Thursday's lesson.
 
 import { useEffect, useRef, useState } from 'react';
@@ -78,7 +78,7 @@ type WeeklyItem = CoachDecisionView & { proposal: Record<string, unknown> };
 type StoredReview = { id: string; createdAt: string; source: 'auto' | 'asked'; summary: string; proposals: WeeklyItem[] };
 
 /** The latest kept review (the Thursday run or one you asked for), from the last 7 days. */
-function useLatestReview(keep: (r: StoredReview) => boolean = () => true): [StoredReview | null, (r: StoredReview) => void] {
+function useLatestReview(keep: (r: StoredReview) => boolean = () => true): StoredReview | null {
   const [review, setReview] = useState<StoredReview | null>(null);
   useEffect(() => {
     let live = true;
@@ -91,7 +91,7 @@ function useLatestReview(keep: (r: StoredReview) => boolean = () => true): [Stor
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, when the card opens
   }, []);
-  return [review, setReview];
+  return review;
 }
 
 const whenText = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -135,42 +135,18 @@ function WeeklyList({ summary, items }: { summary: string; items: WeeklyItem[] }
   );
 }
 
-/** In the coach panel: the latest review if there is one, and a button to run a fresh one. */
+/** In the coach panel, above the chat: the latest review. Nothing shows when there isn't one. */
 export function WeeklyReview() {
-  const [review, setReview] = useLatestReview();
-  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
-  const [error, setError] = useState('');
-
-  async function run() {
-    setState('loading');
-    setError('');
-    try {
-      const res = await fetch('/api/coach/weekly', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error ?? 'The review failed');
-      setReview({ id: crypto.randomUUID(), createdAt: data.createdAt ?? new Date().toISOString(), source: 'asked', summary: data.summary ?? '', proposals: data.proposals ?? [] });
-      setState('idle');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setState('error');
-    }
-  }
-
+  const review = useLatestReview();
+  if (!review) return null;
   return (
-    <section className="flex flex-col gap-2" aria-label="Weekly review">
-      <Button size="sm" variant="secondary" onClick={run} disabled={state === 'loading'}>
-        <Sparkles aria-hidden />
-        {state === 'loading' ? 'Reviewing your week…' : review ? 'Review again' : 'Weekly review'}
-      </Button>
-      {state === 'error' && <p className="text-xs text-destructive">{error}</p>}
-      {review && state !== 'loading' && (
-        <>
-          <small className="text-muted-foreground">
-            {whenText(review.createdAt)}
-          </small>
-          <WeeklyList key={review.id} summary={review.summary} items={review.proposals} />
-        </>
-      )}
+    // A long review scrolls by itself, so the chat always keeps its room
+    <section aria-label="Weekly review" className="flex max-h-[40dvh] shrink-0 flex-col gap-2 overflow-y-auto border-b border-border px-4 py-3">
+      <span className="flex items-baseline justify-between gap-2">
+        <h2 className="text-sm font-semibold">Weekly review</h2>
+        <small className="text-muted-foreground">{whenText(review.createdAt)}</small>
+      </span>
+      <WeeklyList key={review.id} summary={review.summary} items={review.proposals} />
     </section>
   );
 }
@@ -180,7 +156,7 @@ export function WeeklyReview() {
  * (so it's there Thursday afternoon to take to the lesson). Nothing shows otherwise.
  */
 export function WeeklyReviewToday({ className }: { className?: string }) {
-  const [review] = useLatestReview(r => r.source === 'auto' && Date.now() - new Date(r.createdAt).getTime() <= 2 * 86_400_000);
+  const review = useLatestReview(r => r.source === 'auto' && Date.now() - new Date(r.createdAt).getTime() <= 2 * 86_400_000);
   if (!review) return null;
   return (
     <section aria-label="Weekly review for your lesson" className={cn('flex flex-col gap-2 rounded-surface bg-card p-5 shadow-sm ring-1 ring-border', className)}>

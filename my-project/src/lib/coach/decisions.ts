@@ -1,7 +1,7 @@
 // The adaptive coach's three decision points (server-only), and where its decisions are kept.
 // - preSession: before the plan is built. Accepted proposals are applied on top of the usual plan.
 // - afterRung: after a low rating or a finished step. At most one change for the rest of today.
-// - weekly: on demand from the coach panel. A list of suggestions to apply or skip.
+// - weekly: by itself before Thursday's lesson. A list of suggestions to apply or skip.
 // Decisions are saved in coach_decisions when that table exists; without it the coach still works.
 
 import { supabase } from '@/lib/supabase';
