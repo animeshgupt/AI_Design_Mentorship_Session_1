@@ -3,8 +3,6 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
-/* Tall enough for controls docked above the practice bar (not a phone on its side) */
-@custom-variant tall (@media (min-height: 44rem));
 
 @theme inline {
   --color-background: var(--background);

@@ -1,5 +1,5 @@
-// The tune player inside a session: its controls sit together in one panel that stays on screen,
-// and the chart and recording sit together above it.
+// The tune player inside a session: the video and every control in one column on the right, the
+// step and the chart on the left. On a phone they stack.
 
 import { test, expect } from './support/test';
 import { logEntry, sampleTunes } from './support/fixtures';
@@ -42,7 +42,7 @@ async function openTune(page: Page, api: MockApi) {
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
-  return page.getByRole('region', { name: 'Player controls' });
+  return page.getByRole('region', { name: 'Player', exact: true });
 }
 const yt = (page: Page) =>
   page.evaluate(() => {
@@ -61,7 +61,7 @@ test('the loop, play, speed and scoring work from one panel', async ({ page, api
 
   // Another part of the form: the chart and the playhead follow
   await controls.getByRole('button', { name: 'B', exact: true }).click();
-  const reference = page.getByRole('region', { name: 'Chart and recording' });
+  const reference = page.getByRole('region', { name: 'Chart', exact: true });
   await expect(reference.getByRole('button', { name: /^9/ })).toBeVisible();
   await expect(reference.getByRole('button', { name: /^1 / })).toHaveCount(0);
 
@@ -85,19 +85,19 @@ test('the video can be made larger, and stays that way', async ({ page, api }) =
   await expect(larger).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('nothing covers the controls or runs off the side @mobile', async ({ page, api }) => {
+test('the player is a column on the right of the chart, and nothing covers it @mobile', async ({ page, api }) => {
   const controls = await openTune(page, api);
   const play = controls.getByRole('button', { name: 'Play loop' });
-  const tablet = (page.viewportSize()?.width ?? 0) >= 768;
-  // On a tablet or laptop they're on screen from the start; on a phone, one scroll away
-  if (!tablet) await play.scrollIntoViewIfNeeded();
-  await play.click({ trial: true });
-  if (tablet) {
-    const bar = (await page.getByRole('region', { name: 'Practice controls' }).boundingBox())!;
-    const box = (await controls.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
-    const coach = (await page.getByRole('button', { name: 'Coach', exact: true }).boundingBox())!;
-    expect(coach.y).toBeGreaterThanOrEqual(box.y + box.height);
+  const chart = (await page.getByRole('region', { name: 'Chart', exact: true }).boundingBox())!;
+  const box = (await controls.boundingBox())!;
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    expect(box.x).toBeGreaterThanOrEqual(chart.x + chart.width);
+    await expect(play).toBeInViewport({ ratio: 1 }); // without scrolling
+  } else {
+    expect(chart.y).toBeGreaterThanOrEqual(box.y + box.height);
+    await play.scrollIntoViewIfNeeded();
   }
+  await play.click({ trial: true });
+  await controls.getByRole('button', { name: 'B', exact: true }).click({ trial: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

@@ -890,14 +890,13 @@ export default function TunePlayer({
     chartMode === 'roots' ? 'Roots' : chartMode === 'guides' ? 'Guide-tone line' : chartMode === 'arpeggios' ? 'Arpeggios' : 'Changes';
   const canScore = chartShown && setup.chart !== 'hidden' && setup.chart !== 'chords' && rungId !== 'keys';
   const hasChart = chartBars.length > 0;
-  // The video sits beside the chart, small; full width when asked for or when there's no chart to read
+  // The player's column is wider when asked for, or when there's no chart to read
   const wideVideo = largeVideo || !hasChart || !chartShown;
 
   return (
-    // Three groups: the step (what to do), the reference (what you read and hear), and the controls
-    // (everything that starts, loops, slows or scores). From tablet size the controls stay docked
-    // above the practice bar; on a phone they come before the reference (CSS order only: moving the
-    // video in the page would restart the YouTube player).
+    // Two columns: what to do and the chart on the left; the video and every control on the right.
+    // On a phone they stack: step, player, chart. (The video never moves in the page: that would
+    // restart the YouTube player.)
     <div className="@container flex flex-col gap-6 text-left">
       {coachTip.suggestion && (
         <CoachSuggestion
@@ -914,10 +913,16 @@ export default function TunePlayer({
         />
       )}
 
+      <div
+        className={cn(
+          "grid gap-6 @2xl:grid-rows-[auto_1fr] @2xl:gap-x-8 @2xl:[grid-template-areas:'step_player'_'chart_player']",
+          wideVideo ? '@2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : '@2xl:grid-cols-[minmax(0,1fr)_20rem]'
+        )}
+      >
       {/* 1. The step — where you are on the ladder, what to do, and how it went */}
       {ladder && (
-        <section aria-label="Today's step" className="flex flex-col gap-3">
-          <div className="flex flex-col gap-x-8 gap-y-3 @2xl:flex-row @2xl:items-start @2xl:justify-between">
+        <section aria-label="Today's step" className="@container flex min-w-0 flex-col gap-3 @2xl:[grid-area:step]">
+          <div className="flex flex-col gap-x-8 gap-y-3 @xl:flex-row @xl:items-start @xl:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-x-3">
                 <h3>
@@ -946,7 +951,7 @@ export default function TunePlayer({
                 <small className="text-muted-foreground">Then a quick recap: {stepText(recap)}.</small>
               )}
             </div>
-            <div className="shrink-0 @2xl:max-w-sm">
+            <div className="shrink-0 @xl:max-w-xs">
           {flow === 'rate' ? (
             <div className="flex flex-col gap-2">
               <small className="font-medium">How did it go?</small>
@@ -1108,144 +1113,26 @@ export default function TunePlayer({
         </section>
       )}
 
-      {/* 2. Reference — the chart and the recording, side by side when there's room */}
-      <section
-        aria-label="Chart and recording"
-        className={cn('grid items-start gap-6 max-sm:order-1', !wideVideo && '@4xl:grid-cols-[minmax(0,1fr)_18rem]')}
-      >
-        {hasChart && (
-          <div className="flex min-w-0 flex-col gap-2">
-            {rungId === 'keys' && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {otherKeys.map(k => (
-                  <div key={k.name} className="flex flex-col gap-1.5 rounded-inset bg-muted/60 p-3">
-                    <small className="font-medium text-foreground">{k.name}</small>
-                    <p className="text-sm">
-                      <span className="text-muted-foreground">Roots </span>
-                      {k.tools.map(t => t.root).join(' ')}
-                    </p>
-                    <p className="text-sm">
-                      <span className="text-muted-foreground">Guide tones </span>
-                      <span className="text-primary">{k.tools.map(t => t.guide).join(' ')}</span>
-                    </p>
-                    <div className="mt-1 flex flex-wrap gap-2">
-                      {runButton(`${k.name} roots`, 'Play roots', () => playScored(`${k.name} roots`, 'roots', k.bars, 1))}
-                      {runButton(`${k.name} guides`, 'Play guide tones', () => playScored(`${k.name} guides`, 'guides', k.bars, 1))}
-                    </div>
-                    {runName.startsWith(`${k.name} `) && runLine}
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-x-3">
-              <h3>
-                {chartShown ? chartName : 'Chart hidden'}
-                <small className="ml-3 font-normal tracking-normal text-muted-foreground">
-                  {formBars} bars{tune.concertKey ? ` · ${writtenKey(tune.concertKey)}` : ''}
-                  {tune.feel ? ` · ${readableLabel(tune.feel)}` : ''}
-                </small>
-              </h3>
-              {(!chartShown || peek) && (
-                <Button size="xs" variant="ghost" onClick={() => setPeek(!peek)}>
-                  {peek ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                  {peek ? 'Hide' : 'Peek'}
-                </Button>
-              )}
-            </div>
-            {/* 4 bars a row and chords about 30 px, readable from a music stand */}
-            {chartShown && (
-              <ol className="grid grid-cols-2 gap-2 @xl:grid-cols-4">
-            {chartBars.map((b, bi) => {
-              const inFocus = focus && b.formBar >= focus.startBar && b.formBar <= focus.endBar;
-              const symbols = b.chords.map(c => writtenChord(c)?.symbol ?? c);
-              const tools = chartTools[bi] ?? [];
-              const detail =
-                chartMode === 'roots'
-                  ? tools.map(t => t?.root).filter(Boolean).join(' ')
-                  : chartMode === 'guides'
-                    ? tools.map(t => t?.guide).filter(Boolean).join(' → ')
-                    : chartMode === 'arpeggios'
-                      ? tools.map(t => t?.tones.join(' ')).filter(Boolean).join(' | ')
-                      : '';
-              return (
-                <li key={b.formBar}>
-                  <button
-                    type="button"
-                    disabled={!timing}
-                    onClick={() => {
-                      const f = { startBar: b.formBar, endBar: Math.min(b.formBar + 1, part!.endBar) };
-                      setFocus(f);
-                      resetCallResponse();
-                      const t = timeOfFormBar(f.startBar);
-                      if (t !== null) playerRef.current?.seekTo(t, true);
-                    }}
-                    className={cn(
-                      'flex w-full flex-col items-start gap-0.5 rounded-inset border px-2.5 py-2 text-left transition-colors',
-                      'min-h-24',
-                      b.formBar === (runBar ?? currentFormBar) ? 'border-primary bg-primary/10' : 'border-border',
-                      inFocus && 'ring-2 ring-ring',
-                      timing && 'hover:bg-muted'
-                    )}
-                  >
-                    <small className="text-muted-foreground">{b.formBar}</small>
-                    <span
-                      className={cn(
-                        'font-medium',
-                        'text-xl leading-tight @xl:text-3xl',
-                        b.continued ? 'text-muted-foreground' : 'text-foreground'
-                      )}
-                    >
-                      {symbols.join('  ') || '—'}
-                    </span>
-                    {detail && <small className={"text-base font-medium text-primary"}>{detail}</small>}
-                  </button>
-                </li>
-              );
-            })}
-              </ol>
-            )}
-          </div>
-        )}
-
-        <div className={cn('flex min-w-0 flex-col gap-3', wideVideo ? 'mx-auto w-full max-w-3xl' : '@xl:flex-row @xl:items-start @4xl:flex-col @4xl:items-stretch')}>
-          <div
-            ref={hostRef}
-            className={cn(
-              'aspect-video w-full shrink-0 overflow-hidden rounded-inset border border-border bg-muted',
-              !wideVideo && '@xl:w-72'
-            )}
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+        {/* 2. Player — the recording and everything that plays, loops, slows or scores it. It stays in
+            view while a long chart scrolls. */}
+        <section
+          aria-label="Player"
+          className="flex min-w-0 flex-col gap-3 @2xl:sticky @2xl:top-4 @2xl:-m-1 @2xl:max-h-[calc(100dvh-var(--practice-bar-h,7rem)-2rem)] @2xl:self-start @2xl:overflow-y-auto @2xl:p-1 @2xl:[grid-area:player] [&_[data-slot=button]]:px-2.5"
+        >
+          <div ref={hostRef} className="aspect-video w-full shrink-0 overflow-hidden rounded-inset border border-border bg-muted" />
+            <div className="flex items-center gap-2">
           {tune.recordings.length > 1 && (
             <select
               aria-label="Recording"
               value={recIndex}
               onChange={e => chooseRecording(Number(e.target.value))}
-              className={cn(selectClass, 'max-w-xs min-w-48 flex-1 @xl:min-w-64 @4xl:min-w-56')}
+              className={cn(selectClass, 'min-w-0 flex-1')}
             >
               {tune.recordings.map((r, i) => (
                 <option key={`${r.youtubeId}-${i}`} value={i}>
                   {r.artist}
                   {r.year ? ` (${r.year})` : ''}
                   {r.annotated ? ' · synced' : ''}
-                </option>
-              ))}
-            </select>
-          )}
-          {timing && timing.sections.length > 1 && (
-            <select
-              aria-label="Which chorus of the recording"
-              value={chorus}
-              onChange={e => {
-                setChorus(Number(e.target.value));
-                resetCallResponse();
-              }}
-              className={cn(selectClass, 'order-last')}
-            >
-              {timing.sections.map((s, i) => (
-                <option key={`${s.name}-${i}`} value={i}>
-                  {s.name}
                 </option>
               ))}
             </select>
@@ -1331,15 +1218,101 @@ export default function TunePlayer({
             No chord changes yet. Set Loop start and Loop end while it plays.
           </small>
         )}
+          <div role="group" aria-label="Playback" className="flex flex-wrap items-center gap-2">
+            <Button onClick={togglePlay} disabled={!ready} className={cn('pointer-coarse:h-11', timing ? 'min-w-32 flex-1' : 'w-full')}>
+              {playing || waiting ? <Pause aria-hidden /> : <Play aria-hidden />}
+              {playing || waiting ? 'Pause' : loopTimes ? 'Play loop' : 'Play'}
+            </Button>
+            {!timing && (
+              <>
+                <Button
+                  size="sm"
+                className="grow"
+                  variant="outline"
+                  disabled={!ready}
+                  onClick={() => setManualLoop(l => ({ ...l, a: playerRef.current?.getCurrentTime() ?? null }))}
+                >
+                  Loop start{manualLoop.a !== null ? ` ${manualLoop.a.toFixed(1)}s` : ''}
+                </Button>
+                <Button
+                  size="sm"
+                className="grow"
+                  variant="outline"
+                  disabled={!ready || manualLoop.a === null}
+                  onClick={() => setManualLoop(l => ({ ...l, b: playerRef.current?.getCurrentTime() ?? null }))}
+                >
+                  Loop end{manualLoop.b !== null ? ` ${manualLoop.b.toFixed(1)}s` : ''}
+                </Button>
+                {(manualLoop.a !== null || manualLoop.b !== null) && (
+                  <Button size="sm"
+                className="grow" variant="ghost" onClick={() => setManualLoop({ a: null, b: null })}>
+                    <X aria-hidden />
+                    Clear loop
+                  </Button>
+                )}
+              </>
+            )}
+            {focus && (
+              <Button
+                size="sm"
+                className="grow"
+                variant="ghost"
+                onClick={() => {
+                  setFocus(null);
+                  resetCallResponse();
+                }}
+              >
+                <X aria-hidden />
+                Whole part
+              </Button>
+            )}
+            {flow !== 'wrap' && setup.loop === 'part' && timing && (
+              <Button size="sm"
+                className="grow" variant="ghost" disabled={!ready} onClick={hearFirst} title="Hear it first, then play">
+                <Headphones aria-hidden />
+                Hear 30 s
+              </Button>
+            )}
           </div>
-        </div>
-      </section>
-
-      {/* 3. Controls — which bars, then play them, how fast, and score them */}
-      <section
-        aria-label="Player controls"
-        className="z-20 flex flex-col gap-3 rounded-inset border border-border bg-card p-3 sm:p-4 tall:sm:sticky tall:sm:bottom-[calc(var(--practice-bar-h,7rem)+0.75rem)] tall:sm:shadow-lg"
-      >
+        {waiting && (
+          <p className="rounded-inset bg-primary/10 px-3 py-2 text-sm font-medium text-primary" role="status">
+            Your turn: play those 2 bars back.
+          </p>
+        )}
+          <div role="group" aria-label="Loop" className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 empty:hidden">
+          {timing && timing.sections.length > 1 && (
+            <select
+              aria-label="Which chorus of the recording"
+              value={chorus}
+              onChange={e => {
+                setChorus(Number(e.target.value));
+                resetCallResponse();
+              }}
+              className={cn(selectClass, 'min-w-0 flex-1')}
+            >
+              {timing.sections.map((s, i) => (
+                <option key={`${s.name}-${i}`} value={i}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
+            {timing && loop && (
+              <Button
+                size="sm"
+                variant={callResponse ? 'secondary' : 'ghost'}
+                aria-pressed={callResponse}
+                onClick={() => {
+                  setCallResponse(c => !c);
+                  resetCallResponse();
+                }}
+              >
+                <Repeat aria-hidden />
+                Call and response
+              </Button>
+            )}
+            </div>
         {parts.length > 0 && (
           // The form is the timeline: tap a part, or drag across bars, to choose the loop
           <div
@@ -1360,7 +1333,7 @@ export default function TunePlayer({
                   key={partKey(p)}
                   // Wide as its bars, so the row reads as a timeline of the tune
                   style={{ '--bars': p.endBar - p.startBar + 1, flexGrow: p.endBar - p.startBar + 1 } as CSSProperties}
-                  className="flex min-w-[calc(var(--bars)*0.875rem)] basis-0 flex-col gap-1 sm:min-w-[calc(var(--bars)*0.5rem)]"
+                  className="flex min-w-[calc(var(--bars)*0.875rem)] basis-0 flex-col gap-1"
                 >
                   <button
                     type="button"
@@ -1399,7 +1372,7 @@ export default function TunePlayer({
                           }}
                           onPointerEnter={() => drag && setDrag({ ...drag, to: bar })}
                           title={`Bar ${bar}`}
-                          className="flex h-5 flex-1 cursor-pointer touch-none items-center pointer-coarse:h-7"
+                          className="flex h-5 flex-1 cursor-pointer touch-none items-center pointer-coarse:h-6"
                         >
                           {/* A thin mark in a taller target */}
                           <span
@@ -1418,77 +1391,10 @@ export default function TunePlayer({
             })}
           </div>
         )}
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [&_[data-slot=button]]:px-3">
-          <div role="group" aria-label="Recording" className="flex flex-wrap items-center gap-2">
-            <Button onClick={togglePlay} disabled={!ready} className="min-w-28 pointer-coarse:h-11">
-              {playing || waiting ? <Pause aria-hidden /> : <Play aria-hidden />}
-              {playing || waiting ? 'Pause' : loopTimes ? 'Play loop' : 'Play'}
-            </Button>
-            {!timing && (
-              <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!ready}
-                  onClick={() => setManualLoop(l => ({ ...l, a: playerRef.current?.getCurrentTime() ?? null }))}
-                >
-                  Loop start{manualLoop.a !== null ? ` ${manualLoop.a.toFixed(1)}s` : ''}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!ready || manualLoop.a === null}
-                  onClick={() => setManualLoop(l => ({ ...l, b: playerRef.current?.getCurrentTime() ?? null }))}
-                >
-                  Loop end{manualLoop.b !== null ? ` ${manualLoop.b.toFixed(1)}s` : ''}
-                </Button>
-                {(manualLoop.a !== null || manualLoop.b !== null) && (
-                  <Button size="sm" variant="ghost" onClick={() => setManualLoop({ a: null, b: null })}>
-                    <X aria-hidden />
-                    Clear loop
-                  </Button>
-                )}
-              </>
-            )}
-            {focus && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setFocus(null);
-                  resetCallResponse();
-                }}
-              >
-                <X aria-hidden />
-                Whole part
-              </Button>
-            )}
-            {flow !== 'wrap' && setup.loop === 'part' && timing && (
-              <Button size="sm" variant="ghost" disabled={!ready} onClick={hearFirst} title="Hear it first, then play">
-                <Headphones aria-hidden />
-                Hear 30 s
-              </Button>
-            )}
-            {timing && loop && (
-              <Button
-                size="sm"
-                variant={callResponse ? 'secondary' : 'ghost'}
-                aria-pressed={callResponse}
-                onClick={() => {
-                  setCallResponse(c => !c);
-                  resetCallResponse();
-                }}
-              >
-                <Repeat aria-hidden />
-                Call and response
-              </Button>
-            )}
           </div>
-
-          {/* Speed, and how clean this part is at it */}
+          {/* Speed, how clean this part is at it, and a scored run at it */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-control bg-muted p-[3px]" role="group" aria-label="Speed">
+            <div className="flex w-full items-center rounded-control bg-muted p-[3px]" role="group" aria-label="Speed">
               {LADDER.map((r, i) => (
                 <Button
                   key={r}
@@ -1496,7 +1402,7 @@ export default function TunePlayer({
                   variant="ghost"
                   aria-pressed={rate === r}
                   onClick={() => setRate(r)}
-                  className={cn('text-sm', rate === r ? 'bg-background shadow-sm hover:bg-background' : 'text-muted-foreground')}
+                  className={cn('flex-1 text-sm', rate === r ? 'bg-background shadow-sm hover:bg-background' : 'text-muted-foreground')}
                   title={part && tempo && tempo.rung > i ? `Clean at ${r}×` : undefined}
                 >
                   {r}×
@@ -1521,22 +1427,110 @@ export default function TunePlayer({
                   </Button>
                 </>
               ) : (
-                <Button size="sm" variant="ghost" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
+                <Button size="sm" variant="ghost" className="grow" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
                   Build up from 0.5×
                 </Button>
               ))}
+            {canScore && <div className="flex grow *:grow">{runButton('chart', `Score me at ${runBpm}`, playChart)}</div>}
           </div>
+          {canScore && runLine}
+        </section>
 
-          {canScore && <div className="ml-auto max-sm:ml-0">{runButton('chart', `Score me at ${runBpm}`, playChart)}</div>}
-        </div>
-
-        {waiting && (
-          <p className="rounded-inset bg-primary/10 px-3 py-2 text-sm font-medium text-primary" role="status">
-            Your turn: play those 2 bars back.
-          </p>
+        {/* 3. The chart — what you read while playing */}
+        {hasChart && (
+          <section aria-label="Chart" className="@container flex min-w-0 flex-col gap-2 @2xl:[grid-area:chart]">
+            {rungId === 'keys' && (
+              <div className="grid gap-2 @lg:grid-cols-2">
+                {otherKeys.map(k => (
+                  <div key={k.name} className="flex flex-col gap-1.5 rounded-inset bg-muted/60 p-3">
+                    <small className="font-medium text-foreground">{k.name}</small>
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Roots </span>
+                      {k.tools.map(t => t.root).join(' ')}
+                    </p>
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Guide tones </span>
+                      <span className="text-primary">{k.tools.map(t => t.guide).join(' ')}</span>
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {runButton(`${k.name} roots`, 'Play roots', () => playScored(`${k.name} roots`, 'roots', k.bars, 1))}
+                      {runButton(`${k.name} guides`, 'Play guide tones', () => playScored(`${k.name} guides`, 'guides', k.bars, 1))}
+                    </div>
+                    {runName.startsWith(`${k.name} `) && runLine}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h3>
+                {chartShown ? chartName : 'Chart hidden'}
+                <small className="ml-3 font-normal tracking-normal text-muted-foreground">
+                  {formBars} bars{tune.concertKey ? ` · ${writtenKey(tune.concertKey)}` : ''}
+                  {tune.feel ? ` · ${readableLabel(tune.feel)}` : ''}
+                </small>
+              </h3>
+              {(!chartShown || peek) && (
+                <Button size="xs" variant="ghost" onClick={() => setPeek(!peek)}>
+                  {peek ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                  {peek ? 'Hide' : 'Peek'}
+                </Button>
+              )}
+            </div>
+            {/* 4 bars a row (2 when narrow) and chords about 30 px, readable from a music stand */}
+            {chartShown && (
+              <ol className="grid grid-cols-2 gap-2 @xl:grid-cols-4">
+            {chartBars.map((b, bi) => {
+              const inFocus = focus && b.formBar >= focus.startBar && b.formBar <= focus.endBar;
+              const symbols = b.chords.map(c => writtenChord(c)?.symbol ?? c);
+              const tools = chartTools[bi] ?? [];
+              const detail =
+                chartMode === 'roots'
+                  ? tools.map(t => t?.root).filter(Boolean).join(' ')
+                  : chartMode === 'guides'
+                    ? tools.map(t => t?.guide).filter(Boolean).join(' → ')
+                    : chartMode === 'arpeggios'
+                      ? tools.map(t => t?.tones.join(' ')).filter(Boolean).join(' | ')
+                      : '';
+              return (
+                <li key={b.formBar}>
+                  <button
+                    type="button"
+                    disabled={!timing}
+                    onClick={() => {
+                      const f = { startBar: b.formBar, endBar: Math.min(b.formBar + 1, part!.endBar) };
+                      setFocus(f);
+                      resetCallResponse();
+                      const t = timeOfFormBar(f.startBar);
+                      if (t !== null) playerRef.current?.seekTo(t, true);
+                    }}
+                    className={cn(
+                      'flex w-full flex-col items-start gap-0.5 rounded-inset border px-2.5 py-2 text-left transition-colors',
+                      'min-h-24',
+                      b.formBar === (runBar ?? currentFormBar) ? 'border-primary bg-primary/10' : 'border-border',
+                      inFocus && 'ring-2 ring-ring',
+                      timing && 'hover:bg-muted'
+                    )}
+                  >
+                    <small className="text-muted-foreground">{b.formBar}</small>
+                    <span
+                      className={cn(
+                        'font-medium',
+                        'text-xl leading-tight @xs:text-3xl',
+                        b.continued ? 'text-muted-foreground' : 'text-foreground'
+                      )}
+                    >
+                      {symbols.join('  ') || '—'}
+                    </span>
+                    {detail && <small className={"text-base font-medium text-primary"}>{detail}</small>}
+                  </button>
+                </li>
+              );
+            })}
+              </ol>
+            )}
+          </section>
         )}
-        {canScore && runLine}
-      </section>
+      </div>
     </div>
   );
 }

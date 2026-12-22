@@ -525,3 +525,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep it as an amber box at the top of the page
 - Reason: Ani asked for it in the bottom bar. It answers a button pressed there, and the box could be off screen after scrolling
 - Implication: while it's open there's no timer, metronome or Done, and a running metronome stops. Keep practicing sits where Done was, so a double tap can't log minutes by accident
+
+**Decision: In the tune view the changes are on the left, and the video and every control on the right** (2026-12-22)
+- Alternative: the controls panel docked along the bottom, with the video beside the chart (built first, the same day)
+- Reason: Ani asked for the video, playback, loop, repeat and section controls together on the right after seeing the docked panel on localhost
+- Implication: replaces the docked panel from the decision above. The right column stays in view while a long chart scrolls. On an upright iPad the chart has two bars a row, to leave the column room. Phones stack: step, player, chart

@@ -623,7 +623,8 @@
 
 ## 2026-12-22 — Tune view in a session, reorganized
 
-- Everything that plays, loops, slows or scores is in one panel that stays on screen; the chart and recording sit together above it
+- The step and the changes are on the left; the video and everything that plays, loops, slows or scores is one column on the right
+- The short-timer question ("Only 00:01 on the clock") takes the place of the bottom bar until it's answered
 - The step takes two lines at the top, and the ladder opens from "Step 2 of 10"
 - Two-bar rows on phones, so chords no longer overlap
 
