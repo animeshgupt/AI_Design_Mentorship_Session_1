@@ -445,3 +445,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the session first with Regenerate as a small link in the tile's corner
 - Reason: Ani asked for goals on top at the same thin size, the tile called just "Session", and Start session and Regenerate next to each other
 - Implication: active goals share the strip's width, with a larger cover, a progress count and a tint (no outline) for today's focus. Start is the only filled button; Regenerate is the same height in grey, icon-only on a phone. A half-done session shows Start over in the same row
+
+**Decision: The login cookie holds a signed token, and wrong guesses are slowed and locked out** (2026-12-18)
+- Alternative: keep storing APP_PASSWORD itself in the cookie with no limit on guesses
+- Reason: a live-app security check found the cookie held the password for a year and nothing stopped repeated guesses; anyone who guessed it could run up the Claude API bill. Ani chose to fix it along with the Next.js upgrade
+- Implication: `src/lib/auth.ts` signs a fixed label with the password (HMAC-SHA256) and the middleware compares in constant time. Changing APP_PASSWORD signs everyone out, and the upgrade signs out existing devices once. A wrong password waits 1 s; 5 wrong tries from one IP lock it for the rest of 15 minutes. The count is in server memory, so it is best-effort on Vercel (per instance, reset by a cold start)
