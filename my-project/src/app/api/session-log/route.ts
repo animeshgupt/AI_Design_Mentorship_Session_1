@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchSessionLog, insertSessionLog } from '@/lib/sessionLog';
-import { parseDateKey } from '@/lib/dates';
+import { parseDateKey, userDay } from '@/lib/dates';
 
 export async function GET() {
   try {
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
         pattern: i.pattern ?? null,
         notes: i.notes ?? null,
       })),
-      parseDateKey(practicedAt)
+      parseDateKey(practicedAt) ?? userDay(req).today
     );
     return NextResponse.json({ configured });
   } catch (err: any) {

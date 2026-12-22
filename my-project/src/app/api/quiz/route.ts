@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { markQuizDay, practiceRound, quizOverview, saveQuizAnswer, todaysQuiz } from '@/lib/quizStore';
-import { parseDateKey, localDateKey } from '@/lib/dates';
+import { parseDateKey, userDay } from '@/lib/dates';
 import { SECTIONS, type QuizSection } from '@/lib/quiz';
 
 // The quiz.
@@ -12,7 +12,7 @@ import { SECTIONS, type QuizSection } from '@/lib/quiz';
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
-  const today = parseDateKey(q.get('today')) ?? localDateKey();
+  const today = parseDateKey(q.get('today')) ?? userDay(req).today;
   const round = Math.max(0, Math.min(50, Number(q.get('round')) || 0));
   try {
     if (q.get('overview')) return NextResponse.json(await quizOverview(today));
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   if (body.finished) {
     const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 0);
     try {
-      const streak = await markQuizDay(parseDateKey(body.today) ?? localDateKey(), n(body.finished.cards), n(body.finished.correct));
+      const streak = await markQuizDay(parseDateKey(body.today) ?? userDay(req).today, n(body.finished.cards), n(body.finished.correct));
       return NextResponse.json({ saved: !!streak, streak });
     } catch (err) {
       return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not save the day' }, { status: 500 });
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'key and right are required' }, { status: 400 });
   }
   try {
-    const { saved, row } = await saveQuizAnswer(body.key, body.right, parseDateKey(body.today) ?? localDateKey(), body.practice === true);
+    const { saved, row } = await saveQuizAnswer(body.key, body.right, parseDateKey(body.today) ?? userDay(req).today, body.practice === true);
     return NextResponse.json({ saved, dueOn: row.due_on, intervalDays: row.interval_days });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not save the answer' }, { status: 500 });

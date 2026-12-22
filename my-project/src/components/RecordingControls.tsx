@@ -1,5 +1,6 @@
 'use client';
 
+import { localDateKey } from '@/lib/dates';
 import { useState, useRef, useEffect } from 'react';
 
 type Recording = {
@@ -72,7 +73,7 @@ export default function RecordingControls() {
   async function uploadRecording(mimeType: string) {
     const ext = mimeType.includes('mp4') ? 'mp4' : mimeType.includes('ogg') ? 'ogg' : 'webm';
     const now = new Date();
-    const dateStr = now.toISOString().split('T')[0];
+    const dateStr = localDateKey(now);
     const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '-');
     const fileName = `${dateStr}/${timeStr}.${ext}`;
     const duration = formatTime(seconds);

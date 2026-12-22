@@ -71,6 +71,7 @@ kept for the rest of the day, also after a refresh.
 |---|---|---|
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
+| Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
 | Loading | A count-in loader with what the coach is doing ("Your coach is reading your recent sessions…") and a placeholder (`aria-busy`); one Opus pass can take 10 to 20 seconds | ✓ |
 | Error: server | "Couldn't build today's plan", the reason, and Try again, which works | ✓ |

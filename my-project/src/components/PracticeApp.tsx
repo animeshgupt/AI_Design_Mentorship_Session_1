@@ -1,7 +1,7 @@
 'use client';
 
 import type { AssignmentCard } from '@/lib/assignments';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpen, Disc3, GraduationCap, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
@@ -36,7 +36,7 @@ import {
 import { DailyQuizTile, QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
-import { localDateKey } from '@/lib/dates';
+import { localDateKey, rememberTimeZone } from '@/lib/dates';
 import { clearSession, loadSession } from '@/lib/sessionProgress';
 
 type Mode = 'plan' | 'playing' | 'review';
@@ -117,6 +117,18 @@ type Brief = {
   coach?: { summary: string; decisions: CoachDecisionView[] } | null; // the adaptive coach's changes
   goalCheck?: StaleGoal[]; // goals left out: their tune, skill or practice item is gone
 };
+
+// Before the first API call, so the server plans for your day and not its own (UTC)
+rememberTimeZone();
+
+/** Today's date, once the browser is running: the server's HTML would show its own day (UTC). */
+function TodayDate() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }),
+    () => '\u00a0'
+  );
+}
 
 // Today's brief is saved per day in this browser, so refreshing or coming back later shows the
 // same plan (and keeps minute edits) instead of calling Claude again. Regenerate replaces it.
@@ -549,7 +561,7 @@ function PracticeAppInner() {
           <div className="grid auto-rows-min gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div className="flex flex-col gap-0.5 pt-2 md:col-span-2 xl:col-span-4">
               <h1 ref={titleRef}>Today</h1>
-              <small>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</small>
+              <small><TodayDate /></small>
             </div>
 
             {/* The weekly review that ran by itself before Thursday's lesson, for two days */}
