@@ -535,3 +535,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the video at the top of the right column (built first, the same day)
 - Reason: Ani asked for the video on the left after seeing it on localhost. What you look at is now on one side and what you tap on the other
 - Implication: replaces the video's place in the decision above. With room, the step sits beside the video so the changes start no lower. On an upright iPad they stack: video, step, changes. Without the video, the controls for a synced recording fit an iPad held sideways without scrolling
+
+**Decision: In the tune view the video and its controls are on the left, the step and the changes on the right** (2026-12-22)
+- Alternative: the video on the left with the changes, and only the controls on the right (built first, the same day)
+- Reason: Ani asked for it after seeing that on localhost. The controls sit right under the video they act on, and the instruction sits right above the notes it is about
+- Implication: replaces the two layouts above. The left side is 3 parts to 5 on a laptop or a sideways iPad, which keeps four bars a row, and half on an upright iPad. The left side stays in view while a long chart scrolls. "Larger video" makes the sides equal

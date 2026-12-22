@@ -138,14 +138,14 @@ doesn't have those notes.
 
 ### 3c. The tune player in a session · `e2e/tune-player.spec.ts`
 
-On the left, what you look at: the video, the step and the chart. On the right, the player (recording, play, loop, the
-form's sections, speed, score yourself). On a phone they stack: step, video, player, chart.
+On the left, the video and its controls (recording, play, loop, the form's sections, speed, score yourself). On the
+right, what you read: the step and the chart. On a phone they stack: step, video, controls, chart.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Larger video | The video grows, and stays larger after a refresh | ✓ |
-| Mobile | iPad: the player is right of the video and chart with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
+| Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
 
 ## 4. Goals · `e2e/goals.spec.ts`
 

@@ -890,14 +890,13 @@ export default function TunePlayer({
     chartMode === 'roots' ? 'Roots' : chartMode === 'guides' ? 'Guide-tone line' : chartMode === 'arpeggios' ? 'Arpeggios' : 'Changes';
   const canScore = chartShown && setup.chart !== 'hidden' && setup.chart !== 'chords' && rungId !== 'keys';
   const hasChart = chartBars.length > 0;
-  // The video takes more of the left side when asked for, or when there's no chart to read
+  // The video's side is half the width when asked for, or when there's no chart to read
   const wideVideo = largeVideo || !hasChart || !chartShown;
 
   return (
-    // What you look at on the left (video, step, chart); every control in one column on the right.
-    // With room the step sits beside the video, so the chart starts higher. On a phone they stack:
-    // step, video, player, chart. (Only the grid moves the video, never the page's own order: that
-    // would restart the YouTube player.)
+    // The video and its controls on the left; the step and the chart you read on the right. On a phone
+    // they stack: step, video, controls, chart. (Only the grid moves the video, never the page's own
+    // order: that would restart the YouTube player.)
     <div className="@container flex flex-col gap-6 text-left">
       {coachTip.suggestion && (
         <CoachSuggestion
@@ -916,12 +915,11 @@ export default function TunePlayer({
 
       <div
         className={cn(
-          "grid gap-6 @2xl:grid-cols-[minmax(0,1fr)_20rem] @2xl:grid-rows-[auto_auto_1fr] @2xl:gap-x-8 @2xl:[grid-template-areas:'video_player'_'step_player'_'chart_player']",
-          ladder && "@4xl:grid-rows-[auto_1fr] @4xl:[grid-template-areas:'video_step_player'_'chart_chart_player']",
-          ladder &&
-            (wideVideo
-              ? '@4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_20rem]'
-              : '@4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_20rem]')
+          'grid gap-6',
+          ladder || hasChart
+            ? "@2xl:grid-cols-2 @2xl:grid-rows-[auto_1fr] @2xl:gap-x-8 @2xl:[grid-template-areas:'player_step'_'player_chart']"
+            : 'max-w-2xl',
+          (ladder || hasChart) && !wideVideo && '@4xl:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]'
         )}
       >
       {/* 1. The step — where you are on the ladder, what to do, and how it went */}
@@ -1118,8 +1116,9 @@ export default function TunePlayer({
         </section>
       )}
 
-        {/* 2. Video */}
-        <section aria-label="Video" className="flex min-w-0 flex-col gap-2 @2xl:[grid-area:video]">
+        {/* 2. The video and its controls. They stay in view while a long chart scrolls. */}
+        <div className="flex min-w-0 flex-col gap-3 @2xl:sticky @2xl:top-4 @2xl:-m-1 @2xl:max-h-[calc(100dvh-var(--practice-bar-h,7rem)-2rem)] @2xl:self-start @2xl:overflow-y-auto @2xl:p-1 @2xl:[grid-area:player]">
+        <section aria-label="Video" className="flex min-w-0 shrink-0 flex-col gap-2">
           <div ref={hostRef} className="aspect-video w-full shrink-0 overflow-hidden rounded-inset border border-border bg-muted" />
         {skipNote && (
           <small className="text-muted-foreground">
@@ -1133,12 +1132,8 @@ export default function TunePlayer({
         )}
         </section>
 
-        {/* 3. Player — which recording, and everything that plays, loops, slows or scores it. It stays
-            in view while a long chart scrolls. */}
-        <section
-          aria-label="Player"
-          className="flex min-w-0 flex-col gap-3 @2xl:sticky @2xl:top-4 @2xl:-m-1 @2xl:max-h-[calc(100dvh-var(--practice-bar-h,7rem)-2rem)] @2xl:self-start @2xl:overflow-y-auto @2xl:p-1 @2xl:[grid-area:player] [&_[data-slot=button]]:px-2.5"
-        >
+        {/* Which recording, and everything that plays, loops, slows or scores it */}
+        <section aria-label="Player" className="flex min-w-0 flex-col gap-3 [&_[data-slot=button]]:px-2.5">
             <div className="flex items-center gap-2">
           {tune.recordings.length > 1 && (
             <select
@@ -1152,6 +1147,23 @@ export default function TunePlayer({
                   {r.artist}
                   {r.year ? ` (${r.year})` : ''}
                   {r.annotated ? ' · synced' : ''}
+                </option>
+              ))}
+            </select>
+          )}
+          {timing && timing.sections.length > 1 && (
+            <select
+              aria-label="Which chorus of the recording"
+              value={chorus}
+              onChange={e => {
+                setChorus(Number(e.target.value));
+                resetCallResponse();
+              }}
+              className={cn(selectClass, 'min-w-0 max-w-[45%] shrink-0')}
+            >
+              {timing.sections.map((s, i) => (
+                <option key={`${s.name}-${i}`} value={i}>
+                  {s.name}
                 </option>
               ))}
             </select>
@@ -1181,48 +1193,6 @@ export default function TunePlayer({
                 <ExternalLink className="size-3" aria-hidden />
               </a>
             )}
-        {!syncedTiming && formBars > 0 && (
-          // No bar timings in the data: you set bar 1 and the tempo, the app spaces the bars evenly
-          <div className="flex flex-col gap-2 rounded-inset bg-muted/60 p-3">
-            <small className="text-muted-foreground">
-              {approximate
-                ? 'Approximate timing: nudge the start or tempo if the highlight drifts.'
-                : 'No bar timings yet: press "Bar 1 is here" where the head starts, then tap the tempo.'}
-            </small>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={!ready}
-                onClick={() => saveApprox({ ...approx, start: playerRef.current?.getCurrentTime() ?? 0 })}
-              >
-                Bar 1 is here
-              </Button>
-              {approx.start !== null && (
-                <>
-                  <span className="text-xs text-muted-foreground">at {approx.start.toFixed(2)}s</span>
-                  <Button size="xs" variant="ghost" aria-label="Start earlier" onClick={() => saveApprox({ ...approx, start: approx.start! - 0.1 })}>
-                    −0.1s
-                  </Button>
-                  <Button size="xs" variant="ghost" aria-label="Start later" onClick={() => saveApprox({ ...approx, start: approx.start! + 0.1 })}>
-                    +0.1s
-                  </Button>
-                </>
-              )}
-              <span className="ml-2 text-xs text-muted-foreground">Tempo</span>
-              <Button size="xs" variant="ghost" aria-label="Slower" onClick={() => saveApprox({ ...approx, bpm: approx.bpm - 1 })}>
-                −
-              </Button>
-              <span className="text-xs font-medium tabular-nums">{approx.bpm} bpm</span>
-              <Button size="xs" variant="ghost" aria-label="Faster" onClick={() => saveApprox({ ...approx, bpm: approx.bpm + 1 })}>
-                +
-              </Button>
-              <Button size="xs" variant="outline" onClick={e => tapTempo(e.timeStamp)}>
-                Tap
-              </Button>
-            </div>
-          </div>
-        )}
         {formBars === 0 && (
           <small className="text-muted-foreground">
             No chord changes yet. Set Loop start and Loop end while it plays.
@@ -1284,45 +1254,54 @@ export default function TunePlayer({
               </Button>
             )}
           </div>
+        {!syncedTiming && formBars > 0 && (
+          // No bar timings in the data: you set bar 1 and the tempo, the app spaces the bars evenly
+          <div className="flex flex-col gap-2 rounded-inset bg-muted/60 p-3">
+            <small className="text-muted-foreground">
+              {approximate
+                ? 'Approximate timing: nudge the start or tempo if the highlight drifts.'
+                : 'No bar timings yet: press "Bar 1 is here" where the head starts, then tap the tempo.'}
+            </small>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={!ready}
+                onClick={() => saveApprox({ ...approx, start: playerRef.current?.getCurrentTime() ?? 0 })}
+              >
+                Bar 1 is here
+              </Button>
+              {approx.start !== null && (
+                <>
+                  <span className="text-xs text-muted-foreground">at {approx.start.toFixed(2)}s</span>
+                  <Button size="xs" variant="ghost" aria-label="Start earlier" onClick={() => saveApprox({ ...approx, start: approx.start! - 0.1 })}>
+                    −0.1s
+                  </Button>
+                  <Button size="xs" variant="ghost" aria-label="Start later" onClick={() => saveApprox({ ...approx, start: approx.start! + 0.1 })}>
+                    +0.1s
+                  </Button>
+                </>
+              )}
+              <span className="ml-2 text-xs text-muted-foreground">Tempo</span>
+              <Button size="xs" variant="ghost" aria-label="Slower" onClick={() => saveApprox({ ...approx, bpm: approx.bpm - 1 })}>
+                −
+              </Button>
+              <span className="text-xs font-medium tabular-nums">{approx.bpm} bpm</span>
+              <Button size="xs" variant="ghost" aria-label="Faster" onClick={() => saveApprox({ ...approx, bpm: approx.bpm + 1 })}>
+                +
+              </Button>
+              <Button size="xs" variant="outline" onClick={e => tapTempo(e.timeStamp)}>
+                Tap
+              </Button>
+            </div>
+          </div>
+        )}
         {waiting && (
           <p className="rounded-inset bg-primary/10 px-3 py-2 text-sm font-medium text-primary" role="status">
             Your turn: play those 2 bars back.
           </p>
         )}
           <div role="group" aria-label="Loop" className="flex flex-col gap-2">
-            <div className="flex items-center gap-2 empty:hidden">
-          {timing && timing.sections.length > 1 && (
-            <select
-              aria-label="Which chorus of the recording"
-              value={chorus}
-              onChange={e => {
-                setChorus(Number(e.target.value));
-                resetCallResponse();
-              }}
-              className={cn(selectClass, 'min-w-0 flex-1')}
-            >
-              {timing.sections.map((s, i) => (
-                <option key={`${s.name}-${i}`} value={i}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          )}
-            {timing && loop && (
-              <Button
-                size="sm"
-                variant={callResponse ? 'secondary' : 'ghost'}
-                aria-pressed={callResponse}
-                onClick={() => {
-                  setCallResponse(c => !c);
-                  resetCallResponse();
-                }}
-              >
-                <Repeat aria-hidden />
-                Call and response
-              </Button>
-            )}
-            </div>
         {parts.length > 0 && (
           // The form is the timeline: tap a part, or drag across bars, to choose the loop
           <div
@@ -1343,7 +1322,7 @@ export default function TunePlayer({
                   key={partKey(p)}
                   // Wide as its bars, so the row reads as a timeline of the tune
                   style={{ '--bars': p.endBar - p.startBar + 1, flexGrow: p.endBar - p.startBar + 1 } as CSSProperties}
-                  className="flex min-w-[calc(var(--bars)*0.875rem)] basis-0 flex-col gap-1"
+                  className="flex min-w-[calc(var(--bars)*0.625rem)] basis-0 flex-col gap-1"
                 >
                   <button
                     type="button"
@@ -1404,7 +1383,7 @@ export default function TunePlayer({
           </div>
           {/* Speed, how clean this part is at it, and a scored run at it */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex w-full items-center rounded-control bg-muted p-[3px]" role="group" aria-label="Speed">
+            <div className="flex min-w-48 flex-1 items-center rounded-control bg-muted p-[3px]" role="group" aria-label="Speed">
               {LADDER.map((r, i) => (
                 <Button
                   key={r}
@@ -1437,16 +1416,35 @@ export default function TunePlayer({
                   </Button>
                 </>
               ) : (
-                <Button size="sm" variant="ghost" className="grow" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
+                <Button size="sm" variant="ghost" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
                   Build up from 0.5×
                 </Button>
               ))}
+          </div>
+          {/* Two ways to test yourself on the loop */}
+          <div className="flex flex-wrap items-center gap-2 empty:hidden">
+            {timing && loop && (
+              <Button
+                size="sm"
+                className="grow"
+                variant={callResponse ? 'secondary' : 'ghost'}
+                aria-pressed={callResponse}
+                onClick={() => {
+                  setCallResponse(c => !c);
+                  resetCallResponse();
+                }}
+              >
+                <Repeat aria-hidden />
+                Call and response
+              </Button>
+            )}
             {canScore && <div className="flex grow *:grow">{runButton('chart', `Score me at ${runBpm}`, playChart)}</div>}
           </div>
           {canScore && runLine}
         </section>
+        </div>
 
-        {/* 4. The chart — what you read while playing */}
+        {/* 3. The chart — what you read while playing */}
         {hasChart && (
           <section aria-label="Chart" className="@container flex min-w-0 flex-col gap-2 @2xl:[grid-area:chart]">
             {rungId === 'keys' && (
