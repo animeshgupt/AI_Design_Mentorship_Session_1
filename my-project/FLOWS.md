@@ -74,6 +74,10 @@ kept for the rest of the day, also after a refresh.
 | Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
 | Layout | Goals above the session; Regenerate and Start session side by side, same height (on a phone Regenerate is its icon) | ✓ |
+| Check: something missing | An item that needs sheet music, a video or a recording and has none is listed above the cards, with a way to add it; Start still works | ✓ |
+| Check: what's there | Each card has an icon for its notation, sheet music or recording | ✓ |
+| Check: add sheet music | The image is saved on the item, the flag goes, and the session shows it; a failed upload says why | ✓ |
+| Check: Not needed | The flag goes and stays gone after a refresh | ✓ |
 | Loading | A count-in loader with what the coach is doing ("Your coach is reading your recent sessions…") and a placeholder (`aria-busy`); one Opus pass can take 10 to 20 seconds | ✓ |
 | Error: server | "Couldn't build today's plan", the reason, and Try again, which works | ✓ |
 | Error: network | Same message, not a blank tile | ✓ |
@@ -89,6 +93,7 @@ a capsule with the minutes, items and goal, and a round Start button. Tap the su
 | Happy | The bar stays at the bottom while you scroll; Start opens the first item | ✓ |
 | Details | The sheet shows every item; changing minutes there updates the bar | ✓ |
 | Loading | The bar says Planning… | ✓ |
+| Something missing | The bar says what (No sheet music); the sheet has the way to add it | ✓ |
 | Error | "Couldn't build today's plan" with Try again on the bar | ✓ |
 | Half-done session | The bar says Item 2 of 3 and Resume | ✓ |
 | Already practised today | "Nice work today" and the minutes; the sheet has the recap | ✓ |

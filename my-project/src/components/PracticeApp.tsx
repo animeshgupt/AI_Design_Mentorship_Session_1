@@ -15,6 +15,9 @@ import { PracticeItemsPage } from '@/components/PracticeItems';
 import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData';
 import { GoalCheckNotice } from '@/components/GoalCheckNotice';
 import type { StaleGoal } from '@/lib/goalCheck';
+import { MissingMaterials } from '@/components/MaterialsCheck';
+import { checkPlan, materialKey, tuneFacts, type MissingMaterial, type TuneFacts } from '@/lib/materials';
+import type { Tune } from '@/lib/tunes';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionBar, { type SessionBarState } from '@/components/SessionBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -118,6 +121,7 @@ type Brief = {
   edited?: boolean; // you changed it (minutes, order, removals, chat) — don't rebuild it silently
   coach?: { summary: string; decisions: CoachDecisionView[] } | null; // the adaptive coach's changes
   goalCheck?: StaleGoal[]; // goals left out: their tune, skill or practice item is gone
+  tunes?: TuneFacts; // which tunes have a recording and chords, for the pre-session check
 };
 
 // Before the first API call, so the server plans for your day and not its own (UTC)
@@ -161,6 +165,17 @@ function saveCachedBrief(brief: Brief | null) {
   }
 }
 
+// What you said an item can do without ("Not needed"), kept in this browser so it isn't asked again
+const NOT_NEEDED_KEY = 'jazz-coach:not-needed';
+
+function loadNotNeeded(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(NOT_NEEDED_KEY) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+}
+
 function briefAsPlanText(brief: Brief): string {
   return brief.items
     .map(
@@ -183,6 +198,8 @@ function PracticeAppInner() {
   // Goals changed after today's plan was edited: offer to rebuild instead of discarding the edits
   const [goalsChanged, setGoalsChanged] = useState(false);
   const [brief, setBrief] = useState<Brief | null>(null);
+  // Only read once a plan is on screen, so the server's HTML never depends on it
+  const [notNeeded, setNotNeeded] = useState<string[]>(() => (typeof window === 'undefined' ? [] : loadNotNeeded()));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [mode, setMode] = useState<Mode>('plan');
@@ -384,6 +401,46 @@ function PracticeAppInner() {
       return { ...prev, items, totalMinutes: items.reduce((sum, i) => sum + i.minutes, 0), edited: true };
     });
   }
+
+  // The pre-session check: worked out from the plan on screen, so it follows every edit
+  const check = brief ? checkPlan(brief, notNeeded) : null;
+
+  function markNotNeeded(m: MissingMaterial) {
+    const next = [...notNeeded, materialKey(m)];
+    setNotNeeded(next);
+    try {
+      localStorage.setItem(NOT_NEEDED_KEY, JSON.stringify(next));
+    } catch {
+      // Storage unavailable: it's asked again next time
+    }
+  }
+
+  /** Sheet music added from the check: the plan and the session both show it. */
+  function sheetAdded(notionId: string, url: string) {
+    setBrief(prev =>
+      prev && {
+        ...prev,
+        items: prev.items.map(i => (i.notionId === notionId ? { ...i, sheetMusicUrl: url } : i)),
+        log: prev.log.map(e => (e.id === notionId ? { ...e, sheetMusicUrl: url } : e)),
+      }
+    );
+  }
+
+  // Back on Today with a tune flagged: you may have just added its recording or chords
+  const tuneFlagged = !!check?.missing.some(m => m.fix?.type === 'tune');
+  useEffect(() => {
+    if (view !== 'home' || !tuneFlagged) return;
+    let cancelled = false;
+    fetch('/api/tunes')
+      .then(r => r.json())
+      .then((j: { tunes?: Tune[] }) => {
+        if (!cancelled && j.tunes) setBrief(prev => prev && { ...prev, tunes: { ...prev.tunes, ...tuneFacts(j.tunes!) } });
+      })
+      .catch(() => {}); // the flag stays, as the plan said
+    return () => {
+      cancelled = true;
+    };
+  }, [view, tuneFlagged]);
 
   // Drag-to-reorder on the home screen: move the dragged item to where it was dropped.
   // Start times, numbers and the time-split bar all derive from order, so they follow automatically,
@@ -674,6 +731,18 @@ function PracticeAppInner() {
 
           {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}
 
+          {check && (
+            <MissingMaterials
+              missing={check.missing}
+              onAdded={sheetAdded}
+              onOpenTune={id => {
+                setSessionOpen(false);
+                navigate({ view: 'tunes', tune: id });
+              }}
+              onNotNeeded={markNotNeeded}
+            />
+          )}
+
           {brief.coach && <CoachDecisions decisions={brief.coach.decisions} onUsualWay={usualWay} />}
 
           {brief.repeatWarning && (
@@ -691,6 +760,7 @@ function PracticeAppInner() {
             onRemove={removeItem}
             onReorder={reorderItems}
             stats={brief.log}
+            materials={check?.byItem}
           />
         </>
       )}
@@ -713,7 +783,9 @@ function PracticeAppInner() {
               ? { text: "Couldn't build a new plan", error: true }
               : goalsChanged || pendingGoal
                 ? { text: 'Goals changed. Rebuild?' }
-                : undefined,
+                : check?.missing.length && !savedSession
+                  ? { text: check.missing.length === 1 ? check.missing[0].message : `${check.missing.length} things missing` }
+                  : undefined,
           };
 
   return (

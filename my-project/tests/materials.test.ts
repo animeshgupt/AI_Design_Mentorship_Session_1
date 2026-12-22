@@ -1,0 +1,74 @@
+// The pre-session check: what each planned item needs, and what's missing.
+
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { resetAll } from './fakes';
+import { goals, plan } from './helpers';
+import { checkPlan, materialKey, materialsFor, tuneFacts, type MaterialItem, type TuneFacts } from '@/lib/materials';
+import { routineLogEntry } from '@/lib/routine';
+import type { PracticeLogEntry } from '@/lib/notion';
+
+beforeEach(() => resetAll());
+
+const item = (topic: string, extra: Partial<MaterialItem> = {}): MaterialItem => ({ notionId: 'x', topic, isTechnique: true, ...extra });
+const entry = (topic: string, extra: Partial<PracticeLogEntry> = {}): PracticeLogEntry => ({ ...routineLogEntry('x', topic), ...extra });
+const show = (i: MaterialItem, e?: PracticeLogEntry, ctx?: Parameters<typeof materialsFor>[2]) =>
+  materialsFor(i, e, ctx).map(m => `${m.label}: ${m.ready ? 'yes' : 'no'}`);
+
+test('M1 · the app writes the notes: a concept item, a named scale, a teacher card', () => {
+  assert.deepEqual(show(item('Major scale'), entry('Major scale', { concepts: ['major'], pattern: 'straight' })), ['Notation: yes']);
+  assert.deepEqual(show(item('Dorian scale', { key: 'C' })), ['Notation: yes']);
+  const card = { id: 'a', formula: '1 3 b5', shape: 'upDown' as const, howTo: [] };
+  assert.deepEqual(show(item('Set', { notionId: 'routine:assignment:a:C', key: 'C', assignment: card })), ['Notation: yes']);
+  assert.deepEqual(show(item('Etude', { notionId: 'routine:assignment:a:C', key: 'C', assignment: { ...card, formula: null } })), ['Notation: no']);
+});
+
+test('M2 · sheet music: missing until one is attached', () => {
+  assert.deepEqual(show(item('Blues licks in F')), ['Sheet music: no']);
+  assert.deepEqual(show(item('Guide tone exercise 4')), ['Sheet music: no']);
+  assert.deepEqual(show(item('Blues licks in F', { sheetMusicUrl: 'https://x/a.png' })), ['Sheet music: yes']);
+  assert.deepEqual(show(item('Blues licks in F'), entry('Blues licks in F', { sheetMusicUrl: 'https://x/a.png' })), ['Sheet music: yes']);
+});
+
+test('M3 · video for what you learn by watching; nothing for sound work and the warm-up', () => {
+  assert.deepEqual(show(item('Vibrato')), ['Video: no']);
+  assert.deepEqual(show(item('Vibrato'), undefined, { video: true }), ['Video: yes']);
+  assert.deepEqual(show(item('Long tones')), []);
+  assert.deepEqual(show(item('Fun ending: play something you know', { notionId: 'routine:fun-ending', isTechnique: false })), []);
+});
+
+test('M4 · tunes need a recording and chords; an old plan without the facts says nothing', () => {
+  const e = entry('Airegin', { tune: 'airegin' });
+  const facts = (recording: boolean, chords: boolean): TuneFacts => ({ airegin: { recording, chords } });
+  assert.deepEqual(show(item('Airegin'), e, { tunes: facts(true, true) }), ['Chord chart: yes', 'Recording: yes']);
+  assert.deepEqual(show(item('Airegin'), e, { tunes: facts(false, false) }), ['Chord chart: no', 'Recording: no']);
+  assert.deepEqual(show(item('Airegin'), { ...e, sheetMusicUrl: 'https://x/a.png' }, { tunes: facts(true, false) }), ['Sheet music: yes', 'Recording: yes']);
+  assert.deepEqual(show(item('Airegin'), e), []);
+  assert.deepEqual(show(item('First look: Airegin', { notionId: 'routine:first-look-tune:airegin', isTechnique: false }), undefined, { tunes: facts(true, false) }), ['Recording: yes']);
+});
+
+test('M5 · each missing thing has its fix, and Not needed clears it', () => {
+  const p = {
+    items: [item('Blues licks', { notionId: 'a' }), item('Vibrato', { notionId: 'b' }), item('Airegin', { notionId: 'c' })],
+    log: [entry('Airegin', { id: 'c', tune: 'airegin' })],
+    tunes: { airegin: { recording: false, chords: true } },
+  };
+  const { missing } = checkPlan(p);
+  assert.deepEqual(missing.map(m => [m.notionId, m.message, m.fix?.type]), [
+    ['a', 'No sheet music', 'upload'],
+    ['b', 'No video', 'search'],
+    ['c', 'No recording', 'tune'],
+  ]);
+  assert.deepEqual(checkPlan(p, [materialKey(missing[0])]).missing.map(m => m.notionId), ['b', 'c']);
+});
+
+test('M6 · tuneFacts reads recordings and chords', () => {
+  assert.deepEqual(tuneFacts([{ id: 't', recordings: [], chordChanges: ['C:maj'] }]), { t: { recording: false, chords: true } });
+});
+
+test('M7 · real plans carry the tune facts, and an app-built skill session has nothing missing', async () => {
+  await goals.add({ conceptId: 'major', label: 'Major scale in all 12 keys', finishPattern: 'straight' });
+  const p = (await plan()) as unknown as Parameters<typeof checkPlan>[0] & { error?: string };
+  assert.ok(p.tunes?.airegin.recording, p.error);
+  assert.deepEqual(checkPlan(p).missing, []);
+});

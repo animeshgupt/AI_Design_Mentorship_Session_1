@@ -493,3 +493,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a panel sliding in from the left, on the laptop too or on small screens only (both built, then dropped)
 - Reason: on a phone the long menu pushed the concept far down the page. Ani wants the page to focus on the content, asked for the change on mobile only, and chose a dropdown after trying the panel
 - Implication: below 1024px (phone, upright iPad) the concept's name opens the menu below it (`ui/popover.tsx`), and picking a concept, Escape or a tap outside closes it. From 1024px the menu stays beside the concept
+
+**Decision: The pre-session check flags what's missing and never changes the plan** (2026-12-22)
+- Alternative: swap out items with no notation, sheet music or video, or block Start until they're fixed
+- Reason: Ani asked to know which items need them before the session; an item can still be worth playing from a book on the stand
+- Implication: rules in `src/lib/materials.ts`, shared with the session player so the two can't disagree. What an item needs is judged from its concept, tune or name, so "Not needed" clears a wrong flag (remembered in the browser, not the database)

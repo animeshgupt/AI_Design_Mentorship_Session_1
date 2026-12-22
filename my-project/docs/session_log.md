@@ -574,3 +574,12 @@
 
 **Next step:**
 - Ani tries it on the phone from the preview link
+
+## 2026-12-22 — Pre-session check
+
+- Before you start, today's plan checks every item for the notation, sheet music, or video and recording it needs. Icons on each card show what's there; anything missing is listed above the cards with a way to add it
+- Quiz weak spots and coach drills that name a scale or chord with its key now show their notation in the session (it was worked out but hidden)
+- A sheet music upload that fails to save now says so
+
+**Next step:**
+- Ani looks at it on localhost
