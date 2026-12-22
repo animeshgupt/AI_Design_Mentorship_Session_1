@@ -113,7 +113,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 |---|---|---|
 | Happy | Every item logged once to both places, with its rating | ✓ |
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
-| Short timer | "Only 0:01 on the clock…": log the planned minutes, skip, or keep going | ✓ |
+| Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock": log the planned minutes, skip, or keep going | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
 | Refresh mid-session | Today offers "Resume · item 2 of 3", with Start over beside it | ✓ |
@@ -136,6 +136,18 @@ doesn't have those notes.
 | Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
 | Error | A save that fails is kept on the device, and says so | ✓ |
 | No mic | Says so; Clean and Missed work by hand | ✓ |
+
+### 3c. The tune player in a session · `e2e/tune-player.spec.ts`
+
+On the left, the video and its controls (recording, play, loop, the form's sections, speed, score yourself). On the
+right, what you read: the step and the chart. On a phone they stack: step, video, controls, chart.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
+| Sizes | Every control is the same height, and no label is wider than its button | ✓ |
+| Larger video | The video grows, and stays larger after a refresh | ✓ |
+| Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
 
 ## 4. Goals · `e2e/goals.spec.ts`
 
@@ -274,7 +286,7 @@ is hidden at that size).
 ## Not covered yet
 
 - Goals: dragging to reorder, and saving a new goal from the picker (flow 4).
-- Tune player: YouTube playback, chord chart, the tune ladder and its rungs.
+- Tune player: real YouTube playback (the tests use a stand-in), call and response, and rating a step.
 - Pattern coach Play and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
   `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
 - Weekly review: the Thursday morning cron is unit-tested only; how it shows on Today and in
