@@ -1,13 +1,9 @@
 // Learning stages for a tune, in order: get the melody in your ears and fingers, then play
-// with a backing track, then improvise over the changes. Client-safe.
+// with a backing track, then improvise over the changes. A label only: it is worked out from the
+// tune ladder (stageOf in tuneLadder.ts), never stored. Client-safe.
 
 export const TUNE_STAGES = ['Melody', 'Backing', 'Improv'] as const;
 export type TuneStage = (typeof TUNE_STAGES)[number];
-
-/** The stage stored on a tune item (its Pattern field), Melody if none. */
-export function stageOf(pattern: string | undefined | null): TuneStage {
-  return (TUNE_STAGES as readonly string[]).includes(pattern ?? '') ? (pattern as TuneStage) : 'Melody';
-}
 
 // The tune's form split into parts: 8-bar phrases lettered by their chords (A A B A),
 // or one part for short forms like a 12-bar blues.
