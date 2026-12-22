@@ -432,7 +432,6 @@ export default function PatternCoach({
   }
 
   const keyNames = writtenNames(keys, minor);
-  const newIndex = isRecap ? null : index - (today.recap ? 1 : 0) + 1;
 
   return (
     <section aria-label="Pattern coach" className="flex flex-col gap-5">
@@ -452,14 +451,12 @@ export default function PatternCoach({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h3 className="flex items-center gap-2">
-            {isRecap ? <Badge variant="secondary">Recap · about 2 min</Badge> : <Badge>New key</Badge>}
+            {isRecap ? <Badge variant="secondary">Recap</Badge> : <Badge>New key</Badge>}
             {pattern.name}
             <span className="font-normal text-muted-foreground">in {line.writtenKey}</span>
           </h3>
           <small>
-            {isRecap
-              ? `Once through in a key you've learned, then on to new keys.`
-              : `Key ${fixedKeys?.of ? fixedKeys.of.index + 1 : newIndex} of ${fixedKeys?.of?.total ?? today.newKeys.length} today · ${learnedKeys}/${KEYS_TOTAL} keys learned`}
+            {learnedKeys}/{KEYS_TOTAL} keys learned
             {!inDb && ' · saved on this device'}
           </small>
         </div>
@@ -502,14 +499,14 @@ export default function PatternCoach({
           <span>
             Target <span className="font-medium tabular-nums">{target.bpm}</span>
             {reached && <span className="ml-1 text-success">· learned</span>}
-            {status === 'almost' && <span className="ml-1 text-success">· almost: clean again on another day to learn it</span>}
+            {status === 'almost' && <span className="ml-1 text-success">· almost: clean again another day</span>}
           </span>
           <span className="text-muted-foreground">
             Best today <span className="tabular-nums">{bestToday ?? '—'}</span>
             {keyRow?.bestBpm ? ` · best ever ${keyRow.bestBpm}` : ''}
           </span>
           <span className="text-muted-foreground" aria-live="polite">
-            {streak === 1 ? 'One more clean run steps up' : 'Two clean runs in a row step up 4'}
+            {streak === 1 && 'One more clean run steps up'}
           </span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -588,7 +585,6 @@ export default function PatternCoach({
           <Repeat aria-hidden />
           Loop
         </Button>
-        <small className="hidden sm:inline">Sounds at concert pitch, so it matches your alto.</small>
         <div className="ml-auto flex items-center gap-2">
           {atEnd ? (
             today.done || session.done ? (
@@ -597,7 +593,7 @@ export default function PatternCoach({
               <small>{isRecap ? 'Recap done. On to the next item.' : "That's today's keys. Next time picks up from here."}</small>
             ) : capped ? (
               <>
-                <small>{NEW_KEYS_PER_DAY} new keys today. Letting them settle helps them stick.</small>
+                <small>{NEW_KEYS_PER_DAY} new keys today.</small>
                 <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setOverride(true)}>
                   One more key anyway
                 </Button>
@@ -624,7 +620,6 @@ export default function PatternCoach({
           )}
         </div>
       </div>
-      <small className="pointer-coarse:hidden">Play listens and scores the run (9 of 10 notes, tempo held) · Space = Clean · Enter = Next key</small>
     </section>
   );
 }

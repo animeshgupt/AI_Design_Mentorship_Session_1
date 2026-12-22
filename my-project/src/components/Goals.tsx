@@ -4,13 +4,12 @@
 // are active (each session focuses on one), the rest wait in Up next, finished ones stay in Done.
 // - GoalSheet: the one place a goal is started or edited: name, date and its practice items.
 // - GoalButton: "Set as goal" / "Edit goal" on a tune (Tunes) or a concept (Foundations).
-// - GoalsWidget: Home's Goals tile, the only goals screen: three ranked slots (drag or ⋮ to
-//   reorder; add a tune, skill or practice item to an empty one), and a drawer with Up next
-//   and Done. Practice items have their own page (PracticeItems.tsx).
+// - GoalsWidget: Home's Goals strip, the only goals screen: a chip per goal, active ones in rank
+//   order (drag or ⋮ to reorder), then Up next, a + to add one, and a drawer with Done too. Practice items have their own page (PracticeItems.tsx).
 // All of them read and change goals through the shared store (PracticeData.tsx), so every view
 // updates at once.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Disc3, EllipsisVertical, ExternalLink, Headphones, Play, Plus, Target } from 'lucide-react';
 import type { Tune } from '@/lib/tunes';
 import { dayKey, ladderState, pacePlan, slotShare, type PacePlan, type ProgressRow } from '@/lib/tuneLadder';
@@ -22,7 +21,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { getConcept, getPattern, ladderFor, library } from '@/lib/library';
 import type { GoalProgress } from '@/lib/goals';
 import type { PracticeLogEntry } from '@/lib/notion';
-import { Meter, Widget } from '@/components/HomeWidgets';
+import { Card } from '@/components/ui/card';
+import { Meter } from '@/components/HomeWidgets';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PrepPicker, type PrepResponse } from '@/components/TunePrep';
 import { MIGRATION_NOTE, usePracticeData } from '@/components/PracticeData';
@@ -107,7 +107,7 @@ function ListenTask({ tune, rows, compact = false }: { tune: Tune; rows: Progres
     <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-xs', !compact && 'rounded-inset bg-muted/60 px-2.5 py-1.5')}>
       <Headphones className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
       <span>
-        Listen between sessions · {Math.min(listens.length, 3)}/3
+        Listen · {Math.min(listens.length, 3)}/3
         {heard.size < 2 ? ` · ${heard.size}/2 recordings` : ''}
       </span>
       <a
@@ -213,14 +213,12 @@ function skillPlanFor(opts: {
 /** The week-by-week outline in the goal sheet. */
 function PlanOutline({
   plan,
-  slot,
   days,
   setDays,
   keys = false,
   keysNow = 2,
 }: {
   plan: PacePlan;
-  slot: number;
   days: number;
   setDays: (n: number) => void;
   keys?: boolean; // a skill's pattern keys, not a tune's ladder steps
@@ -235,17 +233,14 @@ function PlanOutline({
         <PaceChip status={plan.status} />
       </div>
       <small className="text-muted-foreground">
-        {keys
-          ? `${keysNow} new keys a session now, rising to ${NEW_KEYS_MAX} as they stick. A key is learned once it's clean at tempo on 2 different days; learned keys come back as short recaps.`
-          : 'One new step a session, plus a short recap.'}{' '}
-        {slot < 0 ? 'Once it has a slot, ' : `In slot ${slot + 1}, `}about{' '}
-        {plan.sessionsPerWeek} session{plan.sessionsPerWeek === 1 ? '' : 's'} a week go to it
-        {plan.stepsPerWeek > plan.sessionsPerWeek ? `, ${plan.stepsPerWeek} steps a week to meet the date` : ''}. Done around{' '}
-        {shortDate(plan.finishBy ?? '')}.
+        {keys ? `${keysNow} new keys a session · ` : ''}
+        {plan.sessionsPerWeek} session{plan.sessionsPerWeek === 1 ? '' : 's'} a week
+        {plan.stepsPerWeek > plan.sessionsPerWeek ? ` · ${plan.stepsPerWeek} steps a week to meet the date` : ''} · done around{' '}
+        {shortDate(plan.finishBy ?? '')}
       </small>
       {plan.status === 'behind' && plan.suggestedDate && (
         <small className="text-destructive">
-          That date is tight. Rather than cram, try {shortDate(plan.suggestedDate)}.
+          That date is tight. Try {shortDate(plan.suggestedDate)}.
         </small>
       )}
       <ol className="flex flex-col gap-1 text-sm">
@@ -487,15 +482,7 @@ export function GoalSheet({
       <DialogContent className="flex max-h-[85vh] flex-col gap-4 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{goal ? `Edit goal: ${goal.label || name}` : `Start a goal: ${name}`}</DialogTitle>
-          <DialogDescription>
-            {goal
-              ? goal.status === 'active'
-                ? 'An active goal: sessions take turns focusing on it.'
-                : 'Waiting in Up next: it becomes active when a slot frees up.'
-              : tuneId
-                ? 'Sessions built around this goal work on these practice items first, then the tune itself.'
-                : 'Sessions built around this goal work on it in a new key or pattern each time.'}
-          </DialogDescription>
+          {goal?.nextStep && <DialogDescription>{goal.nextStep}</DialogDescription>}
         </DialogHeader>
 
         <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1">
@@ -532,18 +519,13 @@ export function GoalSheet({
             <input type="date" className={`${inputClass} w-fit`} value={date} onChange={e => setDate(e.target.value)} />
           </label>
 
-          {plan && <PlanOutline plan={plan} slot={planSlot} days={days} setDays={setDays} />}
-          {skillPlan && <PlanOutline plan={skillPlan} slot={planSlot} days={days} setDays={setDays} keys keysNow={goal?.newKeys ?? 2} />}
+          {plan && <PlanOutline plan={plan} days={days} setDays={setDays} />}
+          {skillPlan && <PlanOutline plan={skillPlan} days={days} setDays={setDays} keys keysNow={goal?.newKeys ?? 2} />}
           {tuneObj && <ListenTask tune={tuneObj} rows={ladderRows} />}
 
           {tuneId ? (
             <section className="flex flex-col gap-2">
               <h3 className="text-sm">Practice items</h3>
-              <small className="text-muted-foreground">
-                {goal
-                  ? `Practice these to make ${tuneTitle} easier. Tick more to add them.`
-                  : `Practice these to make ${tuneTitle} easier. We've ticked the top 3.`}
-              </small>
               <PrepPicker tuneId={tuneId} title={tuneTitle} picked={picked} onToggle={toggle} disabled={busy} onLoaded={preTick} />
               {goal && (
                 <div className="flex flex-wrap items-center gap-3">
@@ -556,11 +538,9 @@ export function GoalSheet({
               )}
             </section>
           ) : (
-            !goal && (
+            !goal && !fromItemId && (
               <p className="text-sm text-muted-foreground">
-                {fromItemId
-                  ? 'This practice item becomes the goal\'s first item, keeping its history and pattern.'
-                  : `Adds one practice item: ${label.trim() || name}${firstRung ? `, starting with ${firstRung}` : ''}.`}
+                {`Adds one practice item: ${label.trim() || name}${firstRung ? `, starting with ${firstRung}` : ''}.`}
               </p>
             )
           )}
@@ -656,18 +636,6 @@ function arrange(goals: GoalProgress[]) {
 }
 
 type PickKind = 'tune' | 'skill' | 'item';
-
-/** Listening homework still to do for a tune goal (null when done or nothing to listen to). */
-function listensPending(tune: Tune | undefined, rows: ProgressRow[]): number | null {
-  if (!tune || !tune.recordings.some(r => r.youtubeId)) return null;
-  if (rows.some(r => r.tuneId === tune.id && r.rung === 'listen')) return null;
-  try {
-    const n = (JSON.parse(localStorage.getItem(`tune-listens:${tune.id}`) ?? '[]') as string[]).length;
-    return Math.min(n, 3);
-  } catch {
-    return 0;
-  }
-}
 
 /** Changing goals from Home: run actions, reorder, move into a slot, drag and drop. */
 function useGoalBoard() {
@@ -793,10 +761,32 @@ function useGoalBoard() {
 }
 
 type Board = ReturnType<typeof useGoalBoard>;
-type DropProps = ReturnType<Board['dropProps']>;
 
-/** One compact poster tile on Home: cover, slot, name, next step, progress; play on hover. */
-function HomeSlot({
+type MenuItem = { label: string; onSelect: () => void; disabled?: boolean };
+
+/** The menu on an Up next goal: the same on its chip and in the drawer. */
+function nextMenu(g: GoalProgress, board: Board, tunes: TuneSummary[], onEdit: () => void): MenuItem[] {
+  const { busy, slots, next, placeInSlot, moveWithin } = board;
+  const i = next.findIndex(n => n.id === g.id);
+  return [
+    ...[0, 1, 2].map(slot => ({
+      label: `Move to slot ${slot + 1}${slots[slot] ? ` (swap with ${goalTitle(slots[slot], tunes)})` : ' (empty)'}`,
+      onSelect: () => void placeInSlot(g.id, slot),
+      disabled: busy,
+    })),
+    { label: 'Edit', onSelect: onEdit },
+    { label: 'Move up', onSelect: () => void moveWithin(next, g.id, -1, false), disabled: busy || i === 0 },
+    { label: 'Move down', onSelect: () => void moveWithin(next, g.id, 1, false), disabled: busy || i === next.length - 1 },
+    { label: 'Remove…', onSelect: () => board.askRemove(g), disabled: busy },
+  ];
+}
+
+/**
+ * One goal as a chip on Home: small cover, name, thin progress line, ⋮. Active goals come first,
+ * in slot order; Up next goals follow, quieter (slot is null). The date shows only when it needs
+ * you: due within a week, or behind. Everything else is in the goal sheet, one tap away.
+ */
+function GoalChip({
   goal: g,
   slot,
   tunes,
@@ -808,7 +798,7 @@ function HomeSlot({
   onPractice,
 }: {
   goal: GoalProgress;
-  slot: number;
+  slot: number | null;
   tunes: TuneSummary[];
   rows: ProgressRow[];
   days: number;
@@ -820,191 +810,75 @@ function HomeSlot({
   const name = goalTitle(g, tunes);
   const tune = g.kind === 'tune' ? tunes.find(t => t.id === g.tuneId) : undefined;
   const cover = tune?.albumArt?.url;
-  const listened = listensPending(tune, rows);
-  const pct = g.stepsTotal ? Math.round(((g.stepsDone ?? 0) / g.stepsTotal) * 100) : null;
+  const [noCover, setNoCover] = useState(false);
   const { busy, slots, run, moveWithin } = board;
-  const pace = g.targetDate
-    ? g.skill
-      ? skillPlanFor({ goal: g, targetDate: g.targetDate, slot, activeCount: slots.length, days })
-      : planFor({ tune, rows, targetDate: g.targetDate, startedOn: dayKey(g.createdAt), slot, activeCount: slots.length, days })
-    : null;
-  const dropping = board.dropSlot === slot;
+  const pace =
+    slot === null || !g.targetDate
+      ? null
+      : g.skill
+        ? skillPlanFor({ goal: g, targetDate: g.targetDate, slot, activeCount: slots.length, days })
+        : planFor({ tune, rows, targetDate: g.targetDate, startedOn: dayKey(g.createdAt), slot, activeCount: slots.length, days });
+  const late = !!g.targetDate && (dueSoon(g.targetDate) || pace?.status === 'behind');
+  const practise: MenuItem[] = onPractice ? [{ label: 'Practise now', onSelect: onPractice }] : [];
+  const menu: MenuItem[] =
+    slot === null
+      ? [...practise, ...nextMenu(g, board, tunes, onEdit)]
+      : [
+          ...practise,
+          { label: 'Edit', onSelect: onEdit },
+          { label: 'Mark done', onSelect: () => void run([['PATCH', { id: g.id, action: 'done' }]]), disabled: busy },
+          { label: 'Move to Up next', onSelect: () => void run([['PATCH', { id: g.id, action: 'later' }]]), disabled: busy },
+          { label: 'Raise priority', onSelect: () => void moveWithin(slots, g.id, -1, true), disabled: busy || slot === 0 },
+          { label: 'Lower priority', onSelect: () => void moveWithin(slots, g.id, 1, true), disabled: busy || slot >= slots.length - 1 },
+          { label: 'Remove…', onSelect: () => board.askRemove(g), disabled: busy },
+        ];
   return (
     <li
       {...board.dragProps(g.id)}
-      {...board.dropProps(slot)}
+      {...(slot === null ? {} : board.dropProps(slot))}
       className={cn(
-        'group relative aspect-[4/3] cursor-grab rounded-surface border border-border bg-muted shadow-sm transition duration-200 ease-out active:cursor-grabbing sm:aspect-[5/4] lg:aspect-[16/10]',
-        'motion-safe:hover:-translate-y-1 hover:shadow-lg focus-within:shadow-lg',
-        isToday && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
-        dropping && 'border-primary ring-2 ring-primary',
+        'relative flex max-w-full cursor-grab items-center gap-2.5 rounded-inset border border-border bg-background p-1.5 transition duration-200 ease-out hover:bg-muted active:cursor-grabbing',
+        slot === null && 'border-dashed bg-transparent',
+        isToday && 'border-primary ring-1 ring-primary',
+        slot !== null && board.dropSlot === slot && 'border-primary bg-primary/5 ring-2 ring-primary',
         board.dragId === g.id && 'opacity-50'
       )}
     >
-      {/* Picture layers, clipped to the tile (the tile itself isn't, so the ⋮ menu can open past it) */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden>
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={cover}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 size-full object-cover transition duration-300 ease-out motion-safe:group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-start justify-center bg-linear-to-br from-primary/25 via-primary/10 to-muted pt-8 text-primary">
-            {g.kind === 'tune' ? <Disc3 className="size-12 opacity-60" /> : <Target className="size-12 opacity-60" />}
-          </div>
-        )}
-        {/* Scrim so the text reads over any cover, in light and dark */}
-        <div className="absolute inset-0 bg-linear-to-t from-background via-background/70 to-transparent" />
-      </div>
-
-      {/* The whole tile opens the goal */}
+      {/* The whole chip opens the goal (the menu sits above this) */}
       <button
         type="button"
         onClick={onEdit}
-        aria-label={`${name}${isToday ? ", today's focus" : ''}. Edit goal`}
-        className="absolute inset-0 rounded-surface outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        aria-label={`${name}${isToday ? ", today's focus" : ''}${slot === null ? ', up next' : ''}. Edit goal`}
+        className="absolute inset-0 rounded-inset outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
-
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-2.5">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="flex size-7 items-center justify-center rounded-full bg-background/85 text-xs font-semibold tabular-nums shadow-sm backdrop-blur">
-            {slot + 1}
-          </span>
-          {slot === 0 && <Badge>Main focus</Badge>}
-          {isToday && <Badge variant="secondary">Today</Badge>}
+      <span
+        className={cn(
+          'pointer-events-none flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-control bg-primary/10 text-primary',
+          slot === null && 'opacity-60'
+        )}
+        aria-hidden
+      >
+        {cover && !noCover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" draggable={false} onError={() => setNoCover(true)} className="size-full object-cover" />
+        ) : g.kind === 'tune' ? (
+          <Disc3 className="size-5" />
+        ) : (
+          <Target className="size-5" />
+        )}
+      </span>
+      <span className="pointer-events-none flex min-w-0 flex-col gap-1.5">
+        <span className="flex items-baseline gap-2">
+          <span className={cn('max-w-56 truncate text-sm font-medium', slot === null && 'text-muted-foreground')}>{name}</span>
+          {late && <small className="shrink-0 text-destructive">{shortDate(g.targetDate!)}</small>}
         </span>
-        <span className="flex items-center gap-1.5">
-          {listened !== null && (
-            <span
-              className="flex items-center gap-1 rounded-control bg-background/85 px-1.5 py-0.5 text-xs shadow-sm backdrop-blur"
-              title={`Listening homework: ${listened} of 3`}
-            >
-              <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-              <Headphones className="size-3" aria-hidden />
-              <span className="sr-only">Listening homework:</span>
-              {listened}/3
-            </span>
-          )}
-          {g.targetDate && (
-            <span
-              className={cn(
-                'rounded-control px-2 py-0.5 text-xs font-medium shadow-sm backdrop-blur',
-                dueSoon(g.targetDate) ? 'bg-destructive/90 text-white' : 'bg-background/85'
-              )}
-            >
-              by {shortDate(g.targetDate)}
-            </span>
-          )}
-          <span className="pointer-events-auto">
-            <GoalMenu
-              name={name}
-              items={[
-                { label: 'Edit', onSelect: onEdit },
-                { label: 'Mark done', onSelect: () => run([['PATCH', { id: g.id, action: 'done' }]]), disabled: busy },
-                { label: 'Move to Up next', onSelect: () => run([['PATCH', { id: g.id, action: 'later' }]]), disabled: busy },
-                { label: 'Raise priority', onSelect: () => moveWithin(slots, g.id, -1, true), disabled: busy || slot === 0 },
-                { label: 'Lower priority', onSelect: () => moveWithin(slots, g.id, 1, true), disabled: busy || slot >= slots.length - 1 },
-                { label: 'Remove…', onSelect: () => board.askRemove(g), disabled: busy },
-              ]}
-            />
-          </span>
-        </span>
-      </div>
-
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1.5 p-3 pr-14">
-        <span className="truncate font-heading text-lg font-bold">{name}</span>
-        {g.nextStep && <small className="truncate text-muted-foreground">{g.nextStep}</small>}
-        {pct !== null && (
-          <span className="flex items-center gap-2">
-            <Meter value={g.stepsDone ?? 0} max={g.stepsTotal!} className="h-1 flex-1" />
-            <small className="text-muted-foreground tabular-nums">{g.progressText ?? `${pct}%`}</small>
-            <PaceChip status={pace?.status ?? null} />
+        {slot !== null && !!g.stepsTotal && (
+          <span role="img" aria-label={g.progressText ?? `${g.stepsDone ?? 0} of ${g.stepsTotal} steps done`}>
+            <Meter value={g.stepsDone ?? 0} max={g.stepsTotal} className="h-1" />
           </span>
         )}
-      </div>
-
-      {onPractice && (
-        <Button
-          size="icon"
-          onClick={onPractice}
-          aria-label={`Practise ${name} now`}
-          className={cn(
-            'absolute right-3 bottom-3 rounded-full shadow-lg transition duration-200',
-            'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100',
-            'motion-safe:translate-y-1 motion-safe:group-hover:translate-y-0 motion-safe:group-focus-within:translate-y-0'
-          )}
-        >
-          <Play className="fill-current" aria-hidden />
-        </Button>
-      )}
-    </li>
-  );
-}
-
-/** An empty Home slot: a dashed tile with one +, which offers a tune, skill or practice item. */
-function HomeEmptySlot({
-  slot,
-  onPick,
-  dropping,
-  drop,
-}: {
-  slot: number;
-  onPick: (kind: PickKind) => void;
-  dropping: boolean;
-  drop: DropProps;
-}) {
-  const [choosing, setChoosing] = useState(false);
-  return (
-    <li
-      {...drop}
-      className={cn(
-        'relative flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-surface border-2 border-dashed p-3 text-muted-foreground transition duration-200 ease-out hover:border-primary/50 hover:bg-primary/5 sm:aspect-[5/4] lg:aspect-[16/10]',
-        dropping ? 'border-primary bg-primary/5' : 'border-border'
-      )}
-    >
-      <span className="absolute top-2.5 left-2.5 flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums">
-        {slot + 1}
       </span>
-      {choosing ? (
-        <div className="flex flex-col items-center gap-1.5" role="group" aria-label={`Add a goal to slot ${slot + 1}`}>
-          {(
-            [
-              ['tune', 'Tune'],
-              ['skill', 'Skill'],
-              ['item', 'Practice item'],
-            ] as const
-          ).map(([k, label], n) => (
-            <Button
-              key={k}
-              size="xs"
-              variant="outline"
-              autoFocus={n === 0}
-              onClick={() => {
-                setChoosing(false);
-                onPick(k);
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-          <Button size="xs" variant="ghost" onClick={() => setChoosing(false)}>
-            Cancel
-          </Button>
-        </div>
-      ) : (
-        <Button
-          size="icon"
-          variant="outline"
-          className="rounded-full"
-          onClick={() => setChoosing(true)}
-          aria-label={`Add a goal to slot ${slot + 1}`}
-        >
-          <Plus aria-hidden />
-        </Button>
-      )}
+      <GoalMenu name={name} items={menu} />
     </li>
   );
 }
@@ -1025,7 +899,7 @@ function GoalListsDrawer({
   onEdit: (g: GoalProgress) => void;
   onPractice?: (goalId: string) => void;
 }) {
-  const { busy, error, slots, next, done, run, placeInSlot, moveWithin } = board;
+  const { busy, error, slots, next, done, run } = board;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -1039,20 +913,19 @@ function GoalListsDrawer({
         )}
       >
         <DialogHeader>
-          <DialogTitle>Up next and Done</DialogTitle>
+          <DialogTitle>All goals</DialogTitle>
           <DialogDescription>
-            Three goals are active at a time. Sessions take turns between slots: 1, 2, 1, 3, then repeat, and a goal due
-            within two weeks goes first.
+            Sessions take turns between slots: 1, 2, 1, 3. A goal due within two weeks goes first.
           </DialogDescription>
         </DialogHeader>
 
         <section className="flex flex-col gap-2">
           <h3 className="text-sm">Up next ({next.length})</h3>
           {next.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing waiting. Use ⋮ → Move to Up next on a goal to free its slot.</p>
+            <p className="text-sm text-muted-foreground">Nothing waiting.</p>
           ) : (
             <ol className="flex flex-col gap-1.5">
-              {next.map((g, i) => (
+              {next.map(g => (
                 <li key={g.id} className="flex flex-wrap items-center gap-2 rounded-inset border border-border px-3 py-2 text-sm">
                   <span className="min-w-0 flex-1 truncate">
                     {goalTitle(g, tunes)}
@@ -1066,17 +939,7 @@ function GoalListsDrawer({
                   )}
                   <GoalMenu
                     name={goalTitle(g, tunes)}
-                    items={[
-                      ...[0, 1, 2].map(slot => ({
-                        label: `Move to slot ${slot + 1}${slots[slot] ? ` (swap with ${goalTitle(slots[slot], tunes)})` : ' (empty)'}`,
-                        onSelect: () => placeInSlot(g.id, slot),
-                        disabled: busy,
-                      })),
-                      { label: 'Edit', onSelect: () => onEdit(g) },
-                      { label: 'Move up', onSelect: () => moveWithin(next, g.id, -1, false), disabled: busy || i === 0 },
-                      { label: 'Move down', onSelect: () => moveWithin(next, g.id, 1, false), disabled: busy || i === next.length - 1 },
-                      { label: 'Remove…', onSelect: () => board.askRemove(g), disabled: busy },
-                    ]}
+                    items={nextMenu(g, board, tunes, () => onEdit(g))}
                   />
                 </li>
               ))}
@@ -1087,7 +950,7 @@ function GoalListsDrawer({
         <section className="flex flex-col gap-2">
           <h3 className="text-sm">Done ({done.length})</h3>
           {done.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Finished goals land here.</p>
+            <p className="text-sm text-muted-foreground">None yet.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {done.map(g => (
@@ -1126,8 +989,7 @@ function RemoveGoalDialog({ board, tunes }: { board: Board; tunes: TuneSummary[]
         <DialogHeader>
           <DialogTitle>Remove {g ? goalTitle(g, tunes) : 'this goal'}?</DialogTitle>
           <DialogDescription>
-            The goal goes away. Its practice items stay in Practice items
-            {g?.kind === 'tune' ? ", and the tune's learning progress is kept if you add it again" : ''}.
+            Its practice items{g?.kind === 'tune' ? ' and learning progress' : ''} are kept.
             {g?.status === 'active' ? ' The next goal in Up next takes its slot.' : ''}
           </DialogDescription>
         </DialogHeader>
@@ -1149,7 +1011,7 @@ function RemoveGoalDialog({ board, tunes }: { board: Board; tunes: TuneSummary[]
   );
 }
 
-/** Home's Goals tile: the three slots, plus Up next and Done. Goals live here (no separate page). */
+/** Home's Goals: one thin strip, a chip per goal. Goals live here (no separate page). */
 export function GoalsWidget({ onPractice, className }: { onPractice?: (goalId: string) => void; className?: string }) {
   const { goals, goalsError } = usePracticeData();
   const tunes = useTunes();
@@ -1159,66 +1021,78 @@ export function GoalsWidget({ onPractice, className }: { onPractice?: (goalId: s
   const [sheetFor, setSheetFor] = useState<GoalTarget | null>(null);
   const [picking, setPicking] = useState<PickKind | null>(null);
   const [lists, setLists] = useState(false);
+  const labelId = useId();
   const { slots, next, done } = board;
+  const free = slots.length; // the first empty slot, when there is one
+
+  const chip = (g: GoalProgress, slot: number | null) => (
+    <GoalChip
+      key={g.id}
+      goal={g}
+      slot={slot}
+      tunes={tunes}
+      rows={ladderRows}
+      days={days}
+      isToday={g.id === goals?.focusId}
+      board={board}
+      onEdit={() => setSheetFor(targetOf(g))}
+      onPractice={onPractice && (() => onPractice(g.id))}
+    />
+  );
 
   return (
-    <Widget icon={<Target />} label="Goals" className={cn('overflow-visible', className)}>
-      {!goals ? (
-        goalsError ? (
-          <p className="text-sm text-destructive">{goalsError}</p>
+    // overflow-visible: the chips' menus open past the strip
+    <Card size="sm" role="region" aria-labelledby={labelId} className={cn('gap-2 overflow-visible px-5 py-3', className)}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span id={labelId} className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+          <Target className="size-4 text-primary" aria-hidden />
+          Goals
+        </span>
+        {!goals ? (
+          goalsError ? (
+            <p className="text-sm text-destructive">{goalsError}</p>
+          ) : (
+            <div className="flex gap-2" aria-busy="true">
+              {[0, 1, 2].map(i => (
+                <div key={i} className="h-14 w-40 animate-pulse rounded-inset bg-muted/60" />
+              ))}
+            </div>
+          )
         ) : (
-          <div className="grid gap-3 sm:grid-cols-3" aria-busy="true">
-            {[0, 1, 2].map(i => (
-              <div key={i} className="aspect-[4/3] animate-pulse rounded-surface bg-muted/60 sm:aspect-[5/4] lg:aspect-[16/10]" />
-            ))}
-          </div>
-        )
-      ) : (
-        <>
-          {!goals.migrated && <small className="text-muted-foreground">{MIGRATION_NOTE}</small>}
-          <ol className="grid gap-3 p-0.5 sm:grid-cols-3">
-            {[0, 1, 2].map(i => {
-              const g = slots[i];
-              return g ? (
-                <HomeSlot
-                  key={g.id}
-                  goal={g}
-                  slot={i}
-                  tunes={tunes}
-                  rows={ladderRows}
-                  days={days}
-                  isToday={g.id === goals.focusId}
-                  board={board}
-                  onEdit={() => setSheetFor(targetOf(g))}
-                  onPractice={onPractice && (() => onPractice(g.id))}
-                />
-              ) : (
-                <HomeEmptySlot
-                  key={`empty-${i}`}
-                  slot={i}
-                  onPick={setPicking}
-                  dropping={board.dropSlot === i}
-                  drop={board.dropProps(i)}
-                />
-              );
-            })}
-          </ol>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <button
-              type="button"
-              onClick={() => setLists(true)}
-              className="rounded-control underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
-            >
-              Up next ({next.length}) · Done ({done.length})
-            </button>
-            <small className="pointer-coarse:hidden">Drag a tile to change its priority.</small>
-            {board.error && !lists && !board.removing && (
-              <p role="alert" className="w-full rounded-inset bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {board.error}
-              </p>
-            )}
-          </div>
-        </>
+          <>
+            <ol className="flex min-w-0 flex-wrap items-center gap-2">
+              {slots.map((g, i) => chip(g, i))}
+              {next.map(g => chip(g, null))}
+              {free < MAX_ACTIVE && (
+                <li {...board.dropProps(free)}>
+                  <Button
+                    variant="outline"
+                    size={slots.length + next.length ? 'icon' : 'default'}
+                    onClick={() => setPicking('tune')}
+                    aria-label={`Add a goal to slot ${free + 1}`}
+                    className={cn('pointer-coarse:min-h-11 pointer-coarse:min-w-11', board.dropSlot === free && 'border-primary bg-primary/5')}
+                  >
+                    <Plus aria-hidden />
+                    {!(slots.length + next.length) && 'Add a goal'}
+                  </Button>
+                </li>
+              )}
+              {done.length > 0 && (
+                <li>
+                  <Button variant="ghost" size="xs" onClick={() => setLists(true)} className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4">
+                    Done ({done.length})
+                  </Button>
+                </li>
+              )}
+            </ol>
+          </>
+        )}
+      </div>
+      {goals && !goals.migrated && <small className="text-muted-foreground">{MIGRATION_NOTE}</small>}
+      {board.error && !lists && !board.removing && (
+        <p role="alert" className="rounded-inset bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {board.error}
+        </p>
       )}
       <GoalListsDrawer
         open={lists}
@@ -1247,14 +1121,14 @@ export function GoalsWidget({ onPractice, className }: { onPractice?: (goalId: s
       />
       <GoalSheet target={sheetFor} open={!!sheetFor} onOpenChange={o => !o && setSheetFor(null)} />
       <RemoveGoalDialog board={board} tunes={tunes} />
-    </Widget>
+    </Card>
   );
 }
 
 // ─── Adding a goal: pick a tune, a skill or a practice item ───────────────────
 
 /** The kebab menu on a goal card: Edit, Mark done, Move to Up next, Remove (+ priority moves). */
-function GoalMenu({ name, items }: { name: string; items: { label: string; onSelect: () => void; disabled?: boolean }[] }) {
+function GoalMenu({ name, items }: { name: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   // Close on a press outside or Esc. (Not on blur: Safari doesn't focus a clicked button, so a
@@ -1283,8 +1157,8 @@ function GoalMenu({ name, items }: { name: string; items: { label: string; onSel
     >
       <Button
         size="icon-sm"
-        variant="secondary"
-        className="bg-background/80 shadow-sm backdrop-blur pointer-coarse:size-11"
+        variant="ghost"
+        className="text-muted-foreground pointer-coarse:size-11"
         aria-label={`Options for ${name}`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -1373,9 +1247,6 @@ function GoalPicker({
       <DialogContent className="flex max-h-[80vh] flex-col gap-3 sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add a goal</DialogTitle>
-          <DialogDescription>
-            {kind === 'item' ? 'It becomes the goal’s first practice item and keeps its history.' : 'Then set a date and its practice items.'}
-          </DialogDescription>
         </DialogHeader>
         <Tabs value={kind} onValueChange={v => setKind(v as PickKind)}>
           <TabsList className="w-full">

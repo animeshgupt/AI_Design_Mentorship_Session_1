@@ -25,7 +25,7 @@ export default function TodayRecap({
         <div>
           <h2>Nice work today</h2>
           <p className="text-sm text-muted-foreground">
-            {items.length} item{items.length === 1 ? '' : 's'} · {totalMinutes} min practiced
+            {items.length} item{items.length === 1 ? '' : 's'} · {totalMinutes} min
           </p>
         </div>
         <Button variant="outline" onClick={onGenerateAnother} className="w-fit shrink-0 pointer-coarse:h-11">

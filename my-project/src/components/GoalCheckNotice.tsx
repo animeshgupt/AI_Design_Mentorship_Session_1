@@ -35,7 +35,7 @@ export function GoalCheckNotice({ stale }: { stale: StaleGoal[] }) {
       {shown.map(s => (
         <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm">
           <span>
-            {s.message} It&apos;s left out of today&apos;s plan. {s.canRestore ? 'Put the item back, or remove the goal?' : 'Remove the goal?'}
+            {s.message} It&apos;s left out of today&apos;s plan.
           </span>
           <span className="flex gap-1">
             {s.canRestore && (

@@ -18,6 +18,9 @@ import { currentPattern } from '@/lib/progression';
 
 // The table of practice items on the Practice items page: history, rating and notes are
 // display only; rowActions adds the page's Edit / Delete.
+// Your own items are the norm, so only other sources get a tag
+const shownSource = (item: PracticeLogEntry) => (item.source === 'Me' ? '' : item.source);
+
 export function ItemsTable({
   items,
   onOpenConcept,
@@ -48,7 +51,7 @@ export function ItemsTable({
               <TableHead className="whitespace-normal">Topic</TableHead>
               <TableHead className="text-right">Times</TableHead>
               <TableHead className="text-right">Minutes</TableHead>
-              <TableHead>Last Practiced</TableHead>
+              <TableHead>Last practiced</TableHead>
               <TableHead>Rating</TableHead>
               <TableHead className="whitespace-normal">Notes</TableHead>
               {rowActions && <TableHead><span className="sr-only">Actions</span></TableHead>}
@@ -65,9 +68,9 @@ export function ItemsTable({
                 <TableCell className="max-w-[18rem] min-w-[12rem] whitespace-normal">
                   <div className="flex flex-col gap-1.5">
                     <span className="font-medium">{item.topic}</span>
-                    {(item.source || item.concepts?.length > 0) && (
+                    {(shownSource(item) || item.concepts?.length > 0) && (
                       <div className="flex flex-wrap items-center gap-1">
-                        {item.source && (
+                        {shownSource(item) && (
                           <Badge variant="secondary" className="font-normal">
                             {item.source}
                           </Badge>
@@ -88,7 +91,7 @@ export function ItemsTable({
                     )}
                     {getPattern(currentPattern(item) ?? undefined) && (
                       <small className="text-muted-foreground">
-                        Pattern: {getPattern(currentPattern(item) ?? undefined)!.name}
+                        {getPattern(currentPattern(item) ?? undefined)!.name}
                       </small>
                     )}
                   </div>
@@ -96,7 +99,7 @@ export function ItemsTable({
                 <TableCell className="text-right text-muted-foreground">{item.timesPracticed}</TableCell>
                 <TableCell className="text-right text-muted-foreground">{item.totalMinutes}</TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {item.lastPracticed || '—'}
+                  {item.lastPracticed}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {item.selfRating ? (
@@ -104,12 +107,10 @@ export function ItemsTable({
                       {'★'.repeat(item.selfRating)}
                       <span className="text-muted-foreground">{'☆'.repeat(5 - item.selfRating)}</span>
                     </span>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
+                  ) : null}
                 </TableCell>
                 <TableCell className="min-w-[12rem] whitespace-normal text-muted-foreground">
-                  {item.notes || '—'}
+                  {item.notes}
                 </TableCell>
                 {rowActions && <TableCell className="whitespace-nowrap">{rowActions(item)}</TableCell>}
               </TableRow>
