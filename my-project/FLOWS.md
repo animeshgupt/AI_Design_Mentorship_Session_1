@@ -77,6 +77,7 @@ kept for the rest of the day, also after a refresh.
 | Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
 | Layout | Goals above the session; Regenerate and Start session side by side, same height (on a phone Regenerate is its icon) | ✓ |
+| Many items | The cards stay in one row that scrolls sideways when they don't fit; dragging a card's top edge or using the arrow keys still reorders. The recap's cards do the same | ✓ (recap not tested) |
 | Check: something missing | An item that needs sheet music, a video or a recording and has none is listed above the cards, with a way to add it; Start still works | ✓ |
 | Check: what's there | Each card has an icon for its notation, sheet music or recording | ✓ |
 | Check: add sheet music | The image is saved on the item, the flag goes, and the session shows it; a failed upload says why | ✓ |

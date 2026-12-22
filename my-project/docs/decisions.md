@@ -515,3 +515,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: rename the hidden `jazz-coach:` keys that browsers store too
 - Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
+
+**Decision: The session's cards stay in one row and scroll sideways** (2026-12-22)
+- Alternative: wrap onto a second row (as before)
+- Reason: Ani asked for a horizontal scroll when the items don't fit the screen
+- Implication: cards share the width down to 13rem each, then the row scrolls. The same in the phone's sheet and in the recap after a session

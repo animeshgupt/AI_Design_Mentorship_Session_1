@@ -7,10 +7,11 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type Modifier,
 } from '@dnd-kit/core';
 import {
   SortableContext,
-  rectSortingStrategy,
+  horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
 } from '@dnd-kit/sortable';
@@ -22,6 +23,21 @@ import { cn } from '@/lib/utils';
 import { MaterialIcons } from '@/components/MaterialsCheck';
 import type { Material } from '@/lib/materials';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
+
+/** One row of cards: they share the width while they fit, and scroll sideways once they don't.
+ *  Runs to the edges of the tile or sheet (20px padding), so a cut-off card shows there is more. */
+export const CARD_ROW = 'relative -mx-5 flex gap-3 overflow-x-auto overscroll-x-contain px-5 py-1 scroll-px-5';
+export const ROW_CARD = 'min-w-0 flex-[1_0_13rem]';
+
+// A dragged card only moves sideways, and stays inside the visible row. Past the edge it would
+// stretch the row, which then scrolls on forever into empty space.
+const alongTheRow: Modifier = ({ transform, draggingNodeRect, scrollableAncestorRects: [row] }) => ({
+  ...transform,
+  x: draggingNodeRect && row
+    ? Math.min(Math.max(transform.x, row.left - draggingNodeRect.left), row.right - draggingNodeRect.right)
+    : transform.x,
+  y: 0,
+});
 
 type TimelineBriefItem = {
   notionId: string;
@@ -210,7 +226,8 @@ function HorizontalCard({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        'group/card relative flex min-w-0 flex-col gap-3 rounded-inset bg-muted/40 p-4 ring-1 ring-border',
+        ROW_CARD,
+        'group/card relative flex flex-col gap-3 rounded-inset bg-muted/40 p-4 ring-1 ring-border',
         // Extra top room for the grab bar so it doesn't crowd the header
         sortable && 'pt-6',
         // Lifted look while dragging, and keep it above its neighbours
@@ -334,7 +351,7 @@ export default function SessionTimeline({
   stats?: PracticeLogEntry[];
   /** What each item needs (notation, sheet music, video), by id: icons on each horizontal card. */
   materials?: Record<string, Material[]>;
-  /** horizontal: items laid out as side-by-side columns (home screen's full-width tile). */
+  /** horizontal: one row of cards that scrolls sideways when they don't fit (the Session tile and sheet). */
   orientation?: 'vertical' | 'horizontal';
 }) {
   const editable = !!(onAdjustMinutes && onRemove);
@@ -359,10 +376,9 @@ export default function SessionTimeline({
 
   if (orientation === 'horizontal') {
     return (
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        {/* rectSortingStrategy handles both the 2-column grid (tablet) and the single row (desktop) */}
-        <SortableContext items={items.map(i => i.notionId)} strategy={rectSortingStrategy}>
-          <ol className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
+      <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[alongTheRow]} onDragEnd={handleDragEnd}>
+        <SortableContext items={items.map(i => i.notionId)} strategy={horizontalListSortingStrategy}>
+          <ol aria-label="Session items" className={CARD_ROW}>
             {timed.map((item, i) => (
               <HorizontalCard
                 key={item.notionId}
