@@ -178,6 +178,8 @@ item, and the chat asks "Make it a goal too?".
 |---|---|---|
 | Happy: teacher's work | Saved as an assignment and listed in Library › Practice items, not on Today | ✓ |
 | Happy: own practice | Saved as a practice item with its breakdown, then the goal question | ✓ |
+| It's unsure | The card's question has answers to tap, the last one is your own; the first keeps the card, any other reads it again | ✓ |
+| Refresh | The card and what you changed stay; a saved card can't be saved again | ✓ |
 | Whose is it | The card guesses from your words; you can switch before saving | ✓ |
 | Error | The save error shows, the card stays, saving again works | ✓ |
 | Teacher's work (Library) | Done marks it finished; Remove asks a second time | ✓ |
@@ -254,6 +256,10 @@ read a teacher's assignment).
 | Bad input: empty | Send is disabled | ✓ |
 | Error: network | "Something went wrong. Try again." | ✓ |
 | Error: server | Same, not an empty bubble | ✓ |
+| Refresh, or starting a session | Today's conversation is still there, even an answer still arriving; it's kept per person on this device and starts fresh each day | ✓ |
+| In a session | The coach is told the card on screen (and always your goals, quiz weak spots and weekly review) | ✓ |
+| The coach asks something | Likely answers as buttons, the last one is "My own answer" | ✓ |
+| A plan change | Applied, or "Not changed" with the reason | ✓ |
 | Open / close | The Coach button says whether the panel is open | ✓ |
 | Panel | Only the latest weekly review sits above the chat, by itself, and nothing when there is none; adaptive coaching is always on | ✓ |
 
