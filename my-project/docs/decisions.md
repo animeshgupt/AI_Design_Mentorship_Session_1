@@ -489,7 +489,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani found the album art too small on mobile, with too much padding
 - Implication: below 640 px the Tunes shelf has no card around it, and an opened tune's cover fills the sheet, capped by the screen's height so Play stays visible. iPad and laptop are unchanged
 
-**Decision: On small screens the Foundations menu is a side panel, opened with Browse** (2026-12-22)
-- Alternative: use the panel on the laptop too (built first, then dropped)
-- Reason: on a phone the long menu pushed the concept far down the page. Ani wants the page to focus on the content, and the change on mobile only
-- Implication: below 1024px (phone, upright iPad) Browse slides the menu in from the left, and picking a concept, Escape or a tap outside closes it. From 1024px the menu stays beside the concept
+**Decision: On small screens the Foundations menu is a dropdown on the concept's name** (2026-12-22)
+- Alternative: a panel sliding in from the left, on the laptop too or on small screens only (both built, then dropped)
+- Reason: on a phone the long menu pushed the concept far down the page. Ani wants the page to focus on the content, asked for the change on mobile only, and chose a dropdown after trying the panel
+- Implication: below 1024px (phone, upright iPad) the concept's name opens the menu below it (`ui/popover.tsx`), and picking a concept, Escape or a tap outside closes it. From 1024px the menu stays beside the concept

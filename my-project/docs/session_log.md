@@ -568,9 +568,9 @@
 **Next step:**
 - Ani looks at it on localhost and checks the sound starts on the iPad
 
-## 2026-12-22 — Foundations menu as a side panel on mobile
+## 2026-12-22 — Foundations menu as a dropdown on mobile
 
-- Library → Foundations on a phone or an upright iPad: the concept comes first; Browse opens the menu from the left and a pick closes it. The laptop is unchanged
+- Library → Foundations on a phone or an upright iPad: the concept comes first; its name is a dropdown that opens the menu, and a pick closes it. The laptop is unchanged
 
 **Next step:**
 - Ani tries it on the phone from the preview link

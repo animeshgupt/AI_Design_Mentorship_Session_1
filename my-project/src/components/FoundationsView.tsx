@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { PanelLeftOpen } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
 import { cn } from '@/lib/utils';
@@ -122,7 +122,7 @@ const inputClass =
 
 // Read-only browser for the foundations library (data/library/library.json):
 // pick a concept from the menu, see its formula, relations and patterns. On wide screens
-// (1024px+) the menu sits on the left; below that it's a side panel, opened from the concept's card.
+// (1024px+) the menu sits on the left; below that the concept's name is a dropdown that opens it.
 export default function FoundationsView({
   initialConceptId,
   onOpenItem,
@@ -136,7 +136,7 @@ export default function FoundationsView({
   const [selectedId, setSelectedId] = useState(getConcept(initialConceptId ?? '') ? initialConceptId! : 'dorian');
   const [writtenKey, setWrittenKey] = useState('C');
   const [menuOpen, setMenuOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   // The practice log, to show which concepts you're working on. Optional: if the fetch
   // fails, Foundations still works as a plain reference, just without the links.
   const { log: sharedLog } = usePracticeData();
@@ -166,11 +166,13 @@ export default function FoundationsView({
     return acc;
   }, {});
 
-  function openMenu() {
-    // Always opens on the concept you're reading, not on an old search
-    setQuery('');
-    if (selected) setType(selected.type);
-    setMenuOpen(true);
+  function changeMenuOpen(open: boolean) {
+    if (open) {
+      // Always opens on the concept you're reading, not on an old search
+      setQuery('');
+      if (selected) setType(selected.type);
+    }
+    setMenuOpen(open);
   }
 
   const menu = (
@@ -242,24 +244,6 @@ export default function FoundationsView({
   return (
     <div className="flex flex-col gap-4">
       <h2 className="sr-only">Foundations</h2>
-      <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-        <DialogContent
-          ref={panelRef}
-          initialFocus={() => panelRef.current?.querySelector<HTMLElement>('[aria-current]') ?? true}
-          className={cn(
-            'flex flex-col gap-3 bg-popover',
-            // A panel on the left edge instead of the usual bottom sheet or centred card
-            'inset-y-0 right-auto left-0 h-dvh max-h-none w-88 max-w-[85vw] rounded-none! border-y-0 border-l-0 pt-5 *:data-grabber:hidden',
-            'data-starting-style:-translate-x-full data-starting-style:translate-y-0 data-ending-style:-translate-x-full data-ending-style:translate-y-0',
-            'sm:inset-y-0 sm:left-0 sm:max-h-none sm:w-88 sm:translate-x-0 sm:translate-y-0',
-            'sm:data-starting-style:-translate-x-full sm:data-starting-style:translate-y-0 sm:data-starting-style:scale-100 sm:data-starting-style:opacity-100',
-            'sm:data-ending-style:-translate-x-full sm:data-ending-style:translate-y-0 sm:data-ending-style:scale-100 sm:data-ending-style:opacity-100',
-          )}
-        >
-          <DialogTitle>Foundations</DialogTitle>
-          {menu}
-        </DialogContent>
-      </Dialog>
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <Card className="hidden lg:flex">
           <CardContent className="flex flex-col gap-3">
@@ -270,18 +254,24 @@ export default function FoundationsView({
         {selected && (
           <Card>
             <CardHeader>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mb-3 justify-self-start lg:hidden"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                onClick={openMenu}
-              >
-                <PanelLeftOpen aria-hidden />
-                Browse
-              </Button>
-              <CardTitle>{selected.name}</CardTitle>
+              <Popover open={menuOpen} onOpenChange={changeMenuOpen}>
+                <PopoverTrigger
+                  aria-label={`Concept: ${selected.name}`}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control border border-input bg-background px-3 py-1.5 text-left font-heading text-lg font-bold outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 lg:hidden"
+                >
+                  {selected.name}
+                  <ChevronDown className={cn('size-5 shrink-0 transition-transform', menuOpen && 'rotate-180')} aria-hidden />
+                </PopoverTrigger>
+                <PopoverContent
+                  ref={menuRef}
+                  aria-label="Choose a concept"
+                  initialFocus={() => menuRef.current?.querySelector<HTMLElement>('[aria-current]') ?? true}
+                  className="flex max-h-[min(60dvh,var(--available-height))] w-(--anchor-width) flex-col gap-3 lg:hidden"
+                >
+                  {menu}
+                </PopoverContent>
+              </Popover>
+              <CardTitle className="hidden lg:block">{selected.name}</CardTitle>
               <CardDescription>
                 {selected.family} · {selected.tier === 1 ? 'Core' : selected.tier === 2 ? 'Next step' : 'Later'}
               </CardDescription>
