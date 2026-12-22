@@ -520,3 +520,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the bands (step, chart, recording, transport, form) and only restyle them
 - Reason: Ani found the view unorganized. Play buttons sat in three bands, the loop picker was the furthest from Play, and the chart and recording were apart. Music apps such as Logic keep playback controls in one fixed bar, and Soundslice moved its scattered controls into one always-visible bar. Nielsen Norman Group's advice is to group by closeness first and add borders only where needed
 - Implication: one controls panel holds the form (as the timeline you loop on), play, speed and mic scoring. From tablet size it stays docked above the practice bar; on phones it comes before the chart. The chart and recording sit side by side when there's room. "Stand view" is gone: the chart is always large, and "Larger video" enlarges the recording. From tablet size the Coach button moves into the practice bar's free space so it doesn't cover the controls
+
+**Decision: The short-timer question takes the place of the practice bar** (2026-12-22)
+- Alternative: keep it as an amber box at the top of the page
+- Reason: Ani asked for it in the bottom bar. It answers a button pressed there, and the box could be off screen after scrolling
+- Implication: while it's open there's no timer, metronome or Done, and a running metronome stops. Keep practicing sits where Done was, so a double tap can't log minutes by accident
