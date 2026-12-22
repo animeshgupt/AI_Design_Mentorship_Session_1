@@ -9,7 +9,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 const schibsted = Schibsted_Grotesk({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-schibsted" });
 
 export const metadata: Metadata = {
-  title: "Jazz Coach",
+  title: "Blue Bridge",
   description: "Your daily saxophone practice coach",
 };
 
