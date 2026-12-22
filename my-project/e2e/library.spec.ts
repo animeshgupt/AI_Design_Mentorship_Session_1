@@ -167,7 +167,7 @@ test('@mobile tunes: covers are large on a phone, with Play on screen', async ({
   );
   const width = page.viewportSize()!.width;
   await page.goto('/?view=tunes');
-  const tile = page.getByRole('button', { name: /^Airegin/ });
+  const tile = page.getByRole('button', { name: /Airegin/ });
   await expect.poll(async () => (await tile.boundingBox())!.width).toBeGreaterThan(width * 0.42);
   await tile.tap();
   const sheet = page.getByRole('dialog', { name: 'Airegin' });
