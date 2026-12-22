@@ -515,3 +515,33 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: rename the hidden `jazz-coach:` keys that browsers store too
 - Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
+
+**Decision: The tune player in a session has three groups: the step, the reference, the controls** (2026-12-22)
+- Alternative: keep the bands (step, chart, recording, transport, form) and only restyle them
+- Reason: Ani found the view unorganized. Play buttons sat in three bands, the loop picker was the furthest from Play, and the chart and recording were apart. Music apps such as Logic keep playback controls in one fixed bar, and Soundslice moved its scattered controls into one always-visible bar. Nielsen Norman Group's advice is to group by closeness first and add borders only where needed
+- Implication: one controls panel holds the form (as the timeline you loop on), play, speed and mic scoring. From tablet size it stays docked above the practice bar; on phones it comes before the chart. The chart and recording sit side by side when there's room. "Stand view" is gone: the chart is always large, and "Larger video" enlarges the recording. From tablet size the Coach button moves into the practice bar's free space so it doesn't cover the controls
+
+**Decision: The short-timer question takes the place of the practice bar** (2026-12-22)
+- Alternative: keep it as an amber box at the top of the page
+- Reason: Ani asked for it in the bottom bar. It answers a button pressed there, and the box could be off screen after scrolling
+- Implication: while it's open there's no timer, metronome or Done, and a running metronome stops. Keep practicing sits where Done was, so a double tap can't log minutes by accident
+
+**Decision: In the tune view the changes are on the left, and the video and every control on the right** (2026-12-22)
+- Alternative: the controls panel docked along the bottom, with the video beside the chart (built first, the same day)
+- Reason: Ani asked for the video, playback, loop, repeat and section controls together on the right after seeing the docked panel on localhost
+- Implication: replaces the docked panel from the decision above. The right column stays in view while a long chart scrolls. On an upright iPad the chart has two bars a row, to leave the column room. Phones stack: step, player, chart
+
+**Decision: In the tune view the video is on the left too, and only the controls are on the right** (2026-12-22)
+- Alternative: the video at the top of the right column (built first, the same day)
+- Reason: Ani asked for the video on the left after seeing it on localhost. What you look at is now on one side and what you tap on the other
+- Implication: replaces the video's place in the decision above. With room, the step sits beside the video so the changes start no lower. On an upright iPad they stack: video, step, changes. Without the video, the controls for a synced recording fit an iPad held sideways without scrolling
+
+**Decision: In the tune view the video and its controls are on the left, the step and the changes on the right** (2026-12-22)
+- Alternative: the video on the left with the changes, and only the controls on the right (built first, the same day)
+- Reason: Ani asked for it after seeing that on localhost. The controls sit right under the video they act on, and the instruction sits right above the notes it is about
+- Implication: replaces the two layouts above. The left side is 3 parts to 5 on a laptop or a sideways iPad, which keeps four bars a row, and half on an upright iPad. The left side stays in view while a long chart scrolls. "Larger video" makes the sides equal
+
+**Decision: The tune player's controls sit on one grid, all one height** (2026-12-22)
+- Alternative: size each button to its label and let rows wrap
+- Reason: Ani said the button sizes looked weird. There were five heights (25 to 40 px), edges that didn't line up, and buttons with no outline that read as plain text
+- Implication: 40 px high (44 on touch), in halves; the form's parts are equal quarters, so their width no longer shows their length (the bar marks under them do). Play is the only filled button, a mode that is on is grey, and the part you're on is tinted. "Call and response" is shortened to "Call & response" to fit half a phone
