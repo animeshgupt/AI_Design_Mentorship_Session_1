@@ -175,10 +175,38 @@ test('@mobile tunes: covers are large on a phone, with Play on screen', async ({
   await expect(sheet.getByRole('button', { name: 'Play a snippet of Airegin' })).toBeInViewport({ ratio: 1 });
 });
 
-test('foundations: browse a concept and search', async ({ page }) => {
+test('@mobile foundations: on a phone the concept name is a dropdown', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?view=foundations');
-  await page.getByRole('button', { name: 'Dorian (core)' }).click();
+  // The page opens on the concept alone
+  const search = page.getByRole('searchbox', { name: 'Search foundations' });
   await expect(page.getByRole('heading', { name: 'Formula' })).toBeVisible();
+  await expect(search).toBeHidden();
+
+  const trigger = page.getByRole('button', { name: /^Concept:/ });
+  await trigger.click();
+  const menu = page.getByRole('dialog', { name: 'Choose a concept' });
+  await expect(menu.getByRole('button', { name: 'Dorian (core)' })).toBeFocused();
+  await menu.getByRole('button', { name: 'Chords', exact: true }).click();
+  await menu.getByRole('button', { name: /^Major 7/ }).first().click();
+  await expect(menu).toBeHidden();
+  await expect(trigger).toHaveText(/^Major 7/);
+
+  // It opens again on the concept you're reading; Escape closes it and returns to the dropdown
+  await trigger.click();
+  await expect(menu.locator('[aria-current]')).toHaveText(/^Major 7/);
+  await search.fill('zzzz');
+  await expect(menu.getByText('Nothing matches.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('foundations: on a laptop the menu sits beside the concept', async ({ page }) => {
+  await page.goto('/?view=foundations');
+  await expect(page.getByRole('button', { name: /^Concept:/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Lydian', exact: true }).click();
+  await expect(page.locator('[data-slot=card-title]')).toHaveText('Lydian');
   await page.getByRole('searchbox', { name: 'Search foundations' }).fill('zzzz');
   await expect(page.getByText('Nothing matches.')).toBeVisible();
 });
