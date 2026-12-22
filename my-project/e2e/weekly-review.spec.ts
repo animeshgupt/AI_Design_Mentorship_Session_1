@@ -24,7 +24,7 @@ test('the review on Today shows no Markdown marks and keeps its line breaks @mob
   await expect(card.getByText('A steady week on Autumn Leaves.')).toHaveCSS('white-space', 'pre-line');
 });
 
-test('the Coach panel shows the latest review by itself, with room left for the chat @mobile', async ({ page, api }) => {
+test('the Coach panel shows the latest review by itself, and the chat scrolls under it @mobile', async ({ page, api }) => {
   api.on('GET /api/coach/weekly', {
     body: {
       review: {
@@ -42,12 +42,20 @@ test('the Coach panel shows the latest review by itself, with room left for the 
   const review = panel.getByRole('region', { name: 'Weekly review' });
   await expect(review.getByText('Paragraph 1 of a long review.')).toBeVisible();
   await expect(panel.getByRole('button', { name: /review/i })).toHaveCount(0);
-  expect((await review.boundingBox())!.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.4 + 1);
-  await expect(panel.getByRole('textbox', { name: /Ask your coach/ })).toBeInViewport();
+  const box = panel.getByRole('textbox', { name: /Ask your coach/ });
+  await expect(box).toBeInViewport();
   // The suggestions are a scroll away, and applying one saves it
   await review.getByRole('button', { name: 'Apply' }).click();
   await expect(review.getByText('Applied')).toBeVisible();
   expect(api.callsTo('POST /api/coach/weekly')[0].body.apply).toEqual({ kind: 'review' });
   // Opening the panel never runs a new review
   expect(api.callsTo('POST /api/coach/weekly')).toHaveLength(1);
+
+  // A long message grows the box; the answer scrolls into view and the box goes back to one line
+  const oneLine = (await box.boundingBox())!.height;
+  await box.fill('First line\nSecond line\nThird line');
+  expect((await box.boundingBox())!.height).toBeGreaterThan(oneLine);
+  await panel.getByRole('button', { name: 'Send' }).click();
+  await expect(panel.getByText('Sounds good. Keep the tempo slow and even.')).toBeInViewport();
+  expect((await box.boundingBox())!.height).toBe(oneLine);
 });

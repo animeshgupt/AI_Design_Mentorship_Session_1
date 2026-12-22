@@ -140,8 +140,7 @@ export function WeeklyReview() {
   const review = useLatestReview();
   if (!review) return null;
   return (
-    // A long review scrolls by itself, so the chat always keeps its room
-    <section aria-label="Weekly review" className="flex max-h-[40dvh] shrink-0 flex-col gap-2 overflow-y-auto border-b border-border px-4 py-3">
+    <section aria-label="Weekly review" className="mb-6 flex flex-col gap-2">
       <span className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">Weekly review</h2>
         <small className="text-muted-foreground">{whenText(review.createdAt)}</small>
