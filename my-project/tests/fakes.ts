@@ -1,8 +1,7 @@
 // In-memory stand-ins for everything outside the app, so tests never touch your real data:
 // - Supabase: supabase.from() is replaced by a small fake of the query builder, over tables
 //   held in memory (`db`). A table or column can be "missing" to test the pre-migration paths.
-// - Notion: the Notion client's fetch (node-fetch) is replaced (see run.mjs) by `notionFetch`,
-//   which serves the Practice Log from `notion.pages` and records every write.
+// - The Practice Log is the practice_items table, so it's in `db` too (see practiceItem()).
 // - Claude and YouTube: global fetch is replaced by `globalFetch`. The fake model returns every
 //   item id in its prompt, plus any `model.extraIds` (to check the app drops items it shouldn't plan).
 // Any other network call throws.
@@ -37,8 +36,15 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
   },
   practice_items: {
     pk: ['notion_id'],
-    columns: ['notion_id', 'topic', 'last_rating', 'last_practiced', 'times_practiced', 'total_minutes', 'updated_at'],
-    defaults: () => ({}),
+    columns: [
+      'notion_id', 'topic', 'last_rating', 'last_practiced', 'times_practiced', 'total_minutes', 'updated_at', 'notes',
+      'sheet_music_url', 'time_signature', 'subdivision', 'tempo_bpm', 'concepts', 'pattern', 'source', 'tune', 'created_at', 'archived_at', 'breakdown',
+    ],
+    defaults: () => ({
+      notes: '', sheet_music_url: '', time_signature: '', subdivision: '', tempo_bpm: null, concepts: [], pattern: '', source: '', tune: '',
+      times_practiced: 0, total_minutes: 0, last_rating: 0, last_practiced: null,
+      created_at: new Date(Date.UTC(2026, 0, 1) + ++itemSeq * 1000).toISOString(), archived_at: null, breakdown: null,
+    }),
   },
   tune_progress: {
     pk: ['tune_id', 'start_bar', 'end_bar', 'rung'],
@@ -203,13 +209,12 @@ class Query implements PromiseLike<{ data: unknown; error: unknown }> {
   }
 }
 
-// ─── Notion ───────────────────────────────────────────────────────────────────
+// ─── The Practice Log (practice_items) ────────────────────────────────────────
 
-type Page = { id: string; properties: Record<string, unknown>; archived?: boolean };
-export const notion = { pages: [] as Page[], writes: [] as { method: string; path: string; body: unknown }[] };
+let itemSeq = 0;
 
-/** A Practice Log item, as Notion stores it. */
-export function notionItem(f: {
+/** A Practice Log item, as practice_items stores it. Returns its id. */
+export function practiceItem(f: {
   id?: string;
   topic: string;
   concepts?: string[];
@@ -221,62 +226,32 @@ export function notionItem(f: {
   last?: string;
 }): string {
   const id = f.id ?? uuid();
-  notion.pages.push({
-    id,
-    properties: toRead({
-      Topic: { title: [{ text: { content: f.topic } }] },
-      'Times Practiced': { number: f.times ?? 0 },
-      'Total Minutes': { number: (f.times ?? 0) * 10 },
-      'Self Rating': { number: f.rating ?? 0 },
-      ...(f.last ? { 'Last Practiced': { date: { start: f.last } } } : {}),
-      Concept: { multi_select: (f.concepts ?? []).map(name => ({ name })) },
-      ...(f.pattern ? { Pattern: { select: { name: f.pattern } } } : {}),
-      ...(f.source ? { Source: { select: { name: f.source } } } : {}),
-      ...(f.tune ? { Tune: { rich_text: [{ text: { content: f.tune } }] } } : {}),
-    }),
+  db.practice_items!.rows.push({
+    ...schema.practice_items.defaults(),
+    notion_id: id,
+    topic: f.topic,
+    times_practiced: f.times ?? 0,
+    total_minutes: (f.times ?? 0) * 10,
+    last_rating: f.rating ?? 0,
+    last_practiced: f.last ?? null,
+    concepts: f.concepts ?? [],
+    pattern: f.pattern ?? '',
+    source: f.source ?? '',
+    tune: f.tune ?? '',
   });
   return id;
 }
 
-/** Notion's write shape → the shape it reads back (plain_text on text). */
-function toRead(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(props)) {
-    const p = v as Record<string, unknown>;
-    if (Array.isArray(p.title)) out[k] = { title: p.title.map((t: { text: { content: string } }) => ({ plain_text: t.text.content })) };
-    else if (Array.isArray(p.rich_text)) out[k] = { rich_text: p.rich_text.map((t: { text: { content: string } }) => ({ plain_text: t.text.content })) };
-    else out[k] = p;
-  }
-  return out;
-}
+/** Every item row, archived ones too. */
+export const items = () => rows('practice_items');
+export const itemById = (id: string) => items().find(r => r.notion_id === id);
+/** The first item whose tune field contains `part` (e.g. "for:skill:major"). */
+export const itemByTune = (part: string) => items().find(r => String(r.tune ?? '').includes(part));
+export const itemIdByTune = (part: string) => String(itemByTune(part)!.notion_id);
+export const itemByTopic = (topic: string) => items().find(r => r.topic === topic);
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-
-export async function notionFetch(url: string, init: { method?: string; body?: string } = {}): Promise<Response> {
-  const path = new URL(url).pathname.replace(/^\/v1/, '');
-  const method = init.method ?? 'GET';
-  const body = init.body ? JSON.parse(init.body) : undefined;
-  if (method === 'POST' && /^\/databases\/[^/]+\/query$/.test(path)) {
-    return json({ object: 'list', results: notion.pages.filter(p => !p.archived), has_more: false, next_cursor: null });
-  }
-  notion.writes.push({ method, path, body });
-  if (method === 'POST' && path === '/pages') {
-    const id = uuid();
-    notion.pages.push({ id, properties: toRead(body.properties) });
-    return json({ object: 'page', id });
-  }
-  const m = /^\/pages\/([^/]+)$/.exec(path);
-  if (method === 'PATCH' && m) {
-    const page = notion.pages.find(p => p.id === m[1]);
-    if (!page) return json({ object: 'error', status: 404, code: 'object_not_found', message: 'no page' }, 404);
-    Object.assign(page.properties, toRead(body.properties ?? {}));
-    if (body.archived) page.archived = true;
-    return json({ object: 'page', id: page.id });
-  }
-  if (/^\/blocks\//.test(path)) return json({ object: 'list', results: [] });
-  throw new Error(`Unexpected Notion call in a test: ${method} ${path}`);
-}
 
 // ─── Claude and YouTube ───────────────────────────────────────────────────────
 
@@ -348,11 +323,9 @@ export function installFakes() {
   setCoachClient(fakeCoach);
 }
 
-/** Everything back to empty: tables, Notion, the fake model. */
+/** Everything back to empty: tables, the fake model. */
 export function resetAll(opts: Parameters<typeof resetDb>[0] = {}) {
   resetDb(opts);
-  notion.pages.length = 0;
-  notion.writes.length = 0;
   model.extraIds = [];
   model.calls = 0;
   coach.calls = 0;

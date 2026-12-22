@@ -33,11 +33,7 @@ process.chdir(work);
 const { createJiti } = await import(require.resolve('jiti'));
 const jiti = createJiti(import.meta.url, { alias: { '@': path.join(root, 'src') } });
 
-// The Notion client fetches with node-fetch: swap it for the fake before the client loads
 const fakes = await jiti.import(path.join(root, 'tests/fakes.ts'));
-const notionDir = path.dirname(require.resolve('@notionhq/client/package.json'));
-const nodeFetchPath = createRequire(path.join(notionDir, 'package.json')).resolve('node-fetch');
-require.cache[nodeFetchPath] = { id: nodeFetchPath, filename: nodeFetchPath, loaded: true, exports: Object.assign(fakes.notionFetch, { default: fakes.notionFetch }) };
 fakes.installFakes();
 
 const only = process.argv[2];

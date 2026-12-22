@@ -244,7 +244,7 @@ export function assignmentNotation(formula: string, concertKey: string, shape: S
 export type AssignmentCard = { id: string; formula: string | null; shape: Shape; howTo: string[] };
 
 /** Today's cards for one assignment, in the brief's item shape. */
-export function assignmentItems(a: Assignment, share: TodayShare) {
+export function assignmentItems(a: Assignment, share: TodayShare, from = 'From your teacher.') {
   const n = share.keys.length;
   return share.keys.map((k, i) => {
     const label = k ? keyLabel(k, a.formula) : null;
@@ -253,7 +253,7 @@ export function assignmentItems(a: Assignment, share: TodayShare) {
       notionId: assignmentCardId(a.id, k),
       topic: label ? `${a.title} · ${label}` : a.title,
       minutes: share.minutesEach,
-      why: ['From your teacher.', where].filter(Boolean).join(' '), // the steps show as a list on the card
+      why: [from, where].filter(Boolean).join(' '), // the steps show as a list on the card
       isTechnique: true,
       routine: true,
       part: 'technique' as const,

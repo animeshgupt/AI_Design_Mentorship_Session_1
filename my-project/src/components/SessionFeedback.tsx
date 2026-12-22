@@ -233,7 +233,7 @@ export default function SessionFeedback({
           {notionSaved
             ? "Your practice items were updated, but the streak and week chart didn't save. Retry saves just that part."
             : historySaved
-              ? "The streak was saved, but your practice items in Notion weren't updated. Retry saves just that part."
+              ? "The streak was saved, but your practice items weren't updated. Retry saves just that part."
               : "Couldn't save the session. Check your connection and retry."}
         </p>
       )}
