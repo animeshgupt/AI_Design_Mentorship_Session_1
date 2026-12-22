@@ -546,6 +546,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani said the button sizes looked weird. There were five heights (25 to 40 px), edges that didn't line up, and buttons with no outline that read as plain text
 - Implication: 40 px high (44 on touch), in halves; the form's parts are equal quarters, so their width no longer shows their length (the bar marks under them do). Play is the only filled button, a mode that is on is grey, and the part you're on is tinted. "Call and response" is shortened to "Call & response" to fit half a phone
 
+**Decision: The sign-in page uses Google's own button design** (2026-12-22)
+- Alternative: the app's blue button; Google's ready-made script button
+- Reason: Ani asked for the approved button. Google's script signs people in another way (a token in the page), which would need more setup and replace the working sign-in
+- Implication: `src/app/login/page.tsx` follows Google's branding rules for a custom button instead of the app's style. The logo is loaded from Google, so it stays the current one
+
 **Decision: Each person has one saxophone, and the code asks for it instead of being passed it** (2026-12-22)
 - Alternative: hand the instrument to every function that names a key; a second copy of the tenor data
 - Reason: the app stores concert keys and shows written ones, so only the shift, the sounds and the mic's lowest note differ. Dozens of functions name keys, and one forgotten argument would show alto notes to a tenor player

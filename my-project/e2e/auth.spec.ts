@@ -4,7 +4,7 @@
 
 import { test, expect, ON_FAKE_SUPABASE, openAccount, sessionCookies } from './support/test';
 
-const google = (page: import('@playwright/test').Page) => page.getByRole('link', { name: 'Continue with Google' });
+const google = (page: import('@playwright/test').Page) => page.getByRole('link', { name: 'Sign in with Google' });
 
 test.describe('signed out', () => {
   test.use({ signedIn: false });
@@ -25,6 +25,13 @@ test.describe('signed out', () => {
     await context.addCookies([{ name: 'blue-bridge-session', value: 'made-up', url: baseURL! }]);
     await page.goto('/');
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("Google's button shows Google's own, current logo", async ({ page }) => {
+    test.skip(ON_FAKE_SUPABASE, 'loads the logo from Google, so it needs the network');
+    await page.route('https://www.gstatic.com/images/branding/**', r => r.continue());
+    await page.goto('/login');
+    await expect.poll(() => google(page).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   });
 
   test("a session signed by someone else's key counts as signed out", async ({ page, context, baseURL }) => {

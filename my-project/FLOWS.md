@@ -46,7 +46,7 @@ session in progress, listens) is kept per person too.
 
 ## 1. Sign in and out · `e2e/auth.spec.ts`
 
-Open the app → sign-in page → Continue with Google → choose an account → the page you were going to.
+Open the app → sign-in page → Sign in with Google → choose an account → the page you were going to.
 The first time: Welcome asks for your name, saxophone (alto or tenor) and lesson day and time.
 Account menu (top right) → change any of those and Save, practice days a week, dark mode, Log out.
 Profile tests are in `e2e/profile.spec.ts`; the menu's own settings are in `e2e/navigation.spec.ts`.
@@ -69,7 +69,8 @@ and are skipped on a deployment.
 | Logged out / forged | A made-up session, or one signed with another key, counts as signed out | ✓ |
 | Logged out: API | Every data API answers 401 without a session (reads and writes) | ✓ (11 routes) |
 | Safety | `?next=https://other.site` or `//other.site` never sends you off the site after signing in | ✓ |
-| Keyboard | Tab reaches Continue with Google | ✓ |
+| Google's button | Follows Google's branding rules, with the logo loaded from Google | ✓ deployment |
+| Keyboard | Tab reaches Sign in with Google | ✓ |
 
 ## 2. Today's plan · `e2e/today-plan.spec.ts`
 
