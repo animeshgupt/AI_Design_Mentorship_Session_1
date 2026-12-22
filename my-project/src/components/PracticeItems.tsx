@@ -9,7 +9,7 @@ import { TeacherWorkWidget } from '@/components/TeacherWork';
 import { useState } from 'react';
 import { Disc3, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ItemsTable } from '@/components/InventoryTable';
 import { usePracticeData } from '@/components/PracticeData';
@@ -106,9 +106,6 @@ function ItemForm({
       <DialogContent className="flex max-h-[85vh] flex-col gap-4 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{item ? `Edit: ${item.topic}` : 'Add a practice item'}</DialogTitle>
-          <DialogDescription>
-            {item ? 'Its practice history stays as it is.' : 'It goes into your Practice Log, ready for sessions.'}
-          </DialogDescription>
         </DialogHeader>
         <div className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1">
           <label className="flex flex-col gap-1 text-sm">
@@ -149,7 +146,6 @@ function ItemForm({
                 ))}
               </select>
             </label>
-            <p className="text-xs text-muted-foreground sm:col-span-3">Teacher&rsquo;s work: add it in the Coach chat, so it&rsquo;s broken down by key.</p>
           </div>
           <label className="flex flex-col gap-1 text-sm">
             Tempo (BPM, optional)
@@ -204,8 +200,7 @@ function DeleteDialog({ item, onClose }: { item: PracticeLogEntry | null; onClos
         <DialogHeader>
           <DialogTitle>Delete {item?.topic}?</DialogTitle>
           <DialogDescription>
-            It leaves your practice items and sessions. It’s archived, not erased, so it can be brought back if you
-            change your mind.
+            It’s archived, not erased, so it can be brought back.
           </DialogDescription>
         </DialogHeader>
         {error && (
@@ -243,12 +238,6 @@ export function PracticeItemsPage({
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <CardTitle>Practice items</CardTitle>
-            <CardDescription>Everything in your Practice Log. Sessions are built from these.</CardDescription>
-          </div>
-        </CardHeader>
         <CardContent>
           <h2 className="sr-only">Practice items</h2>
           {logError && <p className="text-sm text-destructive">{logError}</p>}
@@ -259,8 +248,7 @@ export function PracticeItemsPage({
               <ListChecks className="size-8 text-muted-foreground" aria-hidden />
               <h2 className="text-lg">No practice items yet</h2>
               <p className="max-w-md text-sm text-muted-foreground">
-                Practice items are what your sessions are built from. The easiest way to get some is to pick a tune as a
-                goal: the coach suggests items worked out from its chords. To add your own, tell the Coach chat.
+                Pick a tune as a goal, or tell the Coach chat what you&apos;re working on.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {onPickTune && (

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { GraduationCap, MessageCircle, Music, PanelRightClose } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { WeeklyReview, useAdaptiveCoach } from '@/components/CoachNotes';
+import { AdaptiveCoachToggle, WeeklyReview, useAdaptiveCoach } from '@/components/CoachNotes';
 import { openDailyQuiz } from '@/components/DailyQuiz';
 import { cn } from '@/lib/utils';
 import ChatInterface from '@/components/ChatInterface';
@@ -84,14 +84,12 @@ export default function ChatOverlay({
   plan,
   onApplyProposal,
   title = 'Music Coach',
-  subtitle,
   aboveBar = false,
 }: {
   log: PracticeLogEntry[];
   plan: string;
   onApplyProposal?: (proposal: PlanProposal) => void;
   title?: string;
-  subtitle?: string;
   /** In a session: starts closed, and its launcher sits above the fixed practice bar. */
   aboveBar?: boolean;
 }) {
@@ -148,18 +146,15 @@ export default function ChatOverlay({
         )}
       >
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
-          <div className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              <Music className="size-4 text-primary" aria-hidden />
-              {title}
-            </span>
-            {subtitle && <small className="truncate text-muted-foreground">{subtitle}</small>}
-          </div>
+          <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+            <Music className="size-4 text-primary" aria-hidden />
+            {title}
+          </span>
           <Button variant="ghost" size="icon-sm" aria-label="Close the coach" onClick={() => setOpen(false)}>
             <PanelRightClose />
           </Button>
         </div>
-        {/* Weekly review: on the main screen only, and only with the adaptive coach on */}
+        {/* On the main screen only: the weekly review (with the adaptive coach on), the quiz and the coach's setting */}
         {!aboveBar && (
           <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
             {adaptive && <WeeklyReview />}
@@ -167,6 +162,7 @@ export default function ChatOverlay({
               <GraduationCap aria-hidden />
               Quiz
             </Button>
+            <AdaptiveCoachToggle />
           </div>
         )}
         <div className="min-h-0 flex-1 p-4">

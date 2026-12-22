@@ -88,7 +88,7 @@ export function ReadingDrill({ record, onExit }: { record: ReadingRecord | null;
   const onNote = useCallback((m: number) => answer(writtenPcOf(m), PAD[writtenPcOf(m)]), [answer]);
   const mic = useMicNotes(onNote, { enabled: micOn && phase === 'run', paused: !!feedback });
 
-  const staff = useMemo<NotationData | null>(() => (note ? { lines: [{ notes: [note] }], concertLabel: '', writtenLabel: 'Written for Eb alto' } : null), [note]);
+  const staff = useMemo<NotationData | null>(() => (note ? { lines: [{ notes: [note] }], concertLabel: '', writtenLabel: '' } : null), [note]);
   const progress = phase === 'done' ? 1 : notes.length ? index / notes.length : 0;
 
   return (
@@ -117,7 +117,7 @@ export function ReadingDrill({ record, onExit }: { record: ReadingRecord | null;
             <Timer className="size-10 text-primary" aria-hidden />
             <h2>{READING_SIZE} notes against the clock</h2>
             <p className="max-w-md text-muted-foreground">
-              Each note appears on the staff, written for Eb alto. {micOn ? 'Play it on your sax' : 'Tap its name'} as fast as you can. Any octave counts.
+              {micOn ? 'Play each note on your sax. Any octave counts.' : 'Tap the name of each note.'}
             </p>
             {record?.last?.median_ms != null && (
               <small className="tabular-nums">

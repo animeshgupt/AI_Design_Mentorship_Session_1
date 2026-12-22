@@ -4,7 +4,7 @@
 // the results. DailyQuiz.tsx loads the data and runs a round.
 
 import { useMemo } from 'react';
-import { Check, Ear, Flame, GraduationCap, ListOrdered, Mic, MicOff, Music2, Play, RotateCcw, Shuffle, Snail, Target, Timer, X } from 'lucide-react';
+import { Check, Ear, Flame, GraduationCap, ListOrdered, Mic, MicOff, Music2, Play, Shuffle, Snail, Target, Timer, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -43,7 +43,6 @@ export function StreakLine({ streak, best = false, className }: { streak: Streak
 export type Result = { card: QuizCard; right: boolean };
 
 export const SECTION_ICON: Record<QuizSection, typeof Ear> = { notation: Music2, ear: Ear, sequences: ListOrdered };
-const sectionLabel = (s: QuizSection) => SECTIONS.find(x => x.id === s)?.label ?? s;
 export const minutesFor = (n: number) => Math.max(1, Math.round(n * 0.6));
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -224,18 +223,17 @@ export function QuizHome({
   const n = overview?.cards.length ?? 0;
   const answered = overview?.answeredToday ?? 0;
   const total = Math.max(5, answered + n);
-  const tiles: { id: PracticeChoice; label: string; blurb: string; icon: typeof Ear; stats?: SectionStats }[] = [
-    ...SECTIONS.map(s => ({ id: s.id, label: s.label, blurb: s.blurb, icon: SECTION_ICON[s.id], stats: overview?.stats.find(x => x.section === s.id) })),
-    { id: 'mixed', label: 'Mixed', blurb: 'A bit of everything, due cards first', icon: Shuffle },
+  const tiles: { id: PracticeChoice; label: string; icon: typeof Ear; stats?: SectionStats }[] = [
+    ...SECTIONS.map(s => ({ id: s.id, label: s.label, icon: SECTION_ICON[s.id], stats: overview?.stats.find(x => x.section === s.id) })),
+    { id: 'mixed', label: 'Mixed', icon: Shuffle },
   ];
   const mixedDue = overview?.stats.reduce((a, s) => a + s.due, 0);
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <div className="flex flex-col gap-0.5 pt-2">
-        <h1 ref={titleRef}>Quiz</h1>
-        <small>Multiple choice. Names are written for Eb alto; sounds play at concert pitch.</small>
-      </div>
+      <h1 ref={titleRef} className="pt-2">
+        Quiz
+      </h1>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
@@ -254,16 +252,12 @@ export function QuizHome({
           ) : overview.done ? (
             <>
               <h3>Done today</h3>
-              <small>
-                {answered} answered. Come back tomorrow for what&apos;s due, or practise by type below.
-              </small>
             </>
           ) : (
             <>
               <h3>
                 {n} {n === 1 ? 'card' : 'cards'} · about {minutesFor(n)} min
               </h3>
-              <small>Due cards first, then up to 2 new ones from this week&apos;s practice.</small>
             </>
           )}
         </div>
@@ -281,15 +275,12 @@ export function QuizHome({
 
       {/* Drills: name the note by ear, and reading speed. Both can be answered on the horn. */}
       <section aria-labelledby="drills" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2 id="drills">Drills</h2>
-          <small>Tap the answer, or turn on Play to answer and play it on your sax. The Ear tile below works the same way.</small>
-        </div>
+        <h2 id="drills">Drills</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <DrillTile
             icon={Timer}
             title="Reading speed"
-            blurb="20 notes on the staff, against the clock."
+            blurb="20 notes against the clock"
             detail={
               reading?.last?.median_ms != null
                 ? `Last ${seconds(reading.last.median_ms)} a note${reading.best?.median_ms != null ? ` · best ${seconds(reading.best.median_ms)}` : ''}`
@@ -302,10 +293,7 @@ export function QuizHome({
 
       {/* Practise by type: pick a tile, then 5 or 10, then Start */}
       <section aria-labelledby="by-type" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2 id="by-type">Practise by type</h2>
-          <small>Answers move the spacing but don&apos;t count toward today&apos;s set.</small>
-        </div>
+        <h2 id="by-type">Practise by type</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {tiles.map(t => {
             const on = selected === t.id;
@@ -319,14 +307,11 @@ export function QuizHome({
                   onClick={() => onSelect(on ? null : t.id)}
                   className="flex w-full flex-col gap-3 p-5 text-left outline-none focus-visible:bg-muted/60 hover:bg-muted/40 transition-colors"
                 >
-                  <span className="flex items-start gap-3">
+                  <span className="flex items-center gap-3">
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-inset bg-primary/10 text-primary">
                       <Icon className="size-5" aria-hidden />
                     </span>
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <h3>{t.label}</h3>
-                      <small>{t.blurb}</small>
-                    </span>
+                    <h3>{t.label}</h3>
                   </span>
                   <span className="flex items-end gap-4">
                     <span className="flex flex-col">
@@ -335,10 +320,7 @@ export function QuizHome({
                     </span>
                     {t.id !== 'mixed' && (
                       <span className="flex flex-1 flex-col gap-1.5">
-                        <span className="flex items-baseline justify-between gap-2">
-                          <small>Right, last 7 days</small>
-                          <span className="text-sm font-semibold tabular-nums">{t.stats?.accuracy7 != null ? `${t.stats.accuracy7}%` : '–'}</span>
-                        </span>
+                        {t.stats?.accuracy7 != null && <small className="self-end tabular-nums">{t.stats.accuracy7}% right</small>}
                         <Meter value={t.stats?.accuracy7 ?? null} />
                       </span>
                     )}
@@ -369,11 +351,8 @@ export function QuizHome({
       {/* Weak spots */}
       {overview && overview.weak.length > 0 && (
         <section aria-labelledby="weak" className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div className="flex flex-col gap-0.5">
-              <h2 id="weak">Weak spots</h2>
-              <small>The cards you&apos;ve missed most.</small>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="weak">Weak spots</h2>
             <Button variant="outline" className="h-10 gap-1.5" onClick={onPractiseWeak}>
               <Target aria-hidden /> Practise these
             </Button>
@@ -452,20 +431,14 @@ export function QuestionView({
   onPlay: (slow: boolean) => void;
   heard?: string | null; // the note the mic heard you play
 }) {
-  const staffData = useMemo<NotationData | null>(() => (card.staff ? { lines: card.staff, concertLabel: '', writtenLabel: 'Written for Eb alto' } : null), [card]);
+  const staffData = useMemo<NotationData | null>(() => (card.staff ? { lines: card.staff, concertLabel: '', writtenLabel: '' } : null), [card]);
   const optionStaffs = useMemo<NotationData[] | null>(() => card.optionStaffs?.map(l => ({ lines: [l], concertLabel: '', writtenLabel: '' })) ?? null, [card]);
-  const Icon = SECTION_ICON[card.section];
   const answered = picked !== null;
   const lettersOnly = card.options.every((o, i) => o === LETTERS[i]);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col items-start gap-3">
-        <Badge variant="secondary" className="gap-1">
-          <Icon aria-hidden /> {sectionLabel(card.section)}
-        </Badge>
-        <h2 className="text-balance">{card.prompt}</h2>
-      </div>
+      <h2 className="text-balance">{card.prompt}</h2>
 
       {staffData && (
         <div className="min-h-40">
@@ -483,14 +456,9 @@ export function QuestionView({
           >
             {playing ? <Wave on /> : <Play className="size-10 translate-x-0.5 fill-current" aria-hidden />}
           </button>
-          <div className="flex gap-2">
-            <Button variant="outline" className="h-10 gap-1.5" onClick={() => onPlay(false)}>
-              <RotateCcw aria-hidden /> Play again
-            </Button>
-            <Button variant="outline" className="h-10 gap-1.5" onClick={() => onPlay(true)}>
-              <Snail aria-hidden /> Slower
-            </Button>
-          </div>
+          <Button variant="outline" className="h-10 gap-1.5" onClick={() => onPlay(true)}>
+            <Snail aria-hidden /> Slower
+          </Button>
         </div>
       )}
 
@@ -635,7 +603,6 @@ export function ResultsView({
               </li>
             ))}
           </ul>
-          <small>They come back tomorrow. Right answers come back later and later: 1, 3, 7, 21, then 60 days.</small>
         </div>
       )}
 

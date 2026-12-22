@@ -141,7 +141,7 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
             style={{ bottom: pct(dailyTarget) }}
           >
             <span className="absolute -top-5 right-0 bg-card pl-1 text-xs text-muted-foreground">
-              {dailyTarget} min/day
+              {dailyTarget} min
             </span>
           </li>
 
@@ -201,18 +201,6 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-primary" aria-hidden /> Hit {dailyTarget} min
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-primary/60" aria-hidden /> Under
-        </span>
-        <span className="flex items-center gap-1.5">
-          <GraduationCap className="size-3.5" aria-hidden /> Lesson
-        </span>
-        <span className="ml-auto">Restarts Monday</span>
-      </div>
     </Widget>
   );
 }
@@ -237,7 +225,6 @@ export function StreakWidget({ data, className }: { data: HomeData; className?: 
     d.setDate(d.getDate() - (27 - i));
     return practiced.has(toDateKey(d));
   });
-  const last = data.practicedDates.slice().sort().at(-1);
 
   return (
     <Widget icon={<Flame />} label="Streak" className={className}>
@@ -246,9 +233,7 @@ export function StreakWidget({ data, className }: { data: HomeData; className?: 
           {streak}
           <span className="ml-1 text-sm font-normal text-muted-foreground">day{streak === 1 ? '' : 's'}</span>
         </p>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          {last ? `Last practiced ${agoLabel(last).toLowerCase()}` : 'No sessions yet'}
-        </p>
+        {!data.practicedDates.length && <p className="mt-1.5 text-sm text-muted-foreground">No sessions yet</p>}
       </div>
       <div
         className="grid grid-cols-7 gap-1"
@@ -268,7 +253,6 @@ export function StreakWidget({ data, className }: { data: HomeData; className?: 
 export function LastSessionWidget({ data, className }: { data: HomeData; className?: string }) {
   const rows = data.lastSession;
   const total = rows.reduce((s, r) => s + r.minutesPracticed, 0);
-  const avg = rows.length ? rows.reduce((s, r) => s + r.selfRating, 0) / rows.length : 0;
 
   return (
     <Widget
@@ -281,20 +265,10 @@ export function LastSessionWidget({ data, className }: { data: HomeData; classNa
         <p className="text-sm text-muted-foreground">Nothing logged yet.</p>
       ) : (
         <>
-          <div className="flex gap-6">
-            <div>
-              <p className="text-2xl font-semibold tabular-nums leading-none">{total}</p>
-              <p className="mt-1 text-xs text-muted-foreground">minutes</p>
-            </div>
-            <div>
-              <p className="text-2xl font-semibold tabular-nums leading-none">{rows.length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">items</p>
-            </div>
-            <div>
-              <p className="text-2xl font-semibold leading-none">{avg.toFixed(1)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">avg rating</p>
-            </div>
-          </div>
+          <p className="text-2xl font-semibold tabular-nums leading-none">
+            {total}
+            <span className="ml-1 text-sm font-normal text-muted-foreground">min</span>
+          </p>
           <ul className="flex flex-col gap-2">
             {rows.map((r, i) => (
               <li key={i} className="flex items-center justify-between gap-3 text-sm">

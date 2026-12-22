@@ -20,10 +20,10 @@ import { KEY_ORDER, patternLine } from './patternCoach';
 import { pcOfName } from './pitch';
 
 export type QuizSection = 'notation' | 'ear' | 'sequences';
-export const SECTIONS: { id: QuizSection; label: string; blurb: string }[] = [
-  { id: 'notation', label: 'Notation', blurb: 'Read notes, intervals, chords, scales and key signatures on the staff' },
-  { id: 'ear', label: 'Ear', blurb: 'Hear one note. Which is it? Tap it or play it' },
-  { id: 'sequences', label: 'Sequences', blurb: 'Which progression or scale sequence it is, read or heard' },
+export const SECTIONS: { id: QuizSection; label: string }[] = [
+  { id: 'notation', label: 'Notation' },
+  { id: 'ear', label: 'Ear' },
+  { id: 'sequences', label: 'Sequences' },
 ];
 
 export type QuizCard = {
