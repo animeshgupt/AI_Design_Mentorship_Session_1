@@ -460,3 +460,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternatives: fix the app to US Central; have every API call send its date
 - Reason: Vercel runs in UTC, so from 6 PM Central plans, goal focus, key recaps and tune reviews were worked out for tomorrow. A cookie reaches every API route without each call having to remember it, and follows Ani when travelling
 - Implication: API routes use `userDay(req)` from `src/lib/dates.ts`, never `new Date().toISOString()` for a day. Saved timestamps are placed on a day in the same zone. The Thursday review cron has no browser, so it uses UTC; at 15:00 UTC that is the same date in the US
+
+**Decision: Adaptive coaching is always on, with no switch; no Quiz button in the Coach panel** (2026-12-22)
+- Alternative: keep the switch, on Today or in the Coach panel
+- Reason: Ani asked to remove both from the coach chat. Any single coach change can still be undone on the plan card, and Quiz has its own tab
+- Implication: a browser that had saved the switch as off now gets the coach too. `?coach=off` stays on the plan route as the baseline the tests compare against

@@ -1,31 +1,8 @@
-// Client-side: the "Adaptive coach" setting (this device, on by default) and the coach changes
-// you put back to the usual way today. Off = the plan is built exactly as before the coach.
+// Client-side: the coach changes you undid today (this device). The adaptive coach itself is always on.
 
 import { localDateKey } from '@/lib/dates';
 
-const KEY = 'jazz-coach:adaptive-coach';
 const SKIP_PREFIX = 'jazz-coach:coach-skip:';
-const listeners = new Set<() => void>();
-
-export function adaptiveCoachOn(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-export function setAdaptiveCoach(on: boolean) {
-  try {
-    localStorage.setItem(KEY, on ? 'on' : 'off');
-  } catch {}
-  listeners.forEach(l => l());
-}
-
-export function subscribeAdaptiveCoach(cb: () => void): () => void {
-  listeners.add(cb);
-  return () => listeners.delete(cb);
-}
 
 /** "kind:goalId" changes you undid today. */
 export function skippedToday(): string[] {
@@ -43,9 +20,8 @@ export function skipToday(entry: string) {
   } catch {}
 }
 
-/** The plan request's query for the coach: off, or the changes to skip. */
+/** The plan request's query for the coach: the changes to skip. */
 export function coachQuery(): string {
-  if (!adaptiveCoachOn()) return 'coach=off';
   const skip = skippedToday();
   return skip.length ? `skip=${encodeURIComponent(skip.join(','))}` : '';
 }

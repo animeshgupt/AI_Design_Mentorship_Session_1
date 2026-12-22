@@ -189,7 +189,7 @@ read a teacher's assignment).
 | Error: network | "Something went wrong. Try again." | ✓ |
 | Error: server | Same, not an empty bubble | ✓ |
 | Open / close | The Coach button says whether the panel is open | ✓ |
-| Setting | The Adaptive coach switch is here (not on Today) and is remembered after a refresh | ✓ |
+| Panel | Only the weekly review sits above the chat; adaptive coaching is always on | ✓ |
 
 Fixed while writing these: a server error from the chat left an empty bubble with no message.
 

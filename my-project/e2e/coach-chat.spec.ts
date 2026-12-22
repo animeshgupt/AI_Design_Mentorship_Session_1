@@ -46,13 +46,14 @@ test('the panel opens and closes, and Close gives focus back', async ({ page }) 
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('the Adaptive coach switch lives in the coach panel and is remembered', async ({ page }) => {
+test('the panel has no Quiz button or Adaptive coach checkbox, and an old "off" no longer counts', async ({ page, api }) => {
+  await page.addInitScript(() => localStorage.setItem('jazz-coach:adaptive-coach', 'off'));
   await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Session', exact: true }).getByRole('checkbox', { name: 'Adaptive coach' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Coach', exact: true }).click();
-  const setting = page.getByRole('complementary', { name: 'Music Coach' }).getByRole('checkbox', { name: 'Adaptive coach' });
-  await expect(setting).toBeChecked();
-  await setting.uncheck();
-  await page.reload();
-  await expect(setting).not.toBeChecked();
+  const panel = page.getByRole('complementary', { name: 'Music Coach' });
+  await expect(panel.getByRole('button', { name: 'Weekly review' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Quiz' })).toHaveCount(0);
+  await expect(panel.getByRole('checkbox')).toHaveCount(0);
+  await expect.poll(() => api.callsTo('GET /api/generate-brief').length).toBeGreaterThan(0);
+  expect(api.callsTo('GET /api/generate-brief').some(c => c.search.includes('coach=off'))).toBe(false);
 });
