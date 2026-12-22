@@ -52,7 +52,9 @@ test('keyboard only: Tab reaches the tabs and Enter switches screens', async ({ 
 test('theme toggle switches dark mode', async ({ page }) => {
   await page.goto('/');
   const html = page.locator('html');
+  const toggle = page.getByRole('button', { name: 'Toggle theme' });
+  await toggle.locator('svg').waitFor(); // its icon appears once the button is live
   const before = await html.getAttribute('class');
-  await page.getByRole('button', { name: 'Toggle theme' }).click();
+  await toggle.click();
   await expect.poll(() => html.getAttribute('class')).not.toBe(before);
 });

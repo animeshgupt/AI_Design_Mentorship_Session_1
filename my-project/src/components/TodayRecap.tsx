@@ -8,7 +8,7 @@ type TodayItem = {
   selfRating: number;
 };
 
-// Content for the home "Today's session" tile once something has been logged today.
+// Content for the home "Session" tile once something has been logged today.
 // Renders no card of its own — the bento tile is the container.
 export default function TodayRecap({
   items,
@@ -28,7 +28,7 @@ export default function TodayRecap({
             {items.length} item{items.length === 1 ? '' : 's'} · {totalMinutes} min
           </p>
         </div>
-        <Button variant="outline" onClick={onGenerateAnother} className="w-fit shrink-0 pointer-coarse:h-11">
+        <Button size="lg" variant="secondary" onClick={onGenerateAnother} className="w-fit shrink-0 px-5 pointer-coarse:h-12">
           Start a new session
         </Button>
       </div>

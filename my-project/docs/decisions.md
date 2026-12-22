@@ -441,6 +441,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani asked for a cleaner look, then for goals as a thin strip of chips for all goals with smaller thumbnails
 - Implication: lines that explained a feature, repeated a title or described a picture are gone (rule in `CLAUDE.md` › UI Conventions › Words). Goal chips show the cover, name and progress line; the next step, listening count and full plan are in the goal sheet. The Adaptive coach switch moved from Today to the Coach panel
 
+**Decision: Goals above the session on Today, and the session's actions side by side** (2026-12-22)
+- Alternative: keep the session first with Regenerate as a small link in the tile's corner
+- Reason: Ani asked for goals on top at the same thin size, the tile called just "Session", and Start session and Regenerate next to each other
+- Implication: active goals share the strip's width, with a larger cover, a progress count and a tint (no outline) for today's focus. Start is the only filled button; Regenerate is the same height in grey, icon-only on a phone. A half-done session shows Start over in the same row
+
 **Decision: The login cookie holds a signed token, and wrong guesses are slowed and locked out** (2026-12-18)
 - Alternative: keep storing APP_PASSWORD itself in the cookie with no limit on guesses
 - Reason: a live-app security check found the cookie held the password for a year and nothing stopped repeated guesses; anyone who guessed it could run up the Claude API bill. Ani chose to fix it along with the Next.js upgrade

@@ -4,7 +4,7 @@
 import { test, expect } from './support/test';
 import { daysAgoKey, sampleBrief, todayKey } from './support/fixtures';
 
-const session = (page: import('@playwright/test').Page) => page.getByRole('region', { name: "Today's session" });
+const session = (page: import('@playwright/test').Page) => page.getByRole('region', { name: 'Session', exact: true });
 
 test('happy path: the plan builds itself and you can adjust it', async ({ page, api }) => {
   await page.goto('/');
@@ -35,6 +35,18 @@ test('regenerate asks for a fresh plan', async ({ page, api }) => {
   await session(page).getByRole('button', { name: 'Regenerate' }).click();
   await expect.poll(() => api.callsTo('GET /api/generate-brief').length).toBe(2);
   await expect(session(page).getByText('3 items')).toBeVisible();
+});
+
+test('goals sit above the session, and Regenerate and Start session are side by side @mobile', async ({ page }) => {
+  await page.goto('/');
+  const start = await session(page).getByRole('button', { name: 'Start session' }).boundingBox();
+  const again = await session(page).getByRole('button', { name: 'Regenerate' }).boundingBox();
+  const goals = await page.getByRole('region', { name: 'Goals' }).boundingBox();
+  const tile = await session(page).boundingBox();
+  expect(goals!.y + goals!.height).toBeLessThanOrEqual(tile!.y);
+  expect(again!.y).toBe(start!.y);
+  expect(again!.height).toBe(start!.height);
+  expect(start!.x - (again!.x + again!.width)).toBeLessThanOrEqual(12);
 });
 
 test('loading: a placeholder shows while the plan is built', async ({ page, api }) => {
