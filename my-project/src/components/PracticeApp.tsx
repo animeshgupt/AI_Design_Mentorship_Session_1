@@ -41,6 +41,7 @@ import {
 import { DailyQuizTile, QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
+import { applyPlanChange } from '@/lib/planChange';
 import { localDateKey, rememberTimeZone } from '@/lib/dates';
 import { clearSession, loadSession } from '@/lib/sessionProgress';
 import { personStorage, rememberPerson } from '@/lib/personStorage';
@@ -473,50 +474,13 @@ function PracticeAppInner({ person }: { person: Person }) {
     });
   }
 
-  function applyProposal(proposal: PlanProposal) {
-    setBrief(prev => {
-      if (!prev) return prev;
-      let items = [...prev.items];
-
-      const findInInventory = (topic?: string) =>
-        topic ? prev.log.find(e => e.topic.toLowerCase() === topic.toLowerCase()) : undefined;
-
-      if (proposal.action === 'remove') {
-        items = items.filter(i => i.topic.toLowerCase() !== proposal.targetTopic?.toLowerCase());
-      } else if (proposal.action === 'adjust_minutes') {
-        items = items.map(i =>
-          i.topic.toLowerCase() === proposal.targetTopic?.toLowerCase() && proposal.minutes
-            ? { ...i, minutes: proposal.minutes }
-            : i
-        );
-      } else if (proposal.action === 'add') {
-        const entry = findInInventory(proposal.newTopic);
-        if (entry) {
-          items.push({
-            notionId: entry.id,
-            topic: entry.topic,
-            minutes: proposal.minutes ?? 10,
-            why: proposal.reason,
-            isTechnique: false,
-          });
-        }
-      } else if (proposal.action === 'swap') {
-        const entry = findInInventory(proposal.newTopic);
-        const targetIndex = items.findIndex(i => i.topic.toLowerCase() === proposal.targetTopic?.toLowerCase());
-        if (entry && targetIndex !== -1) {
-          items[targetIndex] = {
-            notionId: entry.id,
-            topic: entry.topic,
-            minutes: proposal.minutes ?? items[targetIndex].minutes,
-            why: proposal.reason,
-            isTechnique: false,
-          };
-        }
-      }
-
-      const totalMinutes = items.reduce((sum, i) => sum + i.minutes, 0);
-      return { ...prev, items, totalMinutes, edited: true };
-    });
+  /** A plan change accepted in the coach chat. Returns why when it can't be made. */
+  function applyProposal(proposal: PlanProposal): string | null {
+    if (!brief) return "There's no plan to change yet.";
+    const result = applyPlanChange(brief.items, library ?? brief.log, proposal);
+    if ('error' in result) return result.error;
+    setBrief({ ...brief, items: result.items, totalMinutes: result.items.reduce((sum, i) => sum + i.minutes, 0), edited: true });
+    return null;
   }
 
   if (mode === 'playing' && brief) {
@@ -953,6 +917,7 @@ function PracticeAppInner({ person }: { person: Person }) {
       <ChatOverlay
         log={brief?.log ?? []}
         plan={brief ? briefAsPlanText(brief) : ''}
+        planTopics={brief?.items.map(i => i.topic)}
         onApplyProposal={applyProposal}
       />
     </div>

@@ -14,6 +14,9 @@ import ChatOverlay from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
+import { applyPlanChange } from '@/lib/planChange';
+import { cardText } from '@/lib/chatContext';
+import { usePracticeData } from '@/components/PracticeData';
 import { isRoutineId, isVirtualId } from '@/lib/routine';
 import TunePlayer from '@/components/TunePlayer';
 import TuneListen from '@/components/TuneListen';
@@ -84,6 +87,7 @@ export default function SessionPlayer({
   onComplete: (actualMinutes: Record<string, number>, changedTempos: Record<string, number>) => void;
   onExit: () => void;
 }) {
+  const { log: library } = usePracticeData(); // includes items added since the plan was made
   // A session saved earlier today (refresh, swipe back, crash) picks up where it left off, paused
   const [saved] = useState(() => loadSession<BriefItem>());
   const resumed = saved?.stage === 'playing' && saved.items.length > 0 ? saved : null;
@@ -268,62 +272,20 @@ export default function SessionPlayer({
 
   // Mid-session plan edits from the coach chat apply here, not back on the main screen —
   // editing the item you're currently on resets the timer since it's now a different task.
-  function applyProposal(proposal: PlanProposal) {
-    const currentNotionId = sessionItems[currentIndex]?.notionId;
-    let next = [...sessionItems];
-    let currentAffected = false;
-    let newIndex = currentIndex;
-
-    const findInInventory = (topic?: string) =>
-      topic ? log.find(e => e.topic.toLowerCase() === topic.toLowerCase()) : undefined;
-
-    if (proposal.action === 'remove') {
-      const idx = next.findIndex(i => i.topic.toLowerCase() === proposal.targetTopic?.toLowerCase());
-      if (idx !== -1 && next.length > 1) {
-        currentAffected = next[idx].notionId === currentNotionId;
-        next.splice(idx, 1);
-        if (idx < newIndex) newIndex -= 1;
-        newIndex = Math.min(newIndex, next.length - 1);
-      }
-    } else if (proposal.action === 'adjust_minutes') {
-      next = next.map(i =>
-        i.topic.toLowerCase() === proposal.targetTopic?.toLowerCase() && proposal.minutes
-          ? { ...i, minutes: proposal.minutes }
-          : i
-      );
-    } else if (proposal.action === 'add') {
-      const entry = findInInventory(proposal.newTopic);
-      if (entry) {
-        next.push({
-          notionId: entry.id,
-          topic: entry.topic,
-          minutes: proposal.minutes ?? 10,
-          why: proposal.reason,
-          isTechnique: false,
-        });
-      }
-    } else if (proposal.action === 'swap') {
-      const entry = findInInventory(proposal.newTopic);
-      const idx = next.findIndex(i => i.topic.toLowerCase() === proposal.targetTopic?.toLowerCase());
-      if (entry && idx !== -1) {
-        currentAffected = next[idx].notionId === currentNotionId;
-        next[idx] = {
-          notionId: entry.id,
-          topic: entry.topic,
-          minutes: proposal.minutes ?? next[idx].minutes,
-          why: proposal.reason,
-          isTechnique: false,
-        };
-      }
-    }
-
-    setSessionItems(next);
-    if (newIndex !== currentIndex) setCurrentIndex(newIndex);
-    if (currentAffected) {
+  // Returns why when the change can't be made.
+  function applyProposal(proposal: PlanProposal): string | null {
+    const result = applyPlanChange(sessionItems, library ?? log, proposal);
+    if ('error' in result) return result.error;
+    const at = result.items.findIndex(i => i.notionId === current.notionId);
+    setSessionItems(result.items);
+    setCurrentIndex(at !== -1 ? at : Math.min(currentIndex, result.items.length - 1));
+    if (at === -1) {
       // A different task now: its own clock, started fresh
+      setKeyIndex(0);
       setRunStartedAt(Date.now());
       setShortDone(false);
     }
+    return null;
   }
 
   // Guardrail for silent partial-logging: exiting mid-session used to discard completed items
@@ -769,6 +731,8 @@ export default function SessionPlayer({
       <ChatOverlay
         log={log}
         plan={briefAsPlanText(sessionItems)}
+        planTopics={sessionItems.map(i => i.topic)}
+        onScreen={cardText(current, { index: currentIndex, of: sessionItems.length, seconds: elapsedSeconds, concertKey: playKey })}
         onApplyProposal={applyProposal}
         aboveBar
       />

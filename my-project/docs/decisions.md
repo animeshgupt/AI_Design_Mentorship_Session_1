@@ -515,3 +515,18 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: rename the hidden `jazz-coach:` keys that browsers store too
 - Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
+
+**Decision: The Coach chat is remembered on the device, one conversation a day** (2026-12-22)
+- Alternative: keep it in the database, so it follows Ani from laptop to iPad
+- Reason: Ani chose per device for now; it needs no change to how data is stored
+- Implication: `src/lib/chatStore.ts` holds the conversation outside the panel and saves it through `personStorage`
+
+**Decision: The coach's questions come with answers to tap, the last one your own** (2026-12-22)
+- Alternative: let the chat model choose when to offer buttons
+- Reason: Ani asked for buttons. Left to itself the chat model tends to ask in plain text, so when an answer ends in a question the app asks for the likely answers separately
+- Implication: one more small Claude call after a question. If it fails, the question can still be answered by typing
+
+**Decision: A plan change is checked before the card and again on Accept** (2026-12-22)
+- Alternative: trust the item names the chat model gives
+- Reason: a name that didn't match exactly showed "Applied to today's plan" while nothing changed
+- Implication: rules in `src/lib/planChange.ts`; a change that can't be made says why

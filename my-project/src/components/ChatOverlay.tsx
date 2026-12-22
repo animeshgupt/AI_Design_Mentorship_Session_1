@@ -81,13 +81,17 @@ export function CoachToggle({ session = false, className }: { session?: boolean;
 export default function ChatOverlay({
   log,
   plan,
+  planTopics,
+  onScreen,
   onApplyProposal,
   title = 'Music Coach',
   aboveBar = false,
 }: {
   log: PracticeLogEntry[];
   plan: string;
-  onApplyProposal?: (proposal: PlanProposal) => void;
+  planTopics?: string[];
+  onScreen?: string;
+  onApplyProposal?: (proposal: PlanProposal) => string | null;
   title?: string;
   /** In a session: starts closed, and its launcher sits above the fixed practice bar. */
   aboveBar?: boolean;
@@ -154,7 +158,7 @@ export default function ChatOverlay({
         </div>
         <div className="min-h-0 flex-1">
           {/* On the main screen only: the latest weekly review, above the first message */}
-          <ChatInterface log={log} plan={plan} onApplyProposal={onApplyProposal} intro={!aboveBar && <WeeklyReview />} />
+          <ChatInterface log={log} plan={plan} planTopics={planTopics} onScreen={onScreen} onApplyProposal={onApplyProposal} intro={!aboveBar && <WeeklyReview />} />
         </div>
       </aside>
 

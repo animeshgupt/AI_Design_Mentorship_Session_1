@@ -620,3 +620,13 @@
 
 **Next step:**
 - Ani signs in once on the live app, then run `20261225_people_required.sql`
+
+## 2026-12-22 — Coach chat remembers, sees the card, and asks with buttons
+
+- The conversation stays through a refresh and into and out of a session, per person and per day on this device
+- The coach is told the card on screen, goals, quiz weak spots and the weekly review
+- Plan changes match item names less strictly, and say why when nothing changed
+- The coach's questions, in the chat and on the breakdown card, have answers to tap; the last is "My own answer"
+
+**Next step:**
+- Ani tries it on localhost with the real coach (the tests use a stand-in for Claude)
