@@ -414,3 +414,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep Haiku guessing the tune's usual key from the video title, whatever the video is
 - Reason: Ani asked for rules so the details match the exact recording, and to find studio recordings where possible
 - Implication: "Add from YouTube" asks Haiku for the key, feel and time signature of that artist's recording (blank if it only knows the usual key) and whether the video is live, a cover or a lesson. Unless the video is a label's studio upload (a "<Artist> - Topic" channel), it searches YouTube for that artist's studio upload of the tune and offers "Use the studio recording". Haiku still can't hear the audio, so its fields stay marked as guesses until you change them
+
+**Decision: No Teacher's work tile on Today; it is listed in Library › Practice items** (2026-12-22)
+- Alternative: keep the tile on Today (without its Add box)
+- Reason: Ani asked for teacher's work to be removed from the home page; every item should be visible in the Library and added only through the Coach chat
+- Implication: the list of active assignments (notation, today's keys, Done, Remove) moved below the Practice items list. Today shows only the plan, goals and progress

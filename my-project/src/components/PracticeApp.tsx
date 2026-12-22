@@ -11,7 +11,6 @@ import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import FoundationsView from '@/components/FoundationsView';
 import TunesView from '@/components/TunesView';
 import { GoalsWidget } from '@/components/Goals';
-import { TeacherWorkWidget } from '@/components/TeacherWork';
 import { PracticeItemsPage } from '@/components/PracticeItems';
 import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData';
 import { GoalCheckNotice } from '@/components/GoalCheckNotice';
@@ -739,8 +738,6 @@ function PracticeAppInner() {
             {/* Then your goals, then the numbers: one row of equal tiles that support the plan
                 rather than compete with it */}
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
-            {/* What your teacher assigned: the coach spreads it over the sessions until the lesson */}
-            <TeacherWorkWidget className="md:col-span-2 xl:col-span-4" />
 
             {home ? (
               <>

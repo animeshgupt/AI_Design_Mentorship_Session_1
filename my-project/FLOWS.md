@@ -105,16 +105,16 @@ goal are **not yet tested end to end** (they are covered by the unit tests in `t
 
 Everything is added through the Coach chat. Tell it what you're working on → a breakdown card
 (notation, keys, steps) → pick **My own practice** or **From my teacher** → Save to my sessions.
-Teacher's work becomes an assignment on Today's Teacher's work tile; your own becomes a practice
+Teacher's work becomes an assignment, listed under Library › Practice items (not on Today); your own becomes a practice
 item, and the chat asks "Make it a goal too?".
 
 | State | Expected | Test |
 |---|---|---|
-| Happy: teacher's work | Saved as an assignment and shown on Today | ✓ |
+| Happy: teacher's work | Saved as an assignment and listed in Library › Practice items, not on Today | ✓ |
 | Happy: own practice | Saved as a practice item with its breakdown, then the goal question | ✓ |
 | Whose is it | The card guesses from your words; you can switch before saving | ✓ |
 | Error | The save error shows, the card stays, saving again works | ✓ |
-| Teacher's work tile | Done marks it finished; Remove asks a second time | ✓ |
+| Teacher's work (Library) | Done marks it finished; Remove asks a second time | ✓ |
 | Empty | The tile says to tell the Coach chat | ✓ |
 
 ## 6. Quiz · `e2e/quiz.spec.ts`
