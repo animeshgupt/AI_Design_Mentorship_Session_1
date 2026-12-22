@@ -122,12 +122,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/80fc64b9-a880-45d7-b0ff-59688e117e93/front-500",
+    "url": "https://coverartarchive.org/release-group/a6458248-67bf-3239-9091-0d352ab12813/front-500",
     "artist": "Eddie Lang, Lonnie Johnson",
-    "album": "Roots of Rock n’ Roll, Vol. 1: 1927–1938",
+    "album": "Chamber Jazz",
     "source": "coverartarchive",
     "recordingYoutubeId": "QQdX92D9YCo",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -306,7 +306,7 @@
    "albumArt": {
     "url": "https://coverartarchive.org/release-group/a60b8f17-91fb-42f8-b5e4-1514276138c5/front-500",
     "artist": "Dexter Gordon",
-    "album": "Ca’Purange (instrumental)",
+    "album": "Ca' Purange",
     "source": "coverartarchive",
     "recordingYoutubeId": "vXkZrM2aNmA",
     "confidence": "exact"
@@ -444,12 +444,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/9043e375-73dc-396e-b98f-7698c4d79138/front-500",
+    "url": "https://coverartarchive.org/release-group/78e0ec53-d294-4a1b-bb96-9bca6a7be30a/front-500",
     "artist": "Dave Brubeck & Paul Desmond",
-    "album": "1975: The Duets",
+    "album": "The Dave Brubeck Quartet",
     "source": "coverartarchive",
     "recordingYoutubeId": "KIiDqJCpOHY",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -539,12 +539,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/69/e1/e9/69e1e9e4-d4f9-7510-e140-f8bc66ff35aa/00602577174728.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/db231edc-ad77-4793-8538-3a6888d88119/front-500",
     "artist": "Sarah Vaughan",
     "album": "Sassy Swings Again",
-    "source": "itunes",
+    "source": "coverartarchive",
     "recordingYoutubeId": "L8S3QIwj7xA",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -989,10 +989,10 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/72/a0/15/72a0150c-aae6-998b-a4bb-89e390822e4d/886447889183.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/09726fdd-9e43-4a1f-9702-f202f99de9fe/front-500",
     "artist": "Louis Armstrong and His Hot Five",
-    "album": "Portrait of the Artist As a Young Man 1923-1934",
-    "source": "itunes",
+    "album": "V.S.O.P. Vol. 1/2",
+    "source": "coverartarchive",
     "recordingYoutubeId": "7yOM0N0R660",
     "confidence": "override"
    }
@@ -1102,10 +1102,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/e6/b7/e6/mzi.zoufdpfs.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/3679b09a-ca69-460c-b587-f08e91474a23/front-500",
     "artist": "Dexter Gordon",
-    "album": "1943-1947",
-    "source": "itunes",
+    "album": "Dexter Gordon on Dial - The Complete Sessions",
+    "source": "coverartarchive",
     "recordingYoutubeId": "Xe5hxNZm1Ik",
     "confidence": "override"
    }
@@ -1196,12 +1196,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/a6e6b9ad-759c-386b-8779-33459633e72c/front-500",
+    "url": "https://coverartarchive.org/release-group/9186abe8-6467-4ac3-88d5-fafad14df2d2/front-500",
     "artist": "Charlie Parker's Re-Boppers",
-    "album": "Timeless Charlie Parker",
+    "album": "The Charlie Parker Story",
     "source": "coverartarchive",
     "recordingYoutubeId": "HVt4792iqcM",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -1302,12 +1302,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/bfecee16-db40-4d7b-9d32-8f1862dca0b1/front-500",
+    "url": "https://coverartarchive.org/release-group/09ae0191-3508-4062-bc4c-f4e162f9e7fd/front-500",
     "artist": "Duke Ellington and His Orchestra",
-    "album": "Memorial",
+    "album": "The Music of Duke Ellington Played by Duke Ellington",
     "source": "coverartarchive",
     "recordingYoutubeId": "hAPCH-JsMV0",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -1440,12 +1440,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/cf341437-538b-3a9f-a22e-9272e555747f/front-500",
+    "url": "https://coverartarchive.org/release-group/3d1a8e64-02b2-4b41-86bd-bb503e626f8f/front-500",
     "artist": "Jelly Roll Morton's Red Hot Peppers",
-    "album": "Jelly Roll Morton",
+    "album": "The King Of New Orleans Jazz",
     "source": "coverartarchive",
     "recordingYoutubeId": "_GAUnZF6SLs",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -1830,10 +1830,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/bd/d9/7e/bdd97e80-69b7-4907-92ff-612a0593fe1b/cover.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/48440d23-d142-3c83-9f22-84b3b716301d/front-500",
     "artist": "Sidney Bechet & His Blue Note Jazzmen",
-    "album": "After You've Gone (1941-1945)",
-    "source": "itunes",
+    "album": "The Complete Blue Note Recordings of Sidney Bechet",
+    "source": "coverartarchive",
     "recordingYoutubeId": "tN2EurONieA",
     "confidence": "override"
    }
@@ -1922,12 +1922,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/79/55/7a/79557a43-af4a-8661-e4a9-0fa90640b5e1/00025218547529.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/937475fe-80c1-48f3-864f-9c6f2ff46f44/front-500",
     "artist": "Duke Ellington",
-    "album": "Carnegie Hall Concert, December 1947",
-    "source": "itunes",
+    "album": "In a Mellotone",
+    "source": "coverartarchive",
     "recordingYoutubeId": "fzIP-b_yPv0",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -2012,12 +2012,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/e1/ad/2c/e1ad2c8d-ed59-3055-2abe-85f89c3bda9f/20UMGIM31400.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/a2e3e21d-4d3e-49fa-8911-209f57bba1f2/front-500",
     "artist": "Charlie Parker Quintet",
     "album": "The Magnificent Charlie Parker",
-    "source": "itunes",
+    "source": "coverartarchive",
     "recordingYoutubeId": "nhxn2LwU328",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -2103,10 +2103,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/ab/49/63/ab496382-edb6-f1da-7a86-cfad9dad4a65/00602567828877.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/e4994e4e-a400-3c28-be9f-6bf9c42116af/front-500",
     "artist": "Stan Getz & J.J. Johnson",
-    "album": "Stan Getz And J.J. Johnson At The Opera House (Live / 1957) [feat. Oscar Peterson, Herb Ellis, Ray Brown & Connie Kay]",
-    "source": "itunes",
+    "album": "Stan Getz and J.J. Johnson at The Opera House",
+    "source": "coverartarchive",
     "recordingYoutubeId": "4F7OpwESvbI",
     "confidence": "override"
    }
@@ -2222,12 +2222,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/1f497c37-6d42-4d4c-a1b9-8366c742a32a/front-500",
+    "url": "https://coverartarchive.org/release-group/d986aa1d-42d2-308a-a54b-d0339339ae01/front-500",
     "artist": "The Benny Goodman Trio",
-    "album": "The Quintessence: New York – Chicago 1933–1950",
+    "album": "The Famous 1938 Carnegie Hall Jazz Concert",
     "source": "coverartarchive",
     "recordingYoutubeId": "5hQ3-9wlPzk",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -2415,10 +2415,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/d1/b0/72/mzi.gxayrzlt.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/c006361f-3757-417f-97ff-b7d2e49d3d2c/front-500",
     "artist": "Benny Goodman Sextet, Benny Goodman & Charlie Christian",
-    "album": "The Original Guitar Hero",
-    "source": "itunes",
+    "album": "Benny Goodman Combos",
+    "source": "coverartarchive",
     "recordingYoutubeId": "Jpq3AxAbJPM",
     "confidence": "override"
    }
@@ -2516,7 +2516,7 @@
    "albumArt": {
     "url": "https://coverartarchive.org/release-group/a0da2696-c4ca-33e4-b1de-31725de003bd/front-500",
     "artist": "Carmen McRae, Ben Webster",
-    "album": "Birds Of A Feather",
+    "album": "Birds of a Feather",
     "source": "coverartarchive",
     "recordingYoutubeId": "VO6hjbRbLUY",
     "confidence": "exact"
@@ -2892,12 +2892,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/db/4a/a1/db4aa1f4-264e-fdae-d7a4-40e72e26c991/828765085724.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/526597d5-7829-4df9-abe5-98e148c9e89e/front-500",
     "artist": "Duke Ellington and His Famous Orchestra, Cootie Williams & Duke Ellington",
-    "album": "Never No Lament: The Blanton-Webster Band (Remastered)",
-    "source": "itunes",
+    "album": "The Jimmy Blanton Years",
+    "source": "coverartarchive",
     "recordingYoutubeId": "chqPqj8CQUM",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -3007,12 +3007,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/8ad6ff8c-27ec-3d53-9d55-017ea0a53ba1/front-500",
+    "url": "https://coverartarchive.org/release-group/a6f4e373-a93b-4f0f-ac8e-d9b84327e7d5/front-500",
     "artist": "Charlie Parker",
-    "album": "The Complete Live Performances on Savoy",
+    "album": "Charlie Parker",
     "source": "coverartarchive",
     "recordingYoutubeId": "yXK0pZx92MU",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -3168,12 +3168,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/937475fe-80c1-48f3-864f-9c6f2ff46f44/front-500",
+    "url": "https://coverartarchive.org/release-group/bca84930-7774-4da9-8376-c48279238c36/front-500",
     "artist": "Duke Ellington & His Orchestra",
-    "album": "In a Mellotone",
+    "album": "Ko-Ko",
     "source": "coverartarchive",
     "recordingYoutubeId": "Bq5LRQIJx3k",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -3273,10 +3273,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/d2/da/e9/d2dae9ba-93e2-390f-7c76-08891d35386b/20CRGIM23230.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/522fa0de-52b7-40b3-86c8-e3cc6b272c9c/front-500",
     "artist": "Charlie Parker",
-    "album": "Best Of The Complete Savoy & Dial Studio Recordings",
-    "source": "itunes",
+    "album": "Charlie Parker Sextet",
+    "source": "coverartarchive",
     "recordingYoutubeId": "IrbLRvW_0W0",
     "confidence": "override"
    }
@@ -3391,10 +3391,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/cd/2a/64/cd2a64bd-ddec-bf69-76cc-99852bdc1b56/00602567828495.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/492e9fb1-5992-3efb-99ca-fda9c713fa8b/front-500",
     "artist": "Clifford Brown & Max Roach Quintet",
-    "album": "Clifford Brown And Max Roach",
-    "source": "itunes",
+    "album": "Clifford Brown and Max Roach",
+    "source": "coverartarchive",
     "recordingYoutubeId": "2y58eReK7Ok",
     "confidence": "override"
    }
@@ -3480,12 +3480,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/dd7b0311-0677-3502-9f68-632e8bab03f1/front-500",
+    "url": "https://coverartarchive.org/release-group/3d1a8e64-02b2-4b41-86bd-bb503e626f8f/front-500",
     "artist": "Jelly Roll Morton's Red Hot Peppers",
-    "album": "The Best of Jelly Roll Morton",
+    "album": "The King Of New Orleans Jazz",
     "source": "coverartarchive",
     "recordingYoutubeId": "luRg3hODcac",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -3688,11 +3688,11 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/48/62/fd/4862fdce-8194-306b-e3b5-c292bb58c942/00888072082434.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/e1fea621-0ceb-4f72-9a0d-c2723ee8d7f3/front-500",
     "artist": "Dexter Gordon",
     "album": "Dexter Rides Again",
-    "source": "itunes",
-    "confidence": "fuzzy"
+    "source": "coverartarchive",
+    "confidence": "override"
    }
   },
   {
@@ -3741,12 +3741,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/843850a3-3466-3b80-8b88-d91ec1c4ef27/front-500",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/b5/35/e5/b535e54e-b111-839b-5fe4-cb2bc2049a39/886444754507.jpg/600x600bb.jpg",
     "artist": "Duke Ellington & His Orchestra",
-    "album": "The Smithsonian Collection of Classic Jazz, Volume 3",
-    "source": "coverartarchive",
+    "album": "Ellington at Newport",
+    "source": "itunes",
     "recordingYoutubeId": "yaYnt8F4WpQ",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -3893,12 +3893,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/ebc31ef0-1080-37ac-a99d-3d76680c5a68/front-500",
+    "url": "https://coverartarchive.org/release-group/3f8634ff-1d7a-4505-8c09-6d82c4668e8f/front-500",
     "artist": "Django Reinhardt",
-    "album": "Django Reinhardt at the Hot Club of France",
+    "album": "Django",
     "source": "coverartarchive",
     "recordingYoutubeId": "vp7mUoy3iK8",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -3989,12 +3989,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/92a6f298-529b-3e9a-be69-b29ddf775cc7/front-500",
+    "url": "https://coverartarchive.org/release-group/9787269e-5df8-4b0d-929a-dc9455b2040c/front-500",
     "artist": "King Oliver's Creole Jazz Band",
-    "album": "Louis Armstrong and King Oliver",
+    "album": "Louis Armstrong: 1923",
     "source": "coverartarchive",
     "recordingYoutubeId": "Rm_UpMNOunA",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -4233,12 +4233,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/6d/e8/09/6de80933-89d1-1af5-c48b-ecf5c16d8bab/00025218663120.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/0342f505-9dbf-4ef4-b97c-4f962fbd8a76/front-500",
     "artist": "Count Basie",
-    "album": "Basie Jam 2",
-    "source": "itunes",
+    "album": "Disque d'or",
+    "source": "coverartarchive",
     "recordingYoutubeId": "RI9FucqR7pU",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -4356,12 +4356,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/cc76df3c-91c3-42ed-aafd-f77ea45fc028/front-500",
+    "url": "https://coverartarchive.org/release-group/40b5225d-2a42-4543-a9b6-e99d013a1bde/front-500",
     "artist": "Johnny Hodges",
-    "album": "The Complete Johnny Hodges Sessions 1951 - 1955",
+    "album": "Memories of Ellington",
     "source": "coverartarchive",
     "recordingYoutubeId": "XwIETmyjr7U",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "swing"
   },
@@ -4463,12 +4463,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/33852ab6-46e4-3159-9594-7600428b89d5/front-500",
+    "url": "https://coverartarchive.org/release-group/7bdf2bc2-5076-3580-a6dd-76eab6c772d0/front-500",
     "artist": "Anthony Braxton",
-    "album": "In the Tradition, Volume 2",
+    "album": "Dona Lee",
     "source": "coverartarchive",
     "recordingYoutubeId": "4qL_hkYEf1M",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -4548,12 +4548,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/e42a1447-2320-37db-8b90-0f74576a14da/front-500",
+    "url": "https://coverartarchive.org/release-group/5af419fe-0fc2-41a5-b4e6-e1fa747be188/front-500",
     "artist": "Duke Ellington & His Orchestra",
-    "album": "Early Ellington (1927–1934)",
+    "album": "A Duke Ellington Panorama",
     "source": "coverartarchive",
     "recordingYoutubeId": "NwjOWw9NcHU",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -4677,12 +4677,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/2d919f1b-9aa0-3ec2-b951-6caae25f8783/front-500",
+    "url": "https://coverartarchive.org/release-group/e051bb41-4be9-3f45-b50a-a5e7bebcf971/front-500",
     "artist": "Charlie Parker",
-    "album": "The Complete Birth of the Bebop",
+    "album": "Bird Symbols",
     "source": "coverartarchive",
     "recordingYoutubeId": "Ah2r9Jzo82Y",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "swing"
   },
@@ -4790,10 +4790,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/1f/b0/94/1fb0947b-375a-b017-81a4-836418ded21b/SJ095_-_The_Dorsey_Brothers_Orchestra_v_The_Boswell_Sisters_-_Everybody_Loves_My_Baby_1932.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/7e36d324-a58e-3a6f-9a4b-bea08631768c/front-500",
     "artist": "The Dorsey Brothers Orchestra & The Boswell Sisters",
-    "album": "Everybody Loves My Baby - Single",
-    "source": "itunes",
+    "album": "The Boswell Sisters Collection, Vol. 1: 1931-32",
+    "source": "coverartarchive",
     "recordingYoutubeId": "wdbrQ2kqAog",
     "confidence": "override"
    }
@@ -4860,12 +4860,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/68/86/e3/6886e33e-f192-a025-3766-b13e0a986371/00602537996940.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/8131cfe4-a4d7-36b6-9089-e3014dab4c3e/front-500",
     "artist": "Thelonious Monk",
-    "album": "’Round Midnight: The Complete Blue Note Singles (1947-1952)",
-    "source": "itunes",
+    "album": "Piano Solo",
+    "source": "coverartarchive",
     "recordingYoutubeId": "eqdO8-JxAYQ",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -4953,12 +4953,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/5f405c8d-9969-4cfb-9d7a-45a2b89cf501/front-500",
+    "url": "https://coverartarchive.org/release-group/24a5faee-16d8-4dec-a424-ef4fe7daeb71/front-500",
     "artist": "Jimmie Lunceford and His Orchestra",
-    "album": "The Chronological Classics: Jimmie Lunceford and His Orchestra 1937-1939",
+    "album": "For Dancers Only / What to Do / I Cover the Waterfront / The Same Old Story",
     "source": "coverartarchive",
     "recordingYoutubeId": "73kHt69Z_mw",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -5057,12 +5057,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/10c4afc9-514b-36a6-aff0-b9d122fa3c28/front-500",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music111/v4/33/c6/8b/33c68bd6-d690-bac2-cdf6-b0d6dc7f4633/886446267449.jpg/600x600bb.jpg",
     "artist": "Woody Herman and His Orchestra",
-    "album": "The Thundering Herds 1945-1947",
-    "source": "coverartarchive",
+    "album": "The 3 Herds",
+    "source": "itunes",
     "recordingYoutubeId": "4DnYdGxP_Ao",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -5412,12 +5412,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/fddefcc6-f414-34b5-97af-d56586c4e080/front-500",
+    "url": "https://coverartarchive.org/release-group/2cdca11d-3e45-3152-93e5-4d2a4ddb1bc6/front-500",
     "artist": "John Coltrane",
-    "album": "The Heavyweight Champion: The Complete Atlantic Recordings",
+    "album": "Giant Steps",
     "source": "coverartarchive",
     "recordingYoutubeId": "xy_fxxj1mMY",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -5524,12 +5524,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/dd7b0311-0677-3502-9f68-632e8bab03f1/front-500",
+    "url": "https://coverartarchive.org/release-group/3d1a8e64-02b2-4b41-86bd-bb503e626f8f/front-500",
     "artist": "Jelly Roll Morton's Red Hot Peppers",
-    "album": "The Best of Jelly Roll Morton",
+    "album": "The King Of New Orleans Jazz",
     "source": "coverartarchive",
     "recordingYoutubeId": "Hyd_u-ZnZNI",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -5653,10 +5653,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/27/9b/13/mzi.jocefnvu.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/1b11eceb-129e-4a19-95fe-da702dc18de1/front-500",
     "artist": "Bob Brookmeyer & Clark Terry",
     "album": "Gingerbread",
-    "source": "itunes",
+    "source": "coverartarchive",
     "recordingYoutubeId": "e9qkvmTcFJI",
     "confidence": "override"
    }
@@ -5772,10 +5772,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d0/34/cc/d034ccc7-538a-cd1d-e38d-1b226c4cdb39/00011105063524.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/abf98eed-d4dc-33a2-95ad-5e60e3406d80/front-500",
     "artist": "Chick Webb and His Orchestra",
-    "album": "Spinnin' the Webb",
-    "source": "itunes",
+    "album": "The Chronological Classics: Chick Webb and His Orchestra 1935–1938",
+    "source": "coverartarchive",
     "recordingYoutubeId": "AEkKebXTPeU",
     "confidence": "override"
    }
@@ -5859,10 +5859,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/23/59/6e/23596eff-5d78-8107-6113-7e5a0004ebe6/06UMGIM13397.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/7226ee5a-1215-4aff-9622-c2ca6bd86d33/front-500",
     "artist": "Billie Holiday",
-    "album": "Billy Remembers Billie (Billy Crystal Selects His Favorite Billie Holiday Music)",
-    "source": "itunes",
+    "album": "An Evening With Billie Holiday",
+    "source": "coverartarchive",
     "recordingYoutubeId": "2RLKPHSJQps",
     "confidence": "override"
    }
@@ -6010,9 +6010,9 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/89860db3-268c-37ba-887b-7061082a98de/front-500",
+    "url": "https://coverartarchive.org/release-group/4ae368b5-e01c-43b7-9d22-927af1b95a93/front-500",
     "artist": "Coleman Hawkins & His All-Star \"Jam\" Band",
-    "album": "Djangology: The Gypsy Genius",
+    "album": "Duke Ellington - Django Reinhardt",
     "source": "coverartarchive",
     "recordingYoutubeId": "GrkXKx8a3w0",
     "confidence": "override"
@@ -6063,12 +6063,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/0ba8d61e-e73d-4c3f-9240-e1ff77285c25/front-500",
+    "url": "https://coverartarchive.org/release-group/50877273-ef9f-4bfa-b7d2-6a6e73e25b14/front-500",
     "artist": "Meade \"Lux\" Lewis",
-    "album": "The Rough Guide to Barrelhouse Blues",
+    "album": "The Complete Blue Note Recordings of Albert Ammons and Meade Lux Lewis",
     "source": "coverartarchive",
     "recordingYoutubeId": "NdaBOp9_CDw",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -6162,12 +6162,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/fba22942-6162-4915-be48-ef5591b4494b/front-500",
+    "url": "https://coverartarchive.org/release-group/f9afcb1d-6674-353e-8a8a-0dbff1054ed7/front-500",
     "artist": "Bud Powell",
-    "album": "Bud Powell",
+    "album": "Jazz at Massey Hall",
     "source": "coverartarchive",
     "recordingYoutubeId": "WoQeS0rcXyc",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -6275,10 +6275,10 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Features/v4/a6/37/90/a6379001-6d78-77af-64a8-2d370390d345/dj.xhneepwy.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/cfc3c34f-144d-4e89-816f-0a50ad8dc78a/front-500",
     "artist": "Louis Armstrong",
-    "album": "The Complete Hot Five & Hot Seven Recordings",
-    "source": "itunes",
+    "album": "The Louis Armstrong Story, Vol. 1",
+    "source": "coverartarchive",
     "confidence": "override",
     "recordingYoutubeId": "UofL8pD69co"
    }
@@ -6382,12 +6382,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/2a/38/53/2a3853fd-4049-69cf-a308-d7c7882759e9/mzi.sfzufmrw.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/0be54448-2838-4180-be54-d792e45333ad/front-500",
     "artist": "The Chocolate Dandies, Roy Eldridge & Benny Carter",
-    "album": "I Can't Believe That You're in Love With Me (Remastered) - Single",
-    "source": "itunes",
+    "album": "The Chronological Classics: Benny Carter and His Orchestra 1940-1941",
+    "source": "coverartarchive",
     "recordingYoutubeId": "m5nUcJBq578",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -6521,12 +6521,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/474f8e1e-af40-3548-9e84-a5b472689e21/front-500",
+    "url": "https://coverartarchive.org/release-group/6b4ef887-ab0b-45b0-8f67-0cccdafc4088/front-500",
     "artist": "Charlie Parker",
-    "album": "Verve Jazz Masters 15",
+    "album": "Charlie Parker Big Band",
     "source": "coverartarchive",
     "recordingYoutubeId": "LlwUUvgx66Q",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "swing"
   },
@@ -6990,7 +6990,7 @@
    "albumArt": {
     "url": "https://coverartarchive.org/release-group/be3db52f-cd5d-3a82-b139-ea99e6a062a9/front-500",
     "artist": "Art Blakey's Jazz Messengers with Thelonious Monk",
-    "album": "Art Blakey's Jazz Messengers With Thelonious Monk",
+    "album": "Art Blakey’s Jazz Messengers With Thelonious Monk",
     "source": "coverartarchive",
     "recordingYoutubeId": "ak3IcTKS4-A",
     "confidence": "exact"
@@ -7219,12 +7219,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/d300824c-9114-394d-ade9-0ac5bb487dc8/front-500",
+    "url": "https://coverartarchive.org/release-group/a43136ba-aeb3-35bf-a4f5-d7c7ada39a1d/front-500",
     "artist": "John Coltrane Quartet",
-    "album": "Coltrane",
+    "album": "Impressions",
     "source": "coverartarchive",
     "recordingYoutubeId": "7RRxiUw6bkk",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -7314,12 +7314,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/7dd0fdda-659e-4399-bf30-94ce9a7bdeb4/front-500",
+    "url": "https://coverartarchive.org/release-group/937475fe-80c1-48f3-864f-9c6f2ff46f44/front-500",
     "artist": "Duke Ellington & His Orchestra",
-    "album": "In a Mellotone / Rumpus in Richmond",
+    "album": "In a Mellotone",
     "source": "coverartarchive",
     "recordingYoutubeId": "A9AGnyg5jGQ",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -7528,12 +7528,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/158e0d33-6a5c-427e-a39b-bb01cf16331f/front-500",
+    "url": "https://coverartarchive.org/release-group/111dfb8f-4be6-462c-bbca-7dc47a6682d9/front-500",
     "artist": "Bud Powell",
-    "album": "Jazz: The Smithsonian Anthology",
+    "album": "Bud Powell Trio",
     "source": "coverartarchive",
     "recordingYoutubeId": "QOIIVglRnAI",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -8027,12 +8027,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/1a7b2333-80ed-47c5-8ce3-0c9297bc3cae/front-500",
+    "url": "https://coverartarchive.org/release-group/bca84930-7774-4da9-8376-c48279238c36/front-500",
     "artist": "Duke Ellington and His Famous Orchestra",
-    "album": "Great Jazz Classics",
+    "album": "Ko-Ko",
     "source": "coverartarchive",
     "recordingYoutubeId": "WY5nScVCLg8",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -8120,12 +8120,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/04783bfc-7b62-4814-967d-19070ef81666/front-500",
+    "url": "https://coverartarchive.org/release-group/68658859-3d36-40e1-81de-c537bd4cc321/front-500",
     "artist": "Tadd Dameron Sextet",
-    "album": "The Chronological Classics: Tadd Dameron 1947-1949",
+    "album": "The Fabulous Fats Navarro, Volume 2",
     "source": "coverartarchive",
     "recordingYoutubeId": "ETaTPzdy5AY",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -8423,12 +8423,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/302226e6-bcea-4a51-8138-5a0b7dc29764/front-500",
+    "url": "https://coverartarchive.org/release-group/2494bf75-ca5e-4ef4-acbd-3dcb11e2bb32/front-500",
     "artist": "Bessie Smith",
-    "album": "Chattanooga Gal",
+    "album": "Empress Of The Blues",
     "source": "coverartarchive",
     "recordingYoutubeId": "hKIwv993hE4",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -8727,12 +8727,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/f7e4cfff-a47e-3aae-8517-2bcb80bfafaf/front-500",
+    "url": "https://coverartarchive.org/release-group/fb054ed4-397f-3a19-9546-5bfa2f263715/front-500",
     "artist": "Dizzy Gillespie and His Orchestra",
-    "album": "The Complete RCA Victor Recordings",
+    "album": "Dizzy Gillespie and His Big Band in Concert",
     "source": "coverartarchive",
     "recordingYoutubeId": "s2Tt6W-TxXs",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -8859,12 +8859,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music111/v4/c0/35/c7/c035c729-bcdb-cc19-281b-032daae32bf5/886446134680.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/aa5b47f7-c760-301b-b254-b798bdf0709b/front-500",
     "artist": "Sidney Bechet & His New Orleans Feetwarmers",
-    "album": "The Legendary Sidney Bechet",
-    "source": "itunes",
+    "album": "1924-1938",
+    "source": "coverartarchive",
     "recordingYoutubeId": "C8veY8jzwI8",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -8953,10 +8953,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/1a/a7/22/1aa7222d-f290-2a2f-f8bb-784d7fd71850/886445100075.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/c42ddbc2-3159-3e38-b7fb-02080cdedb1b/front-500",
     "artist": "Billie Holiday",
-    "album": "Lady Day: The Complete Billie Holiday On Columbia 1933-1944, Vol. 7",
-    "source": "itunes",
+    "album": "Lady Day & Prez 1937–1941",
+    "source": "coverartarchive",
     "recordingYoutubeId": "dCmmxlQB47w",
     "confidence": "override"
    }
@@ -9158,12 +9158,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/5b21aea9-a411-4ee3-9eec-b367764432d8/front-500",
+    "url": "https://coverartarchive.org/release-group/f7765c04-662c-36a9-8248-d96b88c095ea/front-500",
     "artist": "Quintette du Hot Club de France",
-    "album": "Djangologie 6 (1937)",
+    "album": "Django, the Unforgettable",
     "source": "coverartarchive",
     "recordingYoutubeId": "9CDoJFmdFgA",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -9369,12 +9369,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/50/4a/05/504a0566-2e56-98d3-5900-10224e92678e/00602527666273.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/e809b0f3-5683-3248-b39a-e7ee8e86d2d9/front-500",
     "artist": "Art Blakey",
-    "album": "Olympia Concert",
-    "source": "itunes",
+    "album": "Moanin’",
+    "source": "coverartarchive",
     "recordingYoutubeId": "8TdY6iqV2k0",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -9473,10 +9473,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/d1/89/1f/d1891f95-400e-7897-2822-80809d2bd169/197189192104.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/bf2754e3-b159-47ba-ab55-a27c487788fc/front-500",
     "artist": "Bennie Moten",
-    "album": "1929-1932 · Band Box Shuffle",
-    "source": "itunes",
+    "album": "Kansas City Orchestra (1929-1932) Basie Beginnings",
+    "source": "coverartarchive",
     "recordingYoutubeId": "NObGoBDVMok",
     "confidence": "override"
    }
@@ -9624,7 +9624,7 @@
    "albumArt": {
     "url": "https://coverartarchive.org/release-group/9555dec7-ae94-48f4-87fd-022f313bf04e/front-500",
     "artist": "Ben Webster",
-    "album": "Sophisticated Lady",
+    "album": "Music For Loving",
     "source": "coverartarchive",
     "recordingYoutubeId": "ODoixA4u6z4",
     "confidence": "exact"
@@ -9737,10 +9737,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/04/a0/30/04a030f3-aab5-53cb-eae1-9452cd3db6ab/14UMGIM07545.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/34887975-3564-3094-831f-2476fe3b64e9/front-500",
     "artist": "Bud Powell",
-    "album": "The Best of Blue Note",
-    "source": "itunes",
+    "album": "The Amazing Bud Powell",
+    "source": "coverartarchive",
     "recordingYoutubeId": "8n7c3VMFjfI",
     "confidence": "override"
    }
@@ -9795,10 +9795,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/9c/b4/2d/9cb42d40-c3d1-b249-9114-998919b7ab7e/00602567848738.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/7d34a57e-5772-307f-90db-1aba2ba58c3f/front-500",
     "artist": "Charlie Parker",
-    "album": "Bird: The Complete Charlie Parker On Verve",
-    "source": "itunes",
+    "album": "Jazz at the Philharmonic \"1946\"",
+    "source": "coverartarchive",
     "confidence": "override"
    }
   },
@@ -9993,12 +9993,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/82def564-f5c2-4ccb-8281-cb38a3c65e8d/front-500",
+    "url": "https://coverartarchive.org/release-group/327ae56c-7d56-3cb7-a493-f61164e89a74/front-500",
     "artist": "Sonny Rollins Quartet",
-    "album": "In Europe 1963 - Vol. II",
+    "album": "Sonny Rollins on impulse!",
     "source": "coverartarchive",
     "recordingYoutubeId": "0ywmZb7qw7A",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -10108,12 +10108,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/8b/84/0c8b848e-5cb3-aba6-6df0-3b8c18392c3e/00888072328860.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/f17c5384-3fb0-4236-a8bf-670c6ca80ebc/front-500",
     "artist": "Art Blakey & The Jazz Messengers",
-    "album": "Ugetsu: Art Blakey's Jazz Messengers At Birdland (Live) [Remastered]",
-    "source": "itunes",
+    "album": "Ugetsu",
+    "source": "coverartarchive",
     "recordingYoutubeId": "9i6GggeAxP4",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -10205,12 +10205,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/cfd7ee99-0576-4b20-8b03-94a5c21199b5/front-500",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/5a/c9/60/5ac96098-5efe-701c-62d3-ec55ccad5a4c/06UMGIM23337.rgb.jpg/600x600bb.jpg",
     "artist": "Count Basie and His Orchestra",
-    "album": "The Chronological Classics: Count Basie and His Orchestra 1936–1938",
-    "source": "coverartarchive",
+    "album": "Count Basie at Newport",
+    "source": "itunes",
     "recordingYoutubeId": "bVZLx-Y4OV8",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -10291,12 +10291,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/fcf4fcad-32b0-47fe-b4fb-ec2a1d0a8af4/front-500",
+    "url": "https://coverartarchive.org/release-group/a7163e64-84b7-4653-a736-75f90ee182ef/front-500",
     "artist": "Jimmie Lunceford and His Orchestra",
-    "album": "The Chronological Classics: Jimmie Lunceford and His Orchestra 1935-1937",
+    "album": "Organ Grinder's Swing / Me and the Moon",
     "source": "coverartarchive",
     "recordingYoutubeId": "eawQMqDMhEo",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -10389,12 +10389,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/ec0e8751-3764-326a-8ec5-28c57b28b334/front-500",
+    "url": "https://coverartarchive.org/release-group/87596e32-7d20-4a6c-ae98-3056616ca645/front-500",
     "artist": "Charlie Parker",
-    "album": "From Swing to Bebop: 'round Midnight",
+    "album": "Ornithology",
     "source": "coverartarchive",
     "recordingYoutubeId": "OKQcgu8dbuw",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -10482,12 +10482,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/843850a3-3466-3b80-8b88-d91ec1c4ef27/front-500",
+    "url": "https://coverartarchive.org/release-group/49551702-eafb-3ce1-9a31-3e09eecb597e/front-500",
     "artist": "Charlie Parker All-Stars",
-    "album": "The Smithsonian Collection of Classic Jazz, Volume 3",
+    "album": "Bird: The Savoy Recordings (Master Takes)",
     "source": "coverartarchive",
     "recordingYoutubeId": "6Wa7El-k3jQ",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -10890,12 +10890,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/95fa3c62-d177-32dc-a574-ef78750911e8/front-500",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/00/31/e1/0031e1b8-79a5-7bfd-e461-6a4e76770835/20UMGIM06060.rgb.jpg/600x600bb.jpg",
     "artist": "Lester Young Quartet",
-    "album": "Verve Jazz Masters 30",
-    "source": "coverartarchive",
+    "album": "Pres",
+    "source": "itunes",
     "recordingYoutubeId": "w-K9lUq2CVw",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "swing"
   },
@@ -11149,12 +11149,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/039b7e27-e613-4c91-80f6-edab133af9a1/front-500",
+    "url": "https://coverartarchive.org/release-group/2330f386-516f-4113-adf9-73bc38189a8c/front-500",
     "artist": "Frankie Trumbauer and His Orchestra",
-    "album": "The Chronological Classics: Frankie Trumbauer and His Orchestra 1927-1928",
+    "album": "The Bix Beiderbecke Story, Volume 2: Bix and Tram",
     "source": "coverartarchive",
     "recordingYoutubeId": "9X6osqzti5Q",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -11244,12 +11244,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/b1cec429-68cf-3ae5-b257-8c23050dcd74/front-500",
+    "url": "https://coverartarchive.org/release-group/8fa1aa89-75a8-3979-aea4-f27eab884414/front-500",
     "artist": "Gene Krupa and His Orchestra",
-    "album": "Uptown",
+    "album": "Drummer Man",
     "source": "coverartarchive",
     "recordingYoutubeId": "eyVyV91Ux-Q",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -11338,10 +11338,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/d5/f9/92/d5f99233-1340-cf1e-6f35-ce4be0d4fab9/06UMGIM09730.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/3403f22f-e614-4c13-8e97-27d97c3b5400/front-500",
     "artist": "George Shearing",
-    "album": "The Definitive George Shearing",
-    "source": "itunes",
+    "album": "You’re Hearing George Shearing",
+    "source": "coverartarchive",
     "recordingYoutubeId": "iUNml9KjJsI",
     "confidence": "override"
    }
@@ -11448,12 +11448,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/2a/bc/cd/2abccda6-4677-f81e-a905-858766339bee/20UMGIM48038.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/8d101995-549f-406d-9759-48df8b236c3d/front-500",
     "artist": "Dizzy Gillespie",
-    "album": "Odyssey: 1945-1952",
-    "source": "itunes",
+    "album": "In the Beginning",
+    "source": "coverartarchive",
     "recordingYoutubeId": "DGrZpTWSkh4",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -11540,12 +11540,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/f362df0f-4a9e-4427-9112-e28e39ac4d94/front-500",
+    "url": "https://coverartarchive.org/release-group/2330f386-516f-4113-adf9-73bc38189a8c/front-500",
     "artist": "Frankie Trumbauer and His Orchestra",
-    "album": "Bix Beiderbecke and Frankie Trumbauer - Volume One",
+    "album": "The Bix Beiderbecke Story, Volume 2: Bix and Tram",
     "source": "coverartarchive",
     "recordingYoutubeId": "IXWaThpp3IY",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -11656,7 +11656,7 @@
    "albumArt": {
     "url": "https://coverartarchive.org/release-group/30f46078-c3a1-36e0-9b83-867db96c27a3/front-500",
     "artist": "Grant Green",
-    "album": "Sunday Mornin'",
+    "album": "Sunday Mornin’",
     "source": "coverartarchive",
     "recordingYoutubeId": "T9k9eFl-mgU",
     "confidence": "exact"
@@ -11754,12 +11754,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/cc76df3c-91c3-42ed-aafd-f77ea45fc028/front-500",
+    "url": "https://coverartarchive.org/release-group/40b5225d-2a42-4543-a9b6-e99d013a1bde/front-500",
     "artist": "Johnny Hodges",
-    "album": "The Complete Johnny Hodges Sessions 1951 - 1955",
+    "album": "Memories of Ellington",
     "source": "coverartarchive",
     "recordingYoutubeId": "TR15zGel-Uo",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "swing"
   },
@@ -11836,12 +11836,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/e1e504a0-4ecc-3236-8f4c-34ffbfa985d0/front-500",
+    "url": "https://coverartarchive.org/release-group/ee846299-3138-4dab-beb8-b4bf43f2090d/front-500",
     "artist": "Bessie Smith, Louis Armstrong",
-    "album": "The Complete Recordings, Volume 2",
+    "album": "The Bessie Smith Story, Volume 1",
     "source": "coverartarchive",
     "recordingYoutubeId": "zNuAN_Z2i3E",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -12337,10 +12337,10 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/72/a0/15/72a0150c-aae6-998b-a4bb-89e390822e4d/886447889183.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/cfc3c34f-144d-4e89-816f-0a50ad8dc78a/front-500",
     "artist": "Louis Armstrong",
-    "album": "Portrait of the Artist As a Young Man 1923-1934",
-    "source": "itunes",
+    "album": "The Louis Armstrong Story, Vol. 1",
+    "source": "coverartarchive",
     "recordingYoutubeId": "3gXm_xZZ3vo",
     "confidence": "override"
    }
@@ -12439,12 +12439,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/3c6bbeef-0e55-3cbc-b580-8d0aed342701/front-500",
+    "url": "https://coverartarchive.org/release-group/67ca5319-4117-328a-985b-0112cde977c1/front-500",
     "artist": "Lennie Tristano",
-    "album": "The Smithsonian Collection of Classic Jazz, Volume 4",
+    "album": "Subconscious-Lee",
     "source": "coverartarchive",
     "recordingYoutubeId": "YXGjSC30Ntg",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -12559,12 +12559,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/c80461df-a764-3388-957e-0b75b71416d5/front-500",
+    "url": "https://coverartarchive.org/release-group/b010e035-fb39-33ac-9fd7-ce1167b3a083/front-500",
     "artist": "Billie Holiday",
-    "album": "The Quintessential Billie Holiday Volume 2",
+    "album": "Lady Day",
     "source": "coverartarchive",
     "recordingYoutubeId": "THflqYOqm3A",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "swing"
   },
@@ -12657,12 +12657,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/a91e6fed-845d-309f-9ffa-de90e848dbb6/front-500",
+    "url": "https://coverartarchive.org/release-group/bc846f0c-e1c3-4bbe-9e86-e6e1d9b24792/front-500",
     "artist": "Louis Armstrong & His Orchestra",
-    "album": "The Smithsonian Collection of Classic Jazz, Volume 1",
+    "album": "V.S.O.P. Vol. 7/8",
     "source": "coverartarchive",
     "recordingYoutubeId": "zcD0xN-few8",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -12766,12 +12766,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/e693c9dd-a2d8-4b4e-ac02-05d23f5bd3fb/front-500",
+    "url": "https://coverartarchive.org/release-group/4c76d650-c52f-3c20-b624-da479f97575b/front-500",
     "artist": "Louis Armstrong and His Orchestra",
-    "album": "Complete Jazz Series: 1936-1937",
+    "album": "Mostly Blues",
     "source": "coverartarchive",
     "recordingYoutubeId": "T9g28UewKOk",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -13085,12 +13085,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/47/d2/0e/47d20e25-24ff-2f32-e076-ef6820cf5474/696998711020.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/9d90c275-bcb8-3664-9c21-37463cbff450/front-500",
     "artist": "Count Basie Octet",
-    "album": "America's #1 Band",
-    "source": "itunes",
+    "album": "Blues by Basie",
+    "source": "coverartarchive",
     "recordingYoutubeId": "-FIc9_9TUWs",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -13216,10 +13216,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/60/13/4e/mzi.ibtwjkiv.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/02e723b5-8bea-30ad-bde2-bb28f25f1c4f/front-500",
     "artist": "Coleman Hawkins",
-    "album": "An Introduction to Coleman Hawkins",
-    "source": "itunes",
+    "album": "Classic Tenors",
+    "source": "coverartarchive",
     "recordingYoutubeId": "HgNXx0OjXmo",
     "confidence": "override"
    }
@@ -13303,12 +13303,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/c0/c4/71/c0c4710c-a49f-06f1-6ef1-f0a28034fed4/689466687965.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/251553ce-7c82-4577-9b0b-f44cec94a9a0/front-500",
     "artist": "Duke Ellington",
-    "album": "The Duke (Remastered 2014)",
-    "source": "itunes",
+    "album": "Reminiscing in Tempo",
+    "source": "coverartarchive",
     "recordingYoutubeId": "-_Y0cJ-aEbY",
-    "confidence": "fuzzy"
+    "confidence": "override"
    }
   },
   {
@@ -13533,12 +13533,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/c402e9e2-1d0b-44cf-aa4b-ab0ba271d3ac/front-500",
+    "url": "https://coverartarchive.org/release-group/8a5e3029-3db1-4739-8580-500adfbe3380/front-500",
     "artist": "Fletcher Henderson and His Orchestra",
-    "album": "The Chronological Classics: Fletcher Henderson and His Orchestra 1926-1927",
+    "album": "The Stampede / Jackass Blues",
     "source": "coverartarchive",
     "recordingYoutubeId": "X4LllP8Mqag",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -13648,10 +13648,10 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/73657080-075c-3582-a1d7-99d44c4fd0a7/front-500",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/08/68/24/086824ae-c35a-c0f5-2a2f-17af0d5627df/24UMGIM37866.rgb.jpg/600x600bb.jpg",
     "artist": "Art Pepper",
-    "album": "The Complete Galaxy Recordings",
-    "source": "coverartarchive",
+    "album": "One September Afternoon",
+    "source": "itunes",
     "recordingYoutubeId": "BWBhiLzvX8Y",
     "confidence": "override"
    },
@@ -13798,11 +13798,11 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/158e0d33-6a5c-427e-a39b-bb01cf16331f/front-500",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/45/f7/0d/45f70d6a-a403-ed9f-f551-547dbfcdee8e/22UMGIM02203.rgb.jpg/600x600bb.jpg",
     "artist": "Lucky Thompson Trio",
-    "album": "Jazz: The Smithsonian Anthology",
-    "source": "coverartarchive",
-    "confidence": "exact"
+    "album": "Lucky Thompson Featuring Oscar Pettiford, Vol. 1",
+    "source": "itunes",
+    "confidence": "override"
    }
   },
   {
@@ -13985,10 +13985,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/4f/e5/f5/4fe5f511-462e-e87b-0711-d4e42809fb17/dj.goshfswo.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/b481d115-5b42-316b-a525-c669c762c73b/front-500",
     "artist": "Herbie Hancock",
-    "album": "Head Hunters",
-    "source": "itunes",
+    "album": "Takin’ Off",
+    "source": "coverartarchive",
     "recordingYoutubeId": "ppJQKfqhFfE",
     "confidence": "override"
    }
@@ -14111,12 +14111,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/13c29d64-31b7-3eae-b86c-2cd275cc7114/front-500",
+    "url": "https://coverartarchive.org/release-group/2392b1ea-842c-41a4-85ee-97102e5f87b3/front-500",
     "artist": "Stanley Turrentine",
-    "album": "Blue Note Plays Jobim",
+    "album": "Ain't No Way",
     "source": "coverartarchive",
     "recordingYoutubeId": "sVUCD5MwqyQ",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -14218,12 +14218,12 @@
    "era": "early",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/8f821996-9ecc-472e-86ef-a4311242f947/front-500",
+    "url": "https://coverartarchive.org/release-group/ad407935-f42b-419b-b4e2-6f63dfb7cfdf/front-500",
     "artist": "Louis Armstrong, Earl Hines",
-    "album": "V.S.O.P. Vol. 3/4",
+    "album": "Louis and Earl",
     "source": "coverartarchive",
     "recordingYoutubeId": "agZ8drOjlVA",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -14270,10 +14270,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ff/03/f1/ff03f1a0-c279-cd70-f314-392500552068/24CRGIM45642.rgb.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/ba93a16f-97a6-3167-ba35-ddfccc75ceb7/front-500",
     "artist": "Wes Montgomery",
-    "album": "The Incredible Jazz Guitar Of Wes Montgomery (Remastered 2025)",
-    "source": "itunes",
+    "album": "The Incredible Jazz Guitar of Wes Montgomery",
+    "source": "coverartarchive",
     "recordingYoutubeId": "WYDiZcAJY44",
     "confidence": "override"
    }
@@ -14463,7 +14463,7 @@
    "albumArt": {
     "url": "https://coverartarchive.org/release-group/95ccea86-60bf-47fa-b971-1fefe0dac576/front-500",
     "artist": "Art Pepper",
-    "album": "Art Pepper & Sonny Redd",
+    "album": "Two Altos",
     "source": "coverartarchive",
     "recordingYoutubeId": "M5hxANN2xQc",
     "confidence": "exact"
@@ -14557,12 +14557,12 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/acb74e95-c51a-4753-a339-3d1828b36c61/front-500",
+    "url": "https://coverartarchive.org/release-group/478074e7-e5af-4d18-ad24-75f139656862/front-500",
     "artist": "Lionel Hampton and His Orchestra",
-    "album": "Lionel Hampton's Best Records - Hampton's Best Vol. 3",
+    "album": "Presenting Lionel Hampton",
     "source": "coverartarchive",
     "recordingYoutubeId": "8VYlWi3nrok",
-    "confidence": "exact"
+    "confidence": "override"
    }
   },
   {
@@ -14659,10 +14659,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music6/v4/94/9f/85/949f855b-1472-8a12-a256-7f15233913e2/00724349544758.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/5440c73c-e7f8-312d-acbe-c61dab77321a/front-500",
     "artist": "Cannonball Adderley Quintet",
     "album": "Them Dirty Blues",
-    "source": "itunes",
+    "source": "coverartarchive",
     "recordingYoutubeId": "VlepuNi40M8",
     "confidence": "override"
    }
@@ -14758,10 +14758,10 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/0c/e2/ac/0ce2ac48-e098-d1b4-65a0-de26a4908eca/5099950482450.jpg/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/8a131fff-71da-3455-bb37-22e0c6bb81ac/front-500",
     "artist": "Sarah Vaughan",
     "album": "The Divine One",
-    "source": "itunes",
+    "source": "coverartarchive",
     "recordingYoutubeId": "7CDD2CCZJyo",
     "confidence": "override"
    }
@@ -14855,10 +14855,10 @@
    "era": "swing",
    "source": "jaah",
    "albumArt": {
-    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/76/fb/f5/mzi.rpxyhaps.tif/600x600bb.jpg",
+    "url": "https://coverartarchive.org/release-group/59b6b508-4d01-44c9-868b-e2cd9513a89b/front-500",
     "artist": "Fletcher Henderson",
-    "album": "Big Band Classics",
-    "source": "itunes",
+    "album": "1934",
+    "source": "coverartarchive",
     "recordingYoutubeId": "w3Vgu000oPM",
     "confidence": "override"
    }
@@ -14970,12 +14970,12 @@
    ],
    "source": "jsir",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/bdb3c938-1f60-3a9f-8c2d-e8d9c67091d2/front-500",
+    "url": "https://coverartarchive.org/release-group/5dde11f2-bae3-4704-b9db-d361e12e5194/front-500",
     "artist": "Art Pepper",
-    "album": "The Return of Art Pepper: The Complete Aladdin, Volume 1",
+    "album": "Collections",
     "source": "coverartarchive",
     "recordingYoutubeId": "Ok4_vHc5B1w",
-    "confidence": "exact"
+    "confidence": "override"
    },
    "era": "bebop+"
   },
@@ -15163,12 +15163,12 @@
    "era": "bebop+",
    "source": "jaah",
    "albumArt": {
-    "url": "https://coverartarchive.org/release-group/763ae3ec-be6a-38ec-8ca6-6cd8c9f3420a/front-500",
+    "url": "https://coverartarchive.org/release-group/83a07e4a-8600-3382-8e7d-e98947fd4766/front-500",
     "artist": "Ella Fitzgerald",
-    "album": "Compact Jazz: Ella Fitzgerald Live",
+    "album": "Ella at Juan-Les-Pins",
     "source": "coverartarchive",
     "recordingYoutubeId": "_YiKGu5Pwxo",
-    "confidence": "exact"
+    "confidence": "override"
    }
   }
  ]

@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getConcept } from '@/lib/library';
-import { ERA_LABEL, readableLabel, thumbnailUrl, tuneCatalog, tunes as catalogTunes, writtenKey, type Era, type Tune } from '@/lib/tunes';
+import { ERA_LABEL, readableLabel, thumbnailUrl, tuneCatalog, tunes as catalogTunes, tuneArtist, writtenKey, type Era, type Tune } from '@/lib/tunes';
 import AddFromYouTube from '@/components/AddFromYouTube';
 import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
@@ -129,9 +129,7 @@ function TuneTile({
       </span>
       <span className="flex flex-col gap-0.5 px-0.5">
         <span className="line-clamp-2 text-sm leading-snug font-medium text-foreground">{tune.title}</span>
-        <small className="truncate text-muted-foreground">
-          {tune.composer || writtenKey(tune.concertKey)}
-        </small>
+        <small className="truncate text-muted-foreground">{tuneArtist(tune)}</small>
       </span>
     </button>
   );
@@ -184,7 +182,7 @@ export default function TunesView({
     const q = query.trim().toLowerCase();
     return tunes.filter(t => {
       if (era !== 'all' && t.era !== era) return false;
-      return !q || t.title.toLowerCase().includes(q) || (t.composer ?? '').toLowerCase().includes(q);
+      return !q || [t.title, tuneArtist(t), t.composer ?? ''].some(s => s.toLowerCase().includes(q));
     });
   }, [tunes, query, era]);
 
@@ -307,7 +305,7 @@ export default function TunesView({
                 type="search"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="Search tunes or composers…"
+                placeholder="Search tunes, artists or composers…"
                 aria-label="Search tunes"
                 className={cn(inputClass, 'sm:max-w-xs')}
               />

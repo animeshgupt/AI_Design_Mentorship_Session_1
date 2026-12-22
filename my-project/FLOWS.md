@@ -216,6 +216,7 @@ invisible layer over the page that blocked every click.
 | Snippet: keyboard | Enter plays, Enter again stops; the focus stays on the button | ✓ |
 | Snippet: error | A recording that won't play here is skipped for the next one; when none will, it says so | ✓ |
 | No recordings | No Play button | ✓ |
+| Artist | Every tile shows the artist under the title; search finds artists too | ✓ |
 | Empty search | "No tunes match." | ✓ |
 | Error | The built-in catalog still shows | ✓ |
 

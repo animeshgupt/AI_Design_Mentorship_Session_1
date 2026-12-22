@@ -210,3 +210,10 @@ test('foundations: on a laptop the menu sits beside the concept', async ({ page 
   await page.getByRole('searchbox', { name: 'Search foundations' }).fill('zzzz');
   await expect(page.getByText('Nothing matches.')).toBeVisible();
 });
+
+test('tunes: every tile shows the artist under the title, and search finds artists', async ({ page }) => {
+  await page.goto('/?view=tunes');
+  await expect(page.getByRole('button', { name: `Airegin ${airegin.albumArt!.artist}` })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search tunes' }).fill(airegin.albumArt!.artist);
+  await expect(page.getByRole('button', { name: `Airegin ${airegin.albumArt!.artist}` })).toBeVisible();
+});

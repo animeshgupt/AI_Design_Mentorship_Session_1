@@ -21,7 +21,7 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
   const rec = run ? tune.recordings[run.order[run.pos]] : undefined;
 
   function play() {
-    // The recording the cover belongs to first, so you hear the album you see
+    // The cover's artist first, so you hear who you see
     const order = playableOrder(
       tune.recordings.map(r => r.youtubeId),
       i => tune.recordings[i].youtubeId === tune.albumArt?.recordingYoutubeId

@@ -620,3 +620,11 @@
 
 **Next step:**
 - Ani signs in once on the live app, then run `20261225_people_required.sql`
+
+## 2026-12-22 — Tune covers and artist names
+
+- Covers in the Tunes library now show the first album on which the artist released the tune, looked up on MusicBrainz
+- The line under each title is always the artist; search also finds artists
+
+**Next step:**
+- Ani looks at it on localhost

@@ -515,3 +515,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: rename the hidden `jazz-coach:` keys that browsers store too
 - Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
+
+**Decision: A tune's cover is the first album on which its artist released it, and its tile names the artist** (2026-12-22)
+- Alternative: the album the app's recording comes from, often a later compilation (before); the composer or key under the title (before)
+- Reason: Ani asked for the debut album, and for the artist's name every time instead of sometimes the scale
+- Implication: covers in `tunes.json` can be older than the recording that plays (Watermelon Man shows Takin' Off, 1962, and plays the 1973 take). Tunes first out on a 78 show the first album with a cover image, or the 78's label. Composer and key stay in the tune's details. Search finds artists too
