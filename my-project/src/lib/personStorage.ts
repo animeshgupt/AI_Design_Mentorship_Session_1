@@ -7,7 +7,7 @@ let prefix = '';
 // Keys from before there were accounts. Only the app's owner ever had any.
 const OLD_KEYS = [
   'jazz-coach:brief:', 'jazz-coach:session:', 'jazz-coach:coach-skip:', 'tune-listens:', 'tune-progress:', 'tune-segments:',
-  'tune-ladder:', 'tune-approx:', 'pattern-progress:', 'practice-days-per-week',
+  'tune-ladder:', 'tune-approx:', 'pattern-progress:', 'practice-days-per-week', 'jazz-coach:not-needed',
 ];
 
 /** Call once the person is known, before anything reads. The owner's older data moves over. */

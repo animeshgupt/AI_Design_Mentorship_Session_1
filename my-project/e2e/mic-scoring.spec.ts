@@ -1,0 +1,113 @@
+// Flow 3b: scored runs in a session. Play counts you in, the mic listens, and the run is scored:
+// teacher's work key by key, and a tune's roots, guide tones and arpeggios over its chart.
+
+import { test, expect } from './support/test';
+import { installHorn, playAlong } from './support/horn';
+import { logEntry, sampleTunes } from './support/fixtures';
+import { assignmentMidi, assignmentNotation } from '@/lib/assignments';
+import { chordTargets } from '@/lib/chordRun';
+import { chordTools, learningParts } from '@/lib/tuneLadder';
+
+const work = {
+  notionId: 'routine:assignment:a1:set',
+  topic: '1 b3 5 6 b7 · 2 keys',
+  minutes: 6,
+  why: 'From your teacher.',
+  isTechnique: true,
+  routine: true,
+  part: 'technique',
+  key: 'Eb',
+  assignment: { id: 'a1', formula: '1 b3 5 6 b7', shape: 'upDown', howTo: [], keys: ['Eb', 'Ab'] },
+};
+const brief = (item: { topic: string }, log: unknown[] = []) => ({
+  body: { items: [item], totalMinutes: 6, weakestTopic: '', youtube: null, log, repeatWarning: false, coach: null, goalCheck: [] },
+});
+
+test.beforeEach(async ({ page }) => installHorn(page));
+
+test("teacher's work: a clean run, then a miss, are scored by the mic", async ({ page, api }) => {
+  api.on('GET /api/generate-brief', brief(work));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const coach = page.getByRole('region', { name: 'Play and score' });
+  const play = coach.getByRole('button', { name: 'Play' });
+  await expect(play).toBeVisible();
+
+  const midi = assignmentMidi(assignmentNotation('1 b3 5 6 b7', 'Eb', 'upDown')!);
+  const line = midi.map((m, i) => ({ midi: m, beat: i / 2, beats: 0.5 }));
+  await playAlong(play, 60, line);
+  await expect(coach.getByText('Listening…')).toBeVisible();
+  await expect(coach.getByText('9 of 9 notes · tempo held · clean')).toBeVisible({ timeout: 15_000 });
+  await expect(coach.getByText('One more clean run steps up')).toBeVisible();
+  await expect(coach.getByText('Best 60', { exact: true })).toBeVisible();
+  expect(api.callsTo('POST /api/patterns/progress').map(c => c.body)).toMatchObject([
+    { itemId: 'a1', pattern: 'assignment', writtenKey: 'C', bestBpm: 60, reachedTarget: false },
+  ]);
+
+  // Half the line wrong: a miss steps the tempo down
+  await playAlong(play, 60, line.map((n, i) => (i < 4 ? n : { ...n, midi: n.midi + 1 })));
+  await expect(coach.getByText(/counted as a miss/)).toBeVisible({ timeout: 15_000 });
+  await expect(coach.getByText('56', { exact: true })).toBeVisible();
+
+  // The next key starts at its own tempo, with no score
+  await page.getByRole('button', { name: 'Next key' }).click();
+  await expect(coach.getByText('60', { exact: true })).toBeVisible();
+  await expect(coach.getByText(/of 9 notes/)).toHaveCount(0);
+});
+
+test("teacher's work: a key clean once before is done after a clean run today; a failed save stays on the device", async ({ page, api }) => {
+  api.on('GET /api/generate-brief', brief(work));
+  const row = { itemId: 'a1', pattern: 'assignment', writtenKey: 'C', bestBpm: 108, reachedTarget: false, updatedAt: new Date(Date.now() - 2 * 86_400_000).toISOString() };
+  api.on('GET /api/patterns/progress', { body: { configured: true, rows: [row] } });
+  api.on('POST /api/patterns/progress', { status: 500, body: { error: 'down' } });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const coach = page.getByRole('region', { name: 'Play and score' });
+  await expect(coach.getByText('almost: clean again another day')).toBeVisible();
+  await expect(coach.getByText('100', { exact: true }).first()).toBeVisible();
+  await coach.getByRole('button', { name: 'Clean' }).click();
+  await expect(coach.getByText('· done')).toBeVisible();
+  await expect(coach.getByText('saved on this device')).toBeVisible();
+});
+
+test("teacher's work without a mic: says so, and you can mark it yourself", async ({ page, api }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('denied'));
+  });
+  api.on('GET /api/generate-brief', brief(work));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const coach = page.getByRole('region', { name: 'Play and score' });
+  await coach.getByRole('button', { name: 'Play' }).click();
+  await expect(coach.getByText('The mic is blocked for this site.')).toBeVisible();
+  await coach.getByRole('button', { name: 'Stop' }).click();
+  await coach.getByRole('button', { name: 'Clean' }).click();
+  await expect(coach.getByText('One more clean run steps up')).toBeVisible();
+});
+
+test('a tune: the roots are scored over the chart, and a clean run counts on the tempo ladder', async ({ page, api }) => {
+  const tune = sampleTunes().find(t => t.chordChanges.length)!;
+  const entry = logEntry('item-tune', tune.title, { tune: tune.id });
+  api.log = [entry];
+  // No bar timings: the catalog's chart, at the tune's usual tempo
+  for (const r of tune.recordings) api.on(`GET /api/tunes/timings/${r.youtubeId}`, { status: 404, body: { error: 'none' } });
+  api.on('GET /api/generate-brief', brief({ notionId: entry.id, topic: tune.title, minutes: 6, why: 'Today', isTechnique: false, part: 'new' } as { topic: string }, [entry]));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await page.getByRole('button', { name: 'All steps' }).click();
+  await page.getByRole('button', { name: /^Step 4 of 10: Roots/ }).click();
+
+  const play = page.getByRole('button', { name: /^Play at \d+ with the click/ });
+  const bpm = Number(/\d+/.exec((await play.textContent())!)![0]);
+  const perBar = Number(tune.timeSignature?.split('/')[0]) || 4;
+  const part = learningParts(tune.chordChanges)[0];
+  const raw = tune.chordChanges.slice(part.startBar - 1, part.endBar);
+  const names = raw.map(b => b.split(/\s+/).filter(c => c && c !== '%'));
+  const flat = chordTools(names.flat());
+  let i = 0;
+  const targets = chordTargets(raw.map((r, b) => ({ raw: r, tools: names[b].map(() => flat[i++]) })), 'roots', perBar);
+  await playAlong(play, bpm, targets.map(t => ({ midi: 60 + ((t.pcs[0] + 3) % 12), beat: t.start, beats: Math.min(2, t.beats) })), perBar);
+  await expect(page.getByText('Listening…')).toBeVisible();
+  await expect(page.getByText(/^\d+ of \d+ notes in time · clean$/)).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByText(/clean 1 of 2 at 1×/)).toBeVisible();
+});

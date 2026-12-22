@@ -77,6 +77,10 @@ kept for the rest of the day, also after a refresh.
 | Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
 | Layout | Goals above the session; Regenerate and Start session side by side, same height (on a phone Regenerate is its icon) | ✓ |
+| Check: something missing | An item that needs sheet music, a video or a recording and has none is listed above the cards, with a way to add it; Start still works | ✓ |
+| Check: what's there | Each card has an icon for its notation, sheet music or recording | ✓ |
+| Check: add sheet music | The image is saved on the item, the flag goes, and the session shows it; a failed upload says why | ✓ |
+| Check: Not needed | The flag goes and stays gone after a refresh | ✓ |
 | Loading | A count-in loader with what the coach is doing ("Your coach is reading your recent sessions…") and a placeholder (`aria-busy`); one Opus pass can take 10 to 20 seconds | ✓ |
 | Error: server | "Couldn't build today's plan", the reason, and Try again, which works | ✓ |
 | Error: network | Same message, not a blank tile | ✓ |
@@ -92,6 +96,7 @@ a capsule with the minutes, items and goal, and a round Start button. Tap the su
 | Happy | The bar stays at the bottom while you scroll; Start opens the first item | ✓ |
 | Details | The sheet shows every item; changing minutes there updates the bar | ✓ |
 | Loading | The bar says Planning… | ✓ |
+| Something missing | The bar says what (No sheet music); the sheet has the way to add it | ✓ |
 | Error | "Couldn't build today's plan" with Try again on the bar | ✓ |
 | Half-done session | The bar says Item 2 of 3 and Resume | ✓ |
 | Already practised today | "Nice work today" and the minutes; the sheet has the recap | ✓ |
@@ -114,6 +119,22 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | A card holding several keys | Step through the keys on one card (Next key, or tap a key); logged as one play per key | ✓ |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
+
+### 3b. Scored runs in a session · `e2e/mic-scoring.spec.ts`
+
+Play → a bar of count-in → the click carries on while you play → the mic scores the run. 9 of 10 notes in
+time is clean. Teacher's work (and your own breakdowns) is scored key by key, like the pattern coach. In a
+tune, Roots, Guide tones, Arpeggios and Other keys are scored; the recording is paused during a run, because the mic can't
+tell it from your horn. Sing, Melody by ear, Over the recording, Improv and Review aren't scored: the app
+doesn't have those notes.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy: teacher's work | A clean run is counted, a miss steps the tempo down, the next key starts fresh | ✓ |
+| Happy: tune | A clean run of the roots counts on the part's tempo ladder | ✓ |
+| Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
+| Error | A save that fails is kept on the device, and says so | ✓ |
+| No mic | Says so; Clean and Missed work by hand | ✓ |
 
 ## 4. Goals · `e2e/goals.spec.ts`
 
@@ -221,7 +242,7 @@ read a teacher's assignment).
 | Error: network | "Something went wrong. Try again." | ✓ |
 | Error: server | Same, not an empty bubble | ✓ |
 | Open / close | The Coach button says whether the panel is open | ✓ |
-| Panel | Only the weekly review sits above the chat; adaptive coaching is always on | ✓ |
+| Panel | Only the latest weekly review sits above the chat, by itself, and nothing when there is none; adaptive coaching is always on | ✓ |
 
 Fixed while writing these: a server error from the chat left an empty bubble with no message.
 
@@ -253,11 +274,11 @@ is hidden at that size).
 
 - Goals: dragging to reorder, and saving a new goal from the picker (flow 4).
 - Tune player: YouTube playback, chord chart, the tune ladder and its rungs.
-- Pattern coach Play (the mic scores each run: 9 of 10 notes with the tempo held is clean) and
-  "Play to answer": a browser in CI has no horn to listen to. The scoring itself is unit-tested
-  (`tests/onePass.test.ts`).
-- Weekly review by itself (Thursday morning cron, shown on Today for two days): unit-tested only.
-- Weekly review and the adaptive coach's changes on the plan.
+- Pattern coach Play and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
+  `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
+- Weekly review: the Thursday morning cron is unit-tested only; how it shows on Today and in
+  the Coach panel is in `e2e/weekly-review.spec.ts`.
+- The adaptive coach's changes on the plan.
 - Add from YouTube, sheet-music and recording uploads.
 - Notation images have no text alternative yet: a screen reader hears "image" on a quiz card.
 

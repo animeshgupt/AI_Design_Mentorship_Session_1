@@ -16,7 +16,7 @@
 // with a manual A–B loop.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Pause, Play, Repeat, X } from 'lucide-react';
+import { Check, ChevronDown, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Pause, Play, Repeat, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { writtenChord } from '@/lib/chords';
@@ -48,6 +48,10 @@ import {
 } from '@/lib/tuneLadder';
 import { usePracticeData } from '@/components/PracticeData';
 import { CoachSuggestion, useAfterRung } from '@/components/CoachNotes';
+import RunFeedback from '@/components/RunFeedback';
+import { usePatternAudio } from '@/components/usePatternAudio';
+import { useScoredRun } from '@/components/useScoredRun';
+import { chordTargets, scoreChordRun, type ChordRunMode, type ChordRunScore } from '@/lib/chordRun';
 import { loadYouTubeApi, markUnplayable, playableOrder, UNPLAYABLE_CODES, type YTPlayer } from '@/lib/youtubePlayer';
 import { personStorage } from '@/lib/personStorage';
 
@@ -63,6 +67,7 @@ type Timing = {
 const LADDER = [0.5, 0.75, 1];
 const STAND_VIEW_KEY = 'jazz-coach:stand-view';
 const CLEAN_TO_STEP = 2;
+const chordsIn = (bar: string) => bar.split(/\s+/).filter(t => t && t !== '%');
 const partKey = (p: { startBar: number; endBar: number }) => `${p.startBar}-${p.endBar}`;
 
 const selectClass =
@@ -535,6 +540,7 @@ export default function TunePlayer({
   function togglePlay() {
     const p = playerRef.current;
     if (!p) return;
+    stopRunRef.current(); // one thing plays at a time
     if (playing || waiting) {
       if (crTimer.current) clearTimeout(crTimer.current);
       setWaiting(false);
@@ -576,6 +582,16 @@ export default function TunePlayer({
       else personStorage.removeItem(ladderKey);
     }
     if (next) setRate(LADDER[next.rung]);
+  }
+  // A scored run was clean: count it at the speed it was played. One at a slower speed than the
+  // part has reached changes nothing.
+  function cleanAtSpeed() {
+    const at = LADDER.indexOf(rate);
+    const l = tempo ?? { rung: 0, clean: 0 };
+    if (at < l.rung) return;
+    const n = (at === l.rung ? l.clean : 0) + 1;
+    if (n >= CLEAN_TO_STEP && at < LADDER.length - 1) saveLadder({ rung: at + 1, clean: 0 });
+    else saveLadder({ rung: at, clean: Math.min(n, CLEAN_TO_STEP) });
   }
   function markClean() {
     const l = tempo ?? { rung: 0, clean: 0 };
@@ -754,10 +770,114 @@ export default function TunePlayer({
       const tools = chordTools(chords);
       const keyRoot = m ? transposeChord(m[1], shift) : null;
       const name = keyRoot ? writtenKeyName(keyRoot, m![2] === 'minor') : null;
-      return { name: name ? `${name} ${m![2]}` : `${shift > 0 ? 'Up' : 'Down'} ${Math.abs(shift)} half steps`, tools };
+      // Bar by bar too, for a scored run
+      const flat = chordTools(tune.chordChanges.flatMap(chordsIn).map(c => transposeChord(c, shift)));
+      let i = 0;
+      const bars = tune.chordChanges.map(raw => ({ raw, tools: chordsIn(raw).map(() => flat[i++]) }));
+      return { name: name ? `${name} ${m![2]}` : `${shift > 0 ? 'Up' : 'Down'} ${Math.abs(shift)} half steps`, tools, bars };
     });
   }, [tune, rungId]);
 
+  // ----- a scored run: the chart's notes with the click, heard by the mic -----
+  // The recording stays paused: the mic can't tell its bass and horns from yours.
+  const clicks = usePatternAudio({ samples: false });
+  const scored = useScoredRun(clicks);
+  const [runName, setRunName] = useState(''); // which line is being played, or was last
+  const [runScore, setRunScore] = useState<ChordRunScore | null>(null);
+  const [runBar, setRunBar] = useState<number | null>(null); // the form bar the click is on
+  const beatsPerBar = timing?.beatsPerBar ?? (Number((tune?.timeSignature ?? '4/4').split('/')[0]) || 4);
+  // The recording's own tempo over this part (else the tune's usual one), at the chosen speed
+  const partSeconds = timing && part ? (timeOfFormBar(part.endBar + 1) ?? 0) - (timeOfFormBar(part.startBar) ?? 0) : 0;
+  const fullBpm = timing && part && partSeconds > 0 ? ((part.endBar - part.startBar + 1) * beatsPerBar * 60) / partSeconds : defaultBpm;
+  const runBpm = Math.min(400, Math.max(30, Math.round(fullBpm * rate)));
+
+  function playScored(name: string, mode: ChordRunMode, bars: Parameters<typeof chordTargets>[0], firstBar: number, onClean?: () => void) {
+    const targets = chordTargets(bars, mode, beatsPerBar);
+    if (!targets.length) return;
+    resetCallResponse();
+    playerRef.current?.pauseVideo();
+    setRunName(name);
+    setRunScore(null);
+    setRunBar(firstBar);
+    scored.start({
+      bpm: runBpm,
+      beats: bars.length * beatsPerBar,
+      beatsPerBar,
+      onEnd: heard => {
+        setRunBar(null);
+        const s = scoreChordRun(targets, heard, runBpm);
+        setRunScore(s);
+        if (s.clean) onClean?.();
+      },
+    });
+    runFrom.current = { bar: firstBar, last: firstBar + bars.length - 1, barSeconds: (beatsPerBar * 60) / runBpm };
+  }
+  const runFrom = useRef({ bar: 1, last: 1, barSeconds: 1 });
+  const { running: runOn, elapsed: runElapsed, stop: stopScored } = scored;
+  useEffect(() => {
+    if (!runOn) return;
+    const id = setInterval(() => {
+      const { bar, last, barSeconds } = runFrom.current;
+      setRunBar(Math.min(last, bar + Math.max(0, Math.floor(runElapsed() / barSeconds))));
+    }, 80);
+    return () => clearInterval(id);
+  }, [runOn, runElapsed]);
+  function stopRun() {
+    stopScored();
+    setRunBar(null);
+  }
+  // Another step, part or recording: a run or score for the old one no longer fits
+  const runContext = `${rungId}:${loop ? partKey(loop) : ''}:${recIndex}:${chorus}`;
+  const stopRunRef = useRef(stopRun);
+  useEffect(() => {
+    stopRunRef.current = stopRun;
+  });
+  useEffect(() => {
+    return () => {
+      stopRunRef.current();
+      setRunScore(null);
+    };
+  }, [runContext]);
+
+  function playChart() {
+    if (!loop || chartMode === 'chords') return;
+    const shown = chartBars.map((b, i) => ({ bar: b.formBar, tools: chartTools[i], raw: tune?.chordChanges[b.formBar - 1] }));
+    playScored(
+      'chart',
+      chartMode,
+      shown.filter(b => b.bar >= loop.startBar && b.bar <= loop.endBar),
+      loop.startBar,
+      focus ? undefined : cleanAtSpeed // two bars on their own aren't the whole part
+    );
+  }
+  const runButton = (name: string, label: string, onPlay: () => void) =>
+    scored.running && runName === name ? (
+      <Button size="sm" onClick={stopRun} className="pointer-coarse:h-11">
+        <Square aria-hidden />
+        Stop
+      </Button>
+    ) : (
+      <Button size="sm" variant="outline" disabled={scored.running} onClick={onPlay} aria-label={`${label} with the click, scored by the mic`} className="pointer-coarse:h-11">
+        <Mic aria-hidden />
+        {label}
+      </Button>
+    );
+  const runLine = (
+    <RunFeedback
+      running={scored.running}
+      mic={scored.mic}
+      result={
+        runScore && {
+          clean: runScore.clean,
+          text: runScore.played
+            ? `${runScore.right} of ${runScore.total} notes in time${runScore.clean ? ' · clean' : ''}`
+            : "Didn't catch enough notes to score that one.",
+        }
+      }
+      prompt="Listening… play after the count-in."
+      fallback={rungId === 'keys' ? '' : 'Tap Clean yourself.'}
+    />
+  );
 
   if (loadError) return <p className="text-sm text-destructive">{loadError}</p>;
   if (!tune) return <p className="text-sm text-muted-foreground">Loading the tune…</p>;
@@ -939,6 +1059,11 @@ export default function TunePlayer({
                       <span className="text-muted-foreground">Guide tones </span>
                       <span className="text-primary">{k.tools.map(t => t.guide).join(' ')}</span>
                     </p>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {runButton(`${k.name} roots`, 'Play roots', () => playScored(`${k.name} roots`, 'roots', k.bars, 1))}
+                      {runButton(`${k.name} guides`, 'Play guide tones', () => playScored(`${k.name} guides`, 'guides', k.bars, 1))}
+                    </div>
+                    {runName.startsWith(`${k.name} `) && runLine}
                   </div>
                 ))}
               </div>
@@ -1086,7 +1211,7 @@ export default function TunePlayer({
                           className={cn(
                             'h-5 w-3 cursor-pointer touch-none rounded-full transition-colors pointer-coarse:h-9 pointer-coarse:w-4',
                             inPart ? 'bg-primary' : doneHere > 0 ? 'bg-primary/40' : 'bg-muted',
-                            bar === currentFormBar && 'ring-2 ring-ring'
+                            bar === (runBar ?? currentFormBar) && 'ring-2 ring-ring'
                           )}
                         />
                       );
@@ -1342,6 +1467,12 @@ export default function TunePlayer({
               </Button>
             ) : null}
           </div>
+          {setup.chart !== 'hidden' && setup.chart !== 'chords' && rungId !== 'keys' && (
+            <div className="flex flex-wrap items-center gap-3">
+              {runButton('chart', `Play at ${runBpm}`, playChart)}
+              {runLine}
+            </div>
+          )}
           {/* Stand view: 4 bars a row and chords about 30 px, readable from a music stand */}
           <ol className={cn('grid gap-1.5', standView ? 'grid-cols-4 gap-2' : 'grid-cols-2 sm:grid-cols-4')}>
             {chartBars.map((b, bi) => {
@@ -1371,7 +1502,7 @@ export default function TunePlayer({
                     className={cn(
                       'flex w-full flex-col items-start gap-0.5 rounded-inset border px-2.5 py-2 text-left transition-colors',
                       standView ? 'min-h-24' : 'min-h-16',
-                      b.formBar === currentFormBar ? 'border-primary bg-primary/10' : 'border-border',
+                      b.formBar === (runBar ?? currentFormBar) ? 'border-primary bg-primary/10' : 'border-border',
                       inFocus && 'ring-2 ring-ring',
                       timing && 'hover:bg-muted'
                     )}

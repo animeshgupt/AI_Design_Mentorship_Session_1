@@ -14,9 +14,11 @@
 // Space = Clean, Enter = Next key (when no button or field has focus).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Headphones, Mic, MicOff, PartyPopper, Play, Plus, Repeat, Square, Check, X } from 'lucide-react';
-import { useMicNotes } from '@/components/useMicNotes';
-import { scoreRun, scoreText, type HeardNote, type RunScore } from '@/lib/runScore';
+import { ChevronRight, Headphones, PartyPopper, Play, Plus, Repeat, Square, Check, X } from 'lucide-react';
+import RunFeedback from '@/components/RunFeedback';
+import { usePatternAudio } from '@/components/usePatternAudio';
+import { useScoredRun } from '@/components/useScoredRun';
+import { scoreRun, scoreText, type RunScore } from '@/lib/runScore';
 import { usePracticeData } from '@/components/PracticeData';
 import { CoachSuggestion, useAfterRung } from '@/components/CoachNotes';
 import { Button } from '@/components/ui/button';
@@ -29,6 +31,7 @@ import {
   NEW_KEYS_PER_DAY,
   START_BPM,
   TEMPO_STEP,
+  afterCleanRun,
   dayOf,
   isMinor,
   keyStatus,
@@ -40,139 +43,7 @@ import {
   type PatternKeyRow,
 } from '@/lib/patternCoach';
 import { getConcept } from '@/lib/library';
-import { loadSax, playSaxNote } from '@/lib/saxSampler';
 import { personStorage } from '@/lib/personStorage';
-
-// ─── Playback: alto sax samples and a click, scheduled with Web Audio ─────────────
-
-function usePatternAudio() {
-  const ctxRef = useRef<AudioContext | null>(null);
-  const nodes = useRef<AudioScheduledSourceNode[]>([]);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [playing, setPlaying] = useState(false);
-
-  const stop = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    for (const n of nodes.current) {
-      try {
-        n.stop();
-      } catch {
-        /* already stopped */
-      }
-    }
-    nodes.current = [];
-    setPlaying(false);
-  }, []);
-
-  useEffect(() => {
-    // Fetch the samples as soon as the coach opens, so the first Hear it is the sax
-    void loadSax((ctxRef.current ??= new AudioContext()));
-    return () => {
-      stop();
-      void ctxRef.current?.close();
-      ctxRef.current = null;
-    };
-  }, [stop]);
-
-  const play = useCallback(
-    (midi: number[], bpm: number, feel: 'eighths' | 'quarters', loop: boolean) => {
-      stop();
-      const ctx = (ctxRef.current ??= new AudioContext());
-      void ctx.resume();
-      const beat = 60 / bpm;
-      const step = feel === 'eighths' ? beat / 2 : beat;
-      const out = ctx.createGain();
-      out.gain.value = 0.8;
-      out.connect(ctx.destination);
-
-      const schedule = (t0: number) => {
-        midi.forEach((m, i) => {
-          const t = t0 + i * step;
-          // Slightly detached, like tonguing each note
-          nodes.current.push(playSaxNote(ctx, out, m, t, step * 0.92));
-        });
-        // Click on every beat, accent on the bar
-        const beats = Math.ceil((midi.length * step) / beat);
-        for (let b = 0; b < beats; b++) {
-          const t = t0 + b * beat;
-          const o = ctx.createOscillator();
-          o.frequency.value = b % 4 === 0 ? 1500 : 1000;
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.25, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-          o.connect(g).connect(ctx.destination);
-          o.start(t);
-          o.stop(t + 0.05);
-          nodes.current.push(o);
-        }
-        return beats * beat;
-      };
-
-      setPlaying(true);
-      let t0 = ctx.currentTime + 0.1;
-      const run = () => {
-        const length = schedule(t0);
-        t0 += length;
-        timer.current = setTimeout(
-          () => {
-            if (loop) {
-              nodes.current = [];
-              run();
-            } else setPlaying(false);
-          },
-          (t0 - ctx.currentTime - 0.15) * 1000
-        );
-      };
-      run();
-    },
-    [stop]
-  );
-
-  /**
-   * Clicks only, for you to play along: a bar of count-in, then `beats` more. Calls `onEnd` after
-   * the last one. Returns when the first beat after the count-in sounds, in performance.now() ms.
-   */
-  const countIn = useCallback(
-    (bpm: number, beats: number, onEnd: () => void): number => {
-      stop();
-      const ctx = (ctxRef.current ??= new AudioContext());
-      void ctx.resume();
-      const beat = 60 / bpm;
-      const t0 = ctx.currentTime + 0.15;
-      const all = COUNT_IN + beats;
-      for (let b = 0; b < all; b++) {
-        const t = t0 + b * beat;
-        const o = ctx.createOscillator();
-        // The count-in is higher, so you hear where the line starts
-        o.frequency.value = b < COUNT_IN ? 1800 : b % 4 === 0 ? 1500 : 1000;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(b < COUNT_IN ? 0.3 : 0.18, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-        o.connect(g).connect(ctx.destination);
-        o.start(t);
-        o.stop(t + 0.05);
-        nodes.current.push(o);
-      }
-      setPlaying(true);
-      const first = performance.now() + (t0 + COUNT_IN * beat - ctx.currentTime) * 1000;
-      timer.current = setTimeout(
-        () => {
-          nodes.current = [];
-          setPlaying(false);
-          onEnd();
-        },
-        (t0 + all * beat - ctx.currentTime) * 1000 + 300
-      );
-      return first;
-    },
-    [stop]
-  );
-
-  return { play, countIn, stop, playing };
-}
-
-const COUNT_IN = 4;
 
 // ─── Progress: the server table, or this device until the table exists ────────
 
@@ -276,19 +147,9 @@ export default function PatternCoach({
   const [misses, setMisses] = useState(0);
   const coachTip = useAfterRung();
 
-  // Play with the mic: the notes heard since the line started, and the last run's score
-  const [micOn, setMicOn] = useState(false); // asked for on the first Play, then kept for this card
-  const [running, setRunning] = useState(false);
+  const run = useScoredRun(audio);
+  const running = run.running;
   const [lastScore, setLastScore] = useState<RunScore | null>(null);
-  const heard = useRef<HeardNote[]>([]);
-  const runStart = useRef(0);
-  const mic = useMicNotes(
-    useCallback((midi: number) => {
-      const at = (performance.now() - runStart.current) / 1000;
-      if (at > -0.3) heard.current.push({ midi, at }); // the count-in doesn't count
-    }, []),
-    { enabled: micOn, paused: !running }
-  );
 
   // A new key starts a little under its best (or at the item's tempo)
   const startFor = useCallback(
@@ -300,8 +161,7 @@ export default function PatternCoach({
   );
 
   function goToKey(i: number) {
-    audio.stop();
-    setRunning(false);
+    run.stop();
     setLastScore(null);
     setMisses(0);
     setIndex(i);
@@ -339,21 +199,8 @@ export default function PatternCoach({
   const clean = useCallback(() => {
     const best = Math.max(bestToday ?? 0, bpm);
     setBestToday(best);
-    const hitTarget = bpm >= target.bpm;
-    // Two-day rule: the first clean run at target makes a key "almost"; clean at target again on
-    // a later day makes it learned
-    const almostBefore = keyStatus(keyRow, target.bpm) === 'almost' && !!keyRow && dayOf(keyRow.updatedAt) < dayOf(new Date().toISOString());
-    const nowLearned = hitTarget && almostBefore;
-    if (best > (keyRow?.bestBpm ?? 0) || nowLearned) {
-      void save({
-        itemId,
-        pattern: patternId,
-        writtenKey: stored,
-        bestBpm: Math.max(best, keyRow?.bestBpm ?? 0),
-        reachedTarget: !!keyRow?.reachedTarget || nowLearned,
-        updatedAt: new Date().toISOString(),
-      });
-    }
+    const next = afterCleanRun(keyRow, { itemId, pattern: patternId, writtenKey: stored, bpm, targetBpm: target.bpm });
+    if (next) void save(next);
     setMisses(0);
     if (streak + 1 >= 2) {
       setStreak(0);
@@ -376,26 +223,20 @@ export default function PatternCoach({
   });
   function playRun() {
     if (!line) return;
-    audio.stop();
-    setMicOn(true);
     setLastScore(null);
-    heard.current = [];
     const perBeat = line.feel === 'eighths' ? 2 : 1;
-    const beats = Math.ceil(line.midi.length / perBeat);
     const runBpm = bpm;
-    setRunning(true);
-    runStart.current = audio.countIn(runBpm, beats, () => {
-      setRunning(false);
-      const score = scoreRun(line.midi, heard.current, runBpm, perBeat);
-      setLastScore(score);
-      if (!score.played) return;
-      if (score.clean) handlersForRun.current.clean();
-      else handlersForRun.current.missed();
+    run.start({
+      bpm: runBpm,
+      beats: Math.ceil(line.midi.length / perBeat),
+      onEnd: heard => {
+        const score = scoreRun(line.midi, heard, runBpm, perBeat);
+        setLastScore(score);
+        if (!score.played) return;
+        if (score.clean) handlersForRun.current.clean();
+        else handlersForRun.current.missed();
+      },
     });
-  }
-  function stopRun() {
-    audio.stop();
-    setRunning(false);
   }
 
   const learnedToday = mine.filter(r => r.reachedTarget && dayOf(r.updatedAt) === dayOf(new Date().toISOString())).length;
@@ -512,7 +353,7 @@ export default function PatternCoach({
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {running ? (
-            <Button size="lg" onClick={stopRun}>
+            <Button size="lg" onClick={run.stop}>
               <Square aria-hidden />
               Stop
             </Button>
@@ -534,39 +375,23 @@ export default function PatternCoach({
       </div>
 
       {/* What the mic heard on the last run */}
-      {(running || lastScore || mic.status === 'denied' || mic.status === 'unsupported') && (
-        <p className="flex items-center gap-2 text-sm" aria-live="polite">
-          {mic.status === 'denied' || mic.status === 'unsupported' ? (
-            <>
-              <MicOff aria-hidden className="size-4 text-muted-foreground" />
-              <span className="text-muted-foreground">
-                {mic.status === 'denied' ? 'The mic is blocked for this site.' : "This browser can't use the mic."} Tap Clean or Missed yourself.
-              </span>
-            </>
-          ) : running ? (
-            <>
-              <Mic aria-hidden className="size-4 text-primary" />
-              <span className="text-muted-foreground">Listening… play the line after the count-in.</span>
-              <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <span className="block h-full bg-primary transition-[width]" style={{ width: `${Math.round(mic.level * 100)}%` }} />
-              </span>
-            </>
-          ) : lastScore ? (
-            <>
-              <Mic aria-hidden className={cn('size-4', lastScore.clean ? 'text-success' : 'text-muted-foreground')} />
-              <span className={cn(lastScore.clean ? 'text-success' : 'text-foreground')}>
-                {scoreText(lastScore)}
-                {lastScore.played && (lastScore.clean ? ' · clean' : ' · counted as a miss')}
-              </span>
-            </>
-          ) : null}
-        </p>
-      )}
+      <RunFeedback
+        running={running}
+        mic={run.mic}
+        result={
+          lastScore && {
+            clean: lastScore.clean,
+            text: `${scoreText(lastScore)}${!lastScore.played ? '' : lastScore.clean ? ' · clean' : ' · counted as a miss'}`,
+          }
+        }
+        prompt="Listening… play the line after the count-in."
+        fallback="Tap Clean or Missed yourself."
+      />
 
       {/* Hear it, and move on */}
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         {audio.playing ? (
-          <Button variant="secondary" onClick={audio.stop}>
+          <Button variant="secondary" onClick={run.stop}>
             <Square aria-hidden />
             Stop
           </Button>

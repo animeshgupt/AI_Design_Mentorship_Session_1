@@ -118,8 +118,10 @@ test("the owner's saved plan from before accounts carries over", async ({ page }
   await page.addInitScript(() => localStorage.setItem('practice-days-per-week', '5'));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
-  const keys = await page.evaluate(() => Object.keys(localStorage));
-  expect(keys).toContain('person:00000000-0000-4000-8000-00000000000a:practice-days-per-week');
+  // The heading comes with the page; the move happens a moment later, when the app starts in the browser
+  const storedKeys = () => page.evaluate(() => Object.keys(localStorage));
+  await expect.poll(storedKeys).toContain('person:00000000-0000-4000-8000-00000000000a:practice-days-per-week');
+  const keys = await storedKeys();
   expect(keys).not.toContain('practice-days-per-week');
 });
 

@@ -3,6 +3,7 @@
 // is run, reads return configured:false and the client keeps progress in localStorage.
 
 import { supabase } from './supabase';
+import { ASSIGNMENT_PATTERN } from './assignments';
 import type { PatternKeyRow } from './patternCoach';
 
 function isMissingTable(error: { code?: string; message?: string } | null): boolean {
@@ -24,14 +25,16 @@ const toRow = (r: Row): PatternKeyRow => ({
   updatedAt: r.updated_at,
 });
 
-/** Progress rows, for one item or all. */
+/** Progress rows: everything for one item, or every item's patterns (teacher's work left out: its
+ *  keys aren't a pattern ladder, so goals, plans and the quiz don't count them). */
 export async function fetchPatternProgress(itemId?: string): Promise<{ configured: boolean; rows: PatternKeyRow[] }> {
   let query = supabase.from('pattern_progress').select('*');
   if (itemId) query = query.eq('item_id', itemId);
   const { data, error } = await query;
   if (isMissingTable(error)) return { configured: false, rows: [] };
   if (error) throw new Error(error.message);
-  return { configured: true, rows: (data as Row[]).map(toRow) };
+  const rows = (data as Row[]).map(toRow);
+  return { configured: true, rows: itemId ? rows : rows.filter(r => r.pattern !== ASSIGNMENT_PATTERN) };
 }
 
 /** Save a key's best tempo; reaching the target is sticky unless `reset` (a 1–2 rating). */

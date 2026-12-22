@@ -568,12 +568,40 @@
 **Next step:**
 - Ani looks at it on localhost and checks the sound starts on the iPad
 
+## 2026-12-22 — Mic scoring for tunes and teacher's work
+
+- Teacher's work and your own breakdowns: Play counts you in and scores each key, with the pattern coach's rules. Best tempos and done keys are saved in `pattern_progress`
+- Tunes: Roots, Guide tones, Arpeggios and Other keys can be played with the click and scored; the chart follows along
+- The pattern coach's sound, mic run and result line are now shared (`usePatternAudio`, `useScoredRun`, `RunFeedback`)
+
+**Next step:**
+- Ani tries it with the horn on localhost
+
 ## 2026-12-22 — Foundations menu as a dropdown on mobile
 
 - Library → Foundations on a phone or an upright iPad: the concept comes first; its name is a dropdown that opens the menu, and a pick closes it. The laptop is unchanged
 
 **Next step:**
 - Ani tries it on the phone from the preview link
+
+## 2026-12-22 — Weekly review reads as plain text
+
+- The coach's Markdown (`**bold**`, headings, bullets) no longer shows as raw marks, and its line breaks are kept; this also fixes reviews already saved
+- The coach is now asked for at most three plain sentences, without repeating the suggestions shown as cards below
+- The Coach panel shows the latest review by itself; the Weekly review button is gone, so new reviews come from the Thursday run
+- Coach chat: the empty message box is gone, the review and the messages scroll together, and the input is a capsule with a round Send button
+
+**Next step:**
+- Ani looks at it on localhost before Thursday's first automatic review
+
+## 2026-12-22 — Pre-session check
+
+- Before you start, today's plan checks every item for the notation, sheet music, or video and recording it needs. Icons on each card show what's there; anything missing is listed above the cards with a way to add it
+- Quiz weak spots and coach drills that name a scale or chord with its key now show their notation in the session (it was worked out but hidden)
+- A sheet music upload that fails to save now says so
+
+**Next step:**
+- Ani looks at it on localhost
 
 ## 2026-12-22 — Accounts, on a test copy
 
@@ -583,3 +611,12 @@
 
 **Next step:**
 - Ani sets up Google sign-in on the test project and tries it on localhost
+
+## 2026-12-22 — Accounts, on the live database
+
+- The app is called Blue Bridge in the package, docs and prompt titles, and also opens at bluebridge-app.vercel.app
+- Live database: a copy of every table is kept in the schema `backup_20261222`, then `20261224_people.sql` was run
+- "Not needed" in the pre-session check and teacher's work kept on the device are now remembered per person
+
+**Next step:**
+- Ani signs in once on the live app, then run `20261225_people_required.sql`

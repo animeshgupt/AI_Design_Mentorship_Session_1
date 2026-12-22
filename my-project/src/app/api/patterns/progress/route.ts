@@ -3,6 +3,7 @@ import { fetchPatternProgress, savePatternKey } from '@/lib/patternProgress';
 import { getConcept, getPattern, ladderFor } from '@/lib/library';
 import { fetchGoals, goalItems, markGoalDone } from '@/lib/goals';
 import { fetchPracticeLog } from '@/lib/notion';
+import { ASSIGNMENT_PATTERN } from '@/lib/assignments';
 import { KEYS_TOTAL } from '@/lib/patternCoach';
 
 /**
@@ -31,6 +32,7 @@ async function finishGoal(itemId: string, pattern: string) {
 }
 
 // The pattern coach's progress. GET ?itemId= → { configured, rows }.
+// Teacher's work keeps its keys here too, with pattern "assignment".
 // POST { itemId, pattern, writtenKey, bestBpm, reachedTarget } → { configured, finished? }:
 // finished when that key completes a skill goal that ends at this pattern.
 export async function GET(req: NextRequest) {
@@ -48,7 +50,7 @@ export async function POST(req: NextRequest) {
     if (
       typeof b.itemId !== 'string' ||
       !b.itemId ||
-      !getPattern(b.pattern) ||
+      !(getPattern(b.pattern) || b.pattern === ASSIGNMENT_PATTERN) ||
       typeof b.writtenKey !== 'string' ||
       !/^[A-G](#|b)?$/.test(b.writtenKey) ||
       !Number.isFinite(bestBpm) ||

@@ -164,7 +164,7 @@ export class MockApi {
     'GET /api/tunes/progress': () => ({ body: { rows: [], configured: true } }),
     'GET /api/tunes/prep': () => ({ body: { items: [] } }),
     'GET /api/patterns/progress': () => ({ body: { rows: [], configured: true } }),
-    'POST /api/patterns/progress': () => ({ body: { saved: true } }),
+    'POST /api/patterns/progress': () => ({ body: { configured: true, finished: null } }),
     'POST /api/coach/weekly': () => ({ body: { notes: [] } }),
     'POST /api/coach/override': () => ({ body: { success: true } }),
     'POST /api/chat': () => ({ stream: [{ type: 'text', text: 'Sounds good. ' }, { type: 'text', text: 'Keep the tempo slow and even.' }] }),
