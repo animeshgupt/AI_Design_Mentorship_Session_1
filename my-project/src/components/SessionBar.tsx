@@ -38,7 +38,7 @@ function summary(s: SessionBarState): { title: string; detail?: string } {
 }
 
 /**
- * The session on a phone: a bar pinned to the bottom of Today. The summary opens the whole plan in
+ * The session on a phone: the top row of the bottom bar on Today, above the tabs. The summary opens the whole plan in
  * a sheet; the button beside it starts (or resumes) right away. Wider screens show the Session tile.
  */
 export default function SessionBar({
@@ -55,10 +55,7 @@ export default function SessionBar({
   const { title, detail } = summary(state);
   const notice = state.kind === 'ready' ? state.notice : undefined;
   return (
-    <section
-      aria-label="Session bar"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-material pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgb(0_0_0/0.08)] backdrop-blur-xl backdrop-saturate-150 sm:hidden"
-    >
+    <section aria-label="Session bar" className="border-b border-border">
       {/* The time split by part, as the bar's top edge */}
       {state.kind === 'ready' && (
         <div className="flex h-1 gap-0.5" aria-hidden>

@@ -470,3 +470,9 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the full Session tile in the page, under the goals
 - Reason: Ani asked for a bottom bar that starts the session or expands to show the details
 - Implication: below 640px `SessionBar.tsx` replaces the tile; its sheet renders the same content (`sessionBody` in `PracticeApp.tsx`), so a change to the tile shows in both. iPad and laptop are unchanged
+- Follow-up (2026-12-22): Ani asked for Today, Library and Quiz at the bottom too. On a phone the tabs sit under the session bar on Today, and alone on Library and Quiz; the top bar keeps the name, Coach and theme
+
+**Decision: A tune's cover plays a snippet; the full player opens only in a session** (2026-12-22)
+- Alternative: keep the "Open player" button in the tune's details; or keep the cover on screen with only the sound playing
+- Reason: Ani asked to remove the button and play a snippet from the album art instead. The recordings come from YouTube, whose terms need the video to stay visible, so it takes the cover's place while it plays
+- Implication: `TuneSnippet.tsx` plays about 30 seconds from the first head (`src/lib/tuneSnippet.ts`), the album's own recording first. Play shows on hover, and always on touch screens. The tune ladder is reached from a session's Play along tab

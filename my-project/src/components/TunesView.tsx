@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Disc3, ExternalLink, Target, X } from 'lucide-react';
+import { ExternalLink, Target, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,12 +12,14 @@ import AddFromYouTube from '@/components/AddFromYouTube';
 import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import TunePlayer from '@/components/TunePlayer';
+import TuneSnippet from '@/components/TuneSnippet';
 
 // True at laptop width and up (Tailwind's lg): the tune detail sits beside the grid there,
 // and opens as a sheet over it on tablets and phones (below the grid it was out of sight).
-function useWide(): boolean {
-  const [wide, setWide] = useState(false);
+// Null until measured: opening the sheet for that first moment on a laptop left its invisible
+// backdrop over the page, blocking every click.
+function useWide(): boolean | null {
+  const [wide, setWide] = useState<boolean | null>(null);
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
     const update = () => setWide(mq.matches);
@@ -164,7 +166,6 @@ export default function TunesView({
   const selectedId = selectedProp !== undefined ? selectedProp : ownSelected;
   const setSelectedId = (id: string | null) => (onSelect ? onSelect(id) : setOwnSelected(id));
   const wide = useWide();
-  const [playerOpen, setPlayerOpen] = useState(false);
 
   const loadTunes = useCallback(() => {
     return fetch('/api/tunes')
@@ -198,10 +199,6 @@ export default function TunesView({
   // The tune's detail: shown beside the grid on wide screens, in a sheet on narrow ones
   const detail = selected && (
     <>
-      <Button onClick={() => setPlayerOpen(true)} disabled={!selected.recordings.length} className="self-start pointer-coarse:h-11">
-        <Disc3 aria-hidden />
-        Open player
-      </Button>
               {selected.note && (
                 <p className="rounded-inset bg-muted px-3 py-2 text-sm text-muted-foreground">{selected.note}</p>
               )}
@@ -213,7 +210,9 @@ export default function TunesView({
                 </p>
               )}
               <div className="flex flex-col gap-1.5">
-                <Thumbnail key={selected.id} tune={selected} className="mx-auto max-w-64" />
+                <TuneSnippet key={selected.id} tune={selected}>
+                  <Thumbnail tune={selected} />
+                </TuneSnippet>
                 {selected.albumArt && (
                   <small className="text-center text-muted-foreground">
                     {selected.albumArt.album} · {selected.albumArt.artist}
@@ -385,7 +384,7 @@ export default function TunesView({
       </div>
 
       {/* Tablets and phones: the same detail as a sheet over the grid */}
-      <Dialog open={!!selected && !wide} onOpenChange={o => !o && setSelectedId(null)}>
+      <Dialog open={!!selected && wide === false} onOpenChange={o => !o && setSelectedId(null)}>
         <DialogContent className="flex max-h-[90vh] flex-col gap-4 sm:max-w-lg">
           {selected && (
             <>
@@ -394,22 +393,6 @@ export default function TunesView({
                 <DialogDescription>{subtitle}</DialogDescription>
               </DialogHeader>
               <div className="-mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto px-1">{detail}</div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* The tune player outside a session: listen, loop and work the ladder any time */}
-      <Dialog open={playerOpen && !!selected} onOpenChange={setPlayerOpen}>
-        <DialogContent className="flex h-[92vh] max-w-none flex-col gap-4 sm:max-w-5xl">
-          {selected && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{selected.title}</DialogTitle>
-              </DialogHeader>
-              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-                <TunePlayer key={selected.id} tuneId={selected.id} />
-              </div>
             </>
           )}
         </DialogContent>

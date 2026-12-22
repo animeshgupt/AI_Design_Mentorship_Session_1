@@ -717,17 +717,16 @@ function PracticeAppInner() {
           };
 
   return (
-    <div className="flex flex-col gap-6 pb-20 max-sm:pb-28">
-      {/* Top bar: app name, the three tabs, theme toggle. Sticks to the top as you scroll */}
+    <div className={cn('flex flex-col gap-6 pb-20', view === 'home' ? 'max-sm:pb-40' : 'max-sm:pb-24')}>
+      {/* Top bar: app name, the three tabs, theme toggle. Sticks to the top as you scroll. On a phone
+          the tabs are at the bottom instead (below) */}
       {/* A translucent bar, like an iOS navigation bar. Once the large title scrolls away, its
           small version shows here */}
       <header className="sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 border-b border-border bg-material px-4 py-2 backdrop-blur-xl backdrop-saturate-150 lg:-mx-8 lg:-mt-8 lg:px-8">
-        <span className="hidden min-w-28 font-heading text-lg font-bold text-foreground sm:inline">
+        <span className="min-w-28 font-heading text-lg font-bold text-foreground max-sm:flex-1">
           {condensed ? pageTitle : 'Blue Bridge'}
         </span>
-        <div className="flex min-w-0 flex-1 sm:justify-center">
-          {/* On a phone the tabs you're not on show just their icon, so all three fit beside the
-              Coach and theme buttons */}
+        <div className="flex min-w-0 flex-1 justify-center max-sm:hidden">
           <nav aria-label="Main" className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-control bg-secondary p-0.5">
             {TABS.map(({ tab, label, icon: Icon }) => {
               const active = tabOf(view) === tab;
@@ -738,12 +737,12 @@ function PracticeAppInner() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setView(tab === 'library' ? lastLibrary : tab)}
                   className={cn(
-                    'flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-sm font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] pointer-coarse:min-h-11 sm:px-4',
+                    'flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-4 py-1.5 text-sm font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] pointer-coarse:min-h-11',
                     active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <Icon className="size-4" aria-hidden />
-                  <span className={cn(!active && 'sr-only sm:not-sr-only')}>{label}</span>
+                  {label}
                 </button>
               );
             })}
@@ -831,20 +830,42 @@ function PracticeAppInner() {
         )}
       </div>
 
-      {/* The session on a phone: a bar in reach of your thumb, and its details in a sheet */}
-      {view === 'home' && (
-        <>
+      {/* A phone's bottom bar, in reach of your thumb: the session (on Today), then the tabs */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgb(0_0_0/0.08)] backdrop-blur-xl backdrop-saturate-150 sm:hidden">
+        {view === 'home' && (
           <SessionBar state={barState} onExpand={() => setSessionOpen(true)} onStart={startSession} onBuild={() => generateBrief()} />
-          <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
-            {/* Solid, so the bar behind doesn't show through */}
-            <DialogContent className="bg-popover">
-              <DialogHeader>
-                <DialogTitle>Session</DialogTitle>
-              </DialogHeader>
-              {sessionBody}
-            </DialogContent>
-          </Dialog>
-        </>
+        )}
+        <nav aria-label="Main" className="grid grid-cols-3 px-2">
+          {TABS.map(({ tab, label, icon: Icon }) => {
+            const active = tabOf(view) === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => setView(tab === 'library' ? lastLibrary : tab)}
+                className={cn(
+                  'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97]',
+                  active ? 'text-primary' : 'text-muted-foreground'
+                )}
+              >
+                <Icon className="size-5" aria-hidden />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+      {view === 'home' && (
+        <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
+          {/* Solid, so the bar behind doesn't show through */}
+          <DialogContent className="bg-popover">
+            <DialogHeader>
+              <DialogTitle>Session</DialogTitle>
+            </DialogHeader>
+            {sessionBody}
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Music Coach — docked right-hand panel, opened from the Coach button in the top bar */}
