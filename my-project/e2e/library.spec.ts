@@ -154,7 +154,8 @@ test('@mobile tunes: Play is on the cover without hovering', async ({ page, api,
   await expect(play).toBeVisible();
 });
 
-test('foundations: the menu is a side panel that closes on a pick', async ({ page }) => {
+test('@mobile foundations: on a phone the menu is a side panel that closes on a pick', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?view=foundations');
   // The page opens on the concept alone
   const search = page.getByRole('searchbox', { name: 'Search foundations' });
@@ -181,11 +182,11 @@ test('foundations: the menu is a side panel that closes on a pick', async ({ pag
   await expect(browse).toBeFocused();
 });
 
-test('@mobile foundations: below 1024px the menu stays on the page', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('foundations: on a laptop the menu sits beside the concept', async ({ page }) => {
   await page.goto('/?view=foundations');
-  await expect(page.getByRole('searchbox', { name: 'Search foundations' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Browse' })).toBeHidden();
-  await page.getByRole('button', { name: 'Ionian' }).first().click();
-  await expect(page.locator('[data-slot=card-title]')).toHaveText(/Ionian/);
+  await page.getByRole('button', { name: 'Lydian', exact: true }).click();
+  await expect(page.locator('[data-slot=card-title]')).toHaveText('Lydian');
+  await page.getByRole('searchbox', { name: 'Search foundations' }).fill('zzzz');
+  await expect(page.getByText('Nothing matches.')).toBeVisible();
 });

@@ -180,13 +180,13 @@ invisible layer over the page that blocked every click.
 
 ## 9. Foundations (Library) · `e2e/library.spec.ts`
 
-Library → Foundations → Browse → pick a concept from the side panel → formula, chords, notes to play, ways to practise.
-Below 1024px there is no panel: the menu sits above the concept.
+Library → Foundations → pick a concept → formula, chords, notes to play, ways to practise.
+Below 1024px the menu is a side panel, opened with Browse.
 
 | State | Expected | Test |
 |---|---|---|
-| Happy | A concept opens with its formula; picking one closes the panel | ✓ |
-| Small screens | The menu is on the page, with no Browse button | ✓ |
+| Happy | A concept opens beside the menu | ✓ |
+| Small screens | Browse opens the menu as a side panel; picking a concept closes it | ✓ |
 | Empty search | "Nothing matches." | ✓ |
 
 ## 10. Coach chat · `e2e/coach-chat.spec.ts`

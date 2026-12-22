@@ -471,7 +471,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani asked to remove the button and play a snippet from the album art instead. The recordings come from YouTube, whose terms need the video to stay visible, so it takes the cover's place while it plays
 - Implication: `TuneSnippet.tsx` plays about 30 seconds from the first head (`src/lib/tuneSnippet.ts`), the album's own recording first. Play shows on hover, and always on touch screens. The tune ladder is reached from a session's Play along tab
 
-**Decision: On wide screens the Foundations menu is a side panel, opened with Browse** (2026-12-22)
-- Alternatives: keep the menu always beside the concept; dock the panel so the page makes room for it
-- Reason: Ani asked for the page to focus on the content instead of a long menu
-- Implication: from 1024px the page shows only the concept. Browse slides the menu in from the left, and picking a concept, Escape or a click outside closes it. Below 1024px the menu stays on the page above the concept
+**Decision: On small screens the Foundations menu is a side panel, opened with Browse** (2026-12-22)
+- Alternative: use the panel on the laptop too (built first, then dropped)
+- Reason: on a phone the long menu pushed the concept far down the page. Ani wants the page to focus on the content, and the change on mobile only
+- Implication: below 1024px (phone, upright iPad) Browse slides the menu in from the left, and picking a concept, Escape or a tap outside closes it. From 1024px the menu stays beside the concept

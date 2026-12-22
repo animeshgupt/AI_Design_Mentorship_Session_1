@@ -122,7 +122,7 @@ const inputClass =
 
 // Read-only browser for the foundations library (data/library/library.json):
 // pick a concept from the menu, see its formula, relations and patterns. On wide screens
-// (1024px+) the menu is a side panel, opened from the concept's card; below that it sits above it.
+// (1024px+) the menu sits on the left; below that it's a side panel, opened from the concept's card.
 export default function FoundationsView({
   initialConceptId,
   onOpenItem,
@@ -214,7 +214,7 @@ export default function FoundationsView({
                     }}
                     aria-current={c.id === selectedId ? 'true' : undefined}
                     className={cn(
-                      'w-full rounded-control px-2 py-1 text-left text-sm hover:bg-muted',
+                      'w-full rounded-control px-2 py-1 text-left text-sm hover:bg-muted max-lg:pointer-coarse:min-h-11',
                       c.id === selectedId ? 'bg-secondary text-secondary-foreground' : 'text-foreground',
                     )}
                   >
@@ -248,8 +248,10 @@ export default function FoundationsView({
           initialFocus={() => panelRef.current?.querySelector<HTMLElement>('[aria-current]') ?? true}
           className={cn(
             'flex flex-col gap-3 bg-popover',
-            // A panel on the left edge instead of the usual centred card
-            'sm:inset-y-0 sm:left-0 sm:h-dvh sm:max-h-none sm:w-88 sm:translate-x-0 sm:translate-y-0 sm:rounded-none! sm:border-y-0 sm:border-l-0',
+            // A panel on the left edge instead of the usual bottom sheet or centred card
+            'inset-y-0 right-auto left-0 h-dvh max-h-none w-88 max-w-[85vw] rounded-none! border-y-0 border-l-0 pt-5 *:data-grabber:hidden',
+            'data-starting-style:-translate-x-full data-starting-style:translate-y-0 data-ending-style:-translate-x-full data-ending-style:translate-y-0',
+            'sm:inset-y-0 sm:left-0 sm:max-h-none sm:w-88 sm:translate-x-0 sm:translate-y-0',
             'sm:data-starting-style:-translate-x-full sm:data-starting-style:translate-y-0 sm:data-starting-style:scale-100 sm:data-starting-style:opacity-100',
             'sm:data-ending-style:-translate-x-full sm:data-ending-style:translate-y-0 sm:data-ending-style:scale-100 sm:data-ending-style:opacity-100',
           )}
@@ -258,8 +260,8 @@ export default function FoundationsView({
           {menu}
         </DialogContent>
       </Dialog>
-      <div className="flex flex-col gap-4">
-        <Card className="lg:hidden">
+      <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+        <Card className="hidden lg:flex">
           <CardContent className="flex flex-col gap-3">
             {menu}
           </CardContent>
@@ -271,7 +273,7 @@ export default function FoundationsView({
               <Button
                 variant="secondary"
                 size="sm"
-                className="mb-3 hidden justify-self-start lg:inline-flex"
+                className="mb-3 justify-self-start lg:hidden"
                 aria-haspopup="dialog"
                 aria-expanded={menuOpen}
                 onClick={openMenu}

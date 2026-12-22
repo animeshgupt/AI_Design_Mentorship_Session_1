@@ -560,9 +560,9 @@
 **Next step:**
 - Ani checks on the iPad that one tap starts the sound (Safari may ask for a second tap on the video)
 
-## 2026-12-22 — Foundations menu as a side panel
+## 2026-12-22 — Foundations menu as a side panel on mobile
 
-- Library → Foundations on a laptop or a sideways iPad: the concept fills the page; Browse opens the menu from the left and a pick closes it. The phone is unchanged
+- Library → Foundations on a phone or an upright iPad: the concept comes first; Browse opens the menu from the left and a pick closes it. The laptop is unchanged
 
 **Next step:**
-- Ani tries it on localhost and says whether the panel should stay open after a pick
+- Ani tries it on the phone from the preview link
