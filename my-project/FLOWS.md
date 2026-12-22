@@ -1,6 +1,6 @@
 # Flows
 
-Every journey through Jazz Coach, start to finish, with the states that usually get skipped.
+Every journey through Blue Bridge, start to finish, with the states that usually get skipped.
 Each flow has end-to-end tests in `e2e/` (Playwright). When a flow changes, change it here and
 in its test file in the same pull request.
 
@@ -23,7 +23,7 @@ Pro 11 (the target device) and an iPhone 13.
 
 ## What this app doesn't have (on purpose, for now)
 
-Jazz Coach is one person's app behind one shared password (`APP_PASSWORD`). So there is **no
+Blue Bridge is one person's app behind one shared password (`APP_PASSWORD`). So there is **no
 sign-up, no forgot-password, no accounts and no log out**, and "user A opening user B's data"
 can't happen. The permission that matters is: without the password, no page and no API hands out
 data or takes a write. That is flow 1. If the app ever gets a second user, sign-up, reset, log
