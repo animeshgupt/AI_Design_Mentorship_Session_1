@@ -534,3 +534,11 @@
 
 **Next step:**
 - Ani adds the two repo secrets and makes the check required for main
+
+## 2026-12-22 — Play a snippet from a tune's cover
+
+- Tunes: "Open player" is gone; hover the cover (or tap it on iPad) to hear about 30 seconds from the start of the melody. Stop ends it early
+- Fixed: opening a tune from its link on a laptop left an invisible layer that blocked every click
+
+**Next step:**
+- Ani checks on the iPad that one tap starts the sound (Safari may ask for a second tap on the video)

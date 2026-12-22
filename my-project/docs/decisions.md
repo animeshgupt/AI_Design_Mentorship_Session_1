@@ -440,3 +440,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternatives: keep the explanations behind an info icon; keep the three wide goal tiles
 - Reason: Ani asked for a cleaner look, then for goals as a thin strip of chips for all goals with smaller thumbnails
 - Implication: lines that explained a feature, repeated a title or described a picture are gone (rule in `CLAUDE.md` › UI Conventions › Words). Goal chips show the cover, name and progress line; the next step, listening count and full plan are in the goal sheet. The Adaptive coach switch moved from Today to the Coach panel
+
+**Decision: A tune's cover plays a snippet; the full player opens only in a session** (2026-12-22)
+- Alternative: keep the "Open player" button in the tune's details; or keep the cover on screen with only the sound playing
+- Reason: Ani asked to remove the button and play a snippet from the album art instead. The recordings come from YouTube, whose terms need the video to stay visible, so it takes the cover's place while it plays
+- Implication: `TuneSnippet.tsx` plays about 30 seconds from the first head (`src/lib/tuneSnippet.ts`), the album's own recording first. Play shows on hover, and always on touch screens. The tune ladder is reached from a session's Play along tab
