@@ -49,7 +49,7 @@ export async function setRungDone(
 ): Promise<{ configured: boolean }> {
   const match = { tune_id: row.tuneId, start_bar: row.startBar, end_bar: row.endBar, rung: row.rung };
   const { error } = done
-    ? await supabase.from('tune_progress').upsert({ ...match, completed_at: new Date().toISOString() })
+    ? await supabase.from('tune_progress').upsert({ ...match, completed_at: new Date().toISOString() }, { onConflict: 'owner,tune_id,start_bar,end_bar,rung' })
     : await supabase.from('tune_progress').delete().match(match);
   if (isMissingTable(error)) return { configured: false };
   if (error) throw new Error(error.message);

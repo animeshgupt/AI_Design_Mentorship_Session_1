@@ -16,7 +16,8 @@ const require = createRequire(path.join(root, 'package.json'));
 // Fake credentials and hosts: a call that slipped past the fakes would fail, not touch real data
 Object.assign(process.env, {
   NEXT_PUBLIC_SUPABASE_URL: 'http://supabase.test',
-  SUPABASE_SERVICE_ROLE_KEY: 'test',
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test',
+  SUPABASE_SERVICE_ROLE_KEY: 'test-service',
   NOTION_API_KEY: 'test',
   NOTION_DATABASE_ID: 'test-db',
   ANTHROPIC_API_KEY: 'test',

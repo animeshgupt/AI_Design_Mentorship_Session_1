@@ -5,10 +5,12 @@
 # required in GitHub's branch protection for main so a failing flow blocks the merge.
 #
 # The browser answers every /api call from a fake backend, so the tests never touch your real
-# Notion, Supabase or Claude data. Only sign-in and the 401 checks talk to the real server.
+# Supabase or Claude data. Only sign-in and the 401 checks talk to the real server. Previews use the
+# test Supabase project, never the real one.
 #
 # Secrets (Settings › Secrets and variables › Actions):
-#   E2E_APP_PASSWORD                 the APP_PASSWORD set on Vercel (Preview)
+#   E2E_SUPABASE_URL, E2E_SUPABASE_KEY   the test project's address and publishable key
+#   E2E_EMAIL, E2E_PASSWORD              the test account in that project
 #   VERCEL_AUTOMATION_BYPASS_SECRET  Vercel › jazzcoach › Settings › Deployment Protection ›
 #                                    Protection Bypass for Automation (previews sit behind Vercel sign-in)
 
@@ -39,7 +41,10 @@ jobs:
         working-directory: my-project
     env:
       E2E_BASE_URL: ${{ github.event.deployment_status.target_url }}
-      E2E_APP_PASSWORD: ${{ secrets.E2E_APP_PASSWORD }}
+      E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      E2E_SUPABASE_KEY: ${{ secrets.E2E_SUPABASE_KEY }}
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
       - uses: actions/checkout@v4
@@ -49,8 +54,9 @@ jobs:
       - name: Check the secrets are set
         run: |
           missing=""
-          [ -z "$E2E_APP_PASSWORD" ] && missing="$missing E2E_APP_PASSWORD"
-          [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ] && missing="$missing VERCEL_AUTOMATION_BYPASS_SECRET"
+          for name in E2E_SUPABASE_URL E2E_SUPABASE_KEY E2E_EMAIL E2E_PASSWORD VERCEL_AUTOMATION_BYPASS_SECRET; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
           if [ -n "$missing" ]; then
             echo "::error::Add these repository secrets first:$missing (see the top of .github/workflows/e2e.yml)"
             exit 1

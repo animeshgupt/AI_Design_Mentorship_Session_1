@@ -41,6 +41,7 @@ import {
 } from '@/lib/patternCoach';
 import { getConcept } from '@/lib/library';
 import { loadSax, playSaxNote } from '@/lib/saxSampler';
+import { personStorage } from '@/lib/personStorage';
 
 // ─── Playback: alto sax samples and a click, scheduled with Web Audio ─────────────
 
@@ -179,7 +180,7 @@ const localKey = (itemId: string) => `pattern-progress:${itemId}`;
 
 function readLocal(itemId: string): PatternKeyRow[] {
   try {
-    return JSON.parse(localStorage.getItem(localKey(itemId)) ?? '[]');
+    return JSON.parse(personStorage.getItem(localKey(itemId)) ?? '[]');
   } catch {
     return [];
   }
@@ -235,7 +236,7 @@ export default function PatternCoach({
         if (j.configured) {
           // Move anything saved on this device into the table
           for (const r of local) await fetch('/api/patterns/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) });
-          if (local.length) localStorage.removeItem(localKey(itemId));
+          if (local.length) personStorage.removeItem(localKey(itemId));
           const merged = new Map<string, PatternKeyRow>();
           for (const r of [...(j.rows as PatternKeyRow[]), ...local]) merged.set(`${r.pattern}:${r.writtenKey}`, r);
           loaded([...merged.values()], true);
@@ -329,7 +330,7 @@ export default function PatternCoach({
     } catch {
       setInDb(false);
       const local = readLocal(itemId).filter(r => !(r.pattern === next.pattern && r.writtenKey === next.writtenKey));
-      localStorage.setItem(localKey(itemId), JSON.stringify([...local, next]));
+      personStorage.setItem(localKey(itemId), JSON.stringify([...local, next]));
     }
   }
 

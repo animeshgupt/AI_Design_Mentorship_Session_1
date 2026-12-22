@@ -26,6 +26,7 @@ import { Meter } from '@/components/HomeWidgets';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PrepPicker, type PrepResponse } from '@/components/TunePrep';
 import { MIGRATION_NOTE, usePracticeData } from '@/components/PracticeData';
+import { personStorage } from '@/lib/personStorage';
 
 const MAX_ACTIVE = 3;
 const PRETICK = 3; // a new tune goal starts with the coach's top 3 ticked
@@ -60,14 +61,14 @@ function useLadderRows(): ProgressRow[] {
 const DAYS_KEY = 'practice-days-per-week';
 function usePracticeDays(): [number, (n: number) => void] {
   const [days, setDays] = useState(() => {
-    const n = typeof window === 'undefined' ? NaN : Number(localStorage.getItem(DAYS_KEY));
+    const n = typeof window === 'undefined' ? NaN : Number(personStorage.getItem(DAYS_KEY));
     return n >= 1 && n <= 7 ? n : 5;
   });
   return [
     days,
     (n: number) => {
       const v = Math.min(7, Math.max(1, Math.round(n) || 5));
-      localStorage.setItem(DAYS_KEY, String(v));
+      personStorage.setItem(DAYS_KEY, String(v));
       setDays(v);
     },
   ];
@@ -79,7 +80,7 @@ function ListenTask({ tune, rows, compact = false }: { tune: Tune; rows: Progres
   const key = `tune-listens:${tune.id}`;
   const [listens, setListens] = useState<string[]>(() => {
     try {
-      return typeof window === 'undefined' ? [] : JSON.parse(localStorage.getItem(key) ?? '[]');
+      return typeof window === 'undefined' ? [] : JSON.parse(personStorage.getItem(key) ?? '[]');
     } catch {
       return [];
     }
@@ -93,7 +94,7 @@ function ListenTask({ tune, rows, compact = false }: { tune: Tune; rows: Progres
   async function listened() {
     const next = [...listens, nextRec.youtubeId!];
     setListens(next);
-    localStorage.setItem(key, JSON.stringify(next));
+    personStorage.setItem(key, JSON.stringify(next));
     if (next.length >= 3 && new Set(next).size >= 2) {
       await fetch('/api/tunes/progress', {
         method: 'POST',

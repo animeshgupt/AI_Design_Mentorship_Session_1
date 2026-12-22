@@ -291,6 +291,8 @@ export async function globalFetch(input: string | URL | Request, init?: RequestI
     });
   }
   if (url.startsWith('https://www.googleapis.com/youtube/')) return json({ items: [] });
+  // Scheduled work asks who has an account; the tests' database holds one person
+  if (url === 'http://supabase.test/rest/v1/people?select=id') return json([{ id: '00000000-0000-4000-8000-00000000000a' }]);
   throw new Error(`Unexpected network call in a test: ${url}`);
 }
 

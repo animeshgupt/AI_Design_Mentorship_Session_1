@@ -49,6 +49,7 @@ import {
 import { usePracticeData } from '@/components/PracticeData';
 import { CoachSuggestion, useAfterRung } from '@/components/CoachNotes';
 import { loadYouTubeApi, markUnplayable, playableOrder, UNPLAYABLE_CODES, type YTPlayer } from '@/lib/youtubePlayer';
+import { personStorage } from '@/lib/personStorage';
 
 // ---------- data ----------
 type Timing = {
@@ -166,7 +167,7 @@ export default function TunePlayer({
   const [override, setOverride] = useState(false); // past the 2-a-day cap, on purpose
   const [listens, setListens] = useState<string[]>(() => {
     try {
-      return typeof window === 'undefined' ? [] : JSON.parse(localStorage.getItem(`tune-listens:${tuneId}`) ?? '[]');
+      return typeof window === 'undefined' ? [] : JSON.parse(personStorage.getItem(`tune-listens:${tuneId}`) ?? '[]');
     } catch {
       return [];
     }
@@ -214,7 +215,7 @@ export default function TunePlayer({
     const local = (): ProgressRow[] => {
       const read = (k: string) => {
         try {
-          return JSON.parse(localStorage.getItem(k) ?? '[]');
+          return JSON.parse(personStorage.getItem(k) ?? '[]');
         } catch {
           return [];
         }
@@ -257,8 +258,8 @@ export default function TunePlayer({
           )
         );
         if (results.every(Boolean)) {
-          localStorage.removeItem(localKey);
-          localStorage.removeItem(oldKey);
+          personStorage.removeItem(localKey);
+          personStorage.removeItem(oldKey);
         }
       })
       .catch(() => setRows(local()));
@@ -320,7 +321,7 @@ export default function TunePlayer({
     if (!approxKey) return { start: null, bpm: defaultBpm };
     if (approxKey in approxSettings) return approxSettings[approxKey];
     try {
-      return JSON.parse(localStorage.getItem(approxKey) ?? 'null') ?? { start: null, bpm: defaultBpm };
+      return JSON.parse(personStorage.getItem(approxKey) ?? 'null') ?? { start: null, bpm: defaultBpm };
     } catch {
       return { start: null, bpm: defaultBpm };
     }
@@ -329,7 +330,7 @@ export default function TunePlayer({
     if (!approxKey) return;
     const clean = { start: next.start === null ? null : Math.max(0, Math.round(next.start * 100) / 100), bpm: Math.min(400, Math.max(30, Math.round(next.bpm))) };
     setApproxSettings(s => ({ ...s, [approxKey]: clean }));
-    localStorage.setItem(approxKey, JSON.stringify(clean));
+    personStorage.setItem(approxKey, JSON.stringify(clean));
     resetCallResponse();
   }
   // t: the click's timestamp (ms)
@@ -561,7 +562,7 @@ export default function TunePlayer({
     const key = ladderKeyOf(p);
     if (key in ladders) return ladders[key];
     try {
-      return JSON.parse(localStorage.getItem(key) ?? 'null');
+      return JSON.parse(personStorage.getItem(key) ?? 'null');
     } catch {
       return null;
     }
@@ -571,8 +572,8 @@ export default function TunePlayer({
   function saveLadder(next: { rung: number; clean: number } | null) {
     if (ladderKey) setLadders(l => ({ ...l, [ladderKey]: next }));
     if (ladderKey) {
-      if (next) localStorage.setItem(ladderKey, JSON.stringify(next));
-      else localStorage.removeItem(ladderKey);
+      if (next) personStorage.setItem(ladderKey, JSON.stringify(next));
+      else personStorage.removeItem(ladderKey);
     }
     if (next) setRate(LADDER[next.rung]);
   }
@@ -588,7 +589,7 @@ export default function TunePlayer({
     const next = [...listensRef.current, id];
     listensRef.current = next;
     setListens(next);
-    localStorage.setItem(listensKey, JSON.stringify(next));
+    personStorage.setItem(listensKey, JSON.stringify(next));
     // Listening done (3 plays, 2+ recordings): tick the Listen rung once
     if (!listenedRef.current && next.length >= LISTENS_NEEDED && new Set(next).size >= RECORDINGS_NEEDED) {
       listenedRef.current = true;
@@ -645,7 +646,7 @@ export default function TunePlayer({
       refreshPractice();
     } catch {
       setProgressInDb(false);
-      localStorage.setItem(localKey, JSON.stringify(next));
+      personStorage.setItem(localKey, JSON.stringify(next));
     } finally {
       setSaving(false);
     }

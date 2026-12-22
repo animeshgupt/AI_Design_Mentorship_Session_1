@@ -89,7 +89,8 @@ The **session brief** replaces a plain list: sequenced items, time per item, one
 
 **Key connection decisions:**
 - Notion API: read inventory + append dated session entry to each practiced item's own page
-- Supabase: server-side only, service role key, all calls in API routes — never imported in client components
+- Supabase: server-side only, all calls in API routes — never imported in client components. `src/lib/supabase.ts` runs every query as the signed-in person and the database's rules pick their rows; the service role key is only for scheduled work, inside `asPerson()`. A new table needs an `owner` column and the "Your own rows" policy (copy `supabase/migrations/20261224_people.sql`)
+- Browser storage: anything about a person's practice goes through `src/lib/personStorage.ts`, never plain `localStorage` (device settings only)
 - Claude API: two uses — plan generation (structured output) + session chat (tool calls + coaching)
 - YouTube Data API v3: one call per plan generation, returns a direct link for the weakest item (not a search query)
 

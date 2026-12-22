@@ -3,6 +3,7 @@
 // and tempo changes. Cleared once the session is logged or discarded, or a new plan replaces it.
 
 import { localDateKey } from '@/lib/dates';
+import { personStorage } from '@/lib/personStorage';
 
 export type SavedSession<Item = unknown> = {
   items: Item[];
@@ -17,7 +18,7 @@ const PREFIX = 'jazz-coach:session:';
 
 export function loadSession<Item>(): SavedSession<Item> | null {
   try {
-    const raw = localStorage.getItem(PREFIX + localDateKey());
+    const raw = personStorage.getItem(PREFIX + localDateKey());
     return raw ? (JSON.parse(raw) as SavedSession<Item>) : null;
   } catch {
     return null;
@@ -27,10 +28,10 @@ export function loadSession<Item>(): SavedSession<Item> | null {
 export function saveSession<Item>(session: SavedSession<Item>) {
   try {
     // Only today's session is worth resuming; drop earlier days'
-    for (const k of Object.keys(localStorage)) {
-      if (k.startsWith(PREFIX) && k !== PREFIX + localDateKey()) localStorage.removeItem(k);
+    for (const k of personStorage.keys()) {
+      if (k.startsWith(PREFIX) && k !== PREFIX + localDateKey()) personStorage.removeItem(k);
     }
-    localStorage.setItem(PREFIX + localDateKey(), JSON.stringify(session));
+    personStorage.setItem(PREFIX + localDateKey(), JSON.stringify(session));
   } catch {
     // Storage unavailable (private mode etc.): the session just won't survive a refresh
   }
@@ -38,7 +39,7 @@ export function saveSession<Item>(session: SavedSession<Item>) {
 
 export function clearSession() {
   try {
-    localStorage.removeItem(PREFIX + localDateKey());
+    personStorage.removeItem(PREFIX + localDateKey());
   } catch {
     // nothing to clear
   }

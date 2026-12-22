@@ -49,7 +49,7 @@ export async function savePatternKey(row: {
     best_bpm: Math.round(row.bestBpm),
     reached_target: row.reachedTarget,
     updated_at: new Date().toISOString(),
-  });
+  }, { onConflict: 'owner,item_id,pattern,written_key' });
   if (isMissingTable(error)) return { configured: false };
   if (error) throw new Error(error.message);
   return { configured: true };

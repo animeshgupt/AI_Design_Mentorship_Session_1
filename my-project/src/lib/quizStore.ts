@@ -34,7 +34,7 @@ export async function saveQuizAnswer(cardKey: string, right: boolean, today: str
   const { configured, rows } = await fetchQuizRows();
   const row = afterAnswer(rows.find(r => r.card_key === cardKey) ?? null, cardKey, right, today, { practice });
   if (!configured) return { saved: false, row };
-  const { error } = await supabase.from('quiz_cards').upsert(row, { onConflict: 'card_key' });
+  const { error } = await supabase.from('quiz_cards').upsert(row, { onConflict: 'owner,card_key' });
   if (error) {
     if (isMissingTable(error)) return { saved: false, row };
     throw error;
@@ -100,7 +100,7 @@ export async function markQuizDay(today: string, cards: number, correct: number)
   }
   const prev = existing?.[0] as { cards: number; correct: number } | undefined;
   const row = { day: today, cards: Math.max(cards, prev?.cards ?? 0), correct: Math.max(correct, prev?.correct ?? 0), completed_at: new Date().toISOString() };
-  const { error } = await supabase.from('quiz_days').upsert(row, { onConflict: 'day' });
+  const { error } = await supabase.from('quiz_days').upsert(row, { onConflict: 'owner,day' });
   if (error) {
     if (isMissingTable(error)) return null;
     throw error;
