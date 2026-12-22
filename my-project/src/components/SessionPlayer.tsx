@@ -451,14 +451,11 @@ export default function SessionPlayer({
           </Button>
         </>
       ) : (
-        // Empty state: say what goes here and give the one action
+        // Empty state: the one action says what goes here
         <div className="flex w-full flex-col items-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center">
           <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
-          <p className="max-w-xs text-sm text-muted-foreground">
-            Add a photo or screenshot of the part you&apos;re working on — it stays attached to this item.
-          </p>
           <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-            {uploading ? 'Uploading…' : 'Upload image'}
+            {uploading ? 'Uploading…' : 'Add sheet music'}
           </Button>
         </div>
       )}
@@ -495,7 +492,7 @@ export default function SessionPlayer({
       <div className="flex flex-col gap-2">
         {/* Guardrail (CLAUDE.md): the video is a candidate, not a confirmed match */}
         <p className="text-center text-xs text-muted-foreground">
-          Suggested — verify it actually matches <span className="font-medium">{current.topic}</span>
+          Suggested: check it matches <span className="font-medium">{current.topic}</span>
         </p>
         <div className="aspect-video w-full overflow-hidden rounded-inset border border-border">
           <iframe
@@ -507,7 +504,6 @@ export default function SessionPlayer({
             allowFullScreen
           />
         </div>
-        <p className="text-center text-xs text-muted-foreground">{youtube!.title}</p>
       </div>
     ),
     sheet: sheetPanel,
@@ -566,8 +562,7 @@ export default function SessionPlayer({
           <div className="mb-4 flex flex-col gap-3 rounded-inset border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
             <p className="text-foreground">
               You&apos;ve practiced {doneSoFar} of {sessionItems.length} items
-              {currentCounts ? ', counting the one you\'re on' : ''}. Log what you&apos;ve done so far, or discard the
-              whole session?
+              {currentCounts ? ', counting the one you\'re on' : ''}.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={logSoFar} className="pointer-coarse:h-11">
@@ -616,9 +611,6 @@ export default function SessionPlayer({
         <div className="flex flex-col gap-6 rounded-surface border border-border bg-card px-4 py-6 sm:px-8 sm:py-8">
           {/* Item header — what to practice and why */}
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-2 text-center">
-            <span className="text-sm font-semibold text-muted-foreground">
-              {PART_LABEL[partOf(current)]}
-            </span>
             <h2 className="text-2xl text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
             {!!current.assignment?.howTo.length && (
@@ -808,7 +800,6 @@ export default function SessionPlayer({
         log={log}
         plan={briefAsPlanText(sessionItems)}
         onApplyProposal={applyProposal}
-        subtitle="Edit today's plan on the fly"
         aboveBar
       />
     </div>

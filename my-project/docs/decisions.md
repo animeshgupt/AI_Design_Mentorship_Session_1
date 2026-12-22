@@ -433,5 +433,10 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 **Decision: A tune's Melody / Backing / Improv stage is a label read off the ladder, not stored** (2026-12-22)
 - Alternative: drop the stage and show only the ladder; or keep storing it separately (in the item's Pattern field)
 - Reason: Ani picked "keep it as a label worked out from the ladder" so the two can't disagree
-- Implication: `stageOf` in tuneLadder.ts: Melody until Sing and Melody by ear are done for every part, Backing until Roots, Guide tones, Arpeggios, Over the recording and Other keys are done, then Improv. Shown on the tune player ("Backing stage · 9 of 22 done") and on goal tiles ("Melody · Next: …"). The old `/api/tunes/stage` route is unused and marked so; deleting it waits for Ani's OK
+- Implication: `stageOf` in tuneLadder.ts: Melody until Sing and Melody by ear are done for every part, Backing until Roots, Guide tones, Arpeggios, Over the recording and Other keys are done, then Improv. Shown on the tune player ("Backing stage · 9 of 22 done") and in the goal's next step ("Melody · Next: …"). The old `/api/tunes/stage` route is unused and marked so; deleting it waits for Ani's OK
 - Follow-up (2026-12-22): Ani OK'd deleting the unused `/api/tunes/stage` route; removed
+
+**Decision: Less text in every widget, and goals as a strip of chips** (2026-12-22)
+- Alternatives: keep the explanations behind an info icon; keep the three wide goal tiles
+- Reason: Ani asked for a cleaner look, then for goals as a thin strip of chips for all goals with smaller thumbnails
+- Implication: lines that explained a feature, repeated a title or described a picture are gone (rule in `CLAUDE.md` › UI Conventions › Words). Goal chips show the cover, name and progress line; the next step, listening count and full plan are in the goal sheet. The Adaptive coach switch moved from Today to the Coach panel

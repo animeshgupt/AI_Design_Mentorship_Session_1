@@ -276,11 +276,6 @@ export default function ChatInterface({
   return (
     <div className="flex flex-col gap-3 h-full min-h-0">
       <div className="flex-1 min-h-0 overflow-y-auto rounded-inset border border-border bg-muted/30 p-3">
-        {messages.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Your coach is here. Ask anything about today&apos;s plan.
-          </p>
-        )}
         {messages.map((m, i) => {
           const isLast = i === messages.length - 1;
           const card = m.proposal || m.draft || m.goalAsk;
@@ -336,7 +331,7 @@ export default function ChatInterface({
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKey}
-          placeholder="Ask your coach… (Enter to send)"
+          placeholder="Ask your coach…"
           disabled={streaming}
           rows={2}
           className="flex-1 resize-none rounded-control border border-input bg-background p-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"

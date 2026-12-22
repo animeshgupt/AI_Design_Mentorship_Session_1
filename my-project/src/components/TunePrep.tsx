@@ -64,7 +64,7 @@ export function PrepPicker({
     return (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          {title} has no chord changes yet, so there&apos;s nothing to work out practice items from. Add them first:
+          {title} has no chord changes yet. Add them to get practice items.
         </p>
         <ChordEntry tuneId={tuneId} onSaved={load} />
       </div>
@@ -78,10 +78,7 @@ export function PrepPicker({
       {/* The melody: part of the tune itself, so always included */}
       <li className={cn(row, 'opacity-80')}>
         <input type="checkbox" className="mt-1" checked disabled aria-label="Melody, always included" />
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-sm font-medium">{data.melody}</span>
-          <small className="text-muted-foreground">Comes with the goal: learn it before anything else.</small>
-        </span>
+        <span className="min-w-0 text-sm font-medium">{data.melody}</span>
       </li>
       {data.suggestions.map(s => {
         const inLog = existing.has(s.id);
@@ -109,7 +106,7 @@ export function PrepPicker({
                   {inLog && (
                     <Badge variant="secondary">
                       <Check aria-hidden />
-                      In your practice items
+                      Added
                     </Badge>
                   )}
                 </span>

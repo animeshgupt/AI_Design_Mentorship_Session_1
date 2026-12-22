@@ -166,10 +166,6 @@ export default function FoundationsView({
       <h2 className="sr-only">Foundations</h2>
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <Card>
-          <CardHeader>
-            <CardTitle>Foundations</CardTitle>
-            <CardDescription>Scales, chords and progressions, and how they connect</CardDescription>
-          </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <input
               type="search"
@@ -260,7 +256,8 @@ export default function FoundationsView({
                       </Button>
                     ))}
                   </div>
-                  <small className="text-muted-foreground">{keyView.keyLabel} · written pitch for Eb alto</small>
+                  {/* The staff has its own caption */}
+                  {!keyView.notation && <small className="text-muted-foreground">{keyView.keyLabel}</small>}
                   {keyView.names && <p className="text-sm font-medium [word-spacing:0.5em]">{keyView.names.join('  ')}</p>}
                   {keyView.chords && (
                     <div className="flex flex-wrap gap-1">
@@ -275,11 +272,9 @@ export default function FoundationsView({
                   {keyView.notation && <MusicNotation data={keyView.notation} />}
                 </section>
               )}
-              <section>
-                <h3>Your practice items</h3>
-                {(itemsByConcept.get(selected.id) ?? []).length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Not in your practice log yet</p>
-                ) : (
+              {itemsByConcept.has(selected.id) && (
+                <section>
+                  <h3>Your practice items</h3>
                   <ul className="mt-1 flex flex-col gap-1">
                     {itemsByConcept.get(selected.id)!.map(item => {
                       const pattern = library.patterns.find(p => p.id === item.pattern)?.name;
@@ -298,15 +293,15 @@ export default function FoundationsView({
                           )}
                           <span className="text-muted-foreground">
                             {pattern && ` · ${pattern}`}
-                            {` · rated ${item.selfRating ? `${item.selfRating}/5` : '—'}`}
+                            {item.selfRating ? ` · rated ${item.selfRating}/5` : ''}
                             {` · ${item.lastPracticed ? `last practiced ${item.lastPracticed}` : 'not practiced yet'}`}
                           </span>
                         </li>
                       );
                     })}
                   </ul>
-                )}
-              </section>
+                </section>
+              )}
               {selected.formula && (
                 <section>
                   <h3>Formula</h3>

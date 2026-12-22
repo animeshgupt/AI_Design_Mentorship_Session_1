@@ -3,7 +3,7 @@
 import type { AssignmentCard } from '@/lib/assignments';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpen, Disc3, GraduationCap, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -20,7 +20,7 @@ import SessionTimeline from '@/components/SessionTimeline';
 import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
 import PlanLoader from '@/components/PlanLoader';
-import { AdaptiveCoachToggle, CoachDecisions, WeeklyReviewToday, type CoachDecisionView } from '@/components/CoachNotes';
+import { CoachDecisions, WeeklyReviewToday, type CoachDecisionView } from '@/components/CoachNotes';
 import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 import SessionFeedback from '@/components/SessionFeedback';
@@ -463,8 +463,7 @@ function PracticeAppInner() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Log Today's Session</CardTitle>
-          <CardDescription>Confirm minutes and rate how each item went</CardDescription>
+          <CardTitle>Log today&apos;s session</CardTitle>
         </CardHeader>
         <CardContent>
           <SessionFeedback
@@ -496,6 +495,8 @@ function PracticeAppInner() {
 
   // Large title → small title in the top bar once it scrolls out of view
   const pageTitle = view === 'home' ? 'Today' : view === 'quiz' ? 'Quiz' : 'Library';
+
+  const goalToday = brief?.goal?.title ?? brief?.focusLine?.focus;
 
   // Start a session on one goal (from its card's play button)
   function practiceGoal(goalId: string) {
@@ -589,13 +590,7 @@ function PracticeAppInner() {
                     <div className="flex flex-col gap-4 py-2 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h2>{error ? "Couldn't build today's plan" : 'Ready when you are'}</h2>
-                        {error ? (
-                          <p className="text-sm text-destructive" role="alert">{error}</p>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">
-                            Build a sequenced, time-boxed plan from what you&apos;ve been practicing — and what you haven&apos;t.
-                          </p>
-                        )}
+                        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
                       </div>
                       <Button size="lg" onClick={() => generateBrief()} className="shrink-0 pointer-coarse:h-11">
                         {error ? 'Try again' : 'Build today\'s plan'}
@@ -621,8 +616,7 @@ function PracticeAppInner() {
                   {pendingGoal && brief && !loading && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm" role="alert">
                       <span>
-                        Replace today&apos;s plan with one built around this goal?{' '}
-                        {savedSession ? 'Your session in progress' : 'Your edits to this plan'} will be lost.
+                        Rebuild today&apos;s plan around this goal? {savedSession ? 'Your session in progress' : 'Your edits'} will be lost.
                       </span>
                       <span className="flex gap-1">
                         <Button size="xs" onClick={() => generateBrief(pendingGoal)} className="pointer-coarse:h-11">
@@ -636,7 +630,7 @@ function PracticeAppInner() {
                   )}
                   {goalsChanged && brief && !loading && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm">
-                      <span>Your goals changed. Rebuild today&apos;s plan around them? Your edits to this plan will be replaced.</span>
+                      <span>Your goals changed. Rebuild today&apos;s plan? Your edits will be lost.</span>
                       <span className="flex gap-1">
                         <Button size="xs" onClick={() => generateBrief()}>Rebuild plan</Button>
                         <Button size="xs" variant="ghost" onClick={() => setGoalsChanged(false)}>Keep this plan</Button>
@@ -654,16 +648,8 @@ function PracticeAppInner() {
                           </p>
                           <p className="text-sm text-muted-foreground">
                             {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
-                            {brief.goal ? ` · built around ${brief.goal.title}` : ''} · review and adjust, then start
+                            {goalToday ? ` · ${goalToday}` : ''}
                           </p>
-                          {brief.focusLine && (brief.focusLine.next || brief.focusLine.then) && (
-                            <p className="text-sm text-muted-foreground">
-                              <span className="font-medium text-foreground">Focus today:</span> {brief.focusLine.focus} (slot {brief.focusLine.slot})
-                              {brief.focusLine.next && <> · Next session: {brief.focusLine.next}</>}
-                              {brief.focusLine.then && <> · Then: {brief.focusLine.then}</>}
-                            </p>
-                          )}
-                          <AdaptiveCoachToggle />
                         </div>
                         <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
                           <Button size="lg" onClick={() => setMode('playing')} disabled={loading} className="w-full sm:w-auto pointer-coarse:h-12">
@@ -687,7 +673,7 @@ function PracticeAppInner() {
                       </div>
 
                       {/* Time split by the session's four parts (warm-up, technique, new material, fun):
-                          one segment per item, coloured by part, with each part's name and minutes under it */}
+                          one segment per item, coloured by part. The names and minutes are on the cards below */}
                       <ol className="flex w-full gap-2" aria-label="Time by part">
                         {groupByPart(brief.items).map((g, gi) => {
                           const minutes = g.items.reduce((sum, { item }) => sum + item.minutes, 0);
@@ -703,8 +689,8 @@ function PracticeAppInner() {
                                   />
                                 ))}
                               </span>
-                              <span className="truncate text-xs text-muted-foreground">
-                                <span className="font-medium text-foreground">{PART_LABEL[g.part]}</span> {minutes} min
+                              <span className="sr-only">
+                                {PART_LABEL[g.part]} {minutes} min
                               </span>
                             </li>
                           );
@@ -717,7 +703,7 @@ function PracticeAppInner() {
 
                       {brief.repeatWarning && (
                         <p className="rounded-inset border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-                          This looks identical to your last session — same items. Consider regenerating or adjusting before you start.
+                          Same items as your last session.
                         </p>
                       )}
 
@@ -803,7 +789,6 @@ function PracticeAppInner() {
         log={brief?.log ?? []}
         plan={brief ? briefAsPlanText(brief) : ''}
         onApplyProposal={applyProposal}
-        subtitle="Build your library or get coaching mid-session"
       />
     </div>
   );
