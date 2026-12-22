@@ -94,10 +94,10 @@ test('a tune: the roots are scored over the chart, and a clean run counts on the
   api.on('GET /api/generate-brief', brief({ notionId: entry.id, topic: tune.title, minutes: 6, why: 'Today', isTechnique: false, part: 'new' } as { topic: string }, [entry]));
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
-  await page.getByRole('button', { name: 'All steps' }).click();
+  await page.getByRole('button', { name: /^Step \d+ of 10$/ }).click();
   await page.getByRole('button', { name: /^Step 4 of 10: Roots/ }).click();
 
-  const play = page.getByRole('button', { name: /^Play at \d+ with the click/ });
+  const play = page.getByRole('button', { name: /^Score me at \d+ with the click/ });
   const bpm = Number(/\d+/.exec((await play.textContent())!)![0]);
   const perBar = Number(tune.timeSignature?.split('/')[0]) || 4;
   const part = learningParts(tune.chordChanges)[0];

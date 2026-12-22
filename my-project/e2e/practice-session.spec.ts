@@ -78,6 +78,28 @@ test('leaving mid-session asks before throwing work away', async ({ page }) => {
   await expect(page.getByText("Log today's session")).toBeVisible();
 });
 
+test('Done with an empty clock: the question takes the place of the bottom bar @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const bar = page.getByRole('region', { name: 'Practice controls' });
+  await bar.getByRole('button', { name: 'Done — Next' }).click();
+  await expect(bar.getByRole('alert')).toContainText('Did the timer miss your practice?');
+  await expect(bar.getByRole('button', { name: 'Done — Next' })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Start metronome' })).toHaveCount(0);
+  for (const name of [/Log the planned \d+ min/, 'Skip this item', 'Keep practicing']) {
+    await bar.getByRole('button', { name }).click({ trial: true }); // on screen, nothing over it
+  }
+  // Keep practicing: the bar is back, on the same item
+  await bar.getByRole('button', { name: 'Keep practicing' }).click();
+  await expect(bar.getByRole('button', { name: 'Pause timer' })).toBeVisible();
+  await expect(page.getByText('Item 1 of 3')).toBeVisible();
+  // Skip: on to the next
+  await bar.getByRole('button', { name: 'Done — Next' }).click();
+  await bar.getByRole('button', { name: 'Skip this item' }).click();
+  await expect(page.getByText('Item 2 of 3')).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Done — Next' })).toBeVisible();
+});
+
 test('a refresh mid-session offers to resume where you were', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();

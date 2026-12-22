@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,8 @@ import type { PatternCoachPlan } from '@/lib/patternCoach';
 
 // Under this many seconds on an item, Done asks first: it's usually a timer that never started
 const SHORT_SECONDS = 30;
+// Moves focus to something that just replaced the button you pressed (kept outside: runs once per mount)
+const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 type BriefItem = {
   notionId: string;
@@ -388,6 +390,8 @@ export default function SessionPlayer({
   const defaultTab = listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
   const activeTab = refTabs.length === 0 ? null : refTabs.length === 1 ? refTabs[0].value : openTab ?? defaultTab;
+  // The tune player's chart is read from the stand: the title sits left, beside the tabs, to leave it room
+  const onTune = activeTab === 'tune';
 
   const sheetPanel = (
     <div className="flex flex-col items-center gap-3">
@@ -548,39 +552,9 @@ export default function SessionPlayer({
           </div>
         )}
 
-        {shortDone && (
-          <div
-            role="alert"
-            className="mb-4 flex flex-col gap-3 rounded-inset border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
-          >
-            <p className="text-foreground">
-              Only {formatTimer(elapsedSeconds)} on the clock for {current.topic}. Did the timer miss your practice?
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => markDone(current.minutes)} className="pointer-coarse:h-11">
-                Log the planned {current.minutes} min
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => markDone(null)} className="pointer-coarse:h-11">
-                Skip this item
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setShortDone(false);
-                  setRunStartedAt(Date.now());
-                }}
-                className="pointer-coarse:h-11"
-              >
-                Keep practicing
-              </Button>
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-6 rounded-surface border border-border bg-card px-4 py-6 sm:px-8 sm:py-8">
+        <div className={cn('flex flex-col rounded-surface border border-border bg-card px-4 sm:px-8', onTune ? 'gap-5 py-5 sm:py-6' : 'gap-6 py-6 sm:py-8')}>
           {/* Item header — what to practice and why */}
-          <div className="mx-auto flex max-w-2xl flex-col items-center gap-2 text-center">
+          <div className={cn('flex flex-col', onTune ? 'gap-0.5' : 'mx-auto max-w-2xl items-center gap-2 text-center')}>
             <h2 className="text-2xl text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
             {!!current.assignment?.howTo.length && (
@@ -653,15 +627,15 @@ export default function SessionPlayer({
 
           {(!isRoutineId(current.notionId) || coach || notationData || currentTuneId || listenTuneId || current.assignment) && refTabs.length > 0 && (
             // The tune player takes the full width (its chart is read from the stand); the rest stays narrow
-            <div className={cn('mx-auto w-full border-t border-border pt-6', activeTab === 'tune' ? 'max-w-none' : activeTab === 'pattern' ? 'max-w-4xl' : 'max-w-2xl')}>
+            <div className={cn('mx-auto w-full', onTune ? 'max-w-none' : 'border-t border-border pt-6', activeTab === 'pattern' ? 'max-w-4xl' : !onTune && 'max-w-2xl')}>
               {refTabs.length > 1 ? (
                 // Keyed per item so each item opens on its own best tab
                 <Tabs
                   key={current.notionId}
                   value={openTab && refTabs.some(t => t.value === openTab) ? openTab : defaultTab}
                   onValueChange={v => setOpenTab(String(v))}
-                  className="flex flex-col items-center gap-4">
-                  <TabsList aria-label="Reference material">
+                  className={cn('flex flex-col gap-4', onTune ? 'items-start' : 'items-center')}>
+                  <TabsList aria-label="Reference material" className={cn(onTune && 'md:-mt-18 md:self-end')}>
                     {refTabs.map(t => (
                       <TabsTrigger key={t.value} value={t.value}>
                         {t.icon}
@@ -694,74 +668,114 @@ export default function SessionPlayer({
         className="fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
       >
         <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6 lg:pr-48">
-          <PracticeModule
-            label="Timer"
-            running={running}
-            onToggle={toggleClock}
-            startLabel="Start timer"
-            stopLabel="Pause timer"
-            className="min-w-40 flex-1 sm:flex-none"
-            footer={
-              // Progress along the bottom edge — fills toward this item's target time
+          {shortDone ? (
+            // Done with almost nothing on the clock: the question takes the bar's place until it's
+            // answered. Keep practicing sits where Done was, so a double tap can't log anything.
+            <>
               <div
-                className="absolute inset-x-0 bottom-0 h-1 bg-muted"
-                role="progressbar"
-                aria-label="Time on this item"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(progress)}
+                ref={focusOnShow}
+                tabIndex={-1}
+                role="alert"
+                className="flex w-full items-center gap-3 outline-none md:min-h-20 md:pr-32 lg:w-auto lg:pr-0"
               >
-                <div
-                  className={cn('h-full transition-[width]', overtime ? 'bg-primary' : 'bg-primary/70')}
-                  style={{ width: `${progress}%` }}
-                />
+                <TimerOff className="size-6 shrink-0 text-warning" aria-hidden />
+                <div>
+                  <p className="text-lg font-semibold">Only {formatTimer(elapsedSeconds)} on the clock</p>
+                  <p className="text-sm text-muted-foreground">Did the timer miss your practice?</p>
+                </div>
               </div>
-            }
-          >
-            <div className="flex items-baseline gap-1.5">
-              <span className={cn('text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
-                {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
-                {minutes}
-                <span className="normal-nums">:</span>
-                {seconds}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
-              </span>
-            </div>
-          </PracticeModule>
+              <div className="flex w-full flex-wrap gap-2 sm:flex-nowrap lg:ml-auto lg:w-auto">
+                <Button onClick={() => markDone(current.minutes)} className={cn(PRACTICE_BAR_HEIGHT, 'w-full sm:w-auto sm:flex-1 lg:flex-none')}>
+                  <Check aria-hidden />
+                  Log the planned {current.minutes} min
+                </Button>
+                <Button variant="outline" onClick={() => markDone(null)} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 lg:flex-none')}>
+                  Skip this item
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setShortDone(false);
+                    setRunStartedAt(Date.now());
+                  }}
+                  className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 lg:flex-none')}
+                >
+                  Keep practicing
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <PracticeModule
+                label="Timer"
+                running={running}
+                onToggle={toggleClock}
+                startLabel="Start timer"
+                stopLabel="Pause timer"
+                className="min-w-40 flex-1 sm:flex-none"
+                footer={
+                  // Progress along the bottom edge — fills toward this item's target time
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-1 bg-muted"
+                    role="progressbar"
+                    aria-label="Time on this item"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progress)}
+                  >
+                    <div
+                      className={cn('h-full transition-[width]', overtime ? 'bg-primary' : 'bg-primary/70')}
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                }
+              >
+                <div className="flex items-baseline gap-1.5">
+                  <span className={cn('text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
+                    {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
+                    {minutes}
+                    <span className="normal-nums">:</span>
+                    {seconds}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
+                  </span>
+                </div>
+              </PracticeModule>
 
-          {/* Keyed per item so it resets to that item's Notion settings (or this session's changed tempo) */}
-          <Metronome
-            key={current.notionId}
-            // Steps back (still usable) while a recording is the timekeeper
-            className={cn(
-              'min-w-56 flex-1 sm:flex-none',
-              (activeTab === 'tune' || activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment)) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
-            )}
-            initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
-            timeSignature={currentEntry?.timeSignature}
-            subdivision={currentEntry?.subdivision}
-            onBpmChange={bpm => setChangedTempos(prev => ({ ...prev, [current.notionId]: bpm }))}
-          />
+              {/* Keyed per item so it resets to that item's Notion settings (or this session's changed tempo) */}
+              <Metronome
+                key={current.notionId}
+                // Steps back (still usable) while a recording is the timekeeper
+                className={cn(
+                  'min-w-56 flex-1 sm:flex-none',
+                  (activeTab === 'tune' || activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment)) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
+                )}
+                initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
+                timeSignature={currentEntry?.timeSignature}
+                subdivision={currentEntry?.subdivision}
+                onBpmChange={bpm => setChangedTempos(prev => ({ ...prev, [current.notionId]: bpm }))}
+              />
 
-          {/* Navigation — Done is the one primary action. "Previous" (not "Back") so it can't be
-              mistaken for leaving the session. */}
-          <div className="flex w-full gap-2 lg:ml-auto lg:w-auto">
-            <Button
-              variant="outline"
-              onClick={goBack}
-              disabled={currentIndex === 0}
-              className={cn(PRACTICE_BAR_HEIGHT, 'px-5')}
-            >
-              <ArrowLeft />
-              Previous
-            </Button>
-            <Button onClick={() => markDone()} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-6 lg:flex-none')}>
-              <Check />
-              {isLast ? 'Done — Finish' : 'Done — Next'}
-            </Button>
-          </div>
+              {/* Navigation — Done is the one primary action. "Previous" (not "Back") so it can't be
+                  mistaken for leaving the session. */}
+              <div className="flex w-full gap-2 lg:ml-auto lg:w-auto">
+                <Button
+                  variant="outline"
+                  onClick={goBack}
+                  disabled={currentIndex === 0}
+                  className={cn(PRACTICE_BAR_HEIGHT, 'px-5')}
+                >
+                  <ArrowLeft />
+                  Previous
+                </Button>
+                <Button onClick={() => markDone()} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-6 lg:flex-none')}>
+                  <Check />
+                  {isLast ? 'Done — Finish' : 'Done — Next'}
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
