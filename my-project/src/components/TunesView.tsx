@@ -62,7 +62,7 @@ function Thumbnail({ tune, className }: { tune: Tune; className?: string }) {
           className
         )}
       >
-        <span className="font-heading text-base leading-tight font-semibold text-balance hyphens-auto">{tune.title}</span>
+        <span className="font-heading text-base leading-tight font-bold text-balance hyphens-auto">{tune.title}</span>
       </div>
     );
   }

@@ -134,12 +134,12 @@ test('D5 · the request: Opus 5.5, adaptive thinking, low effort, auto tools, fa
   assert.equal(second.messages[2].content[0].type, 'tool_result');
 });
 
-test('D6 · the loop stops after 6 turns', async () => {
+test('D6 · the loop stops after MAX_TURNS turns', async () => {
   await majorGoal();
   coach.script = Array.from({ length: 10 }, () => toolUse(['get_goals', {}]));
   const run = await runCoach({ task: 't', ctx: await loadCoachContext(), effort: 'low' });
   assert.equal(coach.calls, MAX_TURNS);
-  assert.equal(run?.turns, 6);
+  assert.equal(run?.turns, MAX_TURNS);
 });
 
 test('D7 · a rejected proposal goes back as an error the coach can fix', async () => {

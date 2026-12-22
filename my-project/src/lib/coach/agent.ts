@@ -6,7 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { COACH_TOOLS, runTool, type CoachContext, type Proposal } from './tools';
 
 export const COACH_MODEL = 'claude-opus-5-5';
-export const MAX_TURNS = 6;
+export const MAX_TURNS = 8;
 
 const SYSTEM = `You are a jazz practice coach for Ani, who plays alto saxophone.
 - Keys are always in written pitch for alto (Eb instrument). Never use concert keys.

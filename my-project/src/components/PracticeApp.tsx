@@ -1,5 +1,6 @@
 'use client';
 
+import type { AssignmentCard } from '@/lib/assignments';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +11,6 @@ import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import FoundationsView from '@/components/FoundationsView';
 import TunesView from '@/components/TunesView';
 import { GoalsWidget } from '@/components/Goals';
-import { TeacherWorkWidget } from '@/components/TeacherWork';
 import { PracticeItemsPage } from '@/components/PracticeItems';
 import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData';
 import { GoalCheckNotice } from '@/components/GoalCheckNotice';
@@ -19,7 +19,8 @@ import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionTimeline from '@/components/SessionTimeline';
 import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
-import { AdaptiveCoachToggle, CoachDecisions, type CoachDecisionView } from '@/components/CoachNotes';
+import PlanLoader from '@/components/PlanLoader';
+import { AdaptiveCoachToggle, CoachDecisions, WeeklyReviewToday, type CoachDecisionView } from '@/components/CoachNotes';
 import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 import SessionFeedback from '@/components/SessionFeedback';
@@ -100,6 +101,7 @@ type BriefItem = {
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
+  assignment?: AssignmentCard; // teacher's work or your own breakdown (its keys when one card holds several)
 };
 
 type Brief = {
@@ -474,7 +476,7 @@ function PracticeAppInner() {
             ]}
             actualMinutes={actualMinutes}
             changedTempos={changedTempos}
-            itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern }]))}
+            itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern, keys: i.assignment?.keys }]))}
             onLogged={() => {
               refreshPractice(); // goal progress, ratings and practice items reflect the session
               clearSession();
@@ -509,7 +511,7 @@ function PracticeAppInner() {
       {/* A translucent bar, like an iOS navigation bar. Once the large title scrolls away, its
           small version shows here */}
       <header className="sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 border-b border-border bg-material px-4 py-2 backdrop-blur-xl backdrop-saturate-150 lg:-mx-8 lg:-mt-8 lg:px-8">
-        <span className="hidden min-w-28 font-heading text-lg font-semibold text-foreground sm:inline">
+        <span className="hidden min-w-28 font-heading text-lg font-bold text-foreground sm:inline">
           {condensed ? pageTitle : 'Jazz Coach'}
         </span>
         <div className="flex min-w-0 flex-1 sm:justify-center">
@@ -548,6 +550,9 @@ function PracticeAppInner() {
               <h1 ref={titleRef}>Today</h1>
               <small>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</small>
             </div>
+
+            {/* The weekly review that ran by itself before Thursday's lesson, for two days */}
+            <WeeklyReviewToday className="md:col-span-2 xl:col-span-4" />
 
             {/* Today's session — full-width hero tile, content laid out left-to-right */}
             <Widget
@@ -599,9 +604,7 @@ function PracticeAppInner() {
                   )}
                   {(loading || (!brief && autoState === 'pending')) && (
                     <div className="flex flex-col gap-4" aria-live="polite" aria-busy="true">
-                      <p className="text-sm text-muted-foreground">
-                        {brief ? 'Building a fresh plan…' : 'Building today\'s plan from your Library and recent sessions…'}
-                      </p>
+                      <PlanLoader fresh={!!brief} />
                       {!brief && (
                         <>
                           <div className="h-3 w-full animate-pulse rounded-full bg-muted" />
@@ -737,8 +740,6 @@ function PracticeAppInner() {
             {/* Then your goals, then the numbers: one row of equal tiles that support the plan
                 rather than compete with it */}
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
-            {/* What your teacher assigned: the coach spreads it over the sessions until the lesson */}
-            <TeacherWorkWidget className="md:col-span-2 xl:col-span-4" />
 
             {home ? (
               <>

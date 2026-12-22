@@ -281,7 +281,7 @@ function HorizontalCard({
 
       {/* Footer — time slot + compact minutes, pinned to the bottom so it lines up across cards */}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+        <span className="text-xs whitespace-nowrap text-muted-foreground">
           {formatClock(item.start)}–{formatClock(item.end)}
         </span>
         {editable ? (
@@ -397,7 +397,7 @@ export default function SessionTimeline({
             <div className={cn('flex flex-1 flex-col gap-1 pb-5')}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {formatClock(item.start)}–{formatClock(item.end)}
                   </span>
                   {!editable && <span className="text-xs text-muted-foreground">{item.minutes} min</span>}

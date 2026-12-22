@@ -72,6 +72,11 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
     columns: ['id', 'day', 'notes', 'correct', 'median_ms', 'mode', 'created_at'],
     defaults: () => ({ id: uuid(), mode: 'tap', created_at: new Date().toISOString() }),
   },
+  weekly_reviews: {
+    pk: ['id'],
+    columns: ['id', 'created_at', 'source', 'summary', 'proposals'],
+    defaults: () => ({ id: uuid(), created_at: new Date().toISOString(), source: 'auto', summary: '', proposals: [] }),
+  },
   coach_decisions: {
     pk: ['id'],
     columns: ['id', 'created_at', 'point', 'goal_id', 'kind', 'payload', 'reason', 'status'],

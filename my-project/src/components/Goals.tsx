@@ -915,7 +915,7 @@ function HomeSlot({
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1.5 p-3 pr-14">
-        <span className="truncate font-heading text-lg font-semibold">{name}</span>
+        <span className="truncate font-heading text-lg font-bold">{name}</span>
         {g.nextStep && <small className="truncate text-muted-foreground">{g.nextStep}</small>}
         {pct !== null && (
           <span className="flex items-center gap-2">

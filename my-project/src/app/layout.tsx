@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Besley, Public_Sans } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/components/theme-provider";
 
-const titleFont = Besley({ subsets: ["latin"], variable: "--font-title" });
-const textFont = Public_Sans({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-text" });
+const schibsted = Schibsted_Grotesk({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-schibsted" });
 
 export const metadata: Metadata = {
   title: "Jazz Coach",
@@ -20,7 +19,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full", "antialiased", titleFont.variable, textFont.variable, "font-sans")}
+      className={cn("h-full", "antialiased", schibsted.variable, "font-sans")}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">

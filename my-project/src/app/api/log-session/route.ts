@@ -20,6 +20,12 @@ export type SessionItem = {
   pattern?: string; // library pattern id used today
 };
 
+/** The lowest rating you gave among cards, or 0 when none was rated (the rating is optional). */
+function lowestRating(cards: SessionItem[]): number {
+  const rated = cards.map(c => c.selfRating).filter(r => r > 0);
+  return rated.length ? Math.min(...rated) : 0;
+}
+
 export async function POST(req: NextRequest) {
   const body: { items: SessionItem[]; practicedAt?: string } = await req.json();
   const { items } = body;
@@ -57,7 +63,7 @@ export async function POST(req: NextRequest) {
       updatePracticeEntry(
         id,
         { timesPracticed: current.timesPracticed, totalMinutes: current.totalMinutes },
-        { minutesPracticed: cards.reduce((t, c) => t + c.minutesPracticed, 0), selfRating: Math.min(...cards.map(c => c.selfRating)), practicedAt }
+        { minutesPracticed: cards.reduce((t, c) => t + c.minutesPracticed, 0), selfRating: lowestRating(cards), practicedAt }
       )
     );
   }
@@ -92,7 +98,8 @@ export async function POST(req: NextRequest) {
           const row = keys.rows.find(r => r.itemId === goalItem.id && r.pattern === pattern && r.writtenKey === storedKey(k));
           return !!row && row.bestBpm >= patternTarget(pattern).bpm && row.updatedAt >= since;
         };
-        const success = cards.every(c => c.selfRating >= 3 && clean(c.key!));
+        // The rating is optional: an unrated card counts on the mic's clean runs alone
+        const success = cards.every(c => (c.selfRating === 0 || c.selfRating >= 3) && clean(c.key!));
         await setGoalRamp(g.id, nextRamp({ newKeys: g.newKeys, streak: g.rampStreak }, success));
       }
       // A one-key card rated 1–2: that key goes back to "not yet"

@@ -215,7 +215,7 @@ test('H10 · empty text is refused without calling the coach', async () => {
   assert.equal(requests.length, 0);
 });
 
-test("H11 · today's plan: one Technique card per key, notes attached; done or removed, it's gone", async () => {
+test("H11 · today's plan: one Technique card holding today's keys, notes attached; done or removed, it's gone", async () => {
   scriptedCoach(reading);
   const t = today();
   const { draft: d } = await json(await route.POST(req('POST', { text: 'x', today: t })));
@@ -224,12 +224,17 @@ test("H11 · today's plan: one Technique card per key, notes attached; done or r
   const p = await plan();
   assert.equal(p.status, 200);
   const cards = p.items.filter(i => i.notionId.startsWith('routine:assignment:'));
-  assert.ok(cards.length >= 5 && cards.length <= 7, `got ${cards.length}`);
-  assert.ok(cards.every(c => c.part === 'technique' && c.key && c.minutes === 2));
-  assert.ok(cards.reduce((s, c) => s + c.minutes, 0) <= 15);
-  const first = cards[0] as typeof cards[0] & { assignment?: { formula: string } };
-  assert.equal(first.assignment?.formula, '1 3 b5 6 b7');
-  assert.match(first.topic, /^1 3 b5 6 b7 · C$/);
+  assert.equal(cards.length, 1, 'one card, not one per key');
+  const card = cards[0] as typeof cards[0] & { assignment?: { formula: string; keys?: string[] } };
+  const keys = card.assignment?.keys ?? [];
+  assert.ok(keys.length >= 5 && keys.length <= 7, `got ${keys.length} keys`);
+  assert.equal(card.part, 'technique');
+  assert.equal(card.minutes, keys.length * 2);
+  assert.ok(card.minutes <= 15);
+  assert.equal(card.key, keys[0], 'starts on the first key');
+  assert.match(card.why, / C G /, 'names the keys, in written pitch');
+  assert.equal(card.assignment?.formula, '1 3 b5 6 b7');
+  assert.match(card.topic, new RegExp(`^1 3 b5 6 b7 · ${keys.length} keys$`));
 
   const id = db.assignments!.rows[0].id as string;
   await route.PATCH(req('PATCH', { id, status: 'done' }));
@@ -271,4 +276,24 @@ test('H14 · the Coach chat spots practice work: degrees or a teacher, not ordin
   assert.ok(!looksLikePracticeWork('How long should I spend on long tones?'));
   assert.ok(!looksLikePracticeWork('Swap the second item for something easier'));
   assert.ok(!looksLikePracticeWork('Set Autumn Leaves as a goal for March 1'));
+});
+
+test('H11b · a key-set card is logged as one play per key, and trimmed to fit when time is short', async () => {
+  const { expandKeyCard, trimKeyCard, keySetCardId, playsOf } = await import('@/lib/assignments');
+  const id = keySetCardId('abc');
+  const rows = expandKeyCard({ id, minutesPracticed: 10, selfRating: 4, notes: 'ok' }, ['C', 'F', 'Bb']);
+  assert.deepEqual(rows.map(r => [r.id, r.key, r.minutesPracticed, r.notes]), [
+    ['routine:assignment:abc:C', 'C', 3, 'ok'],
+    ['routine:assignment:abc:F', 'F', 4, undefined],
+    ['routine:assignment:abc:Bb', 'Bb', 3, undefined],
+  ]);
+  assert.deepEqual(playsOf(rows.map(r => ({ notion_id: r.id, practiced_at: '2026-12-21' })), 'abc').map(p => p.key), ['C', 'F', 'Bb']);
+  // Anything else passes through untouched
+  assert.deepEqual(expandKeyCard({ id: 'item-1', minutesPracticed: 5 }, undefined), [{ id: 'item-1', minutesPracticed: 5 }]);
+
+  const card = { minutes: 12, assignment: { id: 'abc', formula: null, shape: 'up' as never, howTo: [], keys: ['C', 'G', 'F', 'D', 'Bb', 'A'] } };
+  assert.deepEqual(trimKeyCard(card, 7)?.assignment.keys, ['C', 'G', 'F']);
+  assert.equal(trimKeyCard(card, 7)?.minutes, 6);
+  assert.equal(trimKeyCard(card, 1), null);
+  assert.equal(trimKeyCard(card, 15), card);
 });
