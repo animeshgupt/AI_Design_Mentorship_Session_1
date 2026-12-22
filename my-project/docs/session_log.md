@@ -631,3 +631,11 @@
 
 **Next step:**
 - Ani looks at it on localhost
+
+## 2026-12-22 — Sheet music keeps the tune layout
+
+- Switching between Play along and Sheet music moves nothing: the sheet replaces the changes on the right, and the recording keeps playing
+- Tap a sheet to see it as wide as the screen
+
+**Next step:**
+- Ani looks at it on localhost
