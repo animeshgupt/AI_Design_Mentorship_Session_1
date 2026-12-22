@@ -151,6 +151,7 @@ Library → Tunes → search or filter by era → open a tune → set it as a go
 |---|---|---|
 | Happy | Search narrows the grid; a tune opens and Back closes it | ✓ |
 | Link | `?view=tunes&tune=airegin` opens that tune | ✓ |
+| Scroll | On iPad landscape and laptop the open tune stays in view while the grid scrolls | ✓ |
 | Empty search | "No tunes match." | ✓ |
 | Error | The built-in catalog still shows | ✓ |
 
