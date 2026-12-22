@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
 import { authClient, NEXT_COOKIE, safeNext } from '@/lib/session';
 
-// "Continue with Google": off to Google, which sends you back to /auth/callback
+// "Sign in with Google": off to Google, which sends you back to /auth/callback
 export async function GET(req: NextRequest) {
   const jar = await cookies();
   const { data, error } = await authClient({

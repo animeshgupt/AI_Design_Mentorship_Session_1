@@ -515,3 +515,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: rename the hidden `jazz-coach:` keys that browsers store too
 - Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
+
+**Decision: The sign-in page uses Google's own button design** (2026-12-22)
+- Alternative: the app's blue button; Google's ready-made script button
+- Reason: Ani asked for the approved button. Google's script signs people in another way (a token in the page), which would need more setup and replace the working sign-in
+- Implication: `src/app/login/page.tsx` follows Google's branding rules for a custom button instead of the app's style. The logo is loaded from Google, so it stays the current one
