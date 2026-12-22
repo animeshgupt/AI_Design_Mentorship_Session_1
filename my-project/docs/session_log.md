@@ -642,6 +642,14 @@
 **Next step:**
 - Ani looks at it on localhost
 
+## 2026-12-22 — Sheet music keeps the tune layout
+
+- Switching between Play along and Sheet music moves nothing: the sheet replaces the changes on the right, and the recording keeps playing
+- Tap a sheet to see it as wide as the screen
+
+**Next step:**
+- Ani looks at it on localhost
+
 ## 2026-12-22 — Profiles, tenor, the monthly cap and the account menu
 
 - First sign-in asks for name, saxophone and lesson; the account menu changes them, with practice days, dark mode and Log out

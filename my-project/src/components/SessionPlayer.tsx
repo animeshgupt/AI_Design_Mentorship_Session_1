@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -352,9 +353,18 @@ export default function SessionPlayer({
   const defaultTab = listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
   const activeTab = refTabs.length === 0 ? null : refTabs.length === 1 ? refTabs[0].value : openTab ?? defaultTab;
-  // The tune player's chart is read from the stand: the title sits left, beside the tabs, to leave it room
-  const onTune = activeTab === 'tune';
+  // On a tune the title sits left, beside the tabs, to leave the chart room: it's read from the stand.
+  // That holds for every tab, so nothing moves when you switch.
+  const onTune = !!currentTuneId;
+  // The sheet music takes the chart's place inside the tune player, so the recording keeps playing
+  const sheetInTune = onTune && activeTab === 'sheet';
 
+  const replaceSheet = (
+    <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+      <ImagePlus />
+      {uploading ? 'Uploading…' : 'Replace image'}
+    </Button>
+  );
   const sheetPanel = (
     <div className="flex flex-col items-center gap-3">
       <input
@@ -368,22 +378,38 @@ export default function SessionPlayer({
           e.target.value = '';
         }}
       />
+      {onTune && (
+        <div className="flex min-h-9 w-full items-center justify-between gap-3">
+          <h3>Sheet music</h3>
+          {currentSheetUrl && replaceSheet}
+        </div>
+      )}
       {currentSheetUrl ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={currentSheetUrl}
-            alt={`Sheet music excerpt for ${current.topic}`}
-            className="max-h-72 w-full rounded-inset border border-border bg-background object-contain"
-          />
-          <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-            <ImagePlus />
-            {uploading ? 'Uploading…' : 'Replace image'}
-          </Button>
+          <Dialog>
+            <DialogTrigger
+              aria-label="Enlarge the sheet music"
+              className="block w-full cursor-zoom-in overflow-hidden rounded-inset border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={currentSheetUrl}
+                alt={`Sheet music excerpt for ${current.topic}`}
+                className={cn('w-full', !onTune && 'max-h-72 object-contain')}
+              />
+            </DialogTrigger>
+            {/* As wide as the screen, to read from the stand; a tall page scrolls */}
+            <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
+              <DialogTitle>{current.topic}</DialogTitle>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={currentSheetUrl} alt={`Sheet music for ${current.topic}, enlarged`} className="w-full rounded-inset bg-background" />
+            </DialogContent>
+          </Dialog>
+          {!onTune && replaceSheet}
         </>
       ) : (
         // Empty state: the one action says what goes here
-        <div className="flex w-full flex-col items-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center">
+        <div className={cn('flex w-full flex-col items-center justify-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center', onTune && 'min-h-52')}>
           <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
           <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
             {uploading ? 'Uploading…' : 'Add sheet music'}
@@ -406,6 +432,7 @@ export default function SessionPlayer({
         tuneId={currentTuneId}
         itemId={current.notionId}
         startStep={current.tuneStep}
+        sheet={sheetInTune ? sheetPanel : undefined}
       />
     ),
     pattern: coach && (
@@ -589,7 +616,7 @@ export default function SessionPlayer({
 
           {(!isRoutineId(current.notionId) || coach || notationData || currentTuneId || listenTuneId || current.assignment) && refTabs.length > 0 && (
             // The tune player takes the full width (its chart is read from the stand); the rest stays narrow
-            <div className={cn('mx-auto w-full', onTune ? 'max-w-none' : 'border-t border-border pt-6', activeTab === 'pattern' ? 'max-w-4xl' : !onTune && 'max-w-2xl')}>
+            <div className={cn('mx-auto w-full', onTune ? 'max-w-none' : 'border-t border-border pt-6', !onTune && (activeTab === 'pattern' ? 'max-w-4xl' : 'max-w-2xl'))}>
               {refTabs.length > 1 ? (
                 // Keyed per item so each item opens on its own best tab
                 <Tabs
@@ -605,11 +632,19 @@ export default function SessionPlayer({
                       </TabsTrigger>
                     ))}
                   </TabsList>
-                  {refTabs.map(t => (
-                    <TabsContent key={t.value} value={t.value} className="w-full">
-                      {refPanels[t.value]}
+                  {onTune && (
+                    // One panel for both tabs, so the player isn't restarted by switching
+                    <TabsContent key="tune" value={sheetInTune ? 'sheet' : 'tune'} className="w-full">
+                      {refPanels.tune}
                     </TabsContent>
-                  ))}
+                  )}
+                  {refTabs
+                    .filter(t => !onTune || (t.value !== 'tune' && t.value !== 'sheet'))
+                    .map(t => (
+                      <TabsContent key={t.value} value={t.value} className={cn('w-full', onTune && 'mx-auto max-w-2xl')}>
+                        {refPanels[t.value]}
+                      </TabsContent>
+                    ))}
                 </Tabs>
               ) : (
                 refPanels[refTabs[0].value]
@@ -711,7 +746,7 @@ export default function SessionPlayer({
                 // Steps back (still usable) while a recording is the timekeeper
                 className={cn(
                   'min-w-56 flex-1 sm:flex-none',
-                  (activeTab === 'tune' || activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment)) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
+                  (activeTab === 'tune' || sheetInTune || activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment)) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
                 )}
                 initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
                 timeSignature={currentEntry?.timeSignature}

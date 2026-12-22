@@ -16,7 +16,15 @@ const timings = {
   sections: [{ name: 'Head', bar: 0 }, { name: 'Solo', bar: tune.chordChanges.length }],
 };
 
-async function openTune(page: Page, api: MockApi) {
+// A page of staves, as tall as a printed one
+const sheetPage = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100"><rect width="800" height="1100" fill="white"/>${Array.from(
+    { length: 45 },
+    (_, i) => `<path stroke="black" d="M40 ${80 + Math.floor(i / 5) * 110 + (i % 5) * 11}h720"/>`
+  ).join('')}</svg>`
+)}`;
+
+async function openTune(page: Page, api: MockApi, sheetMusicUrl = '') {
   await page.route('https://www.youtube.com/iframe_api', route =>
     route.fulfill({
       contentType: 'text/javascript',
@@ -32,7 +40,7 @@ async function openTune(page: Page, api: MockApi) {
     })
   );
   for (const r of tune.recordings) api.on(`GET /api/tunes/timings/${r.youtubeId}`, { body: timings });
-  const entry = logEntry('item-tune', tune.title, { tune: tune.id });
+  const entry = logEntry('item-tune', tune.title, { tune: tune.id, sheetMusicUrl });
   api.log = [entry];
   api.on('GET /api/generate-brief', {
     body: {
@@ -120,3 +128,46 @@ test('the video and its controls are left of the step and chart, and nothing cov
   await controls.getByRole('button', { name: 'B', exact: true }).click({ trial: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+for (const [name, url] of [['with a sheet', sheetPage], ['with none yet', '']]) {
+  test(`switching to Sheet music, ${name}: nothing moves and the recording keeps playing @mobile`, async ({ page, api }) => {
+    const controls = await openTune(page, api, url);
+    await controls.getByRole('button', { name: 'Play loop' }).click();
+    await page.evaluate(() => ((window as unknown as { __yt: { time: number } }).__yt.time = 12));
+    const columns = (page.viewportSize()?.width ?? 0) >= 768;
+    const boxes = async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const always = [page.getByRole('heading', { name: tune.title }), page.getByRole('tablist')];
+      const beside = [page.getByRole('region', { name: "Today's step" }), page.getByRole('region', { name: 'Video', exact: true }), controls];
+      return Promise.all([...always, ...(columns ? beside : [])].map(l => l.boundingBox()));
+    };
+    const before = await boxes();
+    const chart = (await page.getByRole('region', { name: 'Chart', exact: true }).boundingBox())!;
+
+    await page.getByRole('tab', { name: 'Sheet music' }).click();
+    const sheet = page.getByRole('region', { name: 'Sheet music' });
+    await expect(sheet).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Chart', exact: true })).toHaveCount(0);
+    expect(await boxes()).toEqual(before);
+    const box = (await sheet.boundingBox())!;
+    if (columns) expect([box.x, box.y, box.width]).toEqual([chart.x, chart.y, chart.width]);
+    else expect(box.y - (before[1]!.y + before[1]!.height)).toBeLessThan(40); // right under the tabs
+    expect(await yt(page)).toMatchObject({ time: 12, state: 1 });
+
+    if (url) {
+      await sheet.getByRole('button', { name: 'Enlarge the sheet music' }).click();
+      const large = page.getByRole('dialog').getByRole('img');
+      await expect(large).toBeVisible();
+      expect((await large.boundingBox())!.width).toBeGreaterThan((page.viewportSize()?.width ?? 0) * 0.8);
+      await page.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    } else {
+      await expect(sheet.getByRole('button', { name: 'Add sheet music' })).toBeVisible();
+    }
+
+    await page.getByRole('tab', { name: 'Play along' }).click();
+    await expect(page.getByRole('region', { name: 'Chart', exact: true })).toBeVisible();
+    expect(await boxes()).toEqual(before);
+    expect(await yt(page)).toMatchObject({ time: 12, state: 1 });
+  });
+}

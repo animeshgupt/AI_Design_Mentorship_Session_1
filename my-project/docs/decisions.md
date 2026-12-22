@@ -566,6 +566,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani said the button sizes looked weird. There were five heights (25 to 40 px), edges that didn't line up, and buttons with no outline that read as plain text
 - Implication: 40 px high (44 on touch), in halves; the form's parts are equal quarters, so their width no longer shows their length (the bar marks under them do). Play is the only filled button, a mode that is on is grey, and the part you're on is tinted. "Call and response" is shortened to "Call & response" to fit half a phone
 
+**Decision: On a tune, Sheet music takes the chart's place and nothing else moves** (2026-12-22)
+- Alternative: a separate, centred view for the sheet, as other items have
+- Reason: Ani asked for the same layout when moving between Play along and Sheet music
+- Implication: both tabs share one player, so the recording keeps playing while you read. The sheet is as wide as the right column, and a tap opens it as wide as the screen (on every item). On a phone the sheet comes first, so the tab you tapped shows something
+
 **Decision: The sign-in page uses Google's own button design** (2026-12-22)
 - Alternative: the app's blue button; Google's ready-made script button
 - Reason: Ani asked for the approved button. Google's script signs people in another way (a token in the page), which would need more setup and replace the working sign-in
