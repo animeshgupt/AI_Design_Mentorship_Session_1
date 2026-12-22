@@ -388,6 +388,8 @@ export default function SessionPlayer({
   const defaultTab = listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
   const activeTab = refTabs.length === 0 ? null : refTabs.length === 1 ? refTabs[0].value : openTab ?? defaultTab;
+  // The tune player's chart is read from the stand: the title sits left, beside the tabs, to leave it room
+  const onTune = activeTab === 'tune';
 
   const sheetPanel = (
     <div className="flex flex-col items-center gap-3">
@@ -578,9 +580,9 @@ export default function SessionPlayer({
           </div>
         )}
 
-        <div className="flex flex-col gap-6 rounded-surface border border-border bg-card px-4 py-6 sm:px-8 sm:py-8">
+        <div className={cn('flex flex-col rounded-surface border border-border bg-card px-4 sm:px-8', onTune ? 'gap-5 py-5 sm:py-6' : 'gap-6 py-6 sm:py-8')}>
           {/* Item header — what to practice and why */}
-          <div className="mx-auto flex max-w-2xl flex-col items-center gap-2 text-center">
+          <div className={cn('flex flex-col', onTune ? 'gap-0.5' : 'mx-auto max-w-2xl items-center gap-2 text-center')}>
             <h2 className="text-2xl text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
             {!!current.assignment?.howTo.length && (
@@ -653,15 +655,15 @@ export default function SessionPlayer({
 
           {(!isRoutineId(current.notionId) || coach || notationData || currentTuneId || listenTuneId || current.assignment) && refTabs.length > 0 && (
             // The tune player takes the full width (its chart is read from the stand); the rest stays narrow
-            <div className={cn('mx-auto w-full border-t border-border pt-6', activeTab === 'tune' ? 'max-w-none' : activeTab === 'pattern' ? 'max-w-4xl' : 'max-w-2xl')}>
+            <div className={cn('mx-auto w-full', onTune ? 'max-w-none' : 'border-t border-border pt-6', activeTab === 'pattern' ? 'max-w-4xl' : !onTune && 'max-w-2xl')}>
               {refTabs.length > 1 ? (
                 // Keyed per item so each item opens on its own best tab
                 <Tabs
                   key={current.notionId}
                   value={openTab && refTabs.some(t => t.value === openTab) ? openTab : defaultTab}
                   onValueChange={v => setOpenTab(String(v))}
-                  className="flex flex-col items-center gap-4">
-                  <TabsList aria-label="Reference material">
+                  className={cn('flex flex-col gap-4', onTune ? 'items-start' : 'items-center')}>
+                  <TabsList aria-label="Reference material" className={cn(onTune && 'md:-mt-18 md:self-end')}>
                     {refTabs.map(t => (
                       <TabsTrigger key={t.value} value={t.value}>
                         {t.icon}

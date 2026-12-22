@@ -15,8 +15,8 @@
 // Timings come from annotated recordings (JSIR / JAAH). A recording without them still plays,
 // with a manual A–B loop.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Pause, Play, Repeat, Square, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Check, ChevronDown, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Pause, Play, Repeat, RotateCcw, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { writtenChord } from '@/lib/chords';
@@ -65,7 +65,7 @@ type Timing = {
 };
 
 const LADDER = [0.5, 0.75, 1];
-const STAND_VIEW_KEY = 'jazz-coach:stand-view';
+const LARGE_VIDEO_KEY = 'jazz-coach:large-video';
 const CLEAN_TO_STEP = 2;
 const chordsIn = (bar: string) => bar.split(/\s+/).filter(t => t && t !== '%');
 const partKey = (p: { startBar: number; endBar: number }) => `${p.startBar}-${p.endBar}`;
@@ -106,7 +106,7 @@ function instruction(rung: RungId | 'review', where: string): string {
     case 'recording':
       return 'Play the melody of the whole tune with the recording, from memory. The chart stays hidden.';
     case 'keys':
-      return 'Play the roots, then the guide tones, of the whole form in these two keys, with the metronome below. Start slow.';
+      return 'Play the roots, then the guide tones, of the whole form in these two keys, with the click. Start slow.';
     case 'improv':
       return `Improvise on the ${where}. Start from the guide-tone line: land on it on beat 1, then fill in with chord tones.`;
     case 'review':
@@ -148,22 +148,22 @@ export default function TunePlayer({
     startStep && rungOf(startStep.rung) ? { rung: startStep.rung as RungId, part: startStep.part } : null
   );
   const [peek, setPeek] = useState(false); // show a hidden chart anyway
-  // Stand view: the chart first and large, the video a small strip (remembered on this device)
+  // The video small beside the chart, or large (remembered on this device)
   // (The player only renders after a tap — never in the server HTML — so it can read storage here.)
-  const [standView, setStandViewState] = useState(() => {
+  const [largeVideo, setLargeVideoState] = useState(() => {
     try {
-      return localStorage.getItem(STAND_VIEW_KEY) !== 'off';
+      return localStorage.getItem(LARGE_VIDEO_KEY) === 'on';
     } catch {
-      return true;
+      return false;
     }
   });
-  function setStandView(on: boolean) {
-    setStandViewState(on);
+  function setLargeVideo(on: boolean) {
+    setLargeVideoState(on);
     try {
-      localStorage.setItem(STAND_VIEW_KEY, on ? 'on' : 'off');
+      localStorage.setItem(LARGE_VIDEO_KEY, on ? 'on' : 'off');
     } catch {}
   }
-  // The full list of ladder steps, folded away behind the one-line "Step 4 of 10" summary
+  // The full list of ladder steps, folded away behind "Step 4 of 10"
   const [showSteps, setShowSteps] = useState(false);
   // Recording ids, one per full listen (kept on this device)
   // Today's flow: the new step → how did it go → a short recap → wrap-up
@@ -884,13 +884,21 @@ export default function TunePlayer({
   if (!recording?.youtubeId) return <p className="text-sm text-muted-foreground">No recording for this tune yet.</p>;
 
   const dragRange = drag && { startBar: Math.min(drag.from, drag.to), endBar: Math.max(drag.from, drag.to) };
-  const shownPart = dragRange ?? part;
+  // The bars that play: what you're dragging, else the two bars picked on the chart, else the part
+  const shownLoop = dragRange ?? loop;
+  const chartName =
+    chartMode === 'roots' ? 'Roots' : chartMode === 'guides' ? 'Guide-tone line' : chartMode === 'arpeggios' ? 'Arpeggios' : 'Changes';
+  const canScore = chartShown && setup.chart !== 'hidden' && setup.chart !== 'chords' && rungId !== 'keys';
+  const hasChart = chartBars.length > 0;
+  // The video sits beside the chart, small; full width when asked for or when there's no chart to read
+  const wideVideo = largeVideo || !hasChart || !chartShown;
 
   return (
-    // Bands, top to bottom. In Stand view the chart comes first (what you read while playing), then
-    // the transport with the video as a small strip, then the form. CSS order moves the bands, so the
-    // video never leaves its place in the page (moving it would restart the YouTube player).
-    <div className="flex flex-col gap-4 text-left">
+    // Three groups: the step (what to do), the reference (what you read and hear), and the controls
+    // (everything that starts, loops, slows or scores). From tablet size the controls stay docked
+    // above the practice bar; on a phone they come before the reference (CSS order only: moving the
+    // video in the page would restart the YouTube player).
+    <div className="@container flex flex-col gap-6 text-left">
       {coachTip.suggestion && (
         <CoachSuggestion
           label={coachTip.suggestion.label}
@@ -905,171 +913,40 @@ export default function TunePlayer({
           onDismiss={coachTip.dismiss}
         />
       )}
-      <div className="flex justify-end">
-        <Button
-          size="xs"
-          variant={standView ? 'secondary' : 'ghost'}
-          aria-pressed={standView}
-          onClick={() => setStandView(!standView)}
-          className="pointer-coarse:h-11"
-          title="Chart first and large, video small: for reading from a music stand"
-        >
-          <Maximize2 aria-hidden />
-          Stand view
-        </Button>
-      </div>
 
-      {/* The ladder — where you are, and today's rung */}
+      {/* 1. The step — where you are on the ladder, what to do, and how it went */}
       {ladder && (
-        <section className="flex flex-col gap-3 rounded-inset border border-border p-4">
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3>
-                <span className="font-normal text-muted-foreground">
-                  Step {rungId === 'review' ? RUNGS.length + 1 : RUNGS.findIndex(r => r.id === rungId) + 1} of {RUNGS.length + 1} ·{' '}
-                </span>
-                {flow === 'recap' ? 'Recap · ' : !picked && rungId !== 'review' && ladder.next ? 'New today · ' : ''}
-                {rungId === 'review' ? REVIEW_NAME : rungOf(rungId)!.name}
-                <span className="font-normal text-muted-foreground"> · {rungScope === 'tune' ? 'whole tune' : partLabel(stepPart)}</span>
-              </h3>
-              <span className="flex items-center gap-2">
-                <small className="text-muted-foreground">
-                  {ladder.stage} stage · {ladder.done} of {ladder.total} done
-                  {!progressInDb && ' · saved on this device'}
-                </small>
+        <section aria-label="Today's step" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-x-8 gap-y-3 @2xl:flex-row @2xl:items-start @2xl:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-x-3">
+                <h3>
+                  {flow === 'recap' ? 'Recap · ' : ''}
+                  {rungId === 'review' ? REVIEW_NAME : rungOf(rungId)!.name}
+                  <span className="font-normal text-muted-foreground"> · {rungScope === 'tune' ? 'whole tune' : partLabel(stepPart)}</span>
+                </h3>
                 <Button
                   size="xs"
                   variant="ghost"
                   aria-expanded={showSteps}
                   onClick={() => setShowSteps(v => !v)}
-                  className="text-muted-foreground pointer-coarse:h-11"
+                  className="text-muted-foreground"
                 >
-                  {showSteps ? 'Hide steps' : 'All steps'}
+                  Step {rungId === 'review' ? RUNGS.length + 1 : RUNGS.findIndex(r => r.id === rungId) + 1} of {RUNGS.length + 1}
                   <ChevronDown className={cn('transition-transform', showSteps && 'rotate-180')} aria-hidden />
                 </Button>
-              </span>
+                {!progressInDb && <small className="text-muted-foreground">saved on this device</small>}
+              </div>
+              <p className="max-w-none text-sm text-foreground/80">
+                {flow === 'recap'
+                  ? `About 3 minutes: play it once through to keep it fresh. ${instruction(rungId, rungScope === 'tune' ? 'tune' : partLabel(stepPart))}`
+                  : instruction(rungId, rungScope === 'tune' ? 'tune' : partLabel(stepPart))}
+              </p>
+              {flow === 'new' && !picked && recap && rungId !== 'review' && (
+                <small className="text-muted-foreground">Then a quick recap: {stepText(recap)}.</small>
+              )}
             </div>
-            {showSteps && (
-            <ol className="flex flex-wrap gap-1" aria-label="Learning ladder">
-              {RUNGS.map((r, n) => {
-                const status = rungStatus(r.id);
-                const isNow = r.id === rungId;
-                return (
-                  <li key={r.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const firstUndone = lparts.find(p => !doneKeys.has(progressKey(r.id, p))) ?? lparts[0] ?? null;
-                        goTo(r.id, r.scope === 'part' ? firstUndone : null);
-                      }}
-                      aria-current={isNow ? 'step' : undefined}
-                      aria-label={`Step ${n + 1} of ${RUNGS.length + 1}: ${r.name}${status === 'done' ? ', done' : status === 'partial' ? ', some parts done' : ''}`}
-                      title={`${n + 1}. ${r.name}${status === 'done' ? ' · done' : status === 'partial' ? ' · some parts done' : ''}`}
-                      className={cn(
-                        'flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center',
-                        status === 'done'
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : status === 'partial'
-                            ? 'border-primary/50 bg-primary/10 text-foreground'
-                            : 'border-border text-muted-foreground',
-                        isNow && 'ring-2 ring-ring'
-                      )}
-                    >
-                      <span className="tabular-nums">{n + 1}</span>
-                      <span>{r.name}</span>
-                      {status === 'done' && <Check className="size-3" aria-hidden />}
-                    </button>
-                  </li>
-                );
-              })}
-              <li>
-                <button
-                  type="button"
-                  onClick={() => goTo('review', null)}
-                  aria-current={rungId === 'review' ? 'step' : undefined}
-                  aria-label={`Step ${RUNGS.length + 1} of ${RUNGS.length + 1}: ${REVIEW_NAME}`}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center',
-                    ladder.reviewsDone >= REVIEW_DAYS.length ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground',
-                    rungId === 'review' && 'ring-2 ring-ring'
-                  )}
-                >
-                  <span className="tabular-nums">{RUNGS.length + 1}</span>
-                  <span>{REVIEW_NAME}</span>
-                </button>
-              </li>
-            </ol>
-            )}
-            <p className="text-sm text-foreground/80">
-              {flow === 'recap'
-                ? `About 3 minutes: play it once through to keep it fresh. ${instruction(rungId, rungScope === 'tune' ? 'tune' : partLabel(stepPart))}`
-                : instruction(rungId, rungScope === 'tune' ? 'tune' : partLabel(stepPart))}
-            </p>
-            {flow === 'new' && !picked && recap && rungId !== 'review' && (
-              <small className="text-muted-foreground">Then a quick recap: {stepText(recap)}.</small>
-            )}
-            {flow !== 'wrap' && setup.loop === 'part' && timing && (
-              <Button size="xs" variant="ghost" className="self-start" disabled={!ready} onClick={hearFirst}>
-                <Headphones aria-hidden />
-                Hear it first (30 s)
-              </Button>
-            )}
-            {rungId === 'listen' && (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Headphones className="size-4 text-muted-foreground" aria-hidden />
-                <span className={listenedEnough ? 'text-primary' : 'text-muted-foreground'}>
-                  {listens.length} of {LISTENS_NEEDED} listens · {listenRecordings} of {RECORDINGS_NEEDED} recordings
-                </span>
-                <Button size="xs" variant="outline" disabled={!videoId} onClick={() => videoId && addListen(videoId)}>
-                  <Check aria-hidden />
-                  Listened to this one
-                </Button>
-              </div>
-            )}
-            {rungId === 'review' && (
-              <small className="text-muted-foreground">
-                {ladder.next
-                  ? 'Reviews start once every step is done.'
-                  : ladder.reviewsDone >= REVIEW_DAYS.length
-                    ? 'All reviews done.'
-                    : `Review ${ladder.reviewsDone + 1} of ${REVIEW_DAYS.length}${ladder.reviewDue ? ` · due ${ladder.reviewDue}` : ''}`}
-              </small>
-            )}
-            {rungId === 'improv' && (
-              <a
-                href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${tune.title} backing track play along` })}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 self-start text-sm text-foreground underline underline-offset-4 hover:text-foreground/70"
-              >
-                Find a play-along for {tune.title}
-                <ExternalLink className="size-3" aria-hidden />
-              </a>
-            )}
-            {rungId === 'keys' && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {otherKeys.map(k => (
-                  <div key={k.name} className="flex flex-col gap-1.5 rounded-inset bg-muted/60 p-3">
-                    <small className="font-medium text-foreground">{k.name}</small>
-                    <p className="text-sm">
-                      <span className="text-muted-foreground">Roots </span>
-                      {k.tools.map(t => t.root).join(' ')}
-                    </p>
-                    <p className="text-sm">
-                      <span className="text-muted-foreground">Guide tones </span>
-                      <span className="text-primary">{k.tools.map(t => t.guide).join(' ')}</span>
-                    </p>
-                    <div className="mt-1 flex flex-wrap gap-2">
-                      {runButton(`${k.name} roots`, 'Play roots', () => playScored(`${k.name} roots`, 'roots', k.bars, 1))}
-                      {runButton(`${k.name} guides`, 'Play guide tones', () => playScored(`${k.name} guides`, 'guides', k.bars, 1))}
-                    </div>
-                    {runName.startsWith(`${k.name} `) && runLine}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
+            <div className="shrink-0 @2xl:max-w-sm">
           {flow === 'rate' ? (
             <div className="flex flex-col gap-2">
               <small className="font-medium">How did it go?</small>
@@ -1145,94 +1022,203 @@ export default function TunePlayer({
               )}
             </div>
           )}
+            </div>
+          </div>
+            {showSteps && (
+              <div className="flex flex-col gap-2">
+            <ol className="flex flex-wrap gap-1" aria-label="Learning ladder">
+              {RUNGS.map((r, n) => {
+                const status = rungStatus(r.id);
+                const isNow = r.id === rungId;
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const firstUndone = lparts.find(p => !doneKeys.has(progressKey(r.id, p))) ?? lparts[0] ?? null;
+                        goTo(r.id, r.scope === 'part' ? firstUndone : null);
+                      }}
+                      aria-current={isNow ? 'step' : undefined}
+                      aria-label={`Step ${n + 1} of ${RUNGS.length + 1}: ${r.name}${status === 'done' ? ', done' : status === 'partial' ? ', some parts done' : ''}`}
+                      title={`${n + 1}. ${r.name}${status === 'done' ? ' · done' : status === 'partial' ? ' · some parts done' : ''}`}
+                      className={cn(
+                        'flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center',
+                        status === 'done'
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : status === 'partial'
+                            ? 'border-primary/50 bg-primary/10 text-foreground'
+                            : 'border-border text-muted-foreground',
+                        isNow && 'ring-2 ring-ring'
+                      )}
+                    >
+                      <span className="tabular-nums">{n + 1}</span>
+                      <span>{r.name}</span>
+                      {status === 'done' && <Check className="size-3" aria-hidden />}
+                    </button>
+                  </li>
+                );
+              })}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => goTo('review', null)}
+                  aria-current={rungId === 'review' ? 'step' : undefined}
+                  aria-label={`Step ${RUNGS.length + 1} of ${RUNGS.length + 1}: ${REVIEW_NAME}`}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center',
+                    ladder.reviewsDone >= REVIEW_DAYS.length ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground',
+                    rungId === 'review' && 'ring-2 ring-ring'
+                  )}
+                >
+                  <span className="tabular-nums">{RUNGS.length + 1}</span>
+                  <span>{REVIEW_NAME}</span>
+                </button>
+              </li>
+            </ol>
+                <small className="text-muted-foreground">
+                  {ladder.stage} stage · {ladder.done} of {ladder.total} done
+                </small>
+              </div>
+            )}
+            {rungId === 'listen' && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Headphones className="size-4 text-muted-foreground" aria-hidden />
+                <span className={listenedEnough ? 'text-primary' : 'text-muted-foreground'}>
+                  {listens.length} of {LISTENS_NEEDED} listens · {listenRecordings} of {RECORDINGS_NEEDED} recordings
+                </span>
+                <Button size="xs" variant="outline" disabled={!videoId} onClick={() => videoId && addListen(videoId)}>
+                  <Check aria-hidden />
+                  Listened to this one
+                </Button>
+              </div>
+            )}
+            {rungId === 'review' && (
+              <small className="text-muted-foreground">
+                {ladder.next
+                  ? 'Reviews start once every step is done.'
+                  : ladder.reviewsDone >= REVIEW_DAYS.length
+                    ? 'All reviews done.'
+                    : `Review ${ladder.reviewsDone + 1} of ${REVIEW_DAYS.length}${ladder.reviewDue ? ` · due ${ladder.reviewDue}` : ''}`}
+              </small>
+            )}
         </section>
       )}
 
-      {/* Form strip — the tune's parts and bars. Tap a part, or drag across bars. */}
-      {parts.length > 0 && (
-        <section className={cn('flex flex-col gap-2 rounded-inset border border-border p-4', standView ? 'order-4' : 'order-1')}>
-          <div className="flex items-baseline justify-between gap-2">
-            <h3>Form</h3>
-            <small className="text-muted-foreground">
-              {formBars} bars{tune.concertKey ? ` · ${writtenKey(tune.concertKey)}` : ''}
-              {tune.feel ? ` · ${readableLabel(tune.feel)}` : ''}
-            </small>
-          </div>
-          <div
-            className="flex flex-wrap gap-2 select-none"
-            onPointerLeave={() => drag && setDrag(null)}
-            onPointerUp={() => {
-              if (dragRange) choosePart(dragRange);
-              setDrag(null);
-            }}
-          >
-            {parts.map(p => {
-              const doneHere = partProgress(p);
-              const isLearned = doneHere === PART_RUNGS.length;
+      {/* 2. Reference — the chart and the recording, side by side when there's room */}
+      <section
+        aria-label="Chart and recording"
+        className={cn('grid items-start gap-6 max-sm:order-1', !wideVideo && '@4xl:grid-cols-[minmax(0,1fr)_18rem]')}
+      >
+        {hasChart && (
+          <div className="flex min-w-0 flex-col gap-2">
+            {rungId === 'keys' && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {otherKeys.map(k => (
+                  <div key={k.name} className="flex flex-col gap-1.5 rounded-inset bg-muted/60 p-3">
+                    <small className="font-medium text-foreground">{k.name}</small>
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Roots </span>
+                      {k.tools.map(t => t.root).join(' ')}
+                    </p>
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Guide tones </span>
+                      <span className="text-primary">{k.tools.map(t => t.guide).join(' ')}</span>
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {runButton(`${k.name} roots`, 'Play roots', () => playScored(`${k.name} roots`, 'roots', k.bars, 1))}
+                      {runButton(`${k.name} guides`, 'Play guide tones', () => playScored(`${k.name} guides`, 'guides', k.bars, 1))}
+                    </div>
+                    {runName.startsWith(`${k.name} `) && runLine}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h3>
+                {chartShown ? chartName : 'Chart hidden'}
+                <small className="ml-3 font-normal tracking-normal text-muted-foreground">
+                  {formBars} bars{tune.concertKey ? ` · ${writtenKey(tune.concertKey)}` : ''}
+                  {tune.feel ? ` · ${readableLabel(tune.feel)}` : ''}
+                </small>
+              </h3>
+              {(!chartShown || peek) && (
+                <Button size="xs" variant="ghost" onClick={() => setPeek(!peek)}>
+                  {peek ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                  {peek ? 'Hide' : 'Peek'}
+                </Button>
+              )}
+            </div>
+            {/* 4 bars a row and chords about 30 px, readable from a music stand */}
+            {chartShown && (
+              <ol className="grid grid-cols-2 gap-2 @xl:grid-cols-4">
+            {chartBars.map((b, bi) => {
+              const inFocus = focus && b.formBar >= focus.startBar && b.formBar <= focus.endBar;
+              const symbols = b.chords.map(c => writtenChord(c)?.symbol ?? c);
+              const tools = chartTools[bi] ?? [];
+              const detail =
+                chartMode === 'roots'
+                  ? tools.map(t => t?.root).filter(Boolean).join(' ')
+                  : chartMode === 'guides'
+                    ? tools.map(t => t?.guide).filter(Boolean).join(' → ')
+                    : chartMode === 'arpeggios'
+                      ? tools.map(t => t?.tones.join(' ')).filter(Boolean).join(' | ')
+                      : '';
               return (
-                <div key={partKey(p)} className="flex flex-col gap-1">
+                <li key={b.formBar}>
                   <button
                     type="button"
+                    disabled={!timing}
                     onClick={() => {
-                      // Work on this part at the current rung (or its first one not done)
-                      const lp = learningPartOf(p);
-                      if (rungScope === 'part' && lp) goTo(rungId, lp);
-                      else if (lp) goTo(PART_RUNGS.find(r => !doneKeys.has(progressKey(r.id, lp)))?.id ?? 'sing', lp);
-                      else choosePart(p);
+                      const f = { startBar: b.formBar, endBar: Math.min(b.formBar + 1, part!.endBar) };
+                      setFocus(f);
+                      resetCallResponse();
+                      const t = timeOfFormBar(f.startBar);
+                      if (t !== null) playerRef.current?.seekTo(t, true);
                     }}
                     className={cn(
-                      'rounded-control border px-2 py-0.5 text-xs font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3',
-                      isLearned ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground',
-                      part && partKey(part) === partKey(p) && 'ring-2 ring-ring'
+                      'flex w-full flex-col items-start gap-0.5 rounded-inset border px-2.5 py-2 text-left transition-colors',
+                      'min-h-24',
+                      b.formBar === (runBar ?? currentFormBar) ? 'border-primary bg-primary/10' : 'border-border',
+                      inFocus && 'ring-2 ring-ring',
+                      timing && 'hover:bg-muted'
                     )}
-                    aria-pressed={!!part && partKey(part) === partKey(p)}
-                    title={`${doneHere} of ${PART_RUNGS.length} part steps done`}
                   >
-                    {p.label}
-                    {isLearned ? (
-                      <Check className="ml-1 inline size-3" aria-label="all part steps done" />
-                    ) : (
-                      doneHere > 0 && <span className="ml-1 text-muted-foreground tabular-nums">{doneHere}/{PART_RUNGS.length}</span>
-                    )}
+                    <small className="text-muted-foreground">{b.formBar}</small>
+                    <span
+                      className={cn(
+                        'font-medium',
+                        'text-xl leading-tight @xl:text-3xl',
+                        b.continued ? 'text-muted-foreground' : 'text-foreground'
+                      )}
+                    >
+                      {symbols.join('  ') || '—'}
+                    </span>
+                    {detail && <small className={"text-base font-medium text-primary"}>{detail}</small>}
                   </button>
-                  <div className="flex gap-0.5">
-                    {Array.from({ length: p.endBar - p.startBar + 1 }, (_, i) => p.startBar + i).map(bar => {
-                      const inPart = !!shownPart && bar >= shownPart.startBar && bar <= shownPart.endBar;
-                      return (
-                        <span
-                          key={bar}
-                          role="presentation"
-                          onPointerDown={e => {
-                            e.preventDefault();
-                            setDrag({ from: bar, to: bar });
-                          }}
-                          onPointerEnter={() => drag && setDrag({ ...drag, to: bar })}
-                          title={`Bar ${bar}`}
-                          className={cn(
-                            'h-5 w-3 cursor-pointer touch-none rounded-full transition-colors pointer-coarse:h-9 pointer-coarse:w-4',
-                            inPart ? 'bg-primary' : doneHere > 0 ? 'bg-primary/40' : 'bg-muted',
-                            bar === (runBar ?? currentFormBar) && 'ring-2 ring-ring'
-                          )}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
+                </li>
               );
             })}
+              </ol>
+            )}
           </div>
-        </section>
-      )}
+        )}
 
-      {/* The recording — a small strip in Stand view */}
-      <section className={cn('order-2 flex flex-col gap-2', standView && 'sm:flex-row sm:items-start')}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={cn('flex min-w-0 flex-col gap-3', wideVideo ? 'mx-auto w-full max-w-3xl' : '@xl:flex-row @xl:items-start @4xl:flex-col @4xl:items-stretch')}>
+          <div
+            ref={hostRef}
+            className={cn(
+              'aspect-video w-full shrink-0 overflow-hidden rounded-inset border border-border bg-muted',
+              !wideVideo && '@xl:w-72'
+            )}
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
           {tune.recordings.length > 1 && (
             <select
               aria-label="Recording"
               value={recIndex}
               onChange={e => chooseRecording(Number(e.target.value))}
-              className={selectClass}
+              className={cn(selectClass, 'max-w-xs min-w-48 flex-1 @xl:min-w-64 @4xl:min-w-56')}
             >
               {tune.recordings.map((r, i) => (
                 <option key={`${r.youtubeId}-${i}`} value={i}>
@@ -1251,7 +1237,7 @@ export default function TunePlayer({
                 setChorus(Number(e.target.value));
                 resetCallResponse();
               }}
-              className={selectClass}
+              className={cn(selectClass, 'order-last')}
             >
               {timing.sections.map((s, i) => (
                 <option key={`${s.name}-${i}`} value={i}>
@@ -1260,7 +1246,19 @@ export default function TunePlayer({
               ))}
             </select>
           )}
-        </div>
+              {hasChart && chartShown && (
+                <Button
+                  size="icon-sm"
+                  variant={largeVideo ? 'secondary' : 'ghost'}
+                  aria-pressed={largeVideo}
+                  aria-label="Larger video"
+                  title="Larger video"
+                  onClick={() => setLargeVideo(!largeVideo)}
+                >
+                  <Maximize2 aria-hidden />
+                </Button>
+              )}
+            </div>
         {skipNote && (
           <small className="text-muted-foreground">
             {skipNote}{' '}
@@ -1271,16 +1269,20 @@ export default function TunePlayer({
             )}
           </small>
         )}
-        <div
-          ref={hostRef}
-          className={cn(
-            'aspect-video overflow-hidden rounded-inset border border-border bg-muted',
-            standView ? 'w-full max-w-60 sm:order-first sm:w-60' : 'w-full'
-          )}
-        />
+            {rungId === 'improv' && (
+              <a
+                href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${tune.title} backing track play along` })}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 self-start text-sm text-foreground underline underline-offset-4 hover:text-foreground/70"
+              >
+                Find a play-along for {tune.title}
+                <ExternalLink className="size-3" aria-hidden />
+              </a>
+            )}
         {!syncedTiming && formBars > 0 && (
           // No bar timings in the data: you set bar 1 and the tempo, the app spaces the bars evenly
-          <div className="flex flex-col gap-2 rounded-inset border border-border p-3">
+          <div className="flex flex-col gap-2 rounded-inset bg-muted/60 p-3">
             <small className="text-muted-foreground">
               {approximate
                 ? 'Approximate timing: nudge the start or tempo if the highlight drifts.'
@@ -1322,210 +1324,215 @@ export default function TunePlayer({
         )}
         {formBars === 0 && (
           <small className="text-muted-foreground">
-            No chord changes yet. Loop any stretch by hand: A where it starts, B where it ends.
+            No chord changes yet. Set Loop start and Loop end while it plays.
           </small>
         )}
-      </section>
-
-      {/* Transport: play the loop, speed, call and response */}
-      <section className={cn('order-3 flex flex-col gap-3 rounded-inset border border-border p-4')}>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={togglePlay} disabled={!ready} className="pointer-coarse:h-11">
-            {playing || waiting ? <Pause aria-hidden /> : <Play aria-hidden />}
-            {playing || waiting ? 'Pause' : loopTimes ? 'Play the loop' : 'Play'}
-          </Button>
-          {!timing && (
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!ready}
-                onClick={() => setManualLoop(l => ({ ...l, a: playerRef.current?.getCurrentTime() ?? null }))}
-              >
-                A{manualLoop.a !== null ? ` ${manualLoop.a.toFixed(1)}s` : ''}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!ready || manualLoop.a === null}
-                onClick={() => setManualLoop(l => ({ ...l, b: playerRef.current?.getCurrentTime() ?? null }))}
-              >
-                B{manualLoop.b !== null ? ` ${manualLoop.b.toFixed(1)}s` : ''}
-              </Button>
-              {(manualLoop.a !== null || manualLoop.b !== null) && (
-                <Button size="sm" variant="ghost" onClick={() => setManualLoop({ a: null, b: null })}>
-                  <X aria-hidden />
-                  Clear loop
-                </Button>
-              )}
-            </>
-          )}
-          <div className="flex gap-1" role="group" aria-label="Speed">
-            {LADDER.map((r, i) => (
-              <Button
-                key={r}
-                size="xs"
-                variant={rate === r ? 'secondary' : 'ghost'}
-                aria-pressed={rate === r}
-                onClick={() => setRate(r)}
-                className="pointer-coarse:h-11 pointer-coarse:px-3"
-                title={part && tempo && tempo.rung > i ? `Clean at ${r}×` : undefined}
-              >
-                {r}×
-                {/* Speeds this part is already clean at (the tempo ladder, below) */}
-                {part && tempo && tempo.rung > i && <Check className="size-3" aria-label="clean" />}
-              </Button>
-            ))}
           </div>
-          {timing && loop && (
-            <Button
-              size="sm"
-              variant={callResponse ? 'secondary' : 'outline'}
-              aria-pressed={callResponse}
-              onClick={() => {
-                setCallResponse(c => !c);
-                resetCallResponse();
-              }}
-            >
-              <Repeat aria-hidden />
-              Call and response
-            </Button>
-          )}
         </div>
-        {waiting && (
-          <p className="rounded-inset bg-primary/10 px-3 py-2 text-sm font-medium text-primary" role="status">
-            Your turn: play those 2 bars back.
-          </p>
-        )}
-
-        {/* Tempo tempo for this part */}
-        {part && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Tempo ladder</span>
-            {tempo && tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP ? (
-              <span className="text-primary">Clean at full speed</span>
-            ) : tempo ? (
-              <span className="text-muted-foreground">
-                clean {tempo.clean} of {CLEAN_TO_STEP} at {LADDER[tempo.rung]}×
-              </span>
-            ) : null}
-            {tempo ? (
-              <>
-                <Button size="xs" variant="outline" onClick={markClean}>
-                  <Check aria-hidden />
-                  Clean
-                </Button>
-                <Button size="xs" variant="ghost" onClick={() => saveLadder(null)}>
-                  Reset
-                </Button>
-              </>
-            ) : (
-              <Button size="xs" variant="outline" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
-                Start at 0.5×
-              </Button>
-            )}
-          </div>
-        )}
       </section>
 
-      {/* Chart of the part, written pitch (hidden on the by-ear and memory rungs) */}
-      {chartBars.length > 0 && !chartShown && (
-        <section
-          className={cn(
-            'flex flex-wrap items-center justify-between gap-2 rounded-inset border border-dashed border-border px-4 py-3',
-            standView ? 'order-1' : 'order-4'
-          )}
-        >
-          <small className="text-muted-foreground">Chart hidden</small>
-          <Button size="xs" variant="ghost" onClick={() => setPeek(true)}>
-            <Eye aria-hidden />
-            Peek
-          </Button>
-        </section>
-      )}
-      {chartBars.length > 0 && chartShown && (
-        <section className={cn('flex flex-col gap-2 rounded-inset border border-border p-4', standView ? 'order-1' : 'order-4')}>
-          <div className="flex items-baseline justify-between gap-2">
-            <h3>
-              {chartMode === 'roots' ? 'Roots' : chartMode === 'guides' ? 'Guide-tone line' : chartMode === 'arpeggios' ? 'Arpeggios' : 'Changes'}
-            </h3>
-            {peek ? (
-              <Button size="xs" variant="ghost" onClick={() => setPeek(false)}>
-                <EyeOff aria-hidden />
-                Hide
-              </Button>
-            ) : focus ? (
+      {/* 3. Controls — which bars, then play them, how fast, and score them */}
+      <section
+        aria-label="Player controls"
+        className="z-20 flex flex-col gap-3 rounded-inset border border-border bg-card p-3 sm:p-4 tall:sm:sticky tall:sm:bottom-[calc(var(--practice-bar-h,7rem)+0.75rem)] tall:sm:shadow-lg"
+      >
+        {parts.length > 0 && (
+          // The form is the timeline: tap a part, or drag across bars, to choose the loop
+          <div
+            role="group"
+            aria-label="Bars to loop"
+            className="flex flex-wrap gap-2 select-none"
+            onPointerLeave={() => drag && setDrag(null)}
+            onPointerUp={() => {
+              if (dragRange) choosePart(dragRange);
+              setDrag(null);
+            }}
+          >
+            {parts.map(p => {
+              const doneHere = partProgress(p);
+              const isLearned = doneHere === PART_RUNGS.length;
+              return (
+                <div
+                  key={partKey(p)}
+                  // Wide as its bars, so the row reads as a timeline of the tune
+                  style={{ '--bars': p.endBar - p.startBar + 1, flexGrow: p.endBar - p.startBar + 1 } as CSSProperties}
+                  className="flex min-w-[calc(var(--bars)*0.875rem)] basis-0 flex-col gap-1 sm:min-w-[calc(var(--bars)*0.5rem)]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // Work on this part at the current rung (or its first one not done)
+                      const lp = learningPartOf(p);
+                      if (rungScope === 'part' && lp) goTo(rungId, lp);
+                      else if (lp) goTo(PART_RUNGS.find(r => !doneKeys.has(progressKey(r.id, lp)))?.id ?? 'sing', lp);
+                      else choosePart(p);
+                    }}
+                    className={cn(
+                      'rounded-control border px-2 py-0.5 text-xs font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3',
+                      isLearned ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground',
+                      part && partKey(part) === partKey(p) && 'ring-2 ring-ring'
+                    )}
+                    aria-pressed={!!part && partKey(part) === partKey(p)}
+                    title={`${doneHere} of ${PART_RUNGS.length} part steps done`}
+                  >
+                    {p.label}
+                    {isLearned ? (
+                      <Check className="ml-1 inline size-3" aria-label="all part steps done" />
+                    ) : (
+                      doneHere > 0 && <span className="ml-1 text-muted-foreground tabular-nums">{doneHere}/{PART_RUNGS.length}</span>
+                    )}
+                  </button>
+                  <div className="flex gap-0.5">
+                    {Array.from({ length: p.endBar - p.startBar + 1 }, (_, i) => p.startBar + i).map(bar => {
+                      const inPart = !!shownLoop && bar >= shownLoop.startBar && bar <= shownLoop.endBar;
+                      return (
+                        <span
+                          key={bar}
+                          role="presentation"
+                          onPointerDown={e => {
+                            e.preventDefault();
+                            setDrag({ from: bar, to: bar });
+                          }}
+                          onPointerEnter={() => drag && setDrag({ ...drag, to: bar })}
+                          title={`Bar ${bar}`}
+                          className="flex h-5 flex-1 cursor-pointer touch-none items-center pointer-coarse:h-7"
+                        >
+                          {/* A thin mark in a taller target */}
+                          <span
+                            className={cn(
+                              'h-2 w-full rounded-full transition-colors',
+                              inPart ? 'bg-primary' : doneHere > 0 ? 'bg-primary/40' : 'bg-foreground/15',
+                              bar === (runBar ?? currentFormBar) && 'ring-2 ring-ring'
+                            )}
+                          />
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div role="group" aria-label="Recording" className="flex flex-wrap items-center gap-2">
+            <Button onClick={togglePlay} disabled={!ready} className="min-w-28 pointer-coarse:h-11">
+              {playing || waiting ? <Pause aria-hidden /> : <Play aria-hidden />}
+              {playing || waiting ? 'Pause' : loopTimes ? 'Play loop' : 'Play'}
+            </Button>
+            {!timing && (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!ready}
+                  onClick={() => setManualLoop(l => ({ ...l, a: playerRef.current?.getCurrentTime() ?? null }))}
+                >
+                  Loop start{manualLoop.a !== null ? ` ${manualLoop.a.toFixed(1)}s` : ''}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!ready || manualLoop.a === null}
+                  onClick={() => setManualLoop(l => ({ ...l, b: playerRef.current?.getCurrentTime() ?? null }))}
+                >
+                  Loop end{manualLoop.b !== null ? ` ${manualLoop.b.toFixed(1)}s` : ''}
+                </Button>
+                {(manualLoop.a !== null || manualLoop.b !== null) && (
+                  <Button size="sm" variant="ghost" onClick={() => setManualLoop({ a: null, b: null })}>
+                    <X aria-hidden />
+                    Clear loop
+                  </Button>
+                )}
+              </>
+            )}
+            {focus && (
               <Button
-                size="xs"
+                size="sm"
                 variant="ghost"
                 onClick={() => {
                   setFocus(null);
                   resetCallResponse();
                 }}
               >
-                Back to the whole part
+                <X aria-hidden />
+                Whole part
               </Button>
-            ) : null}
+            )}
+            {flow !== 'wrap' && setup.loop === 'part' && timing && (
+              <Button size="sm" variant="ghost" disabled={!ready} onClick={hearFirst} title="Hear it first, then play">
+                <Headphones aria-hidden />
+                Hear 30 s
+              </Button>
+            )}
+            {timing && loop && (
+              <Button
+                size="sm"
+                variant={callResponse ? 'secondary' : 'ghost'}
+                aria-pressed={callResponse}
+                onClick={() => {
+                  setCallResponse(c => !c);
+                  resetCallResponse();
+                }}
+              >
+                <Repeat aria-hidden />
+                Call and response
+              </Button>
+            )}
           </div>
-          {setup.chart !== 'hidden' && setup.chart !== 'chords' && rungId !== 'keys' && (
-            <div className="flex flex-wrap items-center gap-3">
-              {runButton('chart', `Play at ${runBpm}`, playChart)}
-              {runLine}
-            </div>
-          )}
-          {/* Stand view: 4 bars a row and chords about 30 px, readable from a music stand */}
-          <ol className={cn('grid gap-1.5', standView ? 'grid-cols-4 gap-2' : 'grid-cols-2 sm:grid-cols-4')}>
-            {chartBars.map((b, bi) => {
-              const inFocus = focus && b.formBar >= focus.startBar && b.formBar <= focus.endBar;
-              const symbols = b.chords.map(c => writtenChord(c)?.symbol ?? c);
-              const tools = chartTools[bi] ?? [];
-              const detail =
-                chartMode === 'roots'
-                  ? tools.map(t => t?.root).filter(Boolean).join(' ')
-                  : chartMode === 'guides'
-                    ? tools.map(t => t?.guide).filter(Boolean).join(' → ')
-                    : chartMode === 'arpeggios'
-                      ? tools.map(t => t?.tones.join(' ')).filter(Boolean).join(' | ')
-                      : '';
-              return (
-                <li key={b.formBar}>
-                  <button
-                    type="button"
-                    disabled={!timing}
-                    onClick={() => {
-                      const f = { startBar: b.formBar, endBar: Math.min(b.formBar + 1, part!.endBar) };
-                      setFocus(f);
-                      resetCallResponse();
-                      const t = timeOfFormBar(f.startBar);
-                      if (t !== null) playerRef.current?.seekTo(t, true);
-                    }}
-                    className={cn(
-                      'flex w-full flex-col items-start gap-0.5 rounded-inset border px-2.5 py-2 text-left transition-colors',
-                      standView ? 'min-h-24' : 'min-h-16',
-                      b.formBar === (runBar ?? currentFormBar) ? 'border-primary bg-primary/10' : 'border-border',
-                      inFocus && 'ring-2 ring-ring',
-                      timing && 'hover:bg-muted'
-                    )}
-                  >
-                    <small className="text-muted-foreground">{b.formBar}</small>
-                    <span
-                      className={cn(
-                        'font-medium',
-                        standView ? 'text-xl leading-tight sm:text-3xl' : 'text-sm',
-                        b.continued ? 'text-muted-foreground' : 'text-foreground'
-                      )}
-                    >
-                      {symbols.join('  ') || '—'}
-                    </span>
-                    {detail && <small className={cn('font-medium text-primary', standView && 'text-base')}>{detail}</small>}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
 
+          {/* Speed, and how clean this part is at it */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center rounded-control bg-muted p-[3px]" role="group" aria-label="Speed">
+              {LADDER.map((r, i) => (
+                <Button
+                  key={r}
+                  size="xs"
+                  variant="ghost"
+                  aria-pressed={rate === r}
+                  onClick={() => setRate(r)}
+                  className={cn('text-sm', rate === r ? 'bg-background shadow-sm hover:bg-background' : 'text-muted-foreground')}
+                  title={part && tempo && tempo.rung > i ? `Clean at ${r}×` : undefined}
+                >
+                  {r}×
+                  {part && tempo && tempo.rung > i && <Check className="size-3" aria-label="clean" />}
+                </Button>
+              ))}
+            </div>
+            {part &&
+              (tempo ? (
+                <>
+                  <Button size="sm" variant="outline" onClick={markClean}>
+                    <Check aria-hidden />
+                    Clean
+                  </Button>
+                  <small className={cn(tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP && 'text-success')}>
+                    {tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP
+                      ? 'clean at full speed'
+                      : `clean ${tempo.clean} of ${CLEAN_TO_STEP} at ${LADDER[tempo.rung]}×`}
+                  </small>
+                  <Button size="icon-xs" variant="ghost" aria-label="Reset the clean count" title="Reset the clean count" onClick={() => saveLadder(null)}>
+                    <RotateCcw aria-hidden />
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" variant="ghost" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
+                  Build up from 0.5×
+                </Button>
+              ))}
+          </div>
+
+          {canScore && <div className="ml-auto max-sm:ml-0">{runButton('chart', `Score me at ${runBpm}`, playChart)}</div>}
+        </div>
+
+        {waiting && (
+          <p className="rounded-inset bg-primary/10 px-3 py-2 text-sm font-medium text-primary" role="status">
+            Your turn: play those 2 bars back.
+          </p>
+        )}
+        {canScore && runLine}
+      </section>
     </div>
   );
 }

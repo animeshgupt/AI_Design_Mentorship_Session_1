@@ -515,3 +515,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: rename the hidden `jazz-coach:` keys that browsers store too
 - Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
+
+**Decision: The tune player in a session has three groups: the step, the reference, the controls** (2026-12-22)
+- Alternative: keep the bands (step, chart, recording, transport, form) and only restyle them
+- Reason: Ani found the view unorganized. Play buttons sat in three bands, the loop picker was the furthest from Play, and the chart and recording were apart. Music apps such as Logic keep playback controls in one fixed bar, and Soundslice moved its scattered controls into one always-visible bar. Nielsen Norman Group's advice is to group by closeness first and add borders only where needed
+- Implication: one controls panel holds the form (as the timeline you loop on), play, speed and mic scoring. From tablet size it stays docked above the practice bar; on phones it comes before the chart. The chart and recording sit side by side when there's room. "Stand view" is gone: the chart is always large, and "Larger video" enlarges the recording. From tablet size the Coach button moves into the practice bar's free space so it doesn't cover the controls

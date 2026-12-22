@@ -89,7 +89,7 @@ export default function ChatOverlay({
   plan: string;
   onApplyProposal?: (proposal: PlanProposal) => void;
   title?: string;
-  /** In a session: starts closed, and its launcher sits above the fixed practice bar. */
+  /** In a session: starts closed, and its launcher sits with the fixed practice bar. */
   aboveBar?: boolean;
 }) {
   // A session always starts with the coach closed
@@ -158,13 +158,14 @@ export default function ChatOverlay({
         </div>
       </aside>
 
-      {/* In a session there's no top bar: a small launcher above the practice bar opens it */}
+      {/* In a session there's no top bar: a small launcher opens it. Above the practice bar on phones;
+          from tablet size in the free space at the right of the bar's first row, off the music */}
       {aboveBar && !open && (
         <Button
           onClick={() => setOpen(true)}
           aria-expanded={false}
           aria-controls="practice-chat"
-          className="fixed right-4 bottom-[calc(var(--practice-bar-h,11rem)+0.75rem)] z-40 h-11 gap-2 rounded-full px-4 shadow-lg lg:bottom-[calc(var(--practice-bar-h,5rem)+0.75rem)]"
+          className="fixed right-4 bottom-[calc(var(--practice-bar-h,11rem)+0.75rem)] z-40 h-11 gap-2 rounded-full px-4 shadow-lg md:bottom-[calc(var(--practice-bar-h,11rem)-4.625rem)] lg:right-6"
         >
           <MessageCircle className="size-4" aria-hidden />
           Coach

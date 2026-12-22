@@ -620,3 +620,12 @@
 
 **Next step:**
 - Ani signs in once on the live app, then run `20261225_people_required.sql`
+
+## 2026-12-22 — Tune view in a session, reorganized
+
+- Everything that plays, loops, slows or scores is in one panel that stays on screen; the chart and recording sit together above it
+- The step takes two lines at the top, and the ladder opens from "Step 2 of 10"
+- Two-bar rows on phones, so chords no longer overlap
+
+**Next step:**
+- Ani looks at it on localhost

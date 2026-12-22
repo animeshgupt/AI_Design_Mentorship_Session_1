@@ -136,6 +136,17 @@ doesn't have those notes.
 | Error | A save that fails is kept on the device, and says so | ✓ |
 | No mic | Says so; Clean and Missed work by hand | ✓ |
 
+### 3c. The tune player in a session · `e2e/tune-player.spec.ts`
+
+The step at the top, then the chart and recording, then one controls panel: pick the bars to loop, play, set the
+speed, score yourself. On iPad and laptop the panel stays above the practice bar; on a phone it comes before the chart.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the panel | ✓ |
+| Larger video | Stays larger after a refresh | ✓ |
+| Mobile | iPad: the panel is on screen from the start, with nothing over it. Phone: reachable, and nothing runs off the side | ✓ |
+
 ## 4. Goals · `e2e/goals.spec.ts`
 
 Today opens with goals, one strip of chips above the session: active goals in rank order share the width,
@@ -273,7 +284,7 @@ is hidden at that size).
 ## Not covered yet
 
 - Goals: dragging to reorder, and saving a new goal from the picker (flow 4).
-- Tune player: YouTube playback, chord chart, the tune ladder and its rungs.
+- Tune player: real YouTube playback (the tests use a stand-in), call and response, and rating a step.
 - Pattern coach Play and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
   `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
 - Weekly review: the Thursday morning cron is unit-tested only; how it shows on Today and in
