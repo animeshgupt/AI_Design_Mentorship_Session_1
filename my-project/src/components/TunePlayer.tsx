@@ -1037,6 +1037,7 @@ export default function TunePlayer({
                       onClick={() => {
                         const firstUndone = lparts.find(p => !doneKeys.has(progressKey(r.id, p))) ?? lparts[0] ?? null;
                         goTo(r.id, r.scope === 'part' ? firstUndone : null);
+                        setShowSteps(false); // picked: back to the chart
                       }}
                       aria-current={isNow ? 'step' : undefined}
                       aria-label={`Step ${n + 1} of ${RUNGS.length + 1}: ${r.name}${status === 'done' ? ', done' : status === 'partial' ? ', some parts done' : ''}`}
@@ -1061,7 +1062,10 @@ export default function TunePlayer({
               <li>
                 <button
                   type="button"
-                  onClick={() => goTo('review', null)}
+                  onClick={() => {
+                    goTo('review', null);
+                    setShowSteps(false);
+                  }}
                   aria-current={rungId === 'review' ? 'step' : undefined}
                   aria-label={`Step ${RUNGS.length + 1} of ${RUNGS.length + 1}: ${REVIEW_NAME}`}
                   className={cn(
@@ -1415,7 +1419,7 @@ export default function TunePlayer({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [&_[data-slot=button]]:px-3">
           <div role="group" aria-label="Recording" className="flex flex-wrap items-center gap-2">
             <Button onClick={togglePlay} disabled={!ready} className="min-w-28 pointer-coarse:h-11">
               {playing || waiting ? <Pause aria-hidden /> : <Play aria-hidden />}
@@ -1512,7 +1516,7 @@ export default function TunePlayer({
                       ? 'clean at full speed'
                       : `clean ${tempo.clean} of ${CLEAN_TO_STEP} at ${LADDER[tempo.rung]}×`}
                   </small>
-                  <Button size="icon-xs" variant="ghost" aria-label="Reset the clean count" title="Reset the clean count" onClick={() => saveLadder(null)}>
+                  <Button size="icon-xs" variant="ghost" className="px-0!" aria-label="Reset the clean count" title="Reset the clean count" onClick={() => saveLadder(null)}>
                     <RotateCcw aria-hidden />
                   </Button>
                 </>
