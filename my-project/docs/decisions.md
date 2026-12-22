@@ -379,3 +379,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: leave new items to the planner model, which in a goal session never saw them
 - Reason: Ani asked that an item added in the Coach chat reliably reaches the next plan, and that he's asked whether it should be a goal. He chose to ask only for practice items, not for teacher's assignments (those already get their own slot each session until the lesson)
 - Implication: an ungrouped item never played yet is "new": up to 2 a session (oldest first, 5 min each, in Technique) are put in by code, the rest come next time. After the chat adds an item, today's plan rebuilds (or asks, if edited) and a card asks "Make it a goal too?"
+
+**Decision: How many new items join a session follows the goals, not a fixed 2** (2026-12-22)
+- Alternative: keep the hard cap of 2 new items a session
+- Reason: Ani asked that the number adjust to his overall goals instead of being fixed
+- Implication: `src/lib/newItems.ts` sets the usual number: up to 4 with no active goals, 1 when the focus goal is due within 14 days, else 2 (3 when 6 or more are waiting). The adaptive coach sees the waiting items and can propose another number (0 to 4, never more than are waiting) with a reason via `propose_new_items`; it shows on the plan card and "Do it the usual way" undoes it. Weekly review doesn't set it. The decision is saved with no goal (goal_id null)

@@ -6,6 +6,7 @@ import { db, notion, notionItem, resetAll } from './fakes';
 import { goals, plan } from './helpers';
 import { checkGoals } from '@/lib/goalCheck';
 import type { StaleGoal } from '@/lib/goalCheck';
+import { usualNewItemCount } from '@/lib/newItems';
 
 beforeEach(() => resetAll());
 
@@ -89,11 +90,41 @@ test('G7 · a new item is in a tune-goal session too', async () => {
   assert.ok(p.items.some(i => i.notionId === added));
 });
 
-test('G8 · at most two new items join one session; the rest wait for the next', async () => {
+test('G8 · with a goal, two new items join one session; the rest wait for the next', async () => {
   await majorGoal();
   const ids = ['One', 'Two', 'Three'].map(topic => notionItem({ topic }));
   const p = await plan();
   assert.equal(p.items.filter(i => ids.includes(i.notionId)).length, 2);
+});
+
+test('G8b · the number of new items follows the goals: none active, a goal due soon, a backlog', async () => {
+  // No active goals: nothing competes for the time, so 4 are in for sure (the planner may add more)
+  const five = ['A', 'B', 'C', 'D', 'E'].map(topic => notionItem({ topic }));
+  let p = await plan();
+  assert.ok(p.items.filter(i => five.includes(i.notionId)).length >= 4);
+
+  // The focus goal is due within two weeks: just 1, so the goal keeps the session
+  resetAll();
+  const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  await goals.add({ conceptId: 'major', label: 'Major scale in all 12 keys', finishPattern: 'straight', targetDate: soon });
+  const three = ['A', 'B', 'C'].map(topic => notionItem({ topic }));
+  p = await plan();
+  assert.equal(p.items.filter(i => three.includes(i.notionId)).length, 1);
+
+  // Six or more waiting and no deadline: 3, to work through the backlog
+  resetAll();
+  await majorGoal();
+  const six = ['A', 'B', 'C', 'D', 'E', 'F'].map(topic => notionItem({ topic }));
+  p = await plan();
+  assert.equal(p.items.filter(i => six.includes(i.notionId)).length, 3);
+});
+
+test('G8c · usualNewItemCount never asks for more than are waiting', () => {
+  const today = '2026-12-22';
+  assert.equal(usualNewItemCount({ waiting: 1, activeGoals: 0, today }), 1);
+  assert.equal(usualNewItemCount({ waiting: 0, activeGoals: 2, today }), 0);
+  assert.equal(usualNewItemCount({ waiting: 9, activeGoals: 1, focusTargetDate: '2027-03-01', today }), 3);
+  assert.equal(usualNewItemCount({ waiting: 9, activeGoals: 1, focusTargetDate: '2027-01-04', today }), 1);
 });
 
 test('G9 · an item already played is not "new"', async () => {

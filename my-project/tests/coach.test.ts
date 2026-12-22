@@ -3,7 +3,7 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { coach, db, endTurn, isoDaysAgo, maxTokens, model, notion, refusal, resetAll, rows, toolUse } from './fakes';
+import { coach, db, endTurn, isoDaysAgo, maxTokens, model, notion, notionItem, refusal, resetAll, rows, toolUse } from './fakes';
 import { goals, plan, type PlanItem } from './helpers';
 import { NextRequest } from 'next/server';
 import { loadCoachContext } from '@/lib/coach/decisions';
@@ -181,6 +181,26 @@ test('D8 · accepted keys, tempo and a drill change the plan, are shown with rea
   assert.equal(rows('coach_decisions')[0].point, 'pre-session');
   const total = p.items.reduce((s, i) => s + i.minutes, 0);
   assert.ok(total >= 30 && total <= 40, `total ${total}`);
+});
+
+test('D8b · the coach can change how many new items join today, within what is waiting', async () => {
+  const { goalId } = await majorGoal();
+  const ids = ['One', 'Two', 'Three'].map(topic => notionItem({ topic }));
+  const ctx = await loadCoachContext();
+  assert.deepEqual(ctx.newItems?.map(n => n.topic), ['One', 'Two', 'Three']);
+  const n = (count: number) => check({ kind: 'new_items', goalId: '', count, reason: 'r' }, ctx, []);
+  assert.ok(n(3).ok);
+  assert.ok(n(0).ok);
+  assert.match((n(4) as { error: string }).error, /Pick 0 to 3/);
+  assert.match((n(1.5) as { error: string }).error, /Pick 0 to 3/);
+
+  coach.script = [toolUse(['propose_new_items', { count: 3, reason: 'All three feed the major scale goal.' }]), endTurn()];
+  const p = await plan();
+  assert.equal(p.status, 200, p.error);
+  assert.equal(p.items.filter(i => ids.includes(i.notionId)).length, 3);
+  assert.deepEqual(p.coach!.decisions.map(d => [d.kind, d.goalId, d.label]), [['new_items', '', '3 new items today']]);
+  assert.equal(rows('coach_decisions')[0].goal_id, null);
+  assert.ok(goalId);
 });
 
 test('D9 · a refusal, running out of room, an error or a slow coach: the usual plan', async () => {
