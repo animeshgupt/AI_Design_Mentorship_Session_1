@@ -5,7 +5,7 @@ import { fetchPracticeItemStates } from '@/lib/practiceItems';
 import { buildBriefPrompt } from '@/lib/prompt';
 import { fetchSessionLog } from '@/lib/sessionLog';
 import { fetchAssignments } from '@/lib/assignmentStore';
-import { assignmentItems, MAX_BLOCK_MINUTES, playsOf, todayShare, type Assignment } from '@/lib/assignments';
+import { assignmentItems, MAX_BLOCK_MINUTES, playsOf, todayShare, trimKeyCard, type Assignment } from '@/lib/assignments';
 import { parseTechniqueItem, writtenKeyName } from '@/lib/notation';
 import { isRoutineId, pickWarmup, routine, routineId } from '@/lib/routine';
 import { currentPattern } from '@/lib/progression';
@@ -296,14 +296,14 @@ export async function GET(req: NextRequest) {
     const coachOut = coachRun && coachCtx ? { summary: coachRun.summary, decisions: decisionViews(decisions, coachCtx) } : coachOn ? null : undefined;
     const drills = drillItems(decisions);
     const drillMinutes = drills.reduce((t, d) => t + d.minutes, 0);
-    // Teacher's work: today's share of each active assignment, one card per key, in Technique.
-    // Capped at MAX_BLOCK_MINUTES in all; a card that doesn't fit rolls over (it wasn't played).
+    // Teacher's work: today's share of each active assignment, one card holding today's keys, in
+    // Technique. Capped at MAX_BLOCK_MINUTES in all; keys that don't fit roll over (they weren't played).
     const teacherWork: ReturnType<typeof assignmentItems> = [];
     for (const a of (await fetchAssignments().catch(() => ({ assignments: [] as Assignment[] }))).assignments) {
       if (a.status !== 'active') continue;
       for (const card of assignmentItems(a, todayShare(a, playsOf(recentSessionRows, a.id), todayKey))) {
-        if (teacherWork.reduce((t, c) => t + c.minutes, 0) + card.minutes > MAX_BLOCK_MINUTES) break;
-        teacherWork.push(card);
+        const fits = trimKeyCard(card, MAX_BLOCK_MINUTES - teacherWork.reduce((t, c) => t + c.minutes, 0));
+        if (fits) teacherWork.push(fits);
       }
     }
     const teacherMinutes = teacherWork.reduce((t, c) => t + c.minutes, 0);

@@ -1,5 +1,6 @@
 'use client';
 
+import type { AssignmentCard } from '@/lib/assignments';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -100,6 +101,7 @@ type BriefItem = {
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
+  assignment?: AssignmentCard; // teacher's work or your own breakdown (its keys when one card holds several)
 };
 
 type Brief = {
@@ -474,7 +476,7 @@ function PracticeAppInner() {
             ]}
             actualMinutes={actualMinutes}
             changedTempos={changedTempos}
-            itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern }]))}
+            itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern, keys: i.assignment?.keys }]))}
             onLogged={() => {
               refreshPractice(); // goal progress, ratings and practice items reflect the session
               clearSession();

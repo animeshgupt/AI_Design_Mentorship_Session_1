@@ -91,6 +91,7 @@ session → saved to Notion and the session history → back to Today with the r
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
 | Refresh mid-session | Today offers "Resume session · item 2 of 3" | ✓ |
+| A card holding several keys | Step through the keys on one card (Next key, or tap a key); logged as one play per key | ✓ |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 

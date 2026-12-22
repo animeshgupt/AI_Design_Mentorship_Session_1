@@ -240,27 +240,94 @@ export function assignmentNotation(formula: string, concertKey: string, shape: S
   };
 }
 
-/** What the session player needs to show an assignment card. */
-export type AssignmentCard = { id: string; formula: string | null; shape: Shape; howTo: string[] };
+/**
+ * What the session player needs to show an assignment card. `keys` (concert, in playing order)
+ * is set when one card holds several keys: the player steps through them, and the log writes one
+ * play per key (see expandKeyCard).
+ */
+export type AssignmentCard = { id: string; formula: string | null; shape: Shape; howTo: string[]; keys?: string[] };
 
-/** Today's cards for one assignment, in the brief's item shape. */
-export function assignmentItems(a: Assignment, share: TodayShare, from = 'From your teacher.') {
-  const n = share.keys.length;
-  return share.keys.map((k, i) => {
+/** The id of a card that holds several keys of one assignment or broken-down item. */
+export const keySetCardId = (id: string) => routineId(`${PREFIX}${id}:set`);
+
+/**
+ * Today's card for one assignment, in the brief's item shape (an array, for the callers that
+ * spread it). One card however many keys today holds, so twelve keys don't become twelve cards:
+ * the card names the keys and the player steps through them with each key's notation.
+ */
+export type AssignmentItem = {
+  notionId: string;
+  topic: string;
+  minutes: number;
+  why: string;
+  isTechnique: true;
+  routine: true;
+  part: 'technique';
+  key?: string;
+  assignment: AssignmentCard;
+};
+
+export function assignmentItems(a: Assignment, share: TodayShare, from = 'From your teacher.'): AssignmentItem[] {
+  const keys = share.keys.filter((k): k is string => !!k);
+  const n = keys.length;
+  const card = { id: a.id, formula: a.formula, shape: a.shape, howTo: a.howTo } satisfies AssignmentCard;
+  const base = { isTechnique: true as const, routine: true as const, part: 'technique' as const };
+  const sofar = share.total > 1 ? ` ${share.covered} of ${share.total} keys done so far.` : '';
+  if (n <= 1) {
+    const k = keys[0] ?? null;
     const label = k ? keyLabel(k, a.formula) : null;
-    const where = k ? `${label}: key ${i + 1} of ${n} today${share.total > 1 ? `, ${share.covered}/${share.total} keys done so far` : ''}.` : '';
-    return {
-      notionId: assignmentCardId(a.id, k),
-      topic: label ? `${a.title} · ${label}` : a.title,
-      minutes: share.minutesEach,
-      why: [from, where].filter(Boolean).join(' '), // the steps show as a list on the card
-      isTechnique: true,
-      routine: true,
-      part: 'technique' as const,
-      ...(k ? { key: k } : {}),
-      assignment: { id: a.id, formula: a.formula, shape: a.shape, howTo: a.howTo } satisfies AssignmentCard,
-    };
-  });
+    return [
+      {
+        ...base,
+        notionId: assignmentCardId(a.id, k),
+        topic: label ? `${a.title} · ${label}` : a.title,
+        minutes: share.minutesEach,
+        why: `${from}${sofar}`,
+        ...(k ? { key: k } : {}),
+        assignment: card,
+      },
+    ];
+  }
+  const labels = keys.map(k => keyLabel(k, a.formula));
+  return [
+    {
+      ...base,
+      notionId: keySetCardId(a.id),
+      topic: `${a.title} · ${n <= 3 ? labels.join(', ') : `${n} keys`}`,
+      minutes: share.minutesEach * n,
+      why: `${from} ${n} keys today, about ${share.minutesEach} min each: ${labels.join(' ')}.${sofar}`,
+      key: keys[0],
+      assignment: { ...card, keys } satisfies AssignmentCard,
+    },
+  ];
+}
+
+/** A key-set card with fewer keys, when the session has less room than it asks for. */
+export function trimKeyCard<T extends { minutes: number; assignment?: AssignmentCard }>(card: T, minutes: number): T | null {
+  const keys = card.assignment?.keys;
+  if (!keys?.length) return card.minutes <= minutes ? card : null;
+  const each = card.minutes / keys.length;
+  const fit = Math.floor(minutes / each);
+  if (fit < 1) return null;
+  if (fit >= keys.length) return card;
+  return { ...card, minutes: Math.round(fit * each), assignment: { ...card.assignment!, keys: keys.slice(0, fit) } };
+}
+
+/**
+ * A key-set card logged as one play per key it holds, so key coverage and "missed keys roll
+ * forward" work as with one card per key. Minutes are shared out; the rating applies to each.
+ */
+export function expandKeyCard<T extends { id: string; minutesPracticed: number; key?: string; notes?: string }>(item: T, keys: string[] | undefined): (T & { key?: string })[] {
+  const c = parseCardId(item.id);
+  if (!c || c.key !== 'set' || !keys?.length) return [item];
+  const each = item.minutesPracticed / keys.length;
+  return keys.map((key, i) => ({
+    ...item,
+    id: assignmentCardId(c.id, key),
+    key,
+    minutesPracticed: Math.max(1, Math.round(each * (i + 1)) - Math.round(each * i)),
+    ...(i > 0 ? { notes: undefined } : {}),
+  }));
 }
 
 /**

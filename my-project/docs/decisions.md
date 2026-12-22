@@ -404,3 +404,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: let the tests use the preview's real Notion, Supabase and Claude
 - Reason: previews share production's data, so a test that logs a session or adds an item would write into Ani's real Practice Log and streak, and Claude answers differ run to run. Ani asked for every flow to be tested on every PR, before it goes live
 - Implication: Playwright (`e2e/`) answers every `/api` call from `e2e/support/mockApi.ts`; only sign-in and the 401 checks use the real server, read-only. Flows are listed in `FLOWS.md`. `.github/workflows/e2e.yml` runs on each finished jazzcoach preview (needs the `E2E_APP_PASSWORD` and `VERCEL_AUTOMATION_BYPASS_SECRET` repo secrets). A test fails on any red console error or an API call the fake backend doesn't know
+
+**Decision: One card per broken-down item, not one per key** (2026-12-22)
+- Alternative: one session card per key (12 keys = 12 one-minute cards)
+- Reason: Ani found a plan of 17 cards, 12 of them "1 b3 5 6 b7 · <key>", too much upfront; he asked to consolidate into the practice item
+- Implication: teacher's work and your own breakdowns get one Technique card per item ("1 b3 5 6 b7 · 12 keys", or the key names when 3 or fewer) with today's keys on it. The session player steps through them (Previous/Next key, or tap a key), each with its notation. When logged, the card is written as one play per key (`expandKeyCard`), so key coverage and "missed keys roll forward" work as before. If the session has less room, keys are trimmed off the end and roll forward. Also fixed: notation now shows on these cards (the reference panel had been hidden for app-made cards)

@@ -1,5 +1,6 @@
 'use client';
 
+import { expandKeyCard } from '@/lib/assignments';
 import { Fragment, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -38,7 +39,7 @@ export default function SessionFeedback({
   actualMinutes?: Record<string, number>;
   changedTempos?: Record<string, number>;
   // Today's key and pattern per item (from the brief), saved with the session
-  itemMeta?: Record<string, { key?: string; pattern?: string }>;
+  itemMeta?: Record<string, { key?: string; pattern?: string; keys?: string[] }>;
   onLogged?: () => void;
 }) {
   // When we know which items were actually practiced (post-session review),
@@ -88,7 +89,9 @@ export default function SessionFeedback({
         key: itemMeta?.[e.id]?.key,
         pattern: itemMeta?.[e.id]?.pattern,
         notes: items[e.id].note.trim() || undefined,
-      }));
+      }))
+      // A card holding several keys is logged as one play per key
+      .flatMap(p => expandKeyCard(p, itemMeta?.[p.id]?.keys));
 
     if (!practiced.length || practiced.some(p => !p.selfRating)) return;
 
