@@ -157,7 +157,7 @@ function planFor(opts: {
 }): PacePlan | null {
   if (!opts.tune?.chordChanges.length) return null;
   const today = dayKey(new Date());
-  const s = ladderState(opts.tune.chordChanges, opts.rows.filter(r => r.tuneId === opts.tune!.id), today);
+  const s = ladderState(opts.tune.chordChanges, opts.rows.filter(r => r.tuneId === opts.tune!.id), { today });
   if (!s.remaining.length) return null;
   return pacePlan({
     remaining: s.remaining,

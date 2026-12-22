@@ -18,6 +18,7 @@ import {
   type PatternKeyRow,
   type PatternSession,
 } from '@/lib/patternCoach';
+import { addDays } from '@/lib/dates';
 import { NEW_STEPS_PER_DAY } from '@/lib/tuneLadder';
 import { NOTE_MAX, type SessionLogRow } from '@/lib/sessionLog';
 import { BACKLOG, DEADLINE_DAYS, NEW_ITEM_MINUTES, NEW_ITEMS_MAX } from '@/lib/newItems';
@@ -397,12 +398,8 @@ function readLadder(ctx: CoachContext, id: string) {
 
 function readSessions(ctx: CoachContext, days: number) {
   const n = Math.min(60, Math.max(1, Math.round(days) || 14));
-  const d = new Date(`${ctx.today}T12:00:00`);
-  d.setDate(d.getDate() - n);
-  const since = d.toISOString().slice(0, 10);
-  const n14 = new Date(`${ctx.today}T12:00:00`);
-  n14.setDate(n14.getDate() - 14);
-  const noteSince = n14.toISOString().slice(0, 10);
+  const since = addDays(ctx.today, -n);
+  const noteSince = addDays(ctx.today, -14);
   return ctx.sessions
     .filter(r => r.practiced_at >= since)
     .slice(0, 80)

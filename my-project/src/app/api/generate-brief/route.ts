@@ -8,6 +8,7 @@ import { fetchAssignments } from '@/lib/assignmentStore';
 import { assignmentItems, MAX_BLOCK_MINUTES, playsOf, todayShare, trimKeyCard, type Assignment } from '@/lib/assignments';
 import { parseTechniqueItem, writtenKeyName } from '@/lib/notation';
 import { isRoutineId, pickWarmup, routine, routineId } from '@/lib/routine';
+import { daysBetween, userDay, type UserDay } from '@/lib/dates';
 import { currentPattern } from '@/lib/progression';
 import { fetchPatternProgress } from '@/lib/patternProgress';
 import {
@@ -53,12 +54,12 @@ export const maxDuration = 60;
 
 // For each tune item: today's new step on the learning ladder and a short recap of the last
 // one ("B section, Melody by ear; recap A section, Roots"). The tune player opens on the same.
-async function tuneProgressFor(log: { id: string; tune: string }[], rows: ProgressRow[]): Promise<Record<string, string>> {
+async function tuneProgressFor(log: { id: string; tune: string }[], rows: ProgressRow[], day: UserDay): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const e of log.filter(e => e.tune)) {
     const tune = await findTune(e.tune);
     if (!tune || !tune.chordChanges.length) continue;
-    const s = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === tune.id));
+    const s = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === tune.id), day);
     out[e.id] = s.next
       ? `learning ladder: new step today ${stepText(s.next)}${s.recap ? `; short recap of ${stepText(s.recap)}` : ''} (${s.done} of ${s.total} steps done)`
       : `learning ladder done${s.reviewDue ? `, next review due ${s.reviewDue}` : ''}`;
@@ -67,13 +68,13 @@ async function tuneProgressFor(log: { id: string; tune: string }[], rows: Progre
 }
 
 /** Tunes whose spaced review is due today or earlier, most overdue first. */
-async function tunesDueForReview(rows: ProgressRow[], today: string): Promise<{ tuneId: string; title: string }[]> {
+async function tunesDueForReview(rows: ProgressRow[], day: UserDay): Promise<{ tuneId: string; title: string }[]> {
   const out: { tuneId: string; title: string; due: string }[] = [];
   for (const id of new Set(rows.map(r => r.tuneId))) {
     const tune = await findTune(id);
     if (!tune) continue;
-    const s = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === id));
-    if (!s.next && s.reviewDue && s.reviewDue <= today) out.push({ tuneId: id, title: tune.title, due: s.reviewDue });
+    const s = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === id), day);
+    if (!s.next && s.reviewDue && s.reviewDue <= day.today) out.push({ tuneId: id, title: tune.title, due: s.reviewDue });
   }
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
@@ -234,14 +235,13 @@ async function goalRecapCard(g: GoalProgress, log: PracticeLogEntry[], coached: 
 }
 
 /** What the coach can plan from: items not tied to a waiting or finished goal, with their history. */
-function planCandidates(log: PracticeLogEntry[], goals: Goal[], tuneSteps: Record<string, string>): PlanCandidate[] {
+function planCandidates(log: PracticeLogEntry[], goals: Goal[], tuneSteps: Record<string, string>, today: string): PlanCandidate[] {
   const active = goals.filter(g => g.status === 'active');
   const refOf = new Map(active.map(g => [goalRef(g), g.id]));
-  const today = Date.now();
   return log
     .filter(e => !e.forTune || refOf.has(e.forTune))
     .map(e => {
-      const days = e.lastPracticed ? Math.floor((today - new Date(e.lastPracticed).getTime()) / 86_400_000) : null;
+      const days = e.lastPracticed ? daysBetween(e.lastPracticed, today) : null;
       const goalId = (e.forTune && refOf.get(e.forTune)) || active.find(g => g.kind === 'tune' && g.tuneId && g.tuneId === e.tune)?.id || null;
       return {
         id: e.id,
@@ -297,7 +297,9 @@ export async function GET(req: NextRequest) {
     const goalCheck = await checkGoalsNow(allGoals, notionLog);
     const goals = goalCheck.live;
     const progress = goals.length ? await computeGoalProgress(goals, baseLog).catch(() => []) : [];
-    const todayKey = new Date().toISOString().slice(0, 10);
+    // Your date, not the server's (UTC on Vercel): from 6 PM Central that's already tomorrow
+    const day = userDay(req);
+    const todayKey = day.today;
     const askedFor = req.nextUrl.searchParams.get('goal');
     const { rows: ladderRows } = await fetchProgress().catch(() => ({ rows: [] as ProgressRow[] }));
     const sessionsSoFar = await sessionsBeforeToday(todayKey).catch(() => 0);
@@ -347,7 +349,7 @@ export async function GET(req: NextRequest) {
               patternRows: patternRows.rows,
               ladderRows,
               sessions: recentSessionRows,
-              today: todayKey,
+              ...day,
               skip,
               decisions: await recentDecisions(14),
               quizWeak,
@@ -356,7 +358,7 @@ export async function GET(req: NextRequest) {
             if (activeIds.some(id => !coachCtx!.skills[id])) {
               const reservedNow = routine.warmup.minutes + FUN_ENDING_MINUTES + teacherMinutes + weakMinutes;
               coachCtx.plan = {
-                items: planCandidates(baseLog.map(withState), goals, await tuneProgressFor(baseLog, ladderRows)),
+                items: planCandidates(baseLog.map(withState), goals, await tuneProgressFor(baseLog, ladderRows, day), todayKey),
                 minMinutes: Math.max(5, 30 - reservedNow),
                 maxMinutes: 40 - reservedNow,
               };
@@ -438,6 +440,7 @@ export async function GET(req: NextRequest) {
         pattern,
         perSession: owner?.newKeys,
         recaps: recapDays(recentSessionRows, e.id),
+        ...day,
       });
       // The coach's new keys for this goal, if it picked them (already checked against the ramp)
       const coachKeys = owner ? decided(decisions, 'keys', owner.id) : undefined;
@@ -685,7 +688,7 @@ export async function GET(req: NextRequest) {
               maxMinutes: planMax,
               starting,
               tuneProgress: {
-                ...(await tuneProgressFor(log, ladderRows)),
+                ...(await tuneProgressFor(log, ladderRows, day)),
                 ...rungTexts,
                 ...Object.fromEntries(
                   Object.entries(patternToday).map(([id, p]) => [
@@ -695,6 +698,7 @@ export async function GET(req: NextRequest) {
                 ),
               },
               goal,
+              today: todayKey,
             }),
           },
         ],
@@ -801,7 +805,7 @@ export async function GET(req: NextRequest) {
     });
     // A tune due for its spaced review takes the fun ending: its own item, so the tune player
     // opens on the Review step
-    const dueReview = (await tunesDueForReview(ladderRows, todayKey)).find(
+    const dueReview = (await tunesDueForReview(ladderRows, day)).find(
       d => !brief.items.some((i: { notionId: string }) => logById[i.notionId]?.tune === d.tuneId)
     );
     const reviewItem = dueReview ? log.find(e => e.tune === dueReview.tuneId) : undefined;

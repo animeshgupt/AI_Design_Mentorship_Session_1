@@ -7,7 +7,7 @@ import { KEYS_TOTAL, TEMPO_STEP, cycleKey, nextRamp, patternTarget, storedKey } 
 import { fetchGoals, goalItems, itemGoal, setGoalRamp } from '@/lib/goals';
 import { routineId } from '@/lib/routine';
 import { getPattern } from '@/lib/library';
-import { parseDateKey } from '@/lib/dates';
+import { parseDateKey, userDay } from '@/lib/dates';
 import { isVirtualId } from '@/lib/routine';
 import { parseCardId } from '@/lib/assignments';
 
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   const body: { items: SessionItem[]; practicedAt?: string } = await req.json();
   const { items } = body;
   // The browser's local date — the server runs in UTC and would log evening sessions as tomorrow
-  const practicedAt = parseDateKey(body.practicedAt);
+  const practicedAt = parseDateKey(body.practicedAt) ?? userDay(req).today;
 
   if (!items?.length) {
     return NextResponse.json({ error: 'No items provided' }, { status: 400 });
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
   const advancedPatterns: { topic: string; from: string; to: string }[] = [];
   try {
     const { rows } = await fetchSessionLog(365);
-    const today = practicedAt ?? new Date().toISOString().split('T')[0];
+    const today = practicedAt;
     const keys = await fetchPatternProgress().catch(() => ({ configured: false, rows: [] }));
     const { goals } = await fetchGoals().catch(() => ({ goals: [] }));
     const since = new Date(Date.now() - 20 * 3600_000).toISOString(); // "today", whatever the server's day

@@ -9,7 +9,7 @@ import { allTunes, normalizeTitle } from '@/lib/tunesStore';
 import { getConcept, library } from '@/lib/library';
 import { interpretAssignment } from '@/lib/assignmentCoach';
 import { looksLikePracticeWork, type AssignmentDraft } from '@/lib/assignments';
-import { localDateKey, parseDateKey } from '@/lib/dates';
+import { parseDateKey, userDay } from '@/lib/dates';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -173,7 +173,7 @@ async function executeInventoryTool(
 export async function POST(req: NextRequest) {
   const { messages, log, plan, today: sentToday }: { messages: Message[]; log: PracticeLogEntry[]; plan: string; today?: string } =
     await req.json();
-  const today = parseDateKey(sentToday) ?? localDateKey();
+  const today = parseDateKey(sentToday) ?? userDay(req).today;
 
   const client = new Anthropic();
 

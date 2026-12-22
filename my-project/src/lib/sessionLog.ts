@@ -1,3 +1,4 @@
+import { localDateKey } from './dates';
 import { supabase } from './supabase';
 
 export type SessionLogRow = {
@@ -45,7 +46,7 @@ export async function insertSessionLog(
   }[],
   practicedAt?: string // the user's local date, sent by the browser — the server (UTC) can't know it
 ): Promise<{ configured: boolean }> {
-  const practiced_at = practicedAt ?? new Date().toISOString().split('T')[0];
+  const practiced_at = practicedAt ?? localDateKey();
 
   const base = rows.map(r => ({
     notion_id: r.notionId,
@@ -86,7 +87,7 @@ export async function fetchSessionLog(
 ): Promise<{ configured: boolean; rows: SessionLogRow[] }> {
   const since = new Date();
   since.setDate(since.getDate() - days);
-  const sinceStr = since.toISOString().split('T')[0];
+  const sinceStr = localDateKey(since);
 
   const { data, error } = await supabase
     .from('session_log')

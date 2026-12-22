@@ -2,7 +2,7 @@
 // survives a refresh.
 
 import { test, expect } from './support/test';
-import { daysAgoKey, todayKey } from './support/fixtures';
+import { daysAgoKey, sampleBrief, todayKey } from './support/fixtures';
 
 const session = (page: import('@playwright/test').Page) => page.getByRole('region', { name: 'Session', exact: true });
 
@@ -96,4 +96,20 @@ test('already practised today: shows the recap instead of building a plan', asyn
   await expect(page.getByRole('region', { name: 'Last session' }).getByText('Long tones')).toBeVisible();
   await expect(session(page).getByRole('button', { name: 'Start session' })).toHaveCount(0);
   expect(api.callsTo('GET /api/generate-brief')).toHaveLength(0);
+});
+
+test.describe('in the evening, west of UTC', () => {
+  test.use({ timezoneId: 'America/Chicago' });
+
+  test('the plan request carries your time zone, so the server plans for today and not tomorrow', async ({ page, api }) => {
+    const cookies: (string | null)[] = [];
+    const answer = sampleBrief(api.log);
+    api.on('GET /api/generate-brief', async req => {
+      cookies.push(await req.headerValue('cookie'));
+      return { body: answer };
+    });
+    await page.goto('/');
+    await expect(session(page).getByText('3 items')).toBeVisible();
+    expect(cookies[0]).toContain('time-zone=America%2FChicago');
+  });
 });

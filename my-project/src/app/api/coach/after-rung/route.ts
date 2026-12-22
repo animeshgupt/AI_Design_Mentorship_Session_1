@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { afterRung, loadCoachContext, proposalOf, saveDecisions } from '@/lib/coach/decisions';
 import { decisionViews, rungStep, withTimeout } from '@/lib/coach/apply';
+import { userDay } from '@/lib/dates';
 import type { Proposal } from '@/lib/coach/tools';
 
 // After a low rating or a finished step: at most one suggestion for the rest of today.
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
     }
     const { rating, notes, itemId, tuneId } = body as { goalId?: string; rating?: number; notes?: string; itemId?: string; tuneId?: string };
     if (typeof rating !== 'number') return NextResponse.json({ error: 'rating is required' }, { status: 400 });
-    const ctx = await loadCoachContext();
+    const ctx = await loadCoachContext([], userDay(req));
     // The player knows its item or tune; find the active goal it belongs to
     const goalId =
       body.goalId ??

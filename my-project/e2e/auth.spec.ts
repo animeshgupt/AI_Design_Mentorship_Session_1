@@ -53,7 +53,7 @@ test.describe('signed out', () => {
   for (const next of ['https://example.com/phish', '//example.com/phish']) {
     test(`a ?next= that points off the site (${next}) is not followed`, async ({ page }) => {
       // Stand in for the other site, so following the link would visibly land there
-      await page.route('https://example.com/**', r => r.fulfill({ contentType: 'text/html', body: '<h1>Not Jazz Coach</h1>' }));
+      await page.route('https://example.com/**', r => r.fulfill({ contentType: 'text/html', body: '<h1>Not Blue Bridge</h1>' }));
       await page.goto(`/login?next=${encodeURIComponent(next)}`);
       await page.getByPlaceholder('Password').fill(APP_PASSWORD);
       await page.getByRole('button', { name: 'Enter' }).click();

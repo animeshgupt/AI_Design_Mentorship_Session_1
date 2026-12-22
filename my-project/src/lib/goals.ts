@@ -11,6 +11,7 @@
 // columns: goals are read from the old "tune:<id>" rows (as active tune goals) and saving
 // reports that the migration is needed.
 
+import { addDays } from './dates';
 import { supabase } from './supabase';
 import { fetchSessionLog } from './sessionLog';
 import { fetchPracticeItemStates } from './practiceItems';
@@ -316,9 +317,7 @@ export function upcomingFocus(goals: GoalProgress[], today: string, sessionsSoFa
 export function pickFocusGoal(goals: GoalProgress[], today: string, sessionsSoFar = 0): GoalProgress | null {
   const slots = goals.filter(g => g.status === 'active').sort((a, b) => a.position - b.position);
   if (!slots.length) return null;
-  const soon = new Date(today);
-  soon.setDate(soon.getDate() + 14);
-  const soonKey = soon.toISOString().slice(0, 10);
+  const soonKey = addDays(today, 14);
   const due = slots.filter(g => g.targetDate && g.targetDate <= soonKey).sort((a, b) => a.targetDate!.localeCompare(b.targetDate!));
   if (due.length) return due[0];
   const turns = ROTATION.filter(i => i < slots.length);
