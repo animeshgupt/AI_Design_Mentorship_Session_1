@@ -21,7 +21,7 @@ import type { Tune } from '@/lib/tunes';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionBar, { type SessionBarState } from '@/components/SessionBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import SessionTimeline from '@/components/SessionTimeline';
+import SessionTimeline, { CARD_ROW, ROW_CARD } from '@/components/SessionTimeline';
 import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
 import PlanLoader from '@/components/PlanLoader';
@@ -570,7 +570,7 @@ function PracticeAppInner({ person }: { person: Person }) {
       }}
     />
   ) : (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {/* Fallback only — normally the plan builds itself. Shown if generation failed. */}
       {!brief && !loading && autoState === 'done' && (
         <div className="flex flex-col gap-4 py-2 sm:flex-row sm:items-center sm:justify-between">
@@ -589,9 +589,9 @@ function PracticeAppInner({ person }: { person: Person }) {
           {!brief && (
             <>
               <div className="h-3 w-full animate-pulse rounded-full bg-muted" />
-              <div className="grid gap-3 sm:grid-cols-2 lg:flex">
+              <div className={cn(CARD_ROW, 'overflow-x-hidden')}>
                 {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className="h-32 animate-pulse rounded-inset bg-muted/60 lg:flex-1" />
+                  <div key={i} className={cn(ROW_CARD, 'h-32 animate-pulse rounded-inset bg-muted/60')} />
                 ))}
               </div>
             </>

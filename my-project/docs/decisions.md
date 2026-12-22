@@ -531,6 +531,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: a name that didn't match exactly showed "Applied to today's plan" while nothing changed
 - Implication: rules in `src/lib/planChange.ts`; a change that can't be made says why
 
+**Decision: The session's cards stay in one row and scroll sideways** (2026-12-22)
+- Alternative: wrap onto a second row (as before)
+- Reason: Ani asked for a horizontal scroll when the items don't fit the screen
+- Implication: cards share the width down to 13rem each, then the row scrolls. The same in the phone's sheet and in the recap after a session
+
 **Decision: The tune player in a session has three groups: the step, the reference, the controls** (2026-12-22)
 - Alternative: keep the bands (step, chart, recording, transport, form) and only restyle them
 - Reason: Ani found the view unorganized. Play buttons sat in three bands, the loop picker was the furthest from Play, and the chart and recording were apart. Music apps such as Logic keep playback controls in one fixed bar, and Soundslice moved its scattered controls into one always-visible bar. Nielsen Norman Group's advice is to group by closeness first and add borders only where needed
