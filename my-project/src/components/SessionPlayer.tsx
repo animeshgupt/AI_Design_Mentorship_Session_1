@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,7 @@ import PatternCoach from '@/components/PatternCoach';
 import { currentPattern } from '@/lib/progression';
 import { patternLine } from '@/lib/patternCoach';
 import { clearSession, loadSession, saveSession } from '@/lib/sessionProgress';
-import { assignmentNotation, type AssignmentCard } from '@/lib/assignments';
+import { assignmentNotation, keyLabel, type AssignmentCard } from '@/lib/assignments';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 
@@ -114,6 +114,10 @@ export default function SessionPlayer({
   const [openTab, setOpenTab] = useState<string | null>(null);
 
   const current = sessionItems[currentIndex];
+  // A card that holds several keys (teacher's work, your own breakdown): which one you're on
+  const [keyIndex, setKeyIndex] = useState(0);
+  const cardKeys = current.assignment?.keys ?? [];
+  const playKey = cardKeys[Math.min(keyIndex, cardKeys.length - 1)] ?? current.key;
 
   function secondsOn(id: string): number {
     const base = elapsedByItem[id] ?? 0;
@@ -138,6 +142,7 @@ export default function SessionPlayer({
     pauseClock();
     setShortDone(false);
     setOpenTab(null);
+    setKeyIndex(0);
     setCurrentIndex(index);
     setRunStartedAt(Date.now());
   }
@@ -156,12 +161,12 @@ export default function SessionPlayer({
     // Teacher's work: the coach's reading of it, written out in this card's key
     if (current.assignment) {
       const { formula, shape } = current.assignment;
-      return formula && current.key ? assignmentNotation(formula, current.key, shape) : null;
+      return formula && playKey ? assignmentNotation(formula, playKey, shape) : null;
     }
     if (!current.isTechnique) return null;
     const parsed = parseTechniqueItem(current.topic, current.key);
     return parsed ? generateNotation(parsed) : null;
-  }, [current.topic, current.isTechnique, current.key, current.assignment]);
+  }, [current.topic, current.isTechnique, current.key, current.assignment, playKey]);
 
   // A concept item with a pattern gets the pattern coach (the first concept it can write out)
   const coach = useMemo((): (PatternCoachPlan & { fixed: boolean }) | null => {
@@ -384,6 +389,7 @@ export default function SessionPlayer({
 
   // The practice bar's real height (it wraps to more rows on narrow phones) → a CSS variable used
   // for the page's bottom padding and for lifting the Music Coach button above the bar on phones.
+  const [minutes, seconds] = formatTimer(elapsedSeconds).split(':');
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -613,7 +619,7 @@ export default function SessionPlayer({
             <span className="text-sm font-semibold text-muted-foreground">
               {PART_LABEL[partOf(current)]}
             </span>
-            <h2 className="text-2xl tracking-tight text-balance text-foreground sm:text-4xl">{current.topic}</h2>
+            <h2 className="text-2xl text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
             {!!current.assignment?.howTo.length && (
               <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
@@ -638,7 +644,52 @@ export default function SessionPlayer({
           {/* Reference material — one panel, one view at a time. Not for the warm-up or other
               app-made cards with nothing to show; cards the app built with notes (the pattern coach's
               recap, related exercise and key cards, a tune's first look or recap) get theirs. */}
-          {(!isRoutineId(current.notionId) || coach || currentTuneId || listenTuneId) && refTabs.length > 0 && (
+          {cardKeys.length > 1 && (
+            // One card, many keys: step through them here instead of a card per key
+            <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-3">
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Previous key"
+                  disabled={keyIndex === 0}
+                  onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
+                  className="pointer-coarse:size-11">
+                  <ChevronLeft aria-hidden />
+                </Button>
+                <p className="min-w-40 text-center text-lg" aria-live="polite">
+                  <span className="font-semibold">{keyLabel(playKey ?? '')}</span>
+                  <span className="text-muted-foreground"> · key {keyIndex + 1} of {cardKeys.length}</span>
+                </p>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Next key"
+                  disabled={keyIndex >= cardKeys.length - 1}
+                  onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
+                  className="pointer-coarse:size-11">
+                  <ChevronRight aria-hidden />
+                </Button>
+              </div>
+              <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Today's keys">
+                {cardKeys.map((k, i) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={i === keyIndex}
+                    onClick={() => setKeyIndex(i)}
+                    className={cn(
+                      'min-w-9 rounded-control px-2 py-1 text-sm pointer-coarse:min-h-11',
+                      i === keyIndex ? 'bg-primary text-primary-foreground' : i < keyIndex ? 'bg-secondary text-foreground' : 'text-muted-foreground'
+                    )}>
+                    {keyLabel(k)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(!isRoutineId(current.notionId) || coach || currentTuneId || listenTuneId || current.assignment) && refTabs.length > 0 && (
             // The tune player takes the full width (its chart is read from the stand); the rest stays narrow
             <div className={cn('mx-auto w-full border-t border-border pt-6', activeTab === 'tune' ? 'max-w-none' : activeTab === 'pattern' ? 'max-w-4xl' : 'max-w-2xl')}>
               {refTabs.length > 1 ? (
@@ -706,10 +757,13 @@ export default function SessionPlayer({
             }
           >
             <div className="flex items-baseline gap-1.5">
-              <span className={cn('text-lg font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
-                {formatTimer(elapsedSeconds)}
+              <span className={cn('text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
+                {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
+                {minutes}
+                <span className="normal-nums">:</span>
+                {seconds}
               </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground">
                 {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
               </span>
             </div>

@@ -167,7 +167,7 @@ export default function FoundationsView({
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Foundations</CardTitle>
+            <CardTitle>Foundations</CardTitle>
             <CardDescription>Scales, chords and progressions, and how they connect</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -235,7 +235,7 @@ export default function FoundationsView({
         {selected && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{selected.name}</CardTitle>
+              <CardTitle>{selected.name}</CardTitle>
               <CardDescription>
                 {selected.family} · {selected.tier === 1 ? 'Core' : selected.tier === 2 ? 'Next step' : 'Later'}
               </CardDescription>
@@ -261,7 +261,7 @@ export default function FoundationsView({
                     ))}
                   </div>
                   <small className="text-muted-foreground">{keyView.keyLabel} · written pitch for Eb alto</small>
-                  {keyView.names && <p className="font-mono text-sm">{keyView.names.join('  ')}</p>}
+                  {keyView.names && <p className="text-sm font-medium [word-spacing:0.5em]">{keyView.names.join('  ')}</p>}
                   {keyView.chords && (
                     <div className="flex flex-wrap gap-1">
                       {keyView.chords.map((ch, i) => (
@@ -310,7 +310,7 @@ export default function FoundationsView({
               {selected.formula && (
                 <section>
                   <h3>Formula</h3>
-                  <p className="font-mono text-sm">{selected.formula}</p>
+                  <p className="text-sm font-medium">{selected.formula}</p>
                   {selected.semitones !== undefined && (
                     <p className="text-sm text-muted-foreground">{selected.semitones} semitones</p>
                   )}

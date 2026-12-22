@@ -72,7 +72,7 @@ kept for the rest of the day, also after a refresh.
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
-| Loading | "Building today's plan…" and a placeholder (`aria-busy`) | ✓ |
+| Loading | A count-in loader with what the coach is doing ("Your coach is reading your recent sessions…") and a placeholder (`aria-busy`); one Opus pass can take 10 to 20 seconds | ✓ |
 | Error: server | "Couldn't build today's plan", the reason, and Try again, which works | ✓ |
 | Error: network | Same message, not a blank tile | ✓ |
 | Empty | New user: Streak "No sessions yet", Last session "Nothing logged yet.", goal slots to add | ✓ |
@@ -80,17 +80,18 @@ kept for the rest of the day, also after a refresh.
 
 ## 3. Practice session · `e2e/practice-session.spec.ts`
 
-Start session → each item (timer, metronome, notation) → Done → rate every item 1–5 → Log
-session → saved to Notion and the session history → back to Today with the recap.
+Start session → each item (timer, metronome, notation) → Done → rate items 1–5 if you like
+(optional) → Log session → saved to Notion and the session history → back to Today with the recap.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | Every item logged once to both places, with its rating | ✓ |
-| Bad input | Log session stays disabled until every practised item is rated | ✓ |
+| No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
 | Short timer | "Only 0:01 on the clock…": log the planned minutes, skip, or keep going | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
 | Refresh mid-session | Today offers "Resume session · item 2 of 3" | ✓ |
+| A card holding several keys | Step through the keys on one card (Next key, or tap a key); logged as one play per key | ✓ |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 
@@ -104,16 +105,16 @@ goal are **not yet tested end to end** (they are covered by the unit tests in `t
 
 Everything is added through the Coach chat. Tell it what you're working on → a breakdown card
 (notation, keys, steps) → pick **My own practice** or **From my teacher** → Save to my sessions.
-Teacher's work becomes an assignment on Today's Teacher's work tile; your own becomes a practice
+Teacher's work becomes an assignment, listed under Library › Practice items (not on Today); your own becomes a practice
 item, and the chat asks "Make it a goal too?".
 
 | State | Expected | Test |
 |---|---|---|
-| Happy: teacher's work | Saved as an assignment and shown on Today | ✓ |
+| Happy: teacher's work | Saved as an assignment and listed in Library › Practice items, not on Today | ✓ |
 | Happy: own practice | Saved as a practice item with its breakdown, then the goal question | ✓ |
 | Whose is it | The card guesses from your words; you can switch before saving | ✓ |
 | Error | The save error shows, the card stays, saving again works | ✓ |
-| Teacher's work tile | Done marks it finished; Remove asks a second time | ✓ |
+| Teacher's work (Library) | Done marks it finished; Remove asks a second time | ✓ |
 | Empty | The tile says to tell the Coach chat | ✓ |
 
 ## 6. Quiz · `e2e/quiz.spec.ts`
@@ -150,6 +151,7 @@ Library → Tunes → search or filter by era → open a tune → set it as a go
 |---|---|---|
 | Happy | Search narrows the grid; a tune opens and Back closes it | ✓ |
 | Link | `?view=tunes&tune=airegin` opens that tune | ✓ |
+| Scroll | On iPad landscape and laptop the open tune stays in view while the grid scrolls | ✓ |
 | Empty search | "No tunes match." | ✓ |
 | Error | The built-in catalog still shows | ✓ |
 
@@ -204,7 +206,10 @@ is hidden at that size).
 
 - Goals: add, reorder, finish, "Practise now" (flow 4).
 - Tune player: YouTube playback, chord chart, the tune ladder and its rungs.
-- Pattern coach and "Play to answer" (microphone): a browser in CI has no horn to listen to.
+- Pattern coach Play (the mic scores each run: 9 of 10 notes with the tempo held is clean) and
+  "Play to answer": a browser in CI has no horn to listen to. The scoring itself is unit-tested
+  (`tests/onePass.test.ts`).
+- Weekly review by itself (Thursday morning cron, shown on Today for two days): unit-tested only.
 - Weekly review and the adaptive coach's changes on the plan.
 - Add from YouTube, sheet-music and recording uploads.
 - Notation images have no text alternative yet: a screen reader hears "image" on a quiz card.

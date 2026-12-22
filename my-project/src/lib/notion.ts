@@ -200,7 +200,8 @@ export async function updatePracticeEntry(
     times_practiced: current.timesPracticed + 1,
     total_minutes: current.totalMinutes + u.minutesPracticed,
     last_practiced: u.practicedAt ?? new Date().toISOString().split('T')[0],
-    last_rating: u.selfRating,
+    // The rating is optional: unrated (0) keeps the last one you gave
+    ...(u.selfRating > 0 ? { last_rating: u.selfRating } : {}),
     // Only present when the tempo was changed mid-session — becomes next session's starting tempo
     ...(u.tempoBpm !== undefined ? { tempo_bpm: u.tempoBpm } : {}),
   });

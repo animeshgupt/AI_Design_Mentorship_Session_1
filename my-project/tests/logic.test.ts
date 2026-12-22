@@ -113,3 +113,17 @@ test('L8 · a goal that finishes after a pattern only counts that far up the lad
   assert.deepEqual(goalLadder({ finishPattern: null }, ladder), ladder);
   assert.deepEqual(goalLadder({ finishPattern: 'not-on-it' }, ladder), ladder);
 });
+
+test('L-stage · the tune stage is read off the ladder: Melody, then Backing, then Improv', async () => {
+  const { ladderState, progressKey } = await import('@/lib/tuneLadder');
+  const chords = Array.from({ length: 32 }, () => 'C:maj7'); // AABA, 4 parts
+  const fresh = ladderState(chords, []);
+  assert.equal(fresh.stage, 'Melody');
+  const row = (s: (typeof fresh.steps)[number]) => ({ rung: s.rung.id, startBar: s.part?.startBar ?? 0, endBar: s.part?.endBar ?? 0, completedAt: '2026-12-20T10:00:00Z' });
+  const upTo = (ids: string[]) => fresh.steps.filter(s => ids.includes(s.rung.id)).map(row);
+  assert.equal(ladderState(chords, upTo(['listen', 'sing'])).stage, 'Melody', 'melody by ear still to do');
+  assert.equal(ladderState(chords, upTo(['listen', 'sing', 'melody'])).stage, 'Backing');
+  assert.equal(ladderState(chords, upTo(['listen', 'sing', 'melody', 'roots', 'guides', 'arpeggios', 'recording'])).stage, 'Backing', 'other keys still to do');
+  assert.equal(ladderState(chords, upTo(['listen', 'sing', 'melody', 'roots', 'guides', 'arpeggios', 'recording', 'keys'])).stage, 'Improv');
+  assert.ok(progressKey);
+});

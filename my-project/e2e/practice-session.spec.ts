@@ -27,8 +27,8 @@ test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   await playThrough(page, TOPICS);
 
   await expect(page.getByText("Log Today's Session").first()).toBeVisible();
-  // Can't log until every practised item has a rating
-  await expect(page.getByRole('button', { name: 'Log session' })).toBeDisabled();
+  // The rating is optional: you can log without one
+  await expect(page.getByRole('button', { name: 'Log session' })).toBeEnabled();
   await rateAll(page, TOPICS);
   await page.getByRole('button', { name: 'Log session' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
@@ -104,3 +104,41 @@ test('keyboard only: start and move through the session without a mouse', async 
   await page.keyboard.press('Space');
   await expect(page.getByText('Item 2 of 3')).toBeVisible();
 });
+
+test("a card holding several keys: step through them, and it's logged as one play per key", async ({ page, api }) => {
+  const set = {
+    notionId: 'routine:assignment:a1:set',
+    topic: '1 b3 5 6 b7 · 3 keys',
+    minutes: 6,
+    why: 'From your teacher. 3 keys today, about 2 min each: C F G.',
+    isTechnique: true,
+    routine: true,
+    part: 'technique',
+    key: 'Eb',
+    assignment: { id: 'a1', formula: '1 b3 5 6 b7', shape: 'up', howTo: [], keys: ['Eb', 'Ab', 'Bb'] },
+  };
+  api.on('GET /api/generate-brief', () => ({ body: { ...sampleBriefWith(api.log, set) } }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.getByRole('heading', { name: set.topic, level: 2 })).toBeVisible();
+  await expect(page.getByText('key 1 of 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Next key' }).click();
+  await expect(page.getByText('key 2 of 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Done — Finish' }).click();
+  await page.getByRole('button', { name: /Log the planned \d+ min/ }).click();
+  await rateAll(page, [set.topic]);
+  await page.getByRole('button', { name: 'Log session' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
+
+  const [history] = api.callsTo('POST /api/session-log');
+  expect(history.body.items.map((i: { id: string; key: string }) => [i.id, i.key])).toEqual([
+    ['routine:assignment:a1:Eb', 'Eb'],
+    ['routine:assignment:a1:Ab', 'Ab'],
+    ['routine:assignment:a1:Bb', 'Bb'],
+  ]);
+});
+
+/** Today's plan with just one item. */
+function sampleBriefWith(log: unknown[], item: object) {
+  return { items: [item], totalMinutes: 6, weakestTopic: '', youtube: null, log, repeatWarning: false, coach: null, goalCheck: [] };
+}

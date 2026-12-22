@@ -18,9 +18,9 @@ const inputClass =
   'w-full rounded-control border border-input bg-background px-2.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
 
 type Video = { id: string; title: string; channel: string };
-type Lookup = { video: Video; match?: { id: string; title: string; already: boolean }; guess?: TuneGuess };
+type Lookup = { video: Video; match?: { id: string; title: string; already: boolean }; guess?: TuneGuess; live?: boolean; studio?: Video | null };
 
-const FIELDS: { key: keyof TuneGuess; label: string; placeholder: string }[] = [
+const FIELDS: { key: Exclude<keyof TuneGuess, 'live'>; label: string; placeholder: string }[] = [
   { key: 'title', label: 'Tune', placeholder: 'e.g. Body and Soul' },
   { key: 'artist', label: 'Artist on this video', placeholder: 'e.g. Coleman Hawkins' },
   { key: 'composer', label: 'Composer', placeholder: 'e.g. Johnny Green' },
@@ -59,11 +59,17 @@ export default function AddFromYouTube({ onAdded }: { onAdded: (tuneId: string) 
     return json;
   }
 
-  async function find(asNew = false) {
+  function switchToStudio(v: Video) {
+    const link = `https://www.youtube.com/watch?v=${v.id}`;
+    setUrl(link);
+    find(false, link);
+  }
+
+  async function find(asNew = false, link = url) {
     setBusy('lookup');
     setError('');
     try {
-      const result: Lookup = await call({ action: 'lookup', url, asNew });
+      const result: Lookup = await call({ action: 'lookup', url: link, asNew });
       setLookup(result);
       setFields(result.guess ?? null);
     } catch (e) {
@@ -146,6 +152,30 @@ export default function AddFromYouTube({ onAdded }: { onAdded: (tuneId: string) 
               <span className="text-foreground">{lookup.video.title}</span>
               <span className="text-muted-foreground"> · {lookup.video.channel}</span>
             </p>
+
+            {(lookup.studio || lookup.live) && (
+              // Learn from the studio recording: its key and form are the ones the coach knows
+              <div className="flex flex-col gap-2 rounded-inset border border-border bg-muted p-3 text-sm">
+                <p>
+                  {lookup.live ? 'This looks like a live take, a cover or a lesson, so its key and form may differ from the record. ' : ''}
+                  {lookup.studio ? (
+                    <>
+                      Studio recording found: <strong>{lookup.studio.title}</strong>
+                      <span className="text-muted-foreground"> · {lookup.studio.channel}</span>
+                    </>
+                  ) : (
+                    'No studio recording found on YouTube. Paste one if you have it.'
+                  )}
+                </p>
+                {lookup.studio && (
+                  <div>
+                    <Button size="xs" variant="outline" onClick={() => switchToStudio(lookup.studio!)} disabled={busy !== ''}>
+                      Use the studio recording
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {lookup.match ? (
               <div className="flex flex-col gap-2 rounded-inset border border-border p-3">

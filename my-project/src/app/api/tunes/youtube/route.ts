@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { allTunes, normalizeTitle, readAdded, writeAdded } from '@/lib/tunesStore';
 import type { Recording, Tune } from '@/lib/tunes';
+import { findStudioVersion, isTopicChannel, looksLive } from '@/lib/studioRecording';
 
 // "Add from YouTube" in the Tunes tab.
 //   POST { action: 'lookup', url, asNew? } → the video's title/channel, and either the catalog
 //        tune it matches or the coach's guesses for a new tune (asNew skips the match).
+//        Unless the video is a label's studio upload, it also looks for the studio recording
+//        (`studio`) and says whether this one looks live (`live`), so you can use that instead.
 //   POST { action: 'save', videoId, …, tuneId | tune } → attaches the video to a tune, or
 //        creates the new tune, in data/tunes/added.json. Returns { tuneId }.
 
@@ -17,6 +20,7 @@ export type TuneGuess = {
   concertKey: string; // "Bb major" / "" when unknown
   feel: string;
   timeSignature: string;
+  live: boolean; // a live take (or a cover, lesson): its key and form may differ from the studio one
 };
 
 function videoIdOf(input: string): string | null {
@@ -66,9 +70,12 @@ async function guessTune(video: Video): Promise<TuneGuess> {
 Title: ${video.title}
 Channel: ${video.channel}
 
-Identify the tune. Reply with JSON only, no prose:
-{"title": tune title only (no artist, album or "live at"), "composer": composer(s) or "", "artist": the performing artist or "", "concertKey": the tune's usual concert key as "Bb major" / "C minor" or "" if unsure, "feel": one of "SWING", "LATIN", "BOSSA", "BALLAD", "FUNK", "WALTZ" or "", "timeSignature": e.g. "4/4" or ""}
-These are guesses the player will check, so leave a field "" rather than invent it.`,
+Identify the tune and this recording. Reply with JSON only, no prose:
+{"title": tune title only (no artist, album or "live at"), "composer": composer(s) or "", "artist": the leader of this performance or "", "live": true if this is a live performance, a cover, a lesson or a play-along rather than a studio album track, "concertKey": the concert key of THIS artist's recording as "Bb major" / "C minor", "feel": one of "SWING", "LATIN", "BOSSA", "BALLAD", "FUNK", "WALTZ" or "", "timeSignature": e.g. "4/4" or ""}
+Rules:
+- The player learns the melody from this recording, so key, feel and time signature must be this artist's version, not the tune's usual one. Many recordings are in a different key from the lead sheet.
+- Give a value only if you know this artist's recording of it (for a live take, their studio recording of the tune). If you only know the tune's usual key, leave concertKey "".
+- These are guesses the player will check, so leave a field "" rather than invent it.`,
       },
     ],
   });
@@ -82,6 +89,7 @@ These are guesses the player will check, so leave a field "" rather than invent 
     concertKey: KEY_RE.test(str(j.concertKey)) ? str(j.concertKey) : '',
     feel: str(j.feel).toUpperCase(),
     timeSignature: /^\d+\/\d+$/.test(str(j.timeSignature)) ? str(j.timeSignature) : '',
+    live: j.live === true || looksLive(video),
   };
 }
 
@@ -129,11 +137,16 @@ export async function POST(req: NextRequest) {
       if (!video) return NextResponse.json({ error: "Couldn't find that video on YouTube." }, { status: 404 });
       const tunes = await allTunes();
       const match = body.asNew ? undefined : matchTune(video, tunes);
+      // A label's studio upload is the recording to learn from; for anything else, look for it
+      const studioFor = async (tune: string, artist: string) => (isTopicChannel(video.channel) ? null : await findStudioVersion(tune, artist, id));
       if (match) {
         const already = match.recordings.some(r => r.youtubeId === id);
-        return NextResponse.json({ video, match: { id: match.id, title: match.title, already } });
+        // A live take of a known tune: who's playing, then their studio recording
+        const studio = already || !looksLive(video) ? null : await studioFor(match.title, (await guessTune(video).catch(() => null))?.artist ?? '');
+        return NextResponse.json({ video, match: { id: match.id, title: match.title, already }, live: looksLive(video), studio });
       }
-      return NextResponse.json({ video, guess: await guessTune(video) });
+      const guess = await guessTune(video);
+      return NextResponse.json({ video, guess, live: guess.live, studio: await studioFor(guess.title, guess.artist) });
     }
 
     if (body.action === 'save') {

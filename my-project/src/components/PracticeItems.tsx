@@ -5,6 +5,7 @@
 // sets or shows them. Delete archives the item (archived_at in practice_items), so it can be
 // brought back.
 
+import { TeacherWorkWidget } from '@/components/TeacherWork';
 import { useState } from 'react';
 import { Disc3, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -240,64 +241,68 @@ export function PracticeItemsPage({
   const items = [...(log ?? [])].sort((a, b) => a.topic.localeCompare(b.topic));
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <CardTitle className="text-base">Practice items</CardTitle>
-          <CardDescription>Everything in your Practice Log. Sessions are built from these.</CardDescription>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <h2 className="sr-only">Practice items</h2>
-        {logError && <p className="text-sm text-destructive">{logError}</p>}
-        {!log && !logError && <div className="h-40 animate-pulse rounded-inset bg-muted/60" aria-busy="true" />}
-        {log && items.length === 0 && (
-          // First run (or a fresh start): say where items come from, and offer both ways in
-          <div className="flex flex-col items-center gap-3 rounded-inset border border-dashed border-border px-6 py-10 text-center">
-            <ListChecks className="size-8 text-muted-foreground" aria-hidden />
-            <h2 className="text-lg">No practice items yet</h2>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Practice items are what your sessions are built from. The easiest way to get some is to pick a tune as a
-              goal: the coach suggests items worked out from its chords. To add your own, tell the Coach chat.
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              {onPickTune && (
-                <Button onClick={onPickTune} className="pointer-coarse:h-11">
-                  <Disc3 aria-hidden />
-                  Pick a tune
-                </Button>
-              )}
-            </div>
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1.5">
+            <CardTitle>Practice items</CardTitle>
+            <CardDescription>Everything in your Practice Log. Sessions are built from these.</CardDescription>
           </div>
-        )}
-        {log && items.length > 0 && (
-          <ItemsTable
-            items={items}
-            onOpenConcept={onOpenConcept}
-            highlightId={highlightId}
-            rowActions={item => (
-              <div className="flex gap-1">
-                <Button size="icon-xs" variant="ghost" aria-label={`Edit ${item.topic}`} onClick={() => setEditing(item)}>
-                  <Pencil aria-hidden />
-                </Button>
-                <Button size="icon-xs" variant="ghost" aria-label={`Delete ${item.topic}`} onClick={() => setDeleting(item)}>
-                  <Trash2 aria-hidden />
-                </Button>
+        </CardHeader>
+        <CardContent>
+          <h2 className="sr-only">Practice items</h2>
+          {logError && <p className="text-sm text-destructive">{logError}</p>}
+          {!log && !logError && <div className="h-40 animate-pulse rounded-inset bg-muted/60" aria-busy="true" />}
+          {log && items.length === 0 && (
+            // First run (or a fresh start): say where items come from, and offer both ways in
+            <div className="flex flex-col items-center gap-3 rounded-inset border border-dashed border-border px-6 py-10 text-center">
+              <ListChecks className="size-8 text-muted-foreground" aria-hidden />
+              <h2 className="text-lg">No practice items yet</h2>
+              <p className="max-w-md text-sm text-muted-foreground">
+                Practice items are what your sessions are built from. The easiest way to get some is to pick a tune as a
+                goal: the coach suggests items worked out from its chords. To add your own, tell the Coach chat.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {onPickTune && (
+                  <Button onClick={onPickTune} className="pointer-coarse:h-11">
+                    <Disc3 aria-hidden />
+                    Pick a tune
+                  </Button>
+                )}
               </div>
-            )}
-          />
-        )}
-      </CardContent>
-      <ItemForm
-        item={editing}
-        open={!!editing}
-        onOpenChange={o => {
-          if (!o) {
-            setEditing(null);
-          }
-        }}
-      />
-      <DeleteDialog item={deleting} onClose={() => setDeleting(null)} />
-    </Card>
+            </div>
+          )}
+          {log && items.length > 0 && (
+            <ItemsTable
+              items={items}
+              onOpenConcept={onOpenConcept}
+              highlightId={highlightId}
+              rowActions={item => (
+                <div className="flex gap-1">
+                  <Button size="icon-xs" variant="ghost" aria-label={`Edit ${item.topic}`} onClick={() => setEditing(item)}>
+                    <Pencil aria-hidden />
+                  </Button>
+                  <Button size="icon-xs" variant="ghost" aria-label={`Delete ${item.topic}`} onClick={() => setDeleting(item)}>
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              )}
+            />
+          )}
+        </CardContent>
+        <ItemForm
+          item={editing}
+          open={!!editing}
+          onOpenChange={o => {
+            if (!o) {
+              setEditing(null);
+            }
+          }}
+        />
+        <DeleteDialog item={deleting} onClose={() => setDeleting(null)} />
+      </Card>
+      {/* Teacher's work lives here with everything else (not on Today); it's added in the Coach chat */}
+      <TeacherWorkWidget />
+    </div>
   );
 }

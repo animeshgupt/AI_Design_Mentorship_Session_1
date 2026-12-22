@@ -1,6 +1,6 @@
 // FLOWS.md › 5. Adding practice: everything is added through the Coach chat. You say what you're
 // working on, the coach shows a breakdown card, you say whose practice it is and save it.
-// Teacher's work becomes an assignment on Today; your own becomes a practice item.
+// Teacher's work becomes an assignment (listed under Library › Practice items, not on Today); your own becomes a practice item.
 
 import { test, expect } from './support/test';
 import { sampleDraft } from './support/fixtures';
@@ -23,7 +23,7 @@ test.beforeEach(async ({ api }) => {
   });
 });
 
-test("happy path, teacher's work: the breakdown is saved as an assignment on Today", async ({ page, api }) => {
+test("happy path, teacher's work: the breakdown is saved as an assignment in the Library", async ({ page, api }) => {
   await page.goto('/');
   await ask(page, 'My teacher assigned 1 3 b5 6 b7 in all keys');
   const card = coach(page);
@@ -35,8 +35,10 @@ test("happy path, teacher's work: the breakdown is saved as an assignment on Tod
   expect(api.callsTo('POST /api/assignments')[0].body.draft.title).toBe('1 3 b5 6 b7');
   expect(api.callsTo('POST /api/inventory')).toHaveLength(0);
 
-  // Today's Teacher's work tile picks it up
+  // Not on Today; listed in Library › Practice items
   await page.getByRole('button', { name: 'Close the coach' }).click();
+  await expect(page.getByRole('region', { name: "Teacher's work" })).toHaveCount(0);
+  await page.goto('/?view=items');
   await expect(page.getByRole('region', { name: "Teacher's work" }).getByRole('heading', { name: '1 3 b5 6 b7' })).toBeVisible();
 });
 
@@ -79,9 +81,9 @@ test('error: a failed save says so, and the card stays so you can try again', as
   await expect(card.getByText(/Saved:/)).toBeVisible();
 });
 
-test("teacher's work on Today: mark it done, or remove it after a second tap", async ({ page, api }) => {
+test("teacher's work in the Library: mark it done, or remove it after a second tap", async ({ page, api }) => {
   api.assignments = [{ ...sampleDraft(), id: 'a1', createdAt: new Date().toISOString(), status: 'active', today: null }];
-  await page.goto('/');
+  await page.goto('/?view=items');
   const tile = page.getByRole('region', { name: "Teacher's work" });
   await tile.getByRole('button', { name: 'Remove 1 3 b5 6 b7' }).click();
   await expect(tile.getByRole('button', { name: 'Remove?' })).toBeVisible();
@@ -90,6 +92,6 @@ test("teacher's work on Today: mark it done, or remove it after a second tap", a
 });
 
 test("empty: Teacher's work says to tell the Coach chat", async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=items');
   await expect(page.getByRole('region', { name: "Teacher's work" }).getByText(/Tell the Coach chat what your teacher gave you/)).toBeVisible();
 });

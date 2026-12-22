@@ -813,7 +813,7 @@ export default function TunePlayer({
               </h3>
               <span className="flex items-center gap-2">
                 <small className="text-muted-foreground">
-                  {ladder.done} of {ladder.total} done
+                  {ladder.stage} stage · {ladder.done} of {ladder.total} done
                   {!progressInDb && ' · saved in this browser only, so another device starts fresh'}
                 </small>
                 <Button

@@ -181,7 +181,7 @@ export default function Metronome({
         >
           <Minus />
         </Button>
-        <span className="w-16 text-center text-sm font-semibold tabular-nums text-foreground">
+        <span className="w-24 text-center text-2xl font-semibold tabular-nums text-foreground">
           {bpm} <span className="text-xs font-normal text-muted-foreground">BPM</span>
         </span>
         <Button
