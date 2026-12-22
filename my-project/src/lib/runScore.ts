@@ -54,7 +54,10 @@ export function scoreRun(expected: number[], heard: HeardNote[], bpm: number, no
     expected,
     heard.map(h => h.midi)
   );
-  const right = pairs.length;
+  // A repeated note is reported by the mic once if it's tongued without a gap: count the repeat too
+  const got = new Set(pairs.map(([i]) => i));
+  for (let i = 1; i < total; i++) if (expected[i] === expected[i - 1] && got.has(i - 1)) got.add(i);
+  const right = got.size;
   const ratio = total ? right / total : 0;
   const played = heard.length >= Math.ceil(total * MIN_PLAYED_RATIO);
 

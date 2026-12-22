@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/button';
 import { RatingPips } from '@/components/HomeWidgets';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { cn } from '@/lib/utils';
+import { MaterialIcons } from '@/components/MaterialsCheck';
+import type { Material } from '@/lib/materials';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 
 type TimelineBriefItem = {
@@ -183,6 +185,7 @@ function HorizontalCard({
   index,
   itemCount,
   stats,
+  materials,
   onAdjustMinutes,
   onRemove,
   sortable,
@@ -191,6 +194,7 @@ function HorizontalCard({
   index: number;
   itemCount: number;
   stats?: PracticeLogEntry;
+  materials?: Material[];
   onAdjustMinutes?: (notionId: string, delta: number) => void;
   onRemove?: (notionId: string) => void;
   sortable: boolean;
@@ -266,7 +270,12 @@ function HorizontalCard({
       <h3 className="line-clamp-2 min-h-[2lh] text-base leading-snug text-foreground" title={item.topic}>
         {item.topic}
       </h3>
-      {stats && <ItemEvidence stats={stats} why={item.why} />}
+      {(stats || !!materials?.length) && (
+        <div className="flex items-start gap-2">
+          {stats && <ItemEvidence stats={stats} why={item.why} />}
+          <MaterialIcons materials={materials ?? []} />
+        </div>
+      )}
 
       {/* Footer — compact minutes, pinned to the bottom so it lines up across cards */}
       <div className="mt-auto flex items-center border-t border-border pt-3">
@@ -311,6 +320,7 @@ export default function SessionTimeline({
   onRemove,
   onReorder,
   stats = [],
+  materials,
   orientation = 'vertical',
 }: {
   items: TimelineBriefItem[];
@@ -322,6 +332,8 @@ export default function SessionTimeline({
   onReorder?: (activeId: string, overId: string) => void;
   /** Library entries (rating, last practiced, sessions, minutes) — shown on each horizontal card. */
   stats?: PracticeLogEntry[];
+  /** What each item needs (notation, sheet music, video), by id: icons on each horizontal card. */
+  materials?: Record<string, Material[]>;
   /** horizontal: items laid out as side-by-side columns (home screen's full-width tile). */
   orientation?: 'vertical' | 'horizontal';
 }) {
@@ -358,6 +370,7 @@ export default function SessionTimeline({
                 index={i}
                 itemCount={items.length}
                 stats={statsById[item.notionId]}
+                materials={materials?.[item.notionId]}
                 onAdjustMinutes={onAdjustMinutes}
                 onRemove={onRemove}
                 sortable={sortable}

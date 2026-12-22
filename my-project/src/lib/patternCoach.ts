@@ -330,6 +330,27 @@ export function keyStatus(row: PatternKeyRow | undefined, targetBpm: number): Ke
   return row.bestBpm > 0 ? 'started' : 'new';
 }
 
+/**
+ * A key's row after a clean run at `bpm`, or null when nothing changed. The two-day rule: the
+ * first clean run at the target makes a key "almost"; another on a later day makes it learned.
+ */
+export function afterCleanRun(
+  row: PatternKeyRow | undefined,
+  run: Pick<PatternKeyRow, 'itemId' | 'pattern' | 'writtenKey'> & { bpm: number; targetBpm: number; now?: string }
+): PatternKeyRow | null {
+  const now = run.now ?? new Date().toISOString();
+  const nowLearned = run.bpm >= run.targetBpm && !!row && keyStatus(row, run.targetBpm) === 'almost' && dayOf(row.updatedAt) < dayOf(now);
+  if (run.bpm <= (row?.bestBpm ?? 0) && !nowLearned) return null;
+  return {
+    itemId: run.itemId,
+    pattern: run.pattern,
+    writtenKey: run.writtenKey,
+    bestBpm: Math.max(run.bpm, row?.bestBpm ?? 0),
+    reachedTarget: !!row?.reachedTarget || nowLearned,
+    updatedAt: now,
+  };
+}
+
 export type PatternSession = {
   order: string[]; // concert keys, easiest → hardest
   recap: string | null; // a learned key due for a recap (most overdue), or null

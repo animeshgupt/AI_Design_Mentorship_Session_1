@@ -51,7 +51,8 @@ test('the panel has no Quiz button or Adaptive coach checkbox, and an old "off" 
   await page.goto('/');
   await page.getByRole('button', { name: 'Coach', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Music Coach' });
-  await expect(panel.getByRole('button', { name: 'Weekly review' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /review/i })).toHaveCount(0);
+  await expect(panel.getByRole('region', { name: 'Weekly review' })).toHaveCount(0); // none kept: nothing shows
   await expect(panel.getByRole('button', { name: 'Quiz' })).toHaveCount(0);
   await expect(panel.getByRole('checkbox')).toHaveCount(0);
   await expect.poll(() => api.callsTo('GET /api/generate-brief').length).toBeGreaterThan(0);

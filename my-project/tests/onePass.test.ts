@@ -12,6 +12,7 @@ import { loadCoachContext } from '@/lib/coach/decisions';
 import { checkPlan } from '@/lib/coach/tools';
 import { CLEAN_RATIO, matchNotes, scoreRun, scoreText } from '@/lib/runScore';
 import { quizWeakCard } from '@/lib/quizWeak';
+import { plainText } from '@/lib/plainText';
 import * as logRoute from '@/app/api/log-session/route';
 import * as cronRoute from '@/app/api/cron/weekly-review/route';
 import * as weeklyRoute from '@/app/api/coach/weekly/route';
@@ -172,4 +173,12 @@ test('E10 · the Thursday run: only with the cron secret, kept, then shown by th
   assert.equal(shown.review.source, 'auto');
   assert.match(shown.review.summary, /Key signatures/);
   delete process.env.CRON_SECRET;
+});
+
+test('E11 · the review reads as plain text: no Markdown marks, sharps and line breaks kept', () => {
+  assert.equal(
+    plainText('Two proposals:\n1. **Check in on Autumn Leaves in 7 days**, to see.\n- *Slow* down\n\n\n## Quiz\n**Quiz weak spots:** F#/Gb and G# on `C7#9`.'),
+    'Two proposals:\n1. Check in on Autumn Leaves in 7 days, to see.\n• Slow down\n\nQuiz\nQuiz weak spots: F#/Gb and G# on C7#9.'
+  );
+  assert.equal(plainText('E, F#, D#, G# at 5 * 2 min'), 'E, F#, D#, G# at 5 * 2 min');
 });

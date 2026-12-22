@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { Music, User, Check, X } from 'lucide-react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { ArrowUp, Music, User, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
@@ -140,10 +140,13 @@ export default function ChatInterface({
   log,
   plan,
   onApplyProposal,
+  intro,
 }: {
   log: PracticeLogEntry[];
   plan: string;
   onApplyProposal?: (proposal: PlanProposal) => void;
+  /** Shown above the first message, and scrolls with them. */
+  intro?: ReactNode;
 }) {
   const { refresh: refreshPractice, planChanged } = usePracticeData(); // chat can change goals and practice items
   const [messages, setMessages] = useState<Message[]>([]);
@@ -151,9 +154,18 @@ export default function ChatInterface({
   const [streaming, setStreaming] = useState(false);
   const [thinking, setThinking] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // The box is one line tall and grows with what you type
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    if (input) el.style.height = `${el.scrollHeight}px`;
+  }, [input]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, thinking]);
 
   function resolveProposal(index: number, status: ProposalStatus) {
@@ -274,8 +286,9 @@ export default function ChatInterface({
   }
 
   return (
-    <div className="flex flex-col gap-3 h-full min-h-0">
-      <div className="flex-1 min-h-0 overflow-y-auto rounded-inset border border-border bg-muted/30 p-3">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4">
+        {intro}
         {messages.map((m, i) => {
           const isLast = i === messages.length - 1;
           const card = m.proposal || m.draft || m.goalAsk;
@@ -326,18 +339,21 @@ export default function ChatInterface({
         <div ref={bottomRef} />
       </div>
 
-      <div className="flex gap-2">
+      {/* One floating capsule, like the phone's session bar: the message, and a round Send */}
+      <div className="m-3 flex items-end gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-[0_2px_16px_rgb(0_0_0/0.08)] transition-colors focus-within:border-ring">
         <textarea
+          ref={inputRef}
+          aria-label="Ask your coach"
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKey}
           placeholder="Ask your coach…"
           disabled={streaming}
-          rows={2}
-          className="flex-1 resize-none rounded-control border border-input bg-background p-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+          rows={1}
+          className="max-h-40 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <Button onClick={send} disabled={!input.trim() || streaming} className="self-end">
-          Send
+        <Button size="icon-lg" onClick={send} disabled={!input.trim() || streaming} aria-label="Send" className="rounded-full">
+          <ArrowUp className="size-5" aria-hidden />
         </Button>
       </div>
     </div>
