@@ -371,8 +371,14 @@ export default function TunesView({
         </Card>
 
         {selected && wide && (
-          <Card className="self-start">
-            <CardHeader>
+          // Stays in view under the sticky top bar while the grid scrolls; a detail taller than
+          // the screen scrolls inside the card, with the tune's title and Close held at its top
+          <Card
+            role="complementary"
+            aria-label="Tune details"
+            className="sticky top-20 max-h-[calc(100dvh-6rem)] self-start"
+          >
+            <CardHeader className="shrink-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-col gap-1.5">
                   <CardTitle>{selected.title}</CardTitle>
@@ -383,7 +389,10 @@ export default function TunesView({
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="flex flex-col gap-5">{detail}</CardContent>
+            {/* Keyed by tune, so opening another one starts at its top */}
+            <CardContent key={selected.id} className="flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain">
+              {detail}
+            </CardContent>
           </Card>
         )}
       </div>
