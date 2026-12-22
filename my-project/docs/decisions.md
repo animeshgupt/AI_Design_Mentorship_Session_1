@@ -440,3 +440,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternatives: keep the explanations behind an info icon; keep the three wide goal tiles
 - Reason: Ani asked for a cleaner look, then for goals as a thin strip of chips for all goals with smaller thumbnails
 - Implication: lines that explained a feature, repeated a title or described a picture are gone (rule in `CLAUDE.md` › UI Conventions › Words). Goal chips show the cover, name and progress line; the next step, listening count and full plan are in the goal sheet. The Adaptive coach switch moved from Today to the Coach panel
+
+**Decision: The login cookie holds a signed token, and wrong guesses are slowed and locked out** (2026-12-18)
+- Alternative: keep storing APP_PASSWORD itself in the cookie with no limit on guesses
+- Reason: a live-app security check found the cookie held the password for a year and nothing stopped repeated guesses; anyone who guessed it could run up the Claude API bill. Ani chose to fix it along with the Next.js upgrade
+- Implication: `src/lib/auth.ts` signs a fixed label with the password (HMAC-SHA256) and the middleware compares in constant time. Changing APP_PASSWORD signs everyone out, and the upgrade signs out existing devices once. A wrong password waits 1 s; 5 wrong tries from one IP lock it for the rest of 15 minutes. The count is in server memory, so it is best-effort on Vercel (per instance, reset by a cold start)
