@@ -201,10 +201,12 @@ invisible layer over the page that blocked every click.
 ## 9. Foundations (Library) · `e2e/library.spec.ts`
 
 Library → Foundations → pick a concept → formula, chords, notes to play, ways to practise.
+Below 1024px the concept's name is a dropdown that opens the menu.
 
 | State | Expected | Test |
 |---|---|---|
-| Happy | A concept opens with its formula | ✓ |
+| Happy | A concept opens beside the menu | ✓ |
+| Small screens | The concept's name opens the menu as a dropdown; picking a concept closes it | ✓ |
 | Empty search | "Nothing matches." | ✓ |
 
 ## 10. Coach chat · `e2e/coach-chat.spec.ts`

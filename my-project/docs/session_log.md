@@ -568,6 +568,13 @@
 **Next step:**
 - Ani looks at it on localhost and checks the sound starts on the iPad
 
+## 2026-12-22 — Foundations menu as a dropdown on mobile
+
+- Library → Foundations on a phone or an upright iPad: the concept comes first; its name is a dropdown that opens the menu, and a pick closes it. The laptop is unchanged
+
+**Next step:**
+- Ani tries it on the phone from the preview link
+
 ## 2026-12-22 — Accounts, on a test copy
 
 - A second Supabase project holds a copy of the data for testing; the real one is unchanged

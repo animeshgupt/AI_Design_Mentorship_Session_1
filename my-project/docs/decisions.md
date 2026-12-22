@@ -489,6 +489,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani found the album art too small on mobile, with too much padding
 - Implication: below 640 px the Tunes shelf has no card around it, and an opened tune's cover fills the sheet, capped by the screen's height so Play stays visible. iPad and laptop are unchanged
 
+**Decision: On small screens the Foundations menu is a dropdown on the concept's name** (2026-12-22)
+- Alternative: a panel sliding in from the left, on the laptop too or on small screens only (both built, then dropped)
+- Reason: on a phone the long menu pushed the concept far down the page. Ani wants the page to focus on the content, asked for the change on mobile only, and chose a dropdown after trying the panel
+- Implication: below 1024px (phone, upright iPad) the concept's name opens the menu below it (`ui/popover.tsx`), and picking a concept, Escape or a tap outside closes it. From 1024px the menu stays beside the concept
+
 **Decision: Friends sign in with Google, from an invite list, and the database keeps their data apart** (2026-12-22)
 - Alternatives: email links or passwords; filtering by owner in each of the app's queries
 - Reason: Ani approved Google-only sign-in for a few invited friends. Supabase's built-in email only reaches its own team. Rules in the database can't be forgotten by a new query; a filter in the app can
