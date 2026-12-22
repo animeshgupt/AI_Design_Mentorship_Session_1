@@ -782,8 +782,9 @@ function nextMenu(g: GoalProgress, board: Board, tunes: TuneSummary[], onEdit: (
 }
 
 /**
- * One goal as a chip on Home: small cover, name, thin progress line, ⋮. Active goals come first,
- * in slot order; Up next goals follow, quieter (slot is null). The date shows only when it needs
+ * One goal as a chip on Home: cover, name, progress line with its count, ⋮. Active goals come
+ * first, in slot order, and fill the strip; today's focus is tinted. Up next goals follow, quieter
+ * (slot is null). The date shows only when it needs
  * you: due within a week, or behind. Everything else is in the goal sheet, one tap away.
  */
 function GoalChip({
@@ -819,6 +820,7 @@ function GoalChip({
         ? skillPlanFor({ goal: g, targetDate: g.targetDate, slot, activeCount: slots.length, days })
         : planFor({ tune, rows, targetDate: g.targetDate, startedOn: dayKey(g.createdAt), slot, activeCount: slots.length, days });
   const late = !!g.targetDate && (dueSoon(g.targetDate) || pace?.status === 'behind');
+  const showsProgress = slot !== null && !!g.stepsTotal;
   const practise: MenuItem[] = onPractice ? [{ label: 'Practise now', onSelect: onPractice }] : [];
   const menu: MenuItem[] =
     slot === null
@@ -837,10 +839,11 @@ function GoalChip({
       {...board.dragProps(g.id)}
       {...(slot === null ? {} : board.dropProps(slot))}
       className={cn(
-        'relative flex max-w-full cursor-grab items-center gap-2.5 rounded-inset border border-border bg-background p-1.5 transition duration-200 ease-out hover:bg-muted active:cursor-grabbing',
-        slot === null && 'border-dashed bg-transparent',
-        isToday && 'border-primary ring-1 ring-primary',
-        slot !== null && board.dropSlot === slot && 'border-primary bg-primary/5 ring-2 ring-primary',
+        'relative flex h-14 max-w-full cursor-grab items-center gap-3 rounded-inset bg-muted/60 transition duration-200 ease-out hover:bg-muted active:cursor-grabbing',
+        // Active goals share the strip's width evenly; Up next ones only take what they need
+        slot === null ? 'bg-transparent ring-1 ring-border ring-inset' : 'min-w-0 flex-[1_1_12rem]',
+        isToday && 'bg-primary/10 hover:bg-primary/15',
+        slot !== null && board.dropSlot === slot && 'bg-primary/10 ring-2 ring-primary',
         board.dragId === g.id && 'opacity-50'
       )}
     >
@@ -853,8 +856,9 @@ function GoalChip({
       />
       <span
         className={cn(
-          'pointer-events-none flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-control bg-primary/10 text-primary',
-          slot === null && 'opacity-60'
+          'pointer-events-none flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-l-inset bg-primary/10 text-primary',
+          // Waiting goals: a dimmed cover, or just the name when there's no picture
+          slot === null && (cover && !noCover ? 'opacity-60' : 'w-1 bg-transparent *:hidden')
         )}
         aria-hidden
       >
@@ -867,18 +871,32 @@ function GoalChip({
           <Target className="size-5" />
         )}
       </span>
-      <span className="pointer-events-none flex min-w-0 flex-col gap-1.5">
-        <span className="flex items-baseline gap-2">
-          <span className={cn('max-w-56 truncate text-sm font-medium', slot === null && 'text-muted-foreground')}>{name}</span>
-          {late && <small className="shrink-0 text-destructive">{shortDate(g.targetDate!)}</small>}
+      <span className={cn('pointer-events-none flex min-w-0 flex-col', slot !== null && 'flex-1')}>
+        <span className="flex items-baseline justify-between gap-2" title={name}>
+          <span className={cn('truncate text-sm font-semibold', slot === null && 'max-w-56 font-medium text-muted-foreground')}>{name}</span>
+          {late && !showsProgress && <small className="shrink-0 text-destructive">{shortDate(g.targetDate!)}</small>}
         </span>
-        {slot !== null && !!g.stepsTotal && (
-          <span role="img" aria-label={g.progressText ?? `${g.stepsDone ?? 0} of ${g.stepsTotal} steps done`}>
-            <Meter value={g.stepsDone ?? 0} max={g.stepsTotal} className="h-1" />
+        {showsProgress && (
+          <span
+            role="img"
+            aria-label={`${g.progressText ?? `${g.stepsDone ?? 0} of ${g.stepsTotal} steps done`}${late ? `, due ${shortDate(g.targetDate!)}` : ''}`}
+            className="flex items-center gap-2.5"
+          >
+            <Meter value={g.stepsDone ?? 0} max={g.stepsTotal!} className="h-1.5 bg-foreground/10" />
+            {/* The count, until the date needs you more */}
+            {late ? (
+              <small className="shrink-0 font-medium text-destructive">{shortDate(g.targetDate!)}</small>
+            ) : (
+              <small className="shrink-0 tabular-nums">
+                {g.stepsDone ?? 0}/{g.stepsTotal}
+              </small>
+            )}
           </span>
         )}
       </span>
-      <GoalMenu name={name} items={menu} />
+      <span className="-ml-3 shrink-0">
+        <GoalMenu name={name} items={menu} />
+      </span>
     </li>
   );
 }
@@ -1044,9 +1062,10 @@ export function GoalsWidget({ onPractice, className }: { onPractice?: (goalId: s
     // overflow-visible: the chips' menus open past the strip
     <Card size="sm" role="region" aria-labelledby={labelId} className={cn('gap-2 overflow-visible px-5 py-3', className)}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span id={labelId} className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+        {/* A line of its own on a phone; on a narrow iPad a full strip keeps only the icon, so names fit */}
+        <span id={labelId} className="flex items-center gap-2 text-sm font-semibold text-muted-foreground max-sm:w-full">
           <Target className="size-4 text-primary" aria-hidden />
-          Goals
+          <span className={cn(slots.length + next.length >= MAX_ACTIVE && 'sm:max-lg:sr-only')}>Goals</span>
         </span>
         {!goals ? (
           goalsError ? (
@@ -1060,17 +1079,17 @@ export function GoalsWidget({ onPractice, className }: { onPractice?: (goalId: s
           )
         ) : (
           <>
-            <ol className="flex min-w-0 flex-wrap items-center gap-2">
+            <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {slots.map((g, i) => chip(g, i))}
               {next.map(g => chip(g, null))}
               {free < MAX_ACTIVE && (
                 <li {...board.dropProps(free)}>
                   <Button
                     variant="outline"
-                    size={slots.length + next.length ? 'icon' : 'default'}
+                    size={slots.length + next.length ? 'icon-lg' : 'lg'}
                     onClick={() => setPicking('tune')}
                     aria-label={`Add a goal to slot ${free + 1}`}
-                    className={cn('pointer-coarse:min-h-11 pointer-coarse:min-w-11', board.dropSlot === free && 'border-primary bg-primary/5')}
+                    className={cn(board.dropSlot === free && 'border-primary bg-primary/5')}
                   >
                     <Plus aria-hidden />
                     {!(slots.length + next.length) && 'Add a goal'}

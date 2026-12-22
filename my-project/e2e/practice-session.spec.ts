@@ -85,7 +85,7 @@ test('a refresh mid-session offers to resume where you were', async ({ page }) =
   await page.getByRole('button', { name: /Log the planned \d+ min/ }).click();
   await expect(page.getByText('Item 2 of 3')).toBeVisible();
   await page.reload();
-  const resume = page.getByRole('button', { name: /Resume session · item 2 of 3/ });
+  const resume = page.getByRole('button', { name: 'Resume · item 2 of 3' });
   await expect(resume).toBeVisible();
   await resume.click();
   await expect(page.getByRole('heading', { name: 'Major scales – all 12 keys', level: 2 })).toBeVisible();
