@@ -95,11 +95,21 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 
-## 4. Goals · covered inside `today-plan` and `mobile`
+## 4. Goals · `e2e/goals.spec.ts`
 
-Add a goal to a slot (tune, skill or practice item) → it shapes the plan → practise it now.
-The empty slots and the goal tile render in the tests above. Adding, reordering and finishing a
-goal are **not yet tested end to end** (they are covered by the unit tests in `tests/goals.test.ts`).
+Today shows goals as one strip of chips: active goals in rank order, then Up next (quieter), then +.
+Tap a chip to edit the goal; ⋮ has Practise now, Mark done, priority moves and Remove. A chip shows
+its date only when it is due within a week or behind.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | Active and Up next goals are chips; tapping one opens its goal sheet | ✓ |
+| Menu | Practise now builds a plan around that goal; Mark done saves it | ✓ |
+| Add | + opens the goal picker; with three active goals there is no + | ✓ |
+| Empty | One "Add a goal" button | ✓ |
+| Done | Finished goals open from Done | ✓ |
+
+Dragging a chip to reorder is **not yet tested end to end** (the rules are in `tests/goals.test.ts`).
 
 ## 5. Adding practice (Coach chat) · `e2e/adding-practice.spec.ts`
 
@@ -205,7 +215,7 @@ is hidden at that size).
 
 ## Not covered yet
 
-- Goals: add, reorder, finish, "Practise now" (flow 4).
+- Goals: dragging to reorder, and saving a new goal from the picker (flow 4).
 - Tune player: YouTube playback, chord chart, the tune ladder and its rungs.
 - Pattern coach Play (the mic scores each run: 9 of 10 notes with the tempo held is clean) and
   "Play to answer": a browser in CI has no horn to listen to. The scoring itself is unit-tested

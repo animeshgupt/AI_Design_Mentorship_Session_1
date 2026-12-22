@@ -429,3 +429,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: Besley titles with Public Sans text (score cover), Newsreader throughout (concert programme), or keep SF Pro / Inter
 - Reason: Ani asked for type that doesn't look like every AI-made site, compared the three on the real Today and practice screens, and picked this one. Bold, tight titles sit closest to the jazz posters on his mood board
 - Implication: `globals.css` maps Tailwind's `text-*` names to 14/17/20/24/29 (17px × 1.2) plus 42 for the practice topic and big numbers; `text-sm` and `text-base` are both 17px. Badges are sentence case, not spaced capitals. Secondary text, blue, red, green and orange were darkened in light mode (and button text is ink on blue in dark mode) so text passes 4.5:1. The practice bar is taller so the timer and tempo can be read from the stand
+
+**Decision: Less text in every widget, and goals as a strip of chips** (2026-12-22)
+- Alternatives: keep the explanations behind an info icon; keep the three wide goal tiles
+- Reason: Ani asked for a cleaner look, then for goals as a thin strip of chips for all goals with smaller thumbnails
+- Implication: lines that explained a feature, repeated a title or described a picture are gone (rule in `CLAUDE.md` › UI Conventions › Words). Goal chips show the cover, name and progress line; the next step, listening count and full plan are in the goal sheet. The Adaptive coach switch moved from Today to the Coach panel
