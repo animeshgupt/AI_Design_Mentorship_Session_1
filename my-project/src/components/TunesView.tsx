@@ -128,7 +128,7 @@ function TuneTile({
       <span className="flex flex-col gap-0.5 px-0.5">
         <span className="line-clamp-2 text-sm leading-snug font-medium text-foreground">{tune.title}</span>
         <small className="truncate text-muted-foreground">
-          {[tune.composer, detailsLine(tune)].filter(Boolean).join(' · ')}
+          {tune.composer || writtenKey(tune.concertKey)}
         </small>
       </span>
     </button>
@@ -190,7 +190,7 @@ export default function TunesView({
   const selected = selectedId ? tunes.find(t => t.id === selectedId) : undefined;
 
   const subtitle = selected
-    ? [selected.composer, detailsLine(selected), selected.bars ? `${selected.bars}-bar form` : '', selected.era ? ERA_LABEL[selected.era] : '']
+    ? [selected.composer, detailsLine(selected), selected.bars ? `${selected.bars}-bar form` : '']
         .filter(Boolean)
         .join(' · ')
     : null;
@@ -222,13 +222,12 @@ export default function TunesView({
               </div>
 
               <section className="flex flex-col gap-2">
-                <h3>Goal</h3>
                 <GoalButton key={selected.id} target={{ tuneId: selected.id }} />
               </section>
 
-              <section className="flex flex-col gap-2">
-                <h3>Practice items for this tune</h3>
-                {log.some(e => e.forTune === selected.id) ? (
+              {log.some(e => e.forTune === selected.id) && (
+                <section className="flex flex-col gap-2">
+                  <h3>Practice items</h3>
                   <ul className="flex flex-col gap-1">
                     {log
                       .filter(e => e.forTune === selected.id)
@@ -238,12 +237,8 @@ export default function TunesView({
                         </li>
                       ))}
                   </ul>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    None yet. Set it as a goal to pick practice items worked out from its chords.
-                  </p>
-                )}
-              </section>
+                </section>
+              )}
 
               {selected.concepts.length > 0 && (
                 <section className="flex flex-col gap-2">
@@ -306,21 +301,6 @@ export default function TunesView({
       <h2 className="sr-only">Tunes</h2>
       <div className={cn('grid gap-4', selected && wide && 'lg:grid-cols-[1fr_24rem]')}>
         <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-60 flex-1 flex-col gap-1.5">
-                <CardTitle>Tunes</CardTitle>
-                <CardDescription>
-                  {tunes.length} jazz tunes to learn. Keys are written pitch for Eb alto.
-                </CardDescription>
-              </div>
-              <AddFromYouTube
-                onAdded={id => {
-                  loadTunes().then(() => setSelectedId(id));
-                }}
-              />
-            </div>
-          </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <input
@@ -343,6 +323,13 @@ export default function TunesView({
                     {e.label}
                   </Button>
                 ))}
+              </div>
+              <div className="sm:ml-auto">
+                <AddFromYouTube
+                  onAdded={id => {
+                    loadTunes().then(() => setSelectedId(id));
+                  }}
+                />
               </div>
             </div>
             {visible.length === 0 ? (
@@ -410,7 +397,6 @@ export default function TunesView({
             <>
               <DialogHeader>
                 <DialogTitle>{selected.title}</DialogTitle>
-                <DialogDescription>Listen, loop and learn it. Progress counts toward your goal.</DialogDescription>
               </DialogHeader>
               <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
                 <TunePlayer key={selected.id} tuneId={selected.id} />

@@ -26,7 +26,7 @@ test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   await expect(page.getByText('Item 1 of 3')).toBeVisible();
   await playThrough(page, TOPICS);
 
-  await expect(page.getByText("Log Today's Session").first()).toBeVisible();
+  await expect(page.getByText("Log today's session")).toBeVisible();
   // The rating is optional: you can log without one
   await expect(page.getByRole('button', { name: 'Log session' })).toBeEnabled();
   await rateAll(page, TOPICS);
@@ -75,7 +75,7 @@ test('leaving mid-session asks before throwing work away', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Exit session' }).click();
   await page.getByRole('button', { name: 'Log what I’ve done' }).or(page.getByRole('button', { name: "Log what I've done" })).click();
-  await expect(page.getByText("Log Today's Session").first()).toBeVisible();
+  await expect(page.getByText("Log today's session")).toBeVisible();
 });
 
 test('a refresh mid-session offers to resume where you were', async ({ page }) => {

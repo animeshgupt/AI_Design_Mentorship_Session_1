@@ -96,8 +96,7 @@ export function TeacherWorkWidget({ className }: { className?: string }) {
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Tell the Coach chat what your teacher gave you this week. It breaks it into keys and steps, checks with you, then fits
-          it into your sessions until the lesson.
+          Tell the Coach chat what your teacher gave you.
         </p>
       )}
     </Widget>
@@ -270,7 +269,6 @@ function DraftReview({
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-4">
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold text-muted-foreground">Here&apos;s what I understood</span>
         <h3>{draft.title}</h3>
         <p className="text-sm">{draft.understood}</p>
         {draft.question && (
@@ -288,7 +286,7 @@ function DraftReview({
 
       {keyBased && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Keys (written), easiest first</legend>
+          <legend className="mb-1 text-sm font-medium">Keys</legend>
           <div className="flex flex-wrap gap-1.5">
             {ALL_KEYS.map(k => {
               const on = draft.keys.includes(k);
@@ -365,7 +363,7 @@ function DraftReview({
 
       {draft.howTo.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Each key, step by step</span>
+          <span className="text-sm font-medium">Steps</span>
           <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
             {draft.howTo.map((s, i) => (
               <li key={i}>{s}</li>

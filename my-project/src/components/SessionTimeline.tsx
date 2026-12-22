@@ -162,11 +162,7 @@ function ItemEvidence({ stats, why }: { stats: PracticeLogEntry; why: string }) 
   return (
     <div className="flex flex-col gap-1 text-sm" title={why}>
       {/* Rating as the bar visual only — its aria-label carries "Rated n of 5" */}
-      {stats.selfRating ? (
-        <RatingPips rating={stats.selfRating} />
-      ) : (
-        <span className="text-muted-foreground">Not rated yet</span>
-      )}
+      {!!stats.selfRating && <RatingPips rating={stats.selfRating} />}
       <span className="text-muted-foreground">
         {last} ·{' '}
         {stats.timesPracticed ? (
@@ -186,7 +182,6 @@ function HorizontalCard({
   item,
   index,
   itemCount,
-  isWeakest,
   stats,
   onAdjustMinutes,
   onRemove,
@@ -195,7 +190,6 @@ function HorizontalCard({
   item: TimedItem;
   index: number;
   itemCount: number;
-  isWeakest: boolean;
   stats?: PracticeLogEntry;
   onAdjustMinutes?: (notionId: string, delta: number) => void;
   onRemove?: (notionId: string) => void;
@@ -242,7 +236,7 @@ function HorizontalCard({
         </button>
       )}
 
-      {/* Header: step number, weakest tag, quiet remove in the corner */}
+      {/* Header: step number, part, quiet remove in the corner */}
       <div className="flex items-center gap-2">
         <span
           className="flex size-6 shrink-0 items-center justify-center rounded-full bg-background text-xs font-semibold text-foreground tabular-nums"
@@ -252,11 +246,6 @@ function HorizontalCard({
         </span>
         {/* Which of the session's four parts this is: warm-up, technique, new material, fun */}
         <span className="text-sm font-semibold text-muted-foreground">{PART_LABEL[partOf(item)]}</span>
-        {isWeakest && (
-          <span className="rounded-control bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
-            Weakest
-          </span>
-        )}
         {editable && (
           <Button
             variant="ghost"
@@ -279,11 +268,8 @@ function HorizontalCard({
       </h3>
       {stats && <ItemEvidence stats={stats} why={item.why} />}
 
-      {/* Footer — time slot + compact minutes, pinned to the bottom so it lines up across cards */}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <span className="text-xs whitespace-nowrap text-muted-foreground">
-          {formatClock(item.start)}–{formatClock(item.end)}
-        </span>
+      {/* Footer — compact minutes, pinned to the bottom so it lines up across cards */}
+      <div className="mt-auto flex items-center border-t border-border pt-3">
         {editable ? (
           <div className="flex items-center overflow-hidden rounded-control bg-background ring-1 ring-input">
             <Button
@@ -371,7 +357,6 @@ export default function SessionTimeline({
                 item={item}
                 index={i}
                 itemCount={items.length}
-                isWeakest={item.topic === weakestTopic}
                 stats={statsById[item.notionId]}
                 onAdjustMinutes={onAdjustMinutes}
                 onRemove={onRemove}

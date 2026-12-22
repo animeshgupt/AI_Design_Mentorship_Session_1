@@ -107,7 +107,7 @@ function ListenTask({ tune, rows, compact = false }: { tune: Tune; rows: Progres
     <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-xs', !compact && 'rounded-inset bg-muted/60 px-2.5 py-1.5')}>
       <Headphones className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
       <span>
-        Listen between sessions · {Math.min(listens.length, 3)}/3
+        Listen · {Math.min(listens.length, 3)}/3
         {heard.size < 2 ? ` · ${heard.size}/2 recordings` : ''}
       </span>
       <a
@@ -213,14 +213,12 @@ function skillPlanFor(opts: {
 /** The week-by-week outline in the goal sheet. */
 function PlanOutline({
   plan,
-  slot,
   days,
   setDays,
   keys = false,
   keysNow = 2,
 }: {
   plan: PacePlan;
-  slot: number;
   days: number;
   setDays: (n: number) => void;
   keys?: boolean; // a skill's pattern keys, not a tune's ladder steps
@@ -235,17 +233,14 @@ function PlanOutline({
         <PaceChip status={plan.status} />
       </div>
       <small className="text-muted-foreground">
-        {keys
-          ? `${keysNow} new keys a session now, rising to ${NEW_KEYS_MAX} as they stick. A key is learned once it's clean at tempo on 2 different days; learned keys come back as short recaps.`
-          : 'One new step a session, plus a short recap.'}{' '}
-        {slot < 0 ? 'Once it has a slot, ' : `In slot ${slot + 1}, `}about{' '}
-        {plan.sessionsPerWeek} session{plan.sessionsPerWeek === 1 ? '' : 's'} a week go to it
-        {plan.stepsPerWeek > plan.sessionsPerWeek ? `, ${plan.stepsPerWeek} steps a week to meet the date` : ''}. Done around{' '}
-        {shortDate(plan.finishBy ?? '')}.
+        {keys ? `${keysNow} new keys a session · ` : ''}
+        {plan.sessionsPerWeek} session{plan.sessionsPerWeek === 1 ? '' : 's'} a week
+        {plan.stepsPerWeek > plan.sessionsPerWeek ? ` · ${plan.stepsPerWeek} steps a week to meet the date` : ''} · done around{' '}
+        {shortDate(plan.finishBy ?? '')}
       </small>
       {plan.status === 'behind' && plan.suggestedDate && (
         <small className="text-destructive">
-          That date is tight. Rather than cram, try {shortDate(plan.suggestedDate)}.
+          That date is tight. Try {shortDate(plan.suggestedDate)}.
         </small>
       )}
       <ol className="flex flex-col gap-1 text-sm">
@@ -487,15 +482,6 @@ export function GoalSheet({
       <DialogContent className="flex max-h-[85vh] flex-col gap-4 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{goal ? `Edit goal: ${goal.label || name}` : `Start a goal: ${name}`}</DialogTitle>
-          <DialogDescription>
-            {goal
-              ? goal.status === 'active'
-                ? 'An active goal: sessions take turns focusing on it.'
-                : 'Waiting in Up next: it becomes active when a slot frees up.'
-              : tuneId
-                ? 'Sessions built around this goal work on these practice items first, then the tune itself.'
-                : 'Sessions built around this goal work on it in a new key or pattern each time.'}
-          </DialogDescription>
         </DialogHeader>
 
         <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1">
@@ -532,18 +518,13 @@ export function GoalSheet({
             <input type="date" className={`${inputClass} w-fit`} value={date} onChange={e => setDate(e.target.value)} />
           </label>
 
-          {plan && <PlanOutline plan={plan} slot={planSlot} days={days} setDays={setDays} />}
-          {skillPlan && <PlanOutline plan={skillPlan} slot={planSlot} days={days} setDays={setDays} keys keysNow={goal?.newKeys ?? 2} />}
+          {plan && <PlanOutline plan={plan} days={days} setDays={setDays} />}
+          {skillPlan && <PlanOutline plan={skillPlan} days={days} setDays={setDays} keys keysNow={goal?.newKeys ?? 2} />}
           {tuneObj && <ListenTask tune={tuneObj} rows={ladderRows} />}
 
           {tuneId ? (
             <section className="flex flex-col gap-2">
               <h3 className="text-sm">Practice items</h3>
-              <small className="text-muted-foreground">
-                {goal
-                  ? `Practice these to make ${tuneTitle} easier. Tick more to add them.`
-                  : `Practice these to make ${tuneTitle} easier. We've ticked the top 3.`}
-              </small>
               <PrepPicker tuneId={tuneId} title={tuneTitle} picked={picked} onToggle={toggle} disabled={busy} onLoaded={preTick} />
               {goal && (
                 <div className="flex flex-wrap items-center gap-3">
@@ -556,11 +537,9 @@ export function GoalSheet({
               )}
             </section>
           ) : (
-            !goal && (
+            !goal && !fromItemId && (
               <p className="text-sm text-muted-foreground">
-                {fromItemId
-                  ? 'This practice item becomes the goal\'s first item, keeping its history and pattern.'
-                  : `Adds one practice item: ${label.trim() || name}${firstRung ? `, starting with ${firstRung}` : ''}.`}
+                {`Adds one practice item: ${label.trim() || name}${firstRung ? `, starting with ${firstRung}` : ''}.`}
               </p>
             )
           )}
@@ -873,7 +852,6 @@ function HomeSlot({
           <span className="flex size-7 items-center justify-center rounded-full bg-background/85 text-xs font-semibold tabular-nums shadow-sm backdrop-blur">
             {slot + 1}
           </span>
-          {slot === 0 && <Badge>Main focus</Badge>}
           {isToday && <Badge variant="secondary">Today</Badge>}
         </span>
         <span className="flex items-center gap-1.5">
@@ -1041,15 +1019,14 @@ function GoalListsDrawer({
         <DialogHeader>
           <DialogTitle>Up next and Done</DialogTitle>
           <DialogDescription>
-            Three goals are active at a time. Sessions take turns between slots: 1, 2, 1, 3, then repeat, and a goal due
-            within two weeks goes first.
+            Sessions take turns between slots: 1, 2, 1, 3. A goal due within two weeks goes first.
           </DialogDescription>
         </DialogHeader>
 
         <section className="flex flex-col gap-2">
           <h3 className="text-sm">Up next ({next.length})</h3>
           {next.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing waiting. Use ⋮ → Move to Up next on a goal to free its slot.</p>
+            <p className="text-sm text-muted-foreground">Nothing waiting.</p>
           ) : (
             <ol className="flex flex-col gap-1.5">
               {next.map((g, i) => (
@@ -1087,7 +1064,7 @@ function GoalListsDrawer({
         <section className="flex flex-col gap-2">
           <h3 className="text-sm">Done ({done.length})</h3>
           {done.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Finished goals land here.</p>
+            <p className="text-sm text-muted-foreground">None yet.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {done.map(g => (
@@ -1126,8 +1103,7 @@ function RemoveGoalDialog({ board, tunes }: { board: Board; tunes: TuneSummary[]
         <DialogHeader>
           <DialogTitle>Remove {g ? goalTitle(g, tunes) : 'this goal'}?</DialogTitle>
           <DialogDescription>
-            The goal goes away. Its practice items stay in Practice items
-            {g?.kind === 'tune' ? ", and the tune's learning progress is kept if you add it again" : ''}.
+            Its practice items{g?.kind === 'tune' ? ' and learning progress' : ''} are kept.
             {g?.status === 'active' ? ' The next goal in Up next takes its slot.' : ''}
           </DialogDescription>
         </DialogHeader>
@@ -1211,7 +1187,6 @@ export function GoalsWidget({ onPractice, className }: { onPractice?: (goalId: s
             >
               Up next ({next.length}) · Done ({done.length})
             </button>
-            <small className="pointer-coarse:hidden">Drag a tile to change its priority.</small>
             {board.error && !lists && !board.removing && (
               <p role="alert" className="w-full rounded-inset bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {board.error}
@@ -1373,9 +1348,6 @@ function GoalPicker({
       <DialogContent className="flex max-h-[80vh] flex-col gap-3 sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add a goal</DialogTitle>
-          <DialogDescription>
-            {kind === 'item' ? 'It becomes the goal’s first practice item and keeps its history.' : 'Then set a date and its practice items.'}
-          </DialogDescription>
         </DialogHeader>
         <Tabs value={kind} onValueChange={v => setKind(v as PickKind)}>
           <TabsList className="w-full">

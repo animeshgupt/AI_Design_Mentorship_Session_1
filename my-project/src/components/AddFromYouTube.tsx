@@ -119,7 +119,7 @@ export default function AddFromYouTube({ onAdded }: { onAdded: (tuneId: string) 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add from YouTube</DialogTitle>
-          <DialogDescription>Paste a link to a performance. It&apos;s added as a recording, or as a new tune.</DialogDescription>
+          <DialogDescription>Paste a link to a performance.</DialogDescription>
         </DialogHeader>
 
         <form

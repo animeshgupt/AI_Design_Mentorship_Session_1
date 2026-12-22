@@ -814,7 +814,7 @@ export default function TunePlayer({
               <span className="flex items-center gap-2">
                 <small className="text-muted-foreground">
                   {ladder.done} of {ladder.total} done
-                  {!progressInDb && ' · saved in this browser only, so another device starts fresh'}
+                  {!progressInDb && ' · saved on this device'}
                 </small>
                 <Button
                   size="xs"
@@ -903,13 +903,12 @@ export default function TunePlayer({
                   <Check aria-hidden />
                   Listened to this one
                 </Button>
-                <small className="text-muted-foreground">Full plays count on their own. Listening is homework: it doesn&apos;t hold up the other steps.</small>
               </div>
             )}
             {rungId === 'review' && (
               <small className="text-muted-foreground">
                 {ladder.next
-                  ? 'Reviews start once every rung is done. You can still play it through.'
+                  ? 'Reviews start once every step is done.'
                   : ladder.reviewsDone >= REVIEW_DAYS.length
                     ? 'All reviews done.'
                     : `Review ${ladder.reviewsDone + 1} of ${REVIEW_DAYS.length}${ladder.reviewDue ? ` · due ${ladder.reviewDue}` : ''}`}
@@ -954,7 +953,6 @@ export default function TunePlayer({
                     {r}
                   </Button>
                 ))}
-                <small className="text-muted-foreground">1–2 keeps it for next time · 4–5 means it&apos;s solid</small>
               </div>
             </div>
           ) : flow === 'recap' ? (
@@ -999,7 +997,7 @@ export default function TunePlayer({
                   <Button size="sm" disabled>
                     Come back tomorrow
                   </Button>
-                  <small className="text-muted-foreground">Two new steps today. Letting them settle helps them stick.</small>
+                  <small className="text-muted-foreground">Two new steps today.</small>
                   <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={() => setOverride(true)}>
                     Do one more anyway
                   </Button>
@@ -1031,7 +1029,7 @@ export default function TunePlayer({
             <h3>Form</h3>
             <small className="text-muted-foreground">
               {formBars} bars{tune.concertKey ? ` · ${writtenKey(tune.concertKey)}` : ''}
-              {tune.feel ? ` · ${readableLabel(tune.feel)}` : ''} · tap a part or drag across bars
+              {tune.feel ? ` · ${readableLabel(tune.feel)}` : ''}
             </small>
           </div>
           <div
@@ -1159,8 +1157,8 @@ export default function TunePlayer({
           <div className="flex flex-col gap-2 rounded-inset border border-border p-3">
             <small className="text-muted-foreground">
               {approximate
-                ? 'Timing is approximate: bars are spaced from your start point and tempo. If the highlight drifts, nudge them.'
-                : 'This recording has no bar timings. Play to where the head starts and press "Bar 1 is here", then set the tempo (tap along). Until then, loop by hand with A and B.'}
+                ? 'Approximate timing: nudge the start or tempo if the highlight drifts.'
+                : 'No bar timings yet: press "Bar 1 is here" where the head starts, then tap the tempo.'}
             </small>
             <div className="flex flex-wrap items-center gap-1.5">
               <Button
@@ -1198,8 +1196,7 @@ export default function TunePlayer({
         )}
         {formBars === 0 && (
           <small className="text-muted-foreground">
-            No chord changes for this tune yet, so there&apos;s no form to pick parts from. Loop any stretch by hand: press
-            A where it starts and B where it ends.
+            No chord changes yet. Loop any stretch by hand: A where it starts, B where it ends.
           </small>
         )}
       </section>
@@ -1313,7 +1310,7 @@ export default function TunePlayer({
             standView ? 'order-1' : 'order-4'
           )}
         >
-          <small className="text-muted-foreground">Chart hidden: play it by ear and from memory.</small>
+          <small className="text-muted-foreground">Chart hidden</small>
           <Button size="xs" variant="ghost" onClick={() => setPeek(true)}>
             <Eye aria-hidden />
             Peek
@@ -1324,8 +1321,7 @@ export default function TunePlayer({
         <section className={cn('flex flex-col gap-2 rounded-inset border border-border p-4', standView ? 'order-1' : 'order-4')}>
           <div className="flex items-baseline justify-between gap-2">
             <h3>
-              {chartMode === 'roots' ? 'Roots' : chartMode === 'guides' ? 'Guide-tone line' : chartMode === 'arpeggios' ? 'Arpeggios' : 'Changes'}{' '}
-              · written for Eb alto
+              {chartMode === 'roots' ? 'Roots' : chartMode === 'guides' ? 'Guide-tone line' : chartMode === 'arpeggios' ? 'Arpeggios' : 'Changes'}
             </h3>
             {peek ? (
               <Button size="xs" variant="ghost" onClick={() => setPeek(false)}>
@@ -1343,9 +1339,7 @@ export default function TunePlayer({
               >
                 Back to the whole part
               </Button>
-            ) : (
-              timing && <small className="text-muted-foreground">Tap a bar to loop it with the next one</small>
-            )}
+            ) : null}
           </div>
           {/* Stand view: 4 bars a row and chords about 30 px, readable from a music stand */}
           <ol className={cn('grid gap-1.5', standView ? 'grid-cols-4 gap-2' : 'grid-cols-2 sm:grid-cols-4')}>
