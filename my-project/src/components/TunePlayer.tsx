@@ -15,7 +15,7 @@
 // Timings come from annotated recordings (JSIR / JAAH). A recording without them still plays,
 // with a manual A–B loop.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Minus, Pause, Play, Plus, Repeat, RotateCcw, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -124,11 +124,14 @@ const RECORDINGS_NEEDED = 2;
 export default function TunePlayer({
   tuneId,
   startStep,
+  sheet,
 }: {
   tuneId: string;
   itemId?: string;
   /** The adaptive coach's step for today (repeat or step back); none: the ladder's next */
   startStep?: { rung: string; part: Span | null };
+  /** The sheet music, shown where the chart goes. Everything else stays put, and keeps playing. */
+  sheet?: ReactNode;
 }) {
   const coachTip = useAfterRung();
   const [tune, setTune] = useState<Tune | null>(null);
@@ -883,8 +886,13 @@ export default function TunePlayer({
     />
   );
 
-  if (loadError) return <p className="text-sm text-destructive">{loadError}</p>;
-  if (!tune) return <p className="text-sm text-muted-foreground">Loading the tune…</p>;
+  if (loadError || !tune)
+    return (
+      <div className="flex flex-col gap-6">
+        <p className={cn('text-sm', loadError ? 'text-destructive' : 'text-muted-foreground')}>{loadError || 'Loading the tune…'}</p>
+        {loadError && sheet}
+      </div>
+    );
   if (!recording?.youtubeId) return <p className="text-sm text-muted-foreground">No recording for this tune yet.</p>;
 
   const dragRange = drag && { startBar: Math.min(drag.from, drag.to), endBar: Math.max(drag.from, drag.to) };
@@ -919,11 +927,8 @@ export default function TunePlayer({
 
       <div
         className={cn(
-          'grid gap-6',
-          ladder || hasChart
-            ? "@2xl:grid-cols-2 @2xl:grid-rows-[auto_1fr] @2xl:gap-x-8 @2xl:[grid-template-areas:'player_step'_'player_chart']"
-            : 'max-w-2xl',
-          (ladder || hasChart) && !wideVideo && '@4xl:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]'
+          "grid gap-6 @2xl:grid-cols-2 @2xl:grid-rows-[auto_1fr] @2xl:gap-x-8 @2xl:[grid-template-areas:'player_step'_'player_chart']",
+          !wideVideo && '@4xl:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]'
         )}
       >
       {/* 1. The step — where you are on the ladder, what to do, and how it went */}
@@ -1198,11 +1203,6 @@ export default function TunePlayer({
                 <ExternalLink className="size-3" aria-hidden />
               </a>
             )}
-        {formBars === 0 && (
-          <small className="text-muted-foreground">
-            No chord changes yet. Set Loop start and Loop end while it plays.
-          </small>
-        )}
           <div role="group" aria-label="Playback" className={halves}>
             <Button onClick={togglePlay} disabled={!ready} className={cn(!timing && 'col-span-2')}>
               {playing || waiting ? <Pause aria-hidden /> : <Play aria-hidden />}
@@ -1444,8 +1444,17 @@ export default function TunePlayer({
         </section>
         </div>
 
-        {/* 3. The chart — what you read while playing */}
-        {hasChart && (
+        {/* 3. What you read while playing: the sheet music, or the chart */}
+        {sheet ? (
+          // On a phone it comes first, right under the tab you tapped
+          <section aria-label="Sheet music" className="order-first flex min-w-0 flex-col @2xl:order-none @2xl:[grid-area:chart]">
+            {sheet}
+          </section>
+        ) : !hasChart ? (
+          <p className="text-sm text-muted-foreground @2xl:[grid-area:chart]">
+            No chord changes yet. Set Loop start and Loop end while it plays.
+          </p>
+        ) : (
           <section aria-label="Chart" className="@container flex min-w-0 flex-col gap-2 @2xl:[grid-area:chart]">
             {rungId === 'keys' && (
               <div className="grid gap-2 @lg:grid-cols-2">
