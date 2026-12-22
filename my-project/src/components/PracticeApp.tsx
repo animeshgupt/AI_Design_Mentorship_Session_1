@@ -836,7 +836,8 @@ function PracticeAppInner() {
         <>
           <SessionBar state={barState} onExpand={() => setSessionOpen(true)} onStart={startSession} onBuild={() => generateBrief()} />
           <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
-            <DialogContent>
+            {/* Solid, so the bar behind doesn't show through */}
+            <DialogContent className="bg-popover">
               <DialogHeader>
                 <DialogTitle>Session</DialogTitle>
               </DialogHeader>
