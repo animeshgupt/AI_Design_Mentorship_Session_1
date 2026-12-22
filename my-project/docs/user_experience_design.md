@@ -1,4 +1,4 @@
-# User Experience Design — Jazz Saxophone Daily Coach
+# User Experience Design — Blue Bridge
 
 ---
 

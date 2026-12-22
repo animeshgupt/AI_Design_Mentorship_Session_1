@@ -33,11 +33,20 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : {
-        command: 'npx next dev -p 3100',
-        url: 'http://localhost:3100/login',
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-        env: { APP_PASSWORD: process.env.E2E_APP_PASSWORD ?? 'e2e-password', NEXT_TELEMETRY_DISABLED: '1' },
-      },
+    : [
+        { command: 'node e2e/support/fakeSupabase.mjs', url: 'http://localhost:3101/auth/v1/.well-known/jwks.json', reuseExistingServer: !process.env.CI },
+        {
+          command: 'npx next dev -p 3100',
+          url: 'http://localhost:3100/login',
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+          // These win over .env.local, so a local run never signs in to your real Supabase
+          env: {
+            NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:3101',
+            NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fake',
+            SUPABASE_SERVICE_ROLE_KEY: 'fake',
+            NEXT_TELEMETRY_DISABLED: '1',
+          },
+        },
+      ],
 });

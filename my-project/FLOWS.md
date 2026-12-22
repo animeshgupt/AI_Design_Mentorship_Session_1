@@ -15,19 +15,19 @@ page calls an API the fake backend doesn't know (so a new call can't slip in unt
 npm run e2e                                  # starts a local server and runs everything
 npm run e2e -- today-plan                    # one flow
 npm run e2e:ui                               # watch it click through, step by step
-E2E_BASE_URL=https://… E2E_APP_PASSWORD=… VERCEL_AUTOMATION_BYPASS_SECRET=… npm run e2e   # a deployment
+E2E_BASE_URL=https://… npm run e2e           # a deployment (also needs the E2E_… settings in e2e/support/test.ts)
 ```
 
 Devices: every test runs on a desktop Chrome window; tests tagged `@mobile` also run on an iPad
 Pro 11 (the target device) and an iPhone 13.
 
-## What this app doesn't have (on purpose, for now)
+## Accounts
 
-Blue Bridge is one person's app behind one shared password (`APP_PASSWORD`). So there is **no
-sign-up, no forgot-password, no accounts and no log out**, and "user A opening user B's data"
-can't happen. The permission that matters is: without the password, no page and no API hands out
-data or takes a write. That is flow 1. If the app ever gets a second user, sign-up, reset, log
-out and per-user data checks become flows here first.
+Everyone signs in with their own Google account, and only people on the invite list get in (the
+`invites` table in Supabase). There is no sign-up form and no password to reset. Each person sees
+only their own practice: every query runs as the signed-in person and the database checks the owner
+of every row (`supabase/migrations/20261224_people.sql`). What the browser remembers (today's plan, a
+session in progress, listens) is kept per person too.
 
 ## States checked for every flow
 
@@ -44,23 +44,26 @@ out and per-user data checks become flows here first.
 
 ---
 
-## 1. Sign in · `e2e/auth.spec.ts`
+## 1. Sign in and out · `e2e/auth.spec.ts`
 
-Open the app → sign-in page → type the password → Enter → the page you were going to.
+Open the app → sign-in page → Continue with Google → choose an account → the page you were going to.
+Account (top right) → Sign out.
+
+A test can't sign in to Google, so tests marked "local" use a stand-in (`e2e/support/fakeSupabase.mjs`)
+and are skipped on a deployment.
 
 | State | Expected | Test |
 |---|---|---|
-| Happy | `/?view=tunes` while signed out → sign-in → back on Tunes, not Today | ✓ |
-| Bad input: wrong password | "Incorrect password", stays on sign-in, can try again | ✓ |
-| Bad input: empty | Enter is disabled until something is typed | ✓ |
-| Logged out / expired | An old or wrong cookie (password changed) counts as signed out | ✓ |
-| Logged out: API | Every data API answers 401 without the cookie (reads and writes) | ✓ (10 routes) |
+| Happy | `/?view=tunes` while signed out → sign-in → back on Tunes, not Today | ✓ local |
+| Not invited | "That Google account isn't on the invite list", and no data | ✓ local |
+| Cancelled at Google | Back on sign-in with a message, still going to the same page after | ✓ local |
+| Two people, one device | After Sign out, the next person gets their own plan and only their own data | ✓ local |
+| Session about to run out | Renewed without signing in again | ✓ local |
+| Before accounts | The owner's saved plan and settings in this browser carry over | ✓ local |
+| Logged out / forged | A made-up session, or one signed with another key, counts as signed out | ✓ |
+| Logged out: API | Every data API answers 401 without a session (reads and writes) | ✓ (11 routes) |
 | Safety | `?next=https://other.site` or `//other.site` never sends you off the site after signing in | ✓ |
-| Keyboard | The password box has focus on load; Enter submits | ✓ |
-
-Fixed while writing these: the sign-in page followed any `?next=` link, including other sites
-(an open redirect), and the redirect to sign-in dropped the `?view=…` part of the address, so a
-bookmarked screen opened on Today.
+| Keyboard | Tab reaches Continue with Google | ✓ |
 
 ## 2. Today's plan · `e2e/today-plan.spec.ts`
 
@@ -286,7 +289,7 @@ is hidden at that size).
 Automated tests catch broken flows, not confusing ones. Before merging something you'll use
 tonight, click through on the laptop and on the iPad (or the phone):
 
-1. **Sign in** in a private window. Wrong password once, then the right one.
+1. **Sign in** in a private window with Google, then sign out.
 2. **Today**: does the plan make sense? Change a minute, remove an item, refresh.
 3. **Session**: start it, play one item with the metronome and notation, exit halfway and pick
    "Log what I've done". Can you read it from 2–3 ft with the horn in hand?

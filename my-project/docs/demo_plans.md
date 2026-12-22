@@ -1,4 +1,4 @@
-# Demo Plan — Jazz Saxophone Practice Coach
+# Demo Plan — Blue Bridge
 
 ---
 

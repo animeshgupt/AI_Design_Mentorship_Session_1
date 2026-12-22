@@ -1,4 +1,4 @@
-# Testing Prompt — Jazz Saxophone Daily Coach
+# Testing Prompt — Blue Bridge
 
 Copy everything below the divider and paste it into Claude or ChatGPT. Replace the log entries with your real data when you're ready to test with actual sessions.
 

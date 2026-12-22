@@ -16,20 +16,21 @@ import { ASSIGNMENT_PATTERN, ASSIGNMENT_TARGET_BPM, assignmentMidi, type Assignm
 import type { NotationData } from '@/lib/notation';
 import { afterCleanRun, keyStatus, START_BPM, storedKey, TEMPO_STEP, type PatternKeyRow } from '@/lib/patternCoach';
 import { scoreRun, scoreText, type RunScore } from '@/lib/runScore';
+import { personStorage } from '@/lib/personStorage';
 
 // Saved with the pattern coach's keys; on this device when that fails, and moved over next time
 const localKey = (id: string) => `pattern-progress:${ASSIGNMENT_PATTERN}:${id}`;
 function readLocal(id: string): PatternKeyRow[] {
   try {
-    return JSON.parse(localStorage.getItem(localKey(id)) ?? '[]');
+    return JSON.parse(personStorage.getItem(localKey(id)) ?? '[]');
   } catch {
     return [];
   }
 }
 function writeLocal(id: string, writtenKey: string, row: PatternKeyRow | null) {
   const rows = [...readLocal(id).filter(r => r.writtenKey !== writtenKey), ...(row ? [row] : [])];
-  if (rows.length) localStorage.setItem(localKey(id), JSON.stringify(rows));
-  else localStorage.removeItem(localKey(id));
+  if (rows.length) personStorage.setItem(localKey(id), JSON.stringify(rows));
+  else personStorage.removeItem(localKey(id));
 }
 async function saveRow(row: PatternKeyRow): Promise<boolean> {
   try {

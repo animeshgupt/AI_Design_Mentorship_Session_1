@@ -16,7 +16,8 @@ const require = createRequire(path.join(root, 'package.json'));
 // Fake credentials and hosts: a call that slipped past the fakes would fail, not touch real data
 Object.assign(process.env, {
   NEXT_PUBLIC_SUPABASE_URL: 'http://supabase.test',
-  SUPABASE_SERVICE_ROLE_KEY: 'test',
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test',
+  SUPABASE_SERVICE_ROLE_KEY: 'test-service',
   NOTION_API_KEY: 'test',
   NOTION_DATABASE_ID: 'test-db',
   ANTHROPIC_API_KEY: 'test',
@@ -25,7 +26,7 @@ Object.assign(process.env, {
 
 // Tunes you add live in data/tunes/added.json under the working folder: run from a scratch
 // folder with test tunes (one with no chords) so your own file is never read or written
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'jazz-coach-tests-'));
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'blue-bridge-tests-'));
 fs.mkdirSync(path.join(work, 'data/tunes'), { recursive: true });
 fs.copyFileSync(path.join(root, 'tests/fixtures/added.json'), path.join(work, 'data/tunes/added.json'));
 process.chdir(work);

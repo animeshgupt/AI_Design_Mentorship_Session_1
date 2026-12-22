@@ -1,4 +1,4 @@
-# Agent Behavior Design — Jazz Saxophone Daily Coach
+# Agent Behavior Design — Blue Bridge
 
 ---
 

@@ -16,7 +16,7 @@ Animesh joined this course to skill up in AI so he can automate tasks that drain
 
 ## My Project
 
-A **Jazz Saxophone Practice Coach** — a Personal Knowledge and Thinking System built around his jazz saxophone learning journey.
+**Blue Bridge**, a jazz saxophone practice coach: a Personal Knowledge and Thinking System built around his jazz saxophone learning journey.
 
 The core problem: decision fatigue leads to defaulting to comfortable material instead of what actually needs work. The system solves this by telling him what to practice each day, tracking what he's avoiding or lagging behind on, and surfacing relevant YouTube videos and exercises to keep learning fresh.
 
@@ -70,7 +70,7 @@ He prefers to think things through himself rather than be handed answers. He wor
 
 **course_goals:**
 - Learn how to design and build AI-powered systems that automate meaningful tasks
-- Build a working prototype of the Jazz Saxophone Practice Coach
+- Build a working prototype of the Blue Bridge app
 - Develop practical fluency with AI tools and agent workflows
 
 **knowledge_domain:** Jazz saxophone learning — technique, theory, repertoire, improvisation, ear training

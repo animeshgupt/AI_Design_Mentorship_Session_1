@@ -602,3 +602,21 @@
 
 **Next step:**
 - Ani looks at it on localhost
+
+## 2026-12-22 — Accounts, on a test copy
+
+- A second Supabase project holds a copy of the data for testing; the real one is unchanged
+- Google sign-in with an invite list, Sign out behind the Account button, and separate data per person (database, uploads and what the browser remembers)
+- `npm run e2e` now starts a stand-in for Supabase, so it needs no account and no network
+
+**Next step:**
+- Ani sets up Google sign-in on the test project and tries it on localhost
+
+## 2026-12-22 — Accounts, on the live database
+
+- The app is called Blue Bridge in the package, docs and prompt titles, and also opens at bluebridge-app.vercel.app
+- Live database: a copy of every table is kept in the schema `backup_20261222`, then `20261224_people.sql` was run
+- "Not needed" in the pre-session check and teacher's work kept on the device are now remembered per person
+
+**Next step:**
+- Ani signs in once on the live app, then run `20261225_people_required.sql`

@@ -43,6 +43,9 @@ import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { localDateKey, rememberTimeZone } from '@/lib/dates';
 import { clearSession, loadSession } from '@/lib/sessionProgress';
+import { personStorage, rememberPerson } from '@/lib/personStorage';
+import { AccountButton } from '@/components/AccountButton';
+import type { Person } from '@/lib/people';
 
 type Mode = 'plan' | 'playing' | 'review';
 
@@ -145,7 +148,7 @@ const BRIEF_CACHE_PREFIX = 'jazz-coach:brief:';
 
 function loadCachedBrief(): Brief | null {
   try {
-    const raw = localStorage.getItem(BRIEF_CACHE_PREFIX + todayKey());
+    const raw = personStorage.getItem(BRIEF_CACHE_PREFIX + todayKey());
     return raw ? (JSON.parse(raw) as Brief) : null;
   } catch {
     return null;
@@ -155,11 +158,11 @@ function loadCachedBrief(): Brief | null {
 function saveCachedBrief(brief: Brief | null) {
   try {
     // Drop any earlier days' plans so storage doesn't accumulate.
-    for (const k of Object.keys(localStorage)) {
-      if (k.startsWith(BRIEF_CACHE_PREFIX) && k !== BRIEF_CACHE_PREFIX + todayKey()) localStorage.removeItem(k);
+    for (const k of personStorage.keys()) {
+      if (k.startsWith(BRIEF_CACHE_PREFIX) && k !== BRIEF_CACHE_PREFIX + todayKey()) personStorage.removeItem(k);
     }
-    if (brief) localStorage.setItem(BRIEF_CACHE_PREFIX + todayKey(), JSON.stringify(brief));
-    else localStorage.removeItem(BRIEF_CACHE_PREFIX + todayKey());
+    if (brief) personStorage.setItem(BRIEF_CACHE_PREFIX + todayKey(), JSON.stringify(brief));
+    else personStorage.removeItem(BRIEF_CACHE_PREFIX + todayKey());
   } catch {
     // Storage unavailable (private mode etc.) — the plan just won't survive a refresh.
   }
@@ -170,7 +173,7 @@ const NOT_NEEDED_KEY = 'jazz-coach:not-needed';
 
 function loadNotNeeded(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(NOT_NEEDED_KEY) ?? '[]') as string[];
+    return JSON.parse(personStorage.getItem(NOT_NEEDED_KEY) ?? '[]') as string[];
   } catch {
     return [];
   }
@@ -185,15 +188,19 @@ function briefAsPlanText(brief: Brief): string {
     .join('\n');
 }
 
-export default function PracticeApp() {
+export default function PracticeApp({ person }: { person: Person }) {
+  // Before any child reads what this browser remembers. Not on the server, where people share the process
+  useState(() => {
+    if (typeof window !== 'undefined') rememberPerson(person);
+  });
   return (
     <PracticeDataProvider>
-      <PracticeAppInner />
+      <PracticeAppInner person={person} />
     </PracticeDataProvider>
   );
 }
 
-function PracticeAppInner() {
+function PracticeAppInner({ person }: { person: Person }) {
   const { log: library, onGoalsChanged, refresh: refreshPractice } = usePracticeData();
   // Goals changed after today's plan was edited: offer to rebuild instead of discarding the edits
   const [goalsChanged, setGoalsChanged] = useState(false);
@@ -409,7 +416,7 @@ function PracticeAppInner() {
     const next = [...notNeeded, materialKey(m)];
     setNotNeeded(next);
     try {
-      localStorage.setItem(NOT_NEEDED_KEY, JSON.stringify(next));
+      personStorage.setItem(NOT_NEEDED_KEY, JSON.stringify(next));
     } catch {
       // Storage unavailable: it's asked again next time
     }
@@ -822,6 +829,7 @@ function PracticeAppInner() {
         </div>
         <CoachToggle />
         <ThemeToggle />
+        <AccountButton name={person.name} />
       </header>
 
       {/* Main area */}

@@ -1,14 +1,15 @@
 # End-to-end tests (my-project/e2e, flows listed in my-project/FLOWS.md).
 #
-# Runs every time Vercel finishes a preview deployment of the jazzcoach project for a pull
+# Runs every time Vercel finishes a preview deployment of the Blue Bridge project for a pull
 # request, against that preview's URL. The check is called "e2e / Vercel preview"; make it
 # required in GitHub's branch protection for main so a failing flow blocks the merge.
 #
 # The browser answers every /api call from a fake backend, so the tests never touch your real
-# Notion, Supabase or Claude data. Only sign-in and the 401 checks talk to the real server.
+# Supabase or Claude data. Only sign-in and the 401 checks talk to the real server. Previews use the
+# test Supabase project, never the real one.
 #
 # Secrets (Settings › Secrets and variables › Actions):
-#   E2E_APP_PASSWORD                 the APP_PASSWORD set on Vercel (Preview)
+#   E2E_PASSWORD                     the password of the test account (E2E_EMAIL below)
 #   VERCEL_AUTOMATION_BYPASS_SECRET  Vercel › jazzcoach › Settings › Deployment Protection ›
 #                                    Protection Bypass for Automation (previews sit behind Vercel sign-in)
 
@@ -27,11 +28,14 @@ concurrency:
 jobs:
   preview:
     name: Vercel preview
-    # Only finished jazzcoach previews (not production, not other Vercel projects on this repo)
+    # Only finished Blue Bridge previews (not production, not other Vercel projects on this repo).
+    # The Vercel project was called jazzcoach; its old name stays here until it is renamed
     if: >-
       github.event.deployment_status.state == 'success' &&
       contains(github.event.deployment.environment, 'Preview') &&
-      contains(github.event.deployment_status.target_url, 'jazzcoach')
+      (contains(github.event.deployment_status.target_url, 'bluebridge') ||
+      contains(github.event.deployment_status.target_url, 'blue-bridge') ||
+      contains(github.event.deployment_status.target_url, 'jazzcoach'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -39,7 +43,11 @@ jobs:
         working-directory: my-project
     env:
       E2E_BASE_URL: ${{ github.event.deployment_status.target_url }}
-      E2E_APP_PASSWORD: ${{ secrets.E2E_APP_PASSWORD }}
+      # The test project. Its publishable key is public by design: it opens nothing without signing in
+      E2E_SUPABASE_URL: https://vcopsvamhbtncxmclifx.supabase.co
+      E2E_SUPABASE_KEY: sb_publishable_o_QgWuboPpxcDXzi2mvX1Q_XWr7meFN
+      E2E_EMAIL: e2e@example.com
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
       - uses: actions/checkout@v4
@@ -49,8 +57,9 @@ jobs:
       - name: Check the secrets are set
         run: |
           missing=""
-          [ -z "$E2E_APP_PASSWORD" ] && missing="$missing E2E_APP_PASSWORD"
-          [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ] && missing="$missing VERCEL_AUTOMATION_BYPASS_SECRET"
+          for name in E2E_PASSWORD VERCEL_AUTOMATION_BYPASS_SECRET; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
           if [ -n "$missing" ]; then
             echo "::error::Add these repository secrets first:$missing (see the top of .github/workflows/e2e.yml)"
             exit 1

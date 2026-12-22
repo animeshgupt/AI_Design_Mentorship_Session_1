@@ -1,6 +1,6 @@
 # Feature Ideation — Home Screen Overview
 
-*Ideation workflow run on a feature enhancement for the existing Jazz Coach app (not a new project). Original project ideation lives in `docs/problem_definition.md`, untouched.*
+*Ideation workflow run on a feature enhancement for the existing Blue Bridge app (not a new project). Original project ideation lives in `docs/problem_definition.md`, untouched.*
 
 ---
 
@@ -10,7 +10,7 @@ Opening the app before practice doesn't answer "where am I at, and what am I doi
 
 ## knowledge_domain
 
-Jazz saxophone practice — the existing Jazz Coach app (Notion inventory/Library, Supabase `session_log` + `practice_items` + `goals`, Claude-generated session brief).
+Jazz saxophone practice — the existing Blue Bridge app (Notion inventory/Library, Supabase `session_log` + `practice_items` + `goals`, Claude-generated session brief).
 
 ---
 

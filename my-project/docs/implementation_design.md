@@ -1,4 +1,4 @@
-# Implementation Design — Jazz Saxophone Daily Coach
+# Implementation Design — Blue Bridge
 
 ---
 

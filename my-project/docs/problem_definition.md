@@ -1,4 +1,4 @@
-# Problem Definition — Jazz Saxophone Learning System
+# Problem Definition — Blue Bridge
 
 ---
 
