@@ -621,6 +621,17 @@
 **Next step:**
 - Ani signs in once on the live app, then run `20261225_people_required.sql`
 
+## 2026-12-22 — Tune view in a session, reorganized
+
+- The video and everything that plays, loops, slows or scores are on the left; the step and the changes are on the right
+- The player's buttons and menus share one height and sit on equal halves
+- The short-timer question ("Only 00:01 on the clock") takes the place of the bottom bar until it's answered
+- The step takes two lines at the top, and the ladder opens from "Step 2 of 10"
+- Two-bar rows on phones, so chords no longer overlap
+
+**Next step:**
+- Ani looks at it on localhost
+
 ## 2026-12-22 — Tune covers and artist names
 
 - Covers in the Tunes library now show the first album on which the artist released the tune, looked up on MusicBrainz
