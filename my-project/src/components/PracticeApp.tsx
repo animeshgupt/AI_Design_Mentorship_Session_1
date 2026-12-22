@@ -19,7 +19,8 @@ import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionTimeline from '@/components/SessionTimeline';
 import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
-import { AdaptiveCoachToggle, CoachDecisions, type CoachDecisionView } from '@/components/CoachNotes';
+import PlanLoader from '@/components/PlanLoader';
+import { AdaptiveCoachToggle, CoachDecisions, WeeklyReviewToday, type CoachDecisionView } from '@/components/CoachNotes';
 import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 import SessionFeedback from '@/components/SessionFeedback';
@@ -550,6 +551,9 @@ function PracticeAppInner() {
               <small>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</small>
             </div>
 
+            {/* The weekly review that ran by itself before Thursday's lesson, for two days */}
+            <WeeklyReviewToday className="md:col-span-2 xl:col-span-4" />
+
             {/* Today's session — full-width hero tile, content laid out left-to-right */}
             <Widget
               icon={<Music />}
@@ -600,9 +604,7 @@ function PracticeAppInner() {
                   )}
                   {(loading || (!brief && autoState === 'pending')) && (
                     <div className="flex flex-col gap-4" aria-live="polite" aria-busy="true">
-                      <p className="text-sm text-muted-foreground">
-                        {brief ? 'Building a fresh plan…' : 'Building today\'s plan from your Library and recent sessions…'}
-                      </p>
+                      <PlanLoader fresh={!!brief} />
                       {!brief && (
                         <>
                           <div className="h-3 w-full animate-pulse rounded-full bg-muted" />

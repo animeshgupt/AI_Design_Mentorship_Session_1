@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { fetchPracticeLog } from '@/lib/notion';
 import { fetchPracticeItemStates } from '@/lib/practiceItems';
-import { buildBriefPrompt } from '@/lib/prompt';
+import { buildBriefPrompt, libraryFields } from '@/lib/prompt';
 import { fetchSessionLog } from '@/lib/sessionLog';
 import { fetchAssignments } from '@/lib/assignmentStore';
 import { assignmentItems, MAX_BLOCK_MINUTES, playsOf, todayShare, trimKeyCard, type Assignment } from '@/lib/assignments';
@@ -42,9 +42,14 @@ import { checkGoalsNow } from '@/lib/goalActions';
 import { findTune } from '@/lib/tunesStore';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { ladderState, stepText, type ProgressRow } from '@/lib/tuneLadder';
-import { buildCoachContext, preSession, recentDecisions, saveDecisions, type Decision } from '@/lib/coach/decisions';
-import { decided, decisionViews, drillItems, rungStep, rungText, withTimeout } from '@/lib/coach/apply';
-import type { CoachContext } from '@/lib/coach/tools';
+import { buildCoachContext, preSession, recentDecisions, saveDecisions, type CoachPlan, type Decision } from '@/lib/coach/decisions';
+import { decided, decisionViews, drillItems, rungStep, rungText, withTimeout, PLAN_TIMEOUT_MS } from '@/lib/coach/apply';
+import type { CoachContext, PlanCandidate } from '@/lib/coach/tools';
+import { quizWeakSpots } from '@/lib/quizStore';
+import { quizWeakCard, QUIZ_WEAK_MINUTES } from '@/lib/quizWeak';
+
+// One Opus pass can take 10 to 20 seconds (the Today screen shows a loader)
+export const maxDuration = 60;
 
 // For each tune item: today's new step on the learning ladder and a short recap of the last
 // one ("B section, Melody by ear; recap A section, Roots"). The tune player opens on the same.
@@ -228,6 +233,48 @@ async function goalRecapCard(g: GoalProgress, log: PracticeLogEntry[], coached: 
   };
 }
 
+/** What the coach can plan from: items not tied to a waiting or finished goal, with their history. */
+function planCandidates(log: PracticeLogEntry[], goals: Goal[], tuneSteps: Record<string, string>): PlanCandidate[] {
+  const active = goals.filter(g => g.status === 'active');
+  const refOf = new Map(active.map(g => [goalRef(g), g.id]));
+  const today = Date.now();
+  return log
+    .filter(e => !e.forTune || refOf.has(e.forTune))
+    .map(e => {
+      const days = e.lastPracticed ? Math.floor((today - new Date(e.lastPracticed).getTime()) / 86_400_000) : null;
+      const goalId = (e.forTune && refOf.get(e.forTune)) || active.find(g => g.kind === 'tune' && g.tuneId && g.tuneId === e.tune)?.id || null;
+      return {
+        id: e.id,
+        topic: e.topic,
+        goalId,
+        technique: !e.tune,
+        details: [
+          e.selfRating ? `rating ${e.selfRating}/5` : 'not rated',
+          `played ${e.timesPracticed}x`,
+          days == null ? 'never played' : `last ${days}d ago`,
+          e.source === 'Teacher' ? 'from your teacher' : '',
+          e.notes ? `notes: ${e.notes.slice(0, 120)}` : '',
+          libraryFields(e),
+          tuneSteps[e.id] ?? '',
+        ]
+          .filter(Boolean)
+          .join(' | '),
+      };
+    });
+}
+
+/** The coach's picked items in the planner's shape (the same fixing-up runs on both). */
+function briefFromPlan(plan: CoachPlan, log: PracticeLogEntry[]) {
+  const byId = new Map(log.map(e => [e.id, e]));
+  const items = plan.items.flatMap(i => {
+    const e = byId.get(i.id);
+    if (!e) return [];
+    const technique = !e.tune;
+    return [{ notionId: i.id, topic: e.topic, minutes: i.minutes, why: i.why, isTechnique: technique, ...(technique && i.variation ? { variation: i.variation } : {}), ...(technique && i.key ? { key: i.key } : {}) }];
+  });
+  return { items, totalMinutes: items.reduce((t, i) => t + i.minutes, 0), weakestTopic: plan.weakest || undefined };
+}
+
 // ?goal=<id>: build today's session around that active goal (the play button on a goal card)
 export async function GET(req: NextRequest) {
   try {
@@ -259,6 +306,29 @@ export async function GET(req: NextRequest) {
     const { rows: recentSessionRows } = await fetchSessionLog(365);
     const patternRows = await fetchPatternProgress().catch(() => ({ configured: false, rows: [] }));
 
+    // Teacher's work: today's share of each active assignment, one card holding today's keys, in
+    // Technique. Capped at MAX_BLOCK_MINUTES in all; keys that don't fit roll over (they weren't played).
+    const teacherWork: ReturnType<typeof assignmentItems> = [];
+    for (const a of (await fetchAssignments().catch(() => ({ assignments: [] as Assignment[] }))).assignments) {
+      if (a.status !== 'active') continue;
+      for (const card of assignmentItems(a, todayShare(a, playsOf(recentSessionRows, a.id), todayKey))) {
+        const fits = trimKeyCard(card, MAX_BLOCK_MINUTES - teacherWork.reduce((t, c) => t + c.minutes, 0));
+        if (fits) teacherWork.push(fits);
+      }
+    }
+    const teacherMinutes = teacherWork.reduce((t, c) => t + c.minutes, 0);
+
+    // Quiz weak spots go into the plan by themselves: the most-missed card, a few minutes on the horn
+    const quizWeak = await quizWeakSpots().catch(() => [] as { topic: string; misses: number }[]);
+    const weakCard = quizWeakCard(quizWeak[0]);
+    const weakMinutes = weakCard ? QUIZ_WEAK_MINUTES : 0;
+
+    // Your items with what's in Supabase (last rating, times, minutes), for the coach's planning pass
+    const withState = (e: PracticeLogEntry): PracticeLogEntry => {
+      const st = states[e.id];
+      return st ? { ...e, selfRating: st.lastRating, lastPracticed: st.lastPracticed, timesPracticed: st.timesPracticed, totalMinutes: st.totalMinutes } : e;
+    };
+
     // Adaptive coach: before the plan is built, it may change today's focus, a skill goal's new
     // keys or starting tempo, a tune goal's step, or add a short drill, within the ladders' rules.
     // Off (?coach=off), no active goals, a failure or 8 seconds without an answer: the usual plan.
@@ -266,6 +336,8 @@ export async function GET(req: NextRequest) {
     const coachOn = req.nextUrl.searchParams.get('coach') !== 'off' && goals.some(g => g.status === 'active');
     const skip = (req.nextUrl.searchParams.get('skip') ?? '').split(',').filter(Boolean);
     let coachCtx: CoachContext | null = null;
+    // One pass: when today may be planned by a model (any active goal the app can't build in code),
+    // the coach also picks the items, and the Haiku planner below is only the fallback.
     const coachRun = coachOn
       ? await withTimeout(
           (async () => {
@@ -278,11 +350,24 @@ export async function GET(req: NextRequest) {
               today: todayKey,
               skip,
               decisions: await recentDecisions(14),
+              quizWeak,
             });
+            const activeIds = goals.filter(g => g.status === 'active').map(g => g.id);
+            if (activeIds.some(id => !coachCtx!.skills[id])) {
+              const reservedNow = routine.warmup.minutes + FUN_ENDING_MINUTES + teacherMinutes + weakMinutes;
+              coachCtx.plan = {
+                items: planCandidates(baseLog.map(withState), goals, await tuneProgressFor(baseLog, ladderRows)),
+                minMinutes: Math.max(5, 30 - reservedNow),
+                maxMinutes: 40 - reservedNow,
+              };
+            }
             return preSession(coachCtx);
-          })()
+          })(),
+          // Planning in the same pass takes longer: the Today screen shows a loader meanwhile
+          PLAN_TIMEOUT_MS
         )
       : null;
+    const coachPlan: CoachPlan | null = coachRun?.plan ?? null;
     // A goal you picked yourself wins over the coach's focus. Saved only once they're applied.
     const decisions: Decision[] = coachRun
       ? await saveDecisions('pre-session', coachRun.proposals.filter(p => !(p.kind === 'focus' && askedFor)))
@@ -291,22 +376,15 @@ export async function GET(req: NextRequest) {
     const focus =
       progress.find(g => g.id === askedFor && g.status === 'active') ??
       progress.find(g => g.id === coachFocus?.goalId && g.status === 'active') ??
+      // The goal the coach planned today's items around
+      (askedFor ? undefined : progress.find(g => g.id === coachPlan?.goalId && g.status === 'active')) ??
       pickFocusGoal(progress, todayKey, sessionsSoFar);
+    // The coach's items fit only the goal it planned for (or a day with no goals)
+    const usePlan = !!coachPlan && (coachPlan.goalId ? coachPlan.goalId === focus?.id : !focus);
     // Off: no coach field at all, so the response is exactly the usual planner's
     const coachOut = coachRun && coachCtx ? { summary: coachRun.summary, decisions: decisionViews(decisions, coachCtx) } : coachOn ? null : undefined;
     const drills = drillItems(decisions);
     const drillMinutes = drills.reduce((t, d) => t + d.minutes, 0);
-    // Teacher's work: today's share of each active assignment, one card holding today's keys, in
-    // Technique. Capped at MAX_BLOCK_MINUTES in all; keys that don't fit roll over (they weren't played).
-    const teacherWork: ReturnType<typeof assignmentItems> = [];
-    for (const a of (await fetchAssignments().catch(() => ({ assignments: [] as Assignment[] }))).assignments) {
-      if (a.status !== 'active') continue;
-      for (const card of assignmentItems(a, todayShare(a, playsOf(recentSessionRows, a.id), todayKey))) {
-        const fits = trimKeyCard(card, MAX_BLOCK_MINUTES - teacherWork.reduce((t, c) => t + c.minutes, 0));
-        if (fits) teacherWork.push(fits);
-      }
-    }
-    const teacherMinutes = teacherWork.reduce((t, c) => t + c.minutes, 0);
     // "Focus today: … · Next session: … · Then: …" for the plan card
     const upcoming = upcomingFocus(progress, todayKey, sessionsSoFar).filter(g => g.id !== focus?.id);
     const goalName = async (g: GoalProgress) => (g.kind === 'tune' && g.tuneId ? ((await findTune(g.tuneId))?.title ?? g.tuneId) : g.label);
@@ -337,17 +415,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const log = baseLog.map(entry => {
-      const state = states[entry.id];
-      if (!state) return entry;
-      return {
-        ...entry,
-        selfRating: state.lastRating,
-        lastPracticed: state.lastPracticed,
-        timesPracticed: state.timesPracticed,
-        totalMinutes: state.totalMinutes,
-      };
-    });
+    const log = baseLog.map(withState);
 
     // New items today: as many as your goals leave room for (see newItems.ts), or the coach's number
     const waiting = waitingNewItems(log).length;
@@ -404,7 +472,7 @@ export async function GET(req: NextRequest) {
 
     // The model plans what's left of the 30–40 minute session after the warm-up (and, in a goal
     // session, the fun ending).
-    const reserved = warmupMinutes + (focus ? FUN_ENDING_MINUTES : 0) + teacherMinutes;
+    const reserved = warmupMinutes + (focus ? FUN_ENDING_MINUTES : 0) + teacherMinutes + weakMinutes;
     const planMin = Math.max(5, 30 - reserved);
     const planMax = 40 - reserved;
     // The goal's main item gets the new-material half: the tune itself, or the skill's item
@@ -526,12 +594,12 @@ export async function GET(req: NextRequest) {
           pattern: currentPattern(e) ?? undefined,
         });
       }
-      items.push(...teacherWork, ...otherRecaps, ...drills);
+      items.push(...teacherWork, ...(weakCard ? [weakCard] : []), ...otherRecaps, ...drills);
       // New: one time-boxed card per key, the goal's half shared evenly (less 2 min per other
       // recap and the coach's drills).
       // The first card is the goal's own item (its rating goes to Notion); the rest are logged
       // to session_log only. A key not clean when its time is up comes first next session.
-      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length - drillMinutes - teacherMinutes - freshMinutes);
+      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length - drillMinutes - teacherMinutes - freshMinutes - weakMinutes);
       newKeys.forEach((k, i) => {
         const minutes = Math.floor(newMinutes / newKeys.length) + (i < newMinutes % newKeys.length ? 1 : 0);
         const status = s.almost.includes(k) ? 'clean once already: clean again today to learn it' : '';
@@ -600,39 +668,44 @@ export async function GET(req: NextRequest) {
       if (item && step) rungSteps[item.id] = step;
     }
 
-    const client = new Anthropic();
-    const message = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 1024,
-      messages: [
-        {
-          role: 'user',
-          content: buildBriefPrompt(planLog, previousTopics, {
-            warmup,
-            warmupMinutes,
-            minMinutes: planMin,
-            maxMinutes: planMax,
-            starting,
-            tuneProgress: {
-              ...(await tuneProgressFor(log, ladderRows)),
-              ...rungTexts,
-              ...Object.fromEntries(
-                Object.entries(patternToday).map(([id, p]) => [
-                  id,
-                  `pattern coach: ${p.session.learned.length}/12 keys at target tempo; today a short recap then ${p.session.newKeys.length} new keys (the app picks them)`,
-                ])
-              ),
-            },
-            goal,
-          }),
-        },
-      ],
-    });
+    // The coach already picked today's items in its pass: no second model call. Without it (coach
+    // off, too slow or no plan), Haiku plans as before.
+    const haikuBrief = async () => {
+      const client = new Anthropic();
+      const message = await client.messages.create({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1024,
+        messages: [
+          {
+            role: 'user',
+            content: buildBriefPrompt(planLog, previousTopics, {
+              warmup,
+              warmupMinutes,
+              minMinutes: planMin,
+              maxMinutes: planMax,
+              starting,
+              tuneProgress: {
+                ...(await tuneProgressFor(log, ladderRows)),
+                ...rungTexts,
+                ...Object.fromEntries(
+                  Object.entries(patternToday).map(([id, p]) => [
+                    id,
+                    `pattern coach: ${p.session.learned.length}/12 keys at target tempo; today a short recap then ${p.session.newKeys.length} new keys (the app picks them)`,
+                  ])
+                ),
+              },
+              goal,
+            }),
+          },
+        ],
+      });
 
-    const raw = message.content[0].type === 'text' ? message.content[0].text : '';
-    // Strip markdown code fences if Claude wraps the JSON
-    const jsonStr = raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
-    const brief = JSON.parse(jsonStr);
+      const raw = message.content[0].type === 'text' ? message.content[0].text : '';
+      // Strip markdown code fences if Claude wraps the JSON
+      const jsonStr = raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
+      return JSON.parse(jsonStr);
+    };
+    const brief = usePlan && coachPlan ? briefFromPlan(coachPlan, log) : await haikuBrief();
 
     // The app owns the warm-up and there's no cool-down: drop any warm-up/warm-down/cool-down
     // item the model picked anyway (the old Notion items still exist until they're archived),
@@ -671,13 +744,14 @@ export async function GET(req: NextRequest) {
       brief.items = [
         ...brief.items.filter((i: { notionId: string }) => i.notionId !== goal.mainItemId),
         ...teacherWork,
+        ...(weakCard ? [weakCard] : []),
         ...otherRecaps,
         ...drills,
         ...brief.items
           .filter((i: { notionId: string }) => i.notionId === goal.mainItemId)
           .map((i: { minutes: number }) => ({ ...i, part: 'new', minutes: Math.max(10, i.minutes - 2 * otherRecaps.length - drillMinutes) })),
       ];
-    } else brief.items.push(...teacherWork, ...drills);
+    } else brief.items.push(...teacherWork, ...(weakCard ? [weakCard] : []), ...drills);
 
     const logById = Object.fromEntries(log.map(e => [e.id, e]));
     brief.items = brief.items.map((item: any) => {
@@ -784,6 +858,7 @@ export async function GET(req: NextRequest) {
       focusLine,
       coach: coachOut,
       goalCheck: goalCheck.stale,
+      planner: usePlan ? 'coach' : 'haiku',
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

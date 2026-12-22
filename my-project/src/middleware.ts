@@ -10,6 +10,12 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // Vercel's cron (the Thursday weekly review) has no login cookie: it sends CRON_SECRET instead
+  const secret = process.env.CRON_SECRET;
+  if (pathname.startsWith('/api/cron/') && secret && req.headers.get('authorization') === `Bearer ${secret}`) {
+    return NextResponse.next();
+  }
+
   const authed = req.cookies.get(COOKIE_NAME)?.value === process.env.APP_PASSWORD;
   if (authed) return NextResponse.next();
 

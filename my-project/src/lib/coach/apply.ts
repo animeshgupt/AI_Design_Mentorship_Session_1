@@ -8,6 +8,9 @@ import type { Decision } from './decisions';
 import type { CoachContext, StepRef } from './tools';
 
 export const COACH_TIMEOUT_MS = 8000;
+// When the coach also picks today's items (one pass instead of coach + planner), it gets longer;
+// the Today screen shows a loader meanwhile. Past this, the usual planner takes over.
+export const PLAN_TIMEOUT_MS = 45000;
 
 /** The coach's answer, or null if it takes longer than `ms`. */
 export function withTimeout<T>(p: Promise<T>, ms = COACH_TIMEOUT_MS): Promise<T | null> {
@@ -89,8 +92,10 @@ export function decisionViews(ds: Decision[], ctx: CoachContext): DecisionView[]
                   ? d.count
                     ? `${d.count} new item${d.count === 1 ? '' : 's'} today`
                     : 'No new items today'
-                  : `Look back at ${name(d.goalId)} in ${d.inDays} days`;
-    const part: SessionPart | null = d.kind === 'drill' || d.kind === 'new_items' ? 'technique' : d.kind === 'focus' || d.kind === 'review' ? null : 'new';
+                  : d.kind === 'plan'
+                    ? `Today's items picked by the coach (${d.items.length})`
+                    : `Look back at ${name(d.goalId)} in ${d.inDays} days`;
+    const part: SessionPart | null = d.kind === 'drill' || d.kind === 'new_items' ? 'technique' : d.kind === 'focus' || d.kind === 'review' || d.kind === 'plan' ? null : 'new';
     return { id: d.id, kind: d.kind, goalId: d.goalId, part, label, reason: d.reason };
   });
 }

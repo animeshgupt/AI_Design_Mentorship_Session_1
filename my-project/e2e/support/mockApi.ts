@@ -125,6 +125,8 @@ export class MockApi {
     },
     'GET /api/generate-brief': () => ({ body: sampleBrief(this.log) }),
     'GET /api/assignments': () => ({ body: { configured: true, today: todayKey(), assignments: this.assignments } }),
+    // The latest weekly review (none in these tests: Today shows no review card)
+    'GET /api/coach/weekly': () => ({ body: { review: null } }),
     'POST /api/assignments': (_req, body) => {
       if (body?.draft) {
         const assignment = { ...body.draft, id: `assignment-${this.assignments.length + 1}`, createdAt: new Date().toISOString(), status: 'active', today: null };

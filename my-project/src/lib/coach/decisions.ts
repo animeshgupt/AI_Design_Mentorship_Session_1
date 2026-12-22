@@ -183,15 +183,25 @@ export async function overrideDecision(id: string): Promise<{ saved: boolean }> 
 
 // ─── The three decision points ────────────────────────────────────────────────
 
-/** Proposals for today's plan (not saved: the plan saves the ones it applies). */
-export async function preSession(ctx: CoachContext): Promise<{ proposals: Proposal[]; summary: string } | null> {
+/** Today's items, when the coach picked them in the same pass (see propose_plan). */
+export type CoachPlan = Extract<Proposal, { kind: 'plan' }>;
+
+/**
+ * One pass before the session: the coach's changes AND, when the app asks for it (ctx.plan),
+ * today's items. Proposals are not saved here: the plan saves the ones it applies.
+ */
+export async function preSession(ctx: CoachContext): Promise<{ proposals: Proposal[]; plan: CoachPlan | null; summary: string } | null> {
+  const planTask = ctx.plan
+    ? ` Then plan today's items in the same pass: read get_practice_items and call propose_plan once, with the focus goal (yours or the usual rotation) and its items first. If propose_plan comes back with an error, fix it and call it again.`
+    : '';
   const run = await runCoach({
     ctx,
     effort: 'low',
-    task: `Before today's session (${ctx.today}). The app has a usual plan from the ladders. Check the active goals and recent sessions, then propose changes only where the evidence supports them: today's focus, a skill goal's new keys or starting tempo, a tune goal's step pace, a short drill, or how many new items join today (when any are waiting and the goals call for a different number than the usual). Usually that's zero to two proposals.`,
+    task: `Before today's session (${ctx.today}). The app has a usual plan from the ladders. Check the active goals and recent sessions, then propose changes only where the evidence supports them: today's focus, a skill goal's new keys or starting tempo, a tune goal's step pace, a short drill, or how many new items join today (when any are waiting and the goals call for a different number than the usual). Usually that's zero to two proposals.${planTask}`,
   });
   if (!run) return null;
-  return { proposals: run.proposals.filter(p => p.kind !== 'review'), summary: run.summary };
+  const plan = (run.proposals.find(p => p.kind === 'plan') as CoachPlan | undefined) ?? null;
+  return { proposals: run.proposals.filter(p => p.kind !== 'review' && p.kind !== 'plan'), plan, summary: run.summary };
 }
 
 export async function afterRung(ctx: CoachContext, r: { goalId: string; rating: number; notes?: string }): Promise<{ decision: Decision | null; summary: string } | null> {
@@ -217,7 +227,7 @@ export async function weekly(ctx: CoachContext): Promise<{ proposals: Decision[]
   if (!run) return null;
   const now = new Date().toISOString();
   return {
-    proposals: run.proposals.filter(p => p.kind !== 'new_items').map(p => ({ ...p, id: crypto.randomUUID(), point: 'weekly' as const, createdAt: now, status: 'applied' as const })),
+    proposals: run.proposals.filter(p => p.kind !== 'new_items' && p.kind !== 'plan').map(p => ({ ...p, id: crypto.randomUUID(), point: 'weekly' as const, createdAt: now, status: 'applied' as const })),
     summary: run.summary,
   };
 }

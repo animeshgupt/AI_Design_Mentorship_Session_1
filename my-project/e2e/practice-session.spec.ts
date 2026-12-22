@@ -27,8 +27,8 @@ test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   await playThrough(page, TOPICS);
 
   await expect(page.getByText("Log Today's Session").first()).toBeVisible();
-  // Can't log until every practised item has a rating
-  await expect(page.getByRole('button', { name: 'Log session' })).toBeDisabled();
+  // The rating is optional: you can log without one
+  await expect(page.getByRole('button', { name: 'Log session' })).toBeEnabled();
   await rateAll(page, TOPICS);
   await page.getByRole('button', { name: 'Log session' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();

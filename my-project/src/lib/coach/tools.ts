@@ -70,7 +70,20 @@ export type CoachContext = {
   skip: Set<string>; // "kind:goalId" you put back to the usual way today
   quizWeak?: { topic: string; misses: number }[]; // daily-quiz cards missed twice or more
   newItems?: { topic: string; added: string }[]; // items added but never played, oldest first
+  // The single planning pass: the items the coach may pick from for today's plan, and the
+  // minutes it has for them. Absent when the app builds the session in code (a pattern skill).
+  plan?: { items: PlanCandidate[]; minMinutes: number; maxMinutes: number };
 };
+
+export type PlanCandidate = {
+  id: string;
+  topic: string;
+  goalId: string | null; // the active goal it serves, if any
+  technique: boolean;
+  details: string; // rating, times, last played, notes, today's pattern or ladder step
+};
+
+export type PlanItem = { id: string; minutes: number; why: string; variation: string; key: string };
 
 // ─── What the coach can propose ───────────────────────────────────────────────
 
@@ -81,7 +94,11 @@ export type Proposal =
   | { kind: 'tempo'; goalId: string; bpm: number; reason: string }
   | { kind: 'drill'; goalId: string; title: string; minutes: number; reason: string }
   | { kind: 'review'; goalId: string; inDays: number; reason: string }
-  | { kind: 'new_items'; goalId: ''; count: number; reason: string }; // the whole session, no goal
+  | { kind: 'new_items'; goalId: ''; count: number; reason: string } // the whole session, no goal
+  | { kind: 'plan'; goalId: string; items: PlanItem[]; weakest: string; reason: string }; // today's items, picked in the same pass
+
+export const PLAN_MAX_ITEMS = 5;
+export const CONCERT_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 export const MAX_TEMPO_CHANGE = 8;
 export const MAX_DRILLS = 2;
@@ -105,7 +122,7 @@ export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
     "One goal's ladder. Skill: each key in written pitch (learned / almost / started / new, best tempo), the key ramp and today's usual new keys. Tune: steps done, today's usual new step, the last step and the one before.",
     { goal_id: goalId }
   ),
-  tool('get_recent_sessions', "Logged practice: date, item, minutes, rating 1–5, key (written), pattern, and Ani's own one-line note when he wrote one.", {
+  tool('get_recent_sessions', "Logged practice: date, item, minutes, rating 1–5 (optional, often not rated), key (written), pattern, and Ani's own one-line note when he wrote one.", {
     days: { type: 'integer', description: 'How many days back, 1–60.' },
   }),
   tool('get_quiz_weak_spots', 'Daily-quiz cards Ani has missed twice or more (theory and ear), most-missed first.', {}),
@@ -136,6 +153,35 @@ export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
     in_days: { type: 'integer' },
     reason,
   }),
+  tool(
+    'get_practice_items',
+    "The practice items today's plan can use (only when the app asks you to plan the session): id, topic, the active goal it serves, technique or not, and its history (rating 1–5 or not rated, times, last played, notes, today's pattern or tune step). Also the minutes you have.",
+    {}
+  ),
+  tool(
+    'propose_plan',
+    `Today's items, in the order they're played (technique first, the focus goal's main item last), up to ${PLAN_MAX_ITEMS}. The app adds the warm-up, teacher's work, recaps and the fun ending itself: don't. With a focus goal, only that goal's items, at most one teacher item that isn't tied to a goal, and new (never played) items are kept; with no goals, pick by need: low ratings, long gaps (5+ days is neglected), new items. Minutes must add up to the range get_practice_items gives. why: one sentence on why it was picked today, no instructions. variation (technique only): one way to play it today, using the item's pattern today when it has one; never name a key or note letter, write {key} and scale degrees instead. key (technique only): the CONCERT key to play, one of ${['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].join(', ')}, varied from day to day; empty for tunes.`,
+    {
+      goal_id: str("Today's focus goal id, or empty when there are no active goals."),
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: str('An id from get_practice_items.'),
+            minutes: { type: 'integer' },
+            why: str('One sentence.'),
+            variation: str('Technique only; empty otherwise.'),
+            key: str('Concert key for technique items; empty otherwise.'),
+          },
+          required: ['id', 'minutes', 'why', 'variation', 'key'],
+          additionalProperties: false,
+        },
+      },
+      weakest_topic: str('The topic with the lowest rating among the picked items, or empty.'),
+      reason,
+    }
+  ),
   tool(
     'propose_new_items',
     `How many new items (added but never played, see get_goals → new_items) join today's session, 0 to ${NEW_ITEMS_MAX}, ${NEW_ITEM_MINUTES} min each. The usual: up to ${NEW_ITEMS_MAX} with no active goals, 1 when the focus goal is due within ${DEADLINE_DAYS} days, else 2 (3 with ${BACKLOG}+ waiting). Propose another number when the goals call for it, e.g. more when an item feeds an active goal, fewer when a goal needs the time.`,
@@ -174,6 +220,7 @@ export function baselineBpm(s: SkillLadder): number {
  */
 export function check(p: Proposal, ctx: CoachContext, accepted: Proposal[]): { ok: true; proposal: Proposal } | { ok: false; error: string } {
   const fail = (error: string) => ({ ok: false as const, error });
+  if (p.kind === 'plan') return checkPlan(p, ctx);
   if (p.kind === 'new_items') {
     if (!p.reason?.trim()) return fail('Give a reason.');
     if (p.reason.length > REASON_MAX) return fail(`Keep the reason under ${REASON_MAX} characters.`);
@@ -250,6 +297,33 @@ export function check(p: Proposal, ctx: CoachContext, accepted: Proposal[]): { o
   }
 }
 
+/** Today's items: known ids, each once, up to PLAN_MAX_ITEMS, minutes in range, keys spelled right. */
+export function checkPlan(p: Extract<Proposal, { kind: 'plan' }>, ctx: CoachContext): { ok: true; proposal: Proposal } | { ok: false; error: string } {
+  const fail = (error: string) => ({ ok: false as const, error });
+  const plan = ctx.plan;
+  if (!plan) return fail("The app builds today's session itself. Don't plan items.");
+  if (p.goalId && !ctx.goals.some(g => g.id === p.goalId && g.status === 'active')) return fail(`${p.goalId} isn't an active goal. Use an id from get_goals, or leave it empty.`);
+  if (!p.items.length || p.items.length > PLAN_MAX_ITEMS) return fail(`Pick 1 to ${PLAN_MAX_ITEMS} items.`);
+  const byId = new Map(plan.items.map(c => [c.id, c]));
+  const seen = new Set<string>();
+  const items: PlanItem[] = [];
+  for (const i of p.items) {
+    const c = byId.get(i.id);
+    if (!c) return fail(`No item with id ${i.id}. Use ids from get_practice_items.`);
+    if (seen.has(i.id)) return fail(`${c.topic} is listed twice.`);
+    seen.add(i.id);
+    if (!Number.isInteger(i.minutes) || i.minutes < 2 || i.minutes > 25) return fail(`${c.topic}: give it 2 to 25 minutes.`);
+    const key = i.key.trim();
+    if (key && !CONCERT_KEYS.includes(key)) return fail(`"${key}" isn't a concert key. Use one of ${CONCERT_KEYS.join(', ')}, or leave it empty.`);
+    if (/\b[A-G](#|b)?\s+(major|minor|dorian|mixolydian|blues)\b/.test(`${i.why} ${i.variation}`))
+      return fail(`${c.topic}: don't name keys in why or variation. Write {key} instead, since Ani reads written pitch.`);
+    items.push({ id: i.id, minutes: i.minutes, why: i.why.trim(), variation: c.technique ? i.variation.trim() : '', key: c.technique ? key : '' });
+  }
+  const total = items.reduce((t, i) => t + i.minutes, 0);
+  if (total < plan.minMinutes || total > plan.maxMinutes) return fail(`The minutes add up to ${total}. Make them ${plan.minMinutes} to ${plan.maxMinutes}.`);
+  return { ok: true, proposal: { ...p, items, weakest: p.weakest.trim() } };
+}
+
 // ─── Running a tool call ──────────────────────────────────────────────────────
 
 type Input = Record<string, unknown>;
@@ -271,6 +345,15 @@ function proposalOf(name: string, i: Input): Proposal | null {
       return { kind: 'review', ...base, inDays: Number(i.in_days) };
     case 'propose_new_items':
       return { kind: 'new_items', goalId: '', count: Number(i.count), reason: base.reason };
+    case 'propose_plan': {
+      const items = Array.isArray(i.items) ? (i.items as Record<string, unknown>[]) : [];
+      return {
+        kind: 'plan',
+        ...base,
+        items: items.map(x => ({ id: String(x.id ?? ''), minutes: Number(x.minutes), why: String(x.why ?? ''), variation: String(x.variation ?? ''), key: String(x.key ?? '') })),
+        weakest: String(i.weakest_topic ?? ''),
+      };
+    }
   }
   return null;
 }
@@ -327,7 +410,7 @@ function readSessions(ctx: CoachContext, days: number) {
       date: r.practiced_at,
       item: r.topic,
       minutes: r.minutes_practiced,
-      rating: r.self_rating,
+      rating: r.self_rating || 'not rated', // the rating is optional
       key: r.key ? writtenNames([r.key])[0] : null,
       pattern: r.pattern ?? null,
       // Notes from the last 14 days only, one line each
@@ -345,12 +428,16 @@ export function runTool(name: string, input: Input, ctx: CoachContext, accepted:
   }
   if (name === 'get_recent_sessions') return ok(readSessions(ctx, Number(input.days)));
   if (name === 'get_quiz_weak_spots') return ok(ctx.quizWeak ?? []);
+  if (name === 'get_practice_items') {
+    if (!ctx.plan) return { content: "Not today: the app builds this session itself from the skill's keys.", isError: true };
+    return ok({ minutes: `${ctx.plan.minMinutes}–${ctx.plan.maxMinutes}`, items: ctx.plan.items });
+  }
   const p = proposalOf(name, input);
   if (!p) return { content: `Unknown tool ${name}.`, isError: true };
   const r = check(p, ctx, accepted);
   if (!r.ok) return { content: r.error, isError: true };
   // One proposal per kind and goal (new_items: per session): a later one replaces the earlier (drills add up)
-  const same = p.kind === 'drill' ? -1 : accepted.findIndex(a => a.kind === p.kind && a.goalId === p.goalId);
+  const same = p.kind === 'drill' ? -1 : accepted.findIndex(a => a.kind === p.kind && (a.goalId === p.goalId || p.kind === 'plan'));
   if (same >= 0) accepted.splice(same, 1, r.proposal);
   else accepted.push(r.proposal);
   return ok({ accepted: true });

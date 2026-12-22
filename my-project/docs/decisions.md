@@ -419,3 +419,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the tile on Today (without its Add box)
 - Reason: Ani asked for teacher's work to be removed from the home page; every item should be visible in the Library and added only through the Coach chat
 - Implication: the list of active assignments (notation, today's keys, Done, Remove) moved below the Practice items list. Today shows only the plan, goals and progress
+
+**Decision: The board's Proposed flows: one planning pass, mic-scored keys, optional rating, weak spots and the weekly review by themselves** (2026-12-22)
+- Alternatives: keep Opus proposing and Haiku picking; keep the 1–5 rating required and Clean/Missed as taps; ask before adding quiz weak spots; run the weekly review only on demand
+- Reason: Ani's answers on the "How the jazz coach works" board. A slower single Opus pass is fine with a loader; the mic should listen whenever Play is on; a key is done at 9 of 10 notes right at goal tempo on two different days; the rating stays but is optional; weak spots go in by themselves; the lesson is Thursday about 5 PM, so the review must be ready by noon
+- Implication: the coach gets `get_practice_items` / `propose_plan` (checked like its other proposals) and plans in its pre-session run (45 s limit; Haiku is only the fallback). Pattern coach Play counts in, listens and scores each run (`src/lib/runScore.ts`); Clean/Missed stay for when the mic can't hear. An unrated item keeps its last rating. The most-missed quiz card (2+ misses) is a 3-minute Technique card. A Vercel cron runs the review Thursday 15:00 UTC (9 AM Ani's time) into `weekly_reviews`; Today shows it for two days. The cron needs a `CRON_SECRET` env var on the jazzcoach project.
