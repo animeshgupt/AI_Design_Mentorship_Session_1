@@ -80,6 +80,21 @@ kept for the rest of the day, also after a refresh.
 | Empty | New user: Streak "No sessions yet", Last session "Nothing logged yet.", goal slots to add | ✓ |
 | Already practised today | Shows the recap, doesn't build a plan | ✓ |
 
+**On a phone** (`e2e/session-bar.spec.ts`) the Session tile is a bar at the bottom of Today, above the tabs:
+a capsule with the minutes, items and goal, and a round Start button. Tap the summary → a sheet with the whole plan
+(the same content as the tile) → adjust, regenerate or start from there → close it to go back.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | The bar stays at the bottom while you scroll; Start opens the first item | ✓ |
+| Details | The sheet shows every item; changing minutes there updates the bar | ✓ |
+| Loading | The bar says Planning… | ✓ |
+| Error | "Couldn't build today's plan" with Try again on the bar | ✓ |
+| Half-done session | The bar says Item 2 of 3 and Resume | ✓ |
+| Already practised today | "Nice work today" and the minutes; the sheet has the recap | ✓ |
+| A goal's Practise now, with an edited plan | The sheet opens to ask before replacing it | ✓ |
+| iPad and laptop | No bar, the tile as before | ✓ |
+
 ## 3. Practice session · `e2e/practice-session.spec.ts`
 
 Start session → each item (timer, metronome, notation) → Done → rate items 1–5 if you like
@@ -99,8 +114,8 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 
 ## 4. Goals · `e2e/goals.spec.ts`
 
-Today opens with goals, one strip of chips above the session: active goals in rank order share the width
-(cover, name, progress and count; today's focus is tinted), then Up next (quieter), then +.
+Today opens with goals, one strip of chips above the session: active goals in rank order share the width,
+up to 320px each (cover, name, progress and count; today's focus is tinted), then Up next (quieter), then +.
 Tap a chip to edit the goal; ⋮ has Practise now, Mark done, priority moves and Remove. A chip shows
 its date only when it is due within a week or behind.
 
@@ -108,6 +123,7 @@ its date only when it is due within a week or behind.
 |---|---|---|
 | Happy | Active and Up next goals are chips; tapping one opens its goal sheet | ✓ |
 | Menu | Practise now builds a plan around that goal; Mark done saves it | ✓ |
+| Width | A single goal stays at most 320px wide, on any screen | ✓ |
 | Add | + opens the goal picker; with three active goals there is no + | ✓ |
 | Empty | One "Add a goal" button | ✓ |
 | Done | Finished goals open from Done | ✓ |
@@ -208,6 +224,7 @@ Fixed while writing these: a server error from the chat left an empty bubble wit
 | State | Expected | Test |
 |---|---|---|
 | Tabs | Today, Library, Quiz change the screen and the address; Back and Forward follow | ✓ |
+| Tabs on a phone | At the bottom of every screen, not in the top bar; the page's end scrolls clear of them | ✓ |
 | Bookmark / refresh | A screen in the address opens again on refresh | ✓ |
 | Unknown screen | `?view=nope` falls back to Today | ✓ |
 | Dead link | An unknown page answers 404 | ✓ |

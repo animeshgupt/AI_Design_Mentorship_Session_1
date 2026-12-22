@@ -12,9 +12,23 @@ test('@mobile every top tab and button has a name a screen reader can say', asyn
   await expect(page.getByRole('button', { name: 'Coach', exact: true })).toBeVisible();
 });
 
+test('@mobile on a phone the tabs are at the bottom of every screen, clear of the content', async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 640, 'iPad and laptop keep them in the top bar');
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Library' })).toHaveCount(0);
+  for (const name of ['Library', 'Quiz', 'Today']) {
+    await nav.getByRole('button', { name }).click();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    await expect(nav.getByRole('button', { name })).toHaveAttribute('aria-current', 'page');
+    const box = (await nav.boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
+  }
+});
+
 test('@mobile nothing on Today is wider than the screen', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('heading', { name: 'Long tones' }).waitFor();
+  await page.getByRole('button', { name: 'Start session' }).waitFor();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
@@ -29,7 +43,7 @@ test('@mobile start a session and reach the first item', async ({ page }) => {
 test('@mobile the main buttons are big enough to tap (44 px)', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'touch sizes only apply on touch screens');
   await page.goto('/');
-  await page.getByRole('heading', { name: 'Long tones' }).waitFor();
+  await page.getByRole('button', { name: 'Start session' }).waitFor();
   for (const b of [page.getByRole('button', { name: 'Start session' }), page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Library' })]) {
     const box = await b.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);

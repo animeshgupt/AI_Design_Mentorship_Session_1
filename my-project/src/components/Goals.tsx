@@ -783,7 +783,7 @@ function nextMenu(g: GoalProgress, board: Board, tunes: TuneSummary[], onEdit: (
 
 /**
  * One goal as a chip on Home: cover, name, progress line with its count, ⋮. Active goals come
- * first, in slot order, and fill the strip; today's focus is tinted. Up next goals follow, quieter
+ * first, in slot order, sharing the strip up to a max width each; today's focus is tinted. Up next goals follow, quieter
  * (slot is null). The date shows only when it needs
  * you: due within a week, or behind. Everything else is in the goal sheet, one tap away.
  */
@@ -840,8 +840,9 @@ function GoalChip({
       {...(slot === null ? {} : board.dropProps(slot))}
       className={cn(
         'relative flex h-14 max-w-full cursor-grab items-center gap-3 rounded-inset bg-muted/60 transition duration-200 ease-out hover:bg-muted active:cursor-grabbing',
-        // Active goals share the strip's width evenly; Up next ones only take what they need
-        slot === null ? 'bg-transparent ring-1 ring-border ring-inset' : 'min-w-0 flex-[1_1_12rem]',
+        // Active goals share the strip's width evenly, up to a max so one goal doesn't fill the row;
+        // Up next ones only take what they need
+        slot === null ? 'bg-transparent ring-1 ring-border ring-inset' : 'min-w-0 max-w-80 flex-[1_1_12rem]',
         isToday && 'bg-primary/10 hover:bg-primary/15',
         slot !== null && board.dropSlot === slot && 'bg-primary/10 ring-2 ring-primary',
         board.dragId === g.id && 'opacity-50'

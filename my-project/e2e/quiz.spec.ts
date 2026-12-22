@@ -12,7 +12,7 @@ async function shownCard(set: Locator, deck: QuizCard[]): Promise<QuizCard> {
   return card;
 }
 
-test('happy path: take today\'s set from the Today tile and see the results', async ({ page, api }) => {
+test('happy path: take today\'s set from the Today tile and see the results @mobile', async ({ page, api }) => {
   await page.goto('/');
   await page.getByRole('region', { name: 'Quiz' }).getByRole('button', { name: 'Start' }).click();
   const set = page.getByRole('region', { name: "Today's set" });
