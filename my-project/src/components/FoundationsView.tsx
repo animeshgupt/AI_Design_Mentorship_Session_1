@@ -247,7 +247,7 @@ export default function FoundationsView({
           ref={panelRef}
           initialFocus={() => panelRef.current?.querySelector<HTMLElement>('[aria-current]') ?? true}
           className={cn(
-            'flex flex-col gap-3',
+            'flex flex-col gap-3 bg-popover',
             // A panel on the left edge instead of the usual centred card
             'sm:inset-y-0 sm:left-0 sm:h-dvh sm:max-h-none sm:w-88 sm:translate-x-0 sm:translate-y-0 sm:rounded-none! sm:border-y-0 sm:border-l-0',
             'sm:data-starting-style:-translate-x-full sm:data-starting-style:translate-y-0 sm:data-starting-style:scale-100 sm:data-starting-style:opacity-100',
