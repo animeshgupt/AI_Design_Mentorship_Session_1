@@ -214,7 +214,7 @@ function PracticeAppInner() {
 
   const setView = (v: View) => navigate({ view: v });
 
-  // The Today tile and the coach panel open the Quiz page
+  // The Today tile opens the Quiz page
   useEffect(() => {
     const onOpen = () => {
       if (readPlace().view !== 'quiz') navigate({ view: 'quiz' });

@@ -445,3 +445,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep storing APP_PASSWORD itself in the cookie with no limit on guesses
 - Reason: a live-app security check found the cookie held the password for a year and nothing stopped repeated guesses; anyone who guessed it could run up the Claude API bill. Ani chose to fix it along with the Next.js upgrade
 - Implication: `src/lib/auth.ts` signs a fixed label with the password (HMAC-SHA256) and the middleware compares in constant time. Changing APP_PASSWORD signs everyone out, and the upgrade signs out existing devices once. A wrong password waits 1 s; 5 wrong tries from one IP lock it for the rest of 15 minutes. The count is in server memory, so it is best-effort on Vercel (per instance, reset by a cold start)
+
+**Decision: Adaptive coaching is always on, with no switch; no Quiz button in the Coach panel** (2026-12-22)
+- Alternative: keep the switch, on Today or in the Coach panel
+- Reason: Ani asked to remove both from the coach chat. Any single coach change can still be undone on the plan card, and Quiz has its own tab
+- Implication: a browser that had saved the switch as off now gets the coach too. `?coach=off` stays on the plan route as the baseline the tests compare against

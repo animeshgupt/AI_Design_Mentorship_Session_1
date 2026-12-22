@@ -331,7 +331,7 @@ export async function GET(req: NextRequest) {
 
     // Adaptive coach: before the plan is built, it may change today's focus, a skill goal's new
     // keys or starting tempo, a tune goal's step, or add a short drill, within the ladders' rules.
-    // Off (?coach=off), no active goals, a failure or 8 seconds without an answer: the usual plan.
+    // ?coach=off (used by tests; the app never sends it), no active goals, a failure or 8 seconds without an answer: the usual plan.
     // ?skip=kind:goalId,… are the changes you put back to the usual way today.
     const coachOn = req.nextUrl.searchParams.get('coach') !== 'off' && goals.some(g => g.status === 'active');
     const skip = (req.nextUrl.searchParams.get('skip') ?? '').split(',').filter(Boolean);

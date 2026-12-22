@@ -1,10 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { GraduationCap, MessageCircle, Music, PanelRightClose } from 'lucide-react';
+import { MessageCircle, Music, PanelRightClose } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AdaptiveCoachToggle, WeeklyReview, useAdaptiveCoach } from '@/components/CoachNotes';
-import { openDailyQuiz } from '@/components/DailyQuiz';
+import { WeeklyReview } from '@/components/CoachNotes';
 import { cn } from '@/lib/utils';
 import ChatInterface from '@/components/ChatInterface';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -99,7 +98,6 @@ export default function ChatOverlay({
     return null;
   });
   const [open, setOpen] = useCoachOpen(aboveBar);
-  const adaptive = useAdaptiveCoach();
 
   // Make room for the panel on wide screens (main and fixed bars read --coach-w)
   useEffect(() => {
@@ -154,15 +152,10 @@ export default function ChatOverlay({
             <PanelRightClose />
           </Button>
         </div>
-        {/* On the main screen only: the weekly review (with the adaptive coach on), the quiz and the coach's setting */}
+        {/* On the main screen only: the weekly review */}
         {!aboveBar && (
-          <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
-            {adaptive && <WeeklyReview />}
-            <Button variant="outline" size="sm" className="w-fit gap-1.5" onClick={() => openDailyQuiz()}>
-              <GraduationCap aria-hidden />
-              Quiz
-            </Button>
-            <AdaptiveCoachToggle />
+          <div className="border-b border-border px-4 py-3">
+            <WeeklyReview />
           </div>
         )}
         <div className="min-h-0 flex-1 p-4">

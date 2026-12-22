@@ -6,14 +6,12 @@
 // - CoachSuggestion: a quiet inline card after a low rating, with Accept / Keep going.
 // - WeeklyReview: in the coach panel, a list of suggestions to apply or skip.
 // - WeeklyReviewToday: on Today, the review that ran by itself before Thursday's lesson.
-// - AdaptiveCoachToggle: the on/off setting (this device).
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { SessionPart } from '@/lib/sessionParts';
-import { adaptiveCoachOn, setAdaptiveCoach, subscribeAdaptiveCoach } from '@/lib/coachSetting';
 
 export type CoachDecisionView = { id: string; kind: string; goalId: string; part: SessionPart | null; label: string; reason: string };
 
@@ -194,28 +192,6 @@ export function WeeklyReviewToday({ className }: { className?: string }) {
   );
 }
 
-export function useAdaptiveCoach(): boolean {
-  return useSyncExternalStore(subscribeAdaptiveCoach, adaptiveCoachOn, () => true);
-}
-
-export function AdaptiveCoachToggle({ onChange }: { onChange?: (on: boolean) => void }) {
-  const on = useAdaptiveCoach();
-  return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={e => {
-          setAdaptiveCoach(e.target.checked);
-          onChange?.(e.target.checked);
-        }}
-        className="size-4 rounded-control border border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring/30"
-      />
-      Adaptive coach
-    </label>
-  );
-}
-
 export type AfterRungSuggestion = {
   label: string;
   reason: string;
@@ -224,14 +200,14 @@ export type AfterRungSuggestion = {
 };
 
 /**
- * After a low rating: ask the coach for one suggestion (only with the adaptive coach on).
+ * After a low rating: ask the coach for one suggestion.
  * `accept` saves it and hands it back for the player to act on.
  */
 export function useAfterRung() {
   const [suggestion, setSuggestion] = useState<AfterRungSuggestion | null>(null);
   const asked = useRef(false);
   async function ask(body: { itemId?: string; tuneId?: string; rating: number; notes?: string }) {
-    if (!adaptiveCoachOn() || asked.current) return;
+    if (asked.current) return;
     asked.current = true; // once per card: the coach isn't a nag
     const res = await fetch('/api/coach/after-rung', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
     const data = res?.ok ? await res.json().catch(() => null) : null;
