@@ -215,3 +215,8 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* The plan loader's count-in: each beat lights up in turn (PlanLoader.tsx) */
+@keyframes plan-beat {
+  0%, 30%, 100% { background-color: color-mix(in oklab, var(--primary) 25%, transparent); transform: scale(1); }
+  10% { background-color: var(--primary); transform: scale(1.35); }
+}

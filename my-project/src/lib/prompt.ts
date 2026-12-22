@@ -6,7 +6,7 @@ import type { RoutineExercise } from './routine';
 // How an item's concepts and today's pattern read to the model, e.g.
 // "concepts: Melodic minor (scale) | pattern today: In 3rds — Skip a note each time … (step 2 of 7)".
 // Today's pattern is decided in code (src/lib/progression.ts), never by the model.
-function libraryFields(e: PracticeLogEntry): string {
+export function libraryFields(e: PracticeLogEntry): string {
   const concepts = (e.concepts ?? [])
     .map(id => getConcept(id))
     .filter(c => !!c)

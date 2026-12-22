@@ -40,7 +40,7 @@ test('regenerate asks for a fresh plan', async ({ page, api }) => {
 test('loading: a placeholder shows while the plan is built', async ({ page, api }) => {
   api.on('GET /api/generate-brief', () => ({ delayMs: 1500, body: { error: 'slow' }, status: 500 }));
   await page.goto('/');
-  await expect(page.getByText("Building today's plan from your Library and recent sessions…")).toBeVisible();
+  await expect(page.getByText('Your coach is reading your recent sessions and notes…')).toBeVisible();
   await expect(session(page).locator('[aria-busy="true"]')).toBeVisible();
 });
 

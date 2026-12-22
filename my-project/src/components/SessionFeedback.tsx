@@ -18,7 +18,7 @@ import { localDateKey } from '@/lib/dates';
 type ItemState = {
   practiced: boolean;
   minutesPracticed: number;
-  selfRating: number; // 0 = not rated yet: every practiced item needs a rating before logging
+  selfRating: number; // 0 = not rated: the rating is optional (the mic scores pattern keys)
   note: string; // optional one line on how it went; the coach reads it
 };
 
@@ -93,7 +93,7 @@ export default function SessionFeedback({
       // A card holding several keys is logged as one play per key
       .flatMap(p => expandKeyCard(p, itemMeta?.[p.id]?.keys));
 
-    if (!practiced.length || practiced.some(p => !p.selfRating)) return;
+    if (!practiced.length) return;
 
     setStatus('submitting');
     // Local date from the browser — the server runs in UTC and can't tell which day it is for you
@@ -139,7 +139,6 @@ export default function SessionFeedback({
   }
 
   const anyPracticed = visibleLog.some(e => items[e.id].practiced);
-  const unrated = visibleLog.filter(e => items[e.id].practiced && !items[e.id].selfRating).length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -150,7 +149,7 @@ export default function SessionFeedback({
             {showCheckbox && <TableHead>Done</TableHead>}
             <TableHead>Topic</TableHead>
             <TableHead>Minutes</TableHead>
-            <TableHead>How did it go? (1–5)</TableHead>
+            <TableHead>How did it go? (1–5, optional)</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -158,7 +157,7 @@ export default function SessionFeedback({
             const state = items[entry.id];
             return (
               <Fragment key={entry.id}>
-              <TableRow className={cn(state.practiced ? '' : 'opacity-50', state.selfRating > 0 && 'border-b-0')}>
+              <TableRow className={cn(state.practiced ? '' : 'opacity-50', state.practiced && 'border-b-0')}>
                 {showCheckbox && (
                   <TableCell>
                     <input
@@ -187,7 +186,8 @@ export default function SessionFeedback({
                         key={n}
                         type="button"
                         disabled={!state.practiced}
-                        onClick={() => update(entry.id, { selfRating: n })}
+                        // Tap the same number again to take the rating off
+                        onClick={() => update(entry.id, { selfRating: state.selfRating === n ? 0 : n })}
                         aria-pressed={state.selfRating === n}
                         aria-label={`${n} of 5`}
                         className={`min-h-9 min-w-9 rounded-control px-2 py-1 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
@@ -202,8 +202,8 @@ export default function SessionFeedback({
                   </div>
                 </TableCell>
               </TableRow>
-              {/* Once rated: an optional note, never required */}
-              {state.practiced && state.selfRating > 0 && (
+              {/* An optional note, never required */}
+              {state.practiced && (
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={showCheckbox ? 4 : 3} className="whitespace-normal pt-0">
                     <NoteField topic={entry.topic} value={state.note} onChange={note => update(entry.id, { note })} />
@@ -219,16 +219,11 @@ export default function SessionFeedback({
       <div className="flex flex-wrap items-center gap-3">
         <Button
           onClick={submit}
-          disabled={!anyPracticed || unrated > 0 || status === 'submitting'}
+          disabled={!anyPracticed || status === 'submitting'}
           className="w-fit pointer-coarse:h-11"
         >
           {status === 'submitting' ? 'Saving…' : status === 'error' ? 'Retry' : 'Log session'}
         </Button>
-        {unrated > 0 && status !== 'submitting' && (
-          <small className="text-muted-foreground">
-            Rate {unrated === 1 ? 'the last item' : `${unrated} more items`} to log the session.
-          </small>
-        )}
       </div>
 
       {status === 'error' && (
