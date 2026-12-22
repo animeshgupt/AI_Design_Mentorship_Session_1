@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { PanelLeftOpen } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
 import { cn } from '@/lib/utils';
@@ -119,7 +121,8 @@ const inputClass =
   'w-full rounded-control border border-input bg-background px-2.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
 
 // Read-only browser for the foundations library (data/library/library.json):
-// pick a concept on the left, see its formula, relations and patterns on the right.
+// pick a concept from the menu, see its formula, relations and patterns. On wide screens
+// (1024px+) the menu is a side panel, opened from the concept's card; below that it sits above it.
 export default function FoundationsView({
   initialConceptId,
   onOpenItem,
@@ -132,6 +135,8 @@ export default function FoundationsView({
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(getConcept(initialConceptId ?? '') ? initialConceptId! : 'dorian');
   const [writtenKey, setWrittenKey] = useState('C');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
   // The practice log, to show which concepts you're working on. Optional: if the fetch
   // fails, Foundations still works as a plain reference, just without the links.
   const { log: sharedLog } = usePracticeData();
@@ -161,76 +166,119 @@ export default function FoundationsView({
     return acc;
   }, {});
 
+  function openMenu() {
+    // Always opens on the concept you're reading, not on an old search
+    setQuery('');
+    if (selected) setType(selected.type);
+    setMenuOpen(true);
+  }
+
+  const menu = (
+    <>
+      <input
+        type="search"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        placeholder="Search all…"
+        aria-label="Search foundations"
+        className={inputClass}
+      />
+      {!query && (
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Type">
+          {TYPES.map(t => (
+            <Button
+              key={t.type}
+              size="xs"
+              variant={type === t.type ? 'secondary' : 'ghost'}
+              aria-pressed={type === t.type}
+              onClick={() => setType(t.type)}
+            >
+              {t.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      <nav aria-label="Concepts" className="flex flex-col gap-3">
+        {families.length === 0 && <p className="text-sm text-muted-foreground">Nothing matches.</p>}
+        {families.map(([family, concepts]) => (
+          <div key={family}>
+            <small className="text-muted-foreground">{family}</small>
+            <ul className="mt-1 flex flex-col">
+              {concepts.map(c => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(c.id);
+                      setMenuOpen(false);
+                    }}
+                    aria-current={c.id === selectedId ? 'true' : undefined}
+                    className={cn(
+                      'w-full rounded-control px-2 py-1 text-left text-sm hover:bg-muted',
+                      c.id === selectedId ? 'bg-secondary text-secondary-foreground' : 'text-foreground',
+                    )}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span>
+                        {c.name}
+                        {c.tier === 1 && <span className="sr-only"> (core)</span>}
+                      </span>
+                      {itemsByConcept.has(c.id) && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-primary" title="In your practice log">
+                          <span className="sr-only">(in your practice log)</span>
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <h2 className="sr-only">Foundations</h2>
-      <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-        <Card>
+      <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
+        <DialogContent
+          ref={panelRef}
+          initialFocus={() => panelRef.current?.querySelector<HTMLElement>('[aria-current]') ?? true}
+          className={cn(
+            'flex flex-col gap-3',
+            // A panel on the left edge instead of the usual centred card
+            'sm:inset-y-0 sm:left-0 sm:h-dvh sm:max-h-none sm:w-88 sm:translate-x-0 sm:translate-y-0 sm:rounded-none! sm:border-y-0 sm:border-l-0',
+            'sm:data-starting-style:-translate-x-full sm:data-starting-style:translate-y-0 sm:data-starting-style:scale-100 sm:data-starting-style:opacity-100',
+            'sm:data-ending-style:-translate-x-full sm:data-ending-style:translate-y-0 sm:data-ending-style:scale-100 sm:data-ending-style:opacity-100',
+          )}
+        >
+          <DialogTitle>Foundations</DialogTitle>
+          {menu}
+        </DialogContent>
+      </Dialog>
+      <div className="flex flex-col gap-4">
+        <Card className="lg:hidden">
           <CardContent className="flex flex-col gap-3">
-            <input
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search all…"
-              aria-label="Search foundations"
-              className={inputClass}
-            />
-            {!query && (
-              <div className="flex flex-wrap gap-1" role="group" aria-label="Type">
-                {TYPES.map(t => (
-                  <Button
-                    key={t.type}
-                    size="xs"
-                    variant={type === t.type ? 'secondary' : 'ghost'}
-                    aria-pressed={type === t.type}
-                    onClick={() => setType(t.type)}
-                  >
-                    {t.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-            <nav aria-label="Concepts" className="flex flex-col gap-3">
-              {families.length === 0 && <p className="text-sm text-muted-foreground">Nothing matches.</p>}
-              {families.map(([family, concepts]) => (
-                <div key={family}>
-                  <small className="text-muted-foreground">{family}</small>
-                  <ul className="mt-1 flex flex-col">
-                    {concepts.map(c => (
-                      <li key={c.id}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedId(c.id)}
-                          aria-current={c.id === selectedId ? 'true' : undefined}
-                          className={cn(
-                            'w-full rounded-control px-2 py-1 text-left text-sm hover:bg-muted',
-                            c.id === selectedId ? 'bg-secondary text-secondary-foreground' : 'text-foreground',
-                          )}
-                        >
-                          <span className="flex items-center justify-between gap-2">
-                            <span>
-                              {c.name}
-                              {c.tier === 1 && <span className="sr-only"> (core)</span>}
-                            </span>
-                            {itemsByConcept.has(c.id) && (
-                              <span className="size-1.5 shrink-0 rounded-full bg-primary" title="In your practice log">
-                                <span className="sr-only">(in your practice log)</span>
-                              </span>
-                            )}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </nav>
+            {menu}
           </CardContent>
         </Card>
 
         {selected && (
           <Card>
             <CardHeader>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mb-3 hidden justify-self-start lg:inline-flex"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                onClick={openMenu}
+              >
+                <PanelLeftOpen aria-hidden />
+                Browse
+              </Button>
               <CardTitle>{selected.name}</CardTitle>
               <CardDescription>
                 {selected.family} · {selected.tier === 1 ? 'Core' : selected.tier === 2 ? 'Next step' : 'Later'}

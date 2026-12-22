@@ -154,10 +154,38 @@ test('@mobile tunes: Play is on the cover without hovering', async ({ page, api,
   await expect(play).toBeVisible();
 });
 
-test('foundations: browse a concept and search', async ({ page }) => {
+test('foundations: the menu is a side panel that closes on a pick', async ({ page }) => {
   await page.goto('/?view=foundations');
-  await page.getByRole('button', { name: 'Dorian (core)' }).click();
+  // The page opens on the concept alone
+  const search = page.getByRole('searchbox', { name: 'Search foundations' });
   await expect(page.getByRole('heading', { name: 'Formula' })).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Search foundations' }).fill('zzzz');
-  await expect(page.getByText('Nothing matches.')).toBeVisible();
+  await expect(search).toBeHidden();
+
+  const browse = page.getByRole('button', { name: 'Browse' });
+  await browse.click();
+  const panel = page.getByRole('dialog', { name: 'Foundations' });
+  await expect(panel.getByRole('button', { name: 'Dorian (core)' })).toBeFocused();
+  await expect.poll(async () => (await panel.boundingBox())!.x).toBe(0);
+  await panel.getByRole('button', { name: 'Chords', exact: true }).click();
+  await panel.getByRole('button', { name: /^Major 7/ }).first().click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator('[data-slot=card-title]')).toHaveText(/^Major 7/);
+
+  // It opens again on the concept you're reading; Escape closes it and returns to the button
+  await browse.click();
+  await expect(panel.locator('[aria-current]')).toHaveText(/^Major 7/);
+  await search.fill('zzzz');
+  await expect(panel.getByText('Nothing matches.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(browse).toBeFocused();
+});
+
+test('@mobile foundations: below 1024px the menu stays on the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?view=foundations');
+  await expect(page.getByRole('searchbox', { name: 'Search foundations' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Browse' })).toBeHidden();
+  await page.getByRole('button', { name: 'Ionian' }).first().click();
+  await expect(page.locator('[data-slot=card-title]')).toHaveText(/Ionian/);
 });

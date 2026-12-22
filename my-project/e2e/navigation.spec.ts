@@ -20,9 +20,9 @@ test('the tabs change the screen and the URL, and Back returns', async ({ page }
 
 test('a bookmarked screen opens on refresh', async ({ page }) => {
   await page.goto('/?view=foundations');
-  await expect(page.getByRole('searchbox', { name: 'Search foundations' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Browse' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('searchbox', { name: 'Search foundations' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Browse' })).toBeVisible();
 });
 
 test('an unknown screen in the URL falls back to Today', async ({ page }) => {
