@@ -568,6 +568,15 @@
 **Next step:**
 - Ani looks at it on localhost and checks the sound starts on the iPad
 
+## 2026-12-22 — Mic scoring for tunes and teacher's work
+
+- Teacher's work and your own breakdowns: Play counts you in and scores each key, with the pattern coach's rules. Best tempos and done keys are saved in `pattern_progress`
+- Tunes: Roots, Guide tones, Arpeggios and Other keys can be played with the click and scored; the chart follows along
+- The pattern coach's sound, mic run and result line are now shared (`usePatternAudio`, `useScoredRun`, `RunFeedback`)
+
+**Next step:**
+- Ani tries it with the horn on localhost
+
 ## 2026-12-22 — Foundations menu as a dropdown on mobile
 
 - Library → Foundations on a phone or an upright iPad: the concept comes first; its name is a dropdown that opens the menu, and a pick closes it. The laptop is unchanged

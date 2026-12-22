@@ -112,6 +112,22 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 
+### 3b. Scored runs in a session · `e2e/mic-scoring.spec.ts`
+
+Play → a bar of count-in → the click carries on while you play → the mic scores the run. 9 of 10 notes in
+time is clean. Teacher's work (and your own breakdowns) is scored key by key, like the pattern coach. In a
+tune, Roots, Guide tones, Arpeggios and Other keys are scored; the recording is paused during a run, because the mic can't
+tell it from your horn. Sing, Melody by ear, Over the recording, Improv and Review aren't scored: the app
+doesn't have those notes.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy: teacher's work | A clean run is counted, a miss steps the tempo down, the next key starts fresh | ✓ |
+| Happy: tune | A clean run of the roots counts on the part's tempo ladder | ✓ |
+| Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
+| Error | A save that fails is kept on the device, and says so | ✓ |
+| No mic | Says so; Clean and Missed work by hand | ✓ |
+
 ## 4. Goals · `e2e/goals.spec.ts`
 
 Today opens with goals, one strip of chips above the session: active goals in rank order share the width,
@@ -250,9 +266,8 @@ is hidden at that size).
 
 - Goals: dragging to reorder, and saving a new goal from the picker (flow 4).
 - Tune player: YouTube playback, chord chart, the tune ladder and its rungs.
-- Pattern coach Play (the mic scores each run: 9 of 10 notes with the tempo held is clean) and
-  "Play to answer": a browser in CI has no horn to listen to. The scoring itself is unit-tested
-  (`tests/onePass.test.ts`).
+- Pattern coach Play and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
+  `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
 - Weekly review by itself (Thursday morning cron, shown on Today for two days): unit-tested only.
 - Weekly review and the adaptive coach's changes on the plan.
 - Add from YouTube, sheet-music and recording uploads.

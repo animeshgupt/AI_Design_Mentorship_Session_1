@@ -240,6 +240,13 @@ export function assignmentNotation(formula: string, concertKey: string, shape: S
   };
 }
 
+// Scoring with the mic: eighths, up to the pattern coach's default tempo
+export const ASSIGNMENT_TARGET_BPM = 100;
+/** What a scored key is filed under, where the pattern coach has its pattern's id. */
+export const ASSIGNMENT_PATTERN = 'assignment';
+/** The staff's notes as concert MIDI, in order: written absolute (C4 = 48) → +12 → −9 for Eb alto. */
+export const assignmentMidi = (n: NotationData): number[] => n.lines.flatMap(l => l.notes.map(x => notePosition(x).absolute + 3));
+
 /**
  * What the session player needs to show an assignment card. `keys` (concert, in playing order)
  * is set when one card holds several keys: the player steps through them, and the log writes one

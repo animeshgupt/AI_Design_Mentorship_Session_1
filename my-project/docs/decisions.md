@@ -489,6 +489,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani found the album art too small on mobile, with too much padding
 - Implication: below 640 px the Tunes shelf has no card around it, and an opened tune's cover fills the sheet, capped by the screen's height so Play stays visible. iPad and laptop are unchanged
 
+**Decision: The mic scores teacher's work and the tune steps whose notes are known** (2026-12-22)
+- Alternative: listen while the YouTube recording plays, and score every tune step
+- Reason: the mic hears the recording's bass and horns as well as the sax, so it would credit notes nobody played. The melody isn't in the data, so Sing, Melody by ear and Over the recording have nothing to compare with
+- Implication: a scored tune run uses the click at the recording's tempo (times the chosen speed) with the video paused. A clean run counts on that part's tempo ladder; "Got it" stays Ani's call. Teacher's work uses the pattern coach's rules (9 of 10, tempo held, two days) in eighths up to 100 BPM, saved in `pattern_progress` under the pattern name "assignment" (Ani's choice: a clean day on one device counts on the others)
+
 **Decision: On small screens the Foundations menu is a dropdown on the concept's name** (2026-12-22)
 - Alternative: a panel sliding in from the left, on the laptop too or on small screens only (both built, then dropped)
 - Reason: on a phone the long menu pushed the concept far down the page. Ani wants the page to focus on the content, asked for the change on mobile only, and chose a dropdown after trying the panel

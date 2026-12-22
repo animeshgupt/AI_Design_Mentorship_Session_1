@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import AssignmentCoach from '@/components/AssignmentCoach';
 import MusicNotation from '@/components/MusicNotation';
 import Metronome from '@/components/Metronome';
 import PracticeModule, { PRACTICE_BAR_HEIGHT } from '@/components/PracticeModule';
@@ -487,7 +488,12 @@ export default function SessionPlayer({
         startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
     ),
-    notation: notationData && <MusicNotation data={notationData} />,
+    notation: notationData &&
+      (current.assignment && playKey ? (
+        <AssignmentCoach key={`${current.notionId}:${playKey}`} card={current.assignment} concertKey={playKey} notation={notationData} />
+      ) : (
+        <MusicNotation data={notationData} />
+      )),
     video: embedUrl && (
       <div className="flex flex-col gap-2">
         {/* Guardrail (CLAUDE.md): the video is a candidate, not a confirmed match */}
@@ -767,7 +773,7 @@ export default function SessionPlayer({
             // Steps back (still usable) while a recording is the timekeeper
             className={cn(
               'min-w-56 flex-1 sm:flex-none',
-              (activeTab === 'tune' || activeTab === 'pattern') && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
+              (activeTab === 'tune' || activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment)) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
             )}
             initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
             timeSignature={currentEntry?.timeSignature}
