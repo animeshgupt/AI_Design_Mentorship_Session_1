@@ -172,6 +172,7 @@ invisible layer over the page that blocked every click.
 | Scroll | On iPad landscape and laptop the open tune stays in view while the grid scrolls | ✓ |
 | Snippet | Play is below the cover: the album's recording plays from the melody, then the cover comes back; Stop, in the same place, ends it early | ✓ |
 | Snippet: touch | Play and Stop work by tap on iPad and phone, and are 44 px tall | ✓ |
+| Phone | Two large covers a row, nearly the full width of the page; in an opened tune the cover fills the sheet with Play still on screen | ✓ |
 | Snippet: keyboard | Enter plays, Enter again stops; the focus stays on the button | ✓ |
 | Snippet: error | A recording that won't play here is skipped for the next one; when none will, it says so | ✓ |
 | No recordings | No Play button | ✓ |

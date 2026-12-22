@@ -89,7 +89,8 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
   }, [rec, run]);
 
   return (
-    <div className="mx-auto flex w-full max-w-64 flex-col items-center gap-2">
+    // Phones: the cover fills the sheet, but never so tall that Play is off the screen
+    <div className="mx-auto flex w-full max-w-[52dvh] flex-col items-center gap-2 sm:max-w-64">
       {rec ? <div ref={hostRef} className="aspect-square w-full overflow-hidden rounded-inset bg-muted" /> : children}
       {tune.recordings.length > 0 && (
         // One button that changes in place, so it keeps the focus and nothing below it moves

@@ -563,6 +563,7 @@
 ## 2026-12-22 — Snippet Play and Stop below the cover
 
 - The snippet's button moved from the cover to just below it, and turns into Stop while it plays
+- Phones: covers are larger in the Tunes grid and in an opened tune, with less padding around them
 
 **Next step:**
 - Ani looks at it on localhost and checks the sound starts on the iPad

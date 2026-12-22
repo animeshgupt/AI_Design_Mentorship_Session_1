@@ -160,6 +160,21 @@ test('@mobile tunes: play and stop a snippet by touch', async ({ page, api, isMo
   await expect(play).toBeVisible();
 });
 
+test('@mobile tunes: covers are large on a phone, with Play on screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'phone layout only');
+  await page.route(/coverartarchive|mzstatic|ytimg/, route =>
+    route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"/>' })
+  );
+  const width = page.viewportSize()!.width;
+  await page.goto('/?view=tunes');
+  const tile = page.getByRole('button', { name: /^Airegin/ });
+  await expect.poll(async () => (await tile.boundingBox())!.width).toBeGreaterThan(width * 0.42);
+  await tile.tap();
+  const sheet = page.getByRole('dialog', { name: 'Airegin' });
+  await expect.poll(async () => (await sheet.getByRole('img').first().boundingBox())!.width).toBeGreaterThan(width * 0.8);
+  await expect(sheet.getByRole('button', { name: 'Play a snippet of Airegin' })).toBeInViewport({ ratio: 1 });
+});
+
 test('foundations: browse a concept and search', async ({ page }) => {
   await page.goto('/?view=foundations');
   await page.getByRole('button', { name: 'Dorian (core)' }).click();
