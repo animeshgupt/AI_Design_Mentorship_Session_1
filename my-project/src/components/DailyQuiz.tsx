@@ -93,7 +93,6 @@ export function DailyQuizTile({ className }: { className?: string }) {
               <p className="flex items-center gap-1.5 text-3xl font-semibold leading-none">
                 <Check className="size-7 text-success" aria-hidden /> Done
               </p>
-              <p className="mt-1.5 text-sm text-muted-foreground">Today&apos;s set is finished.</p>
               <StreakLine streak={today.streak} className="mt-2" />
             </div>
           ) : (
@@ -102,7 +101,7 @@ export function DailyQuizTile({ className }: { className?: string }) {
                 {n}
                 <span className="ml-1 text-sm font-normal text-muted-foreground">{n === 1 ? 'card' : 'cards'}</span>
               </p>
-              <p className="mt-1.5 text-sm text-muted-foreground">Today&apos;s set · about {minutesFor(n)} min</p>
+              <p className="mt-1.5 text-sm text-muted-foreground">About {minutesFor(n)} min</p>
               <StreakLine streak={today.streak} className="mt-2" />
             </div>
           )}

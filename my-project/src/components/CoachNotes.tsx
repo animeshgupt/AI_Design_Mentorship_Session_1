@@ -2,7 +2,7 @@
 
 // The adaptive coach in the app:
 // - CoachDecisions: on the plan card, one line per change the coach made, with its reason and
-//   "Do it the usual way".
+//   "Undo" (rebuild today's plan without it).
 // - CoachSuggestion: a quiet inline card after a low rating, with Accept / Keep going.
 // - WeeklyReview: in the coach panel, a list of suggestions to apply or skip.
 // - WeeklyReviewToday: on Today, the review that ran by itself before Thursday's lesson.
@@ -12,18 +12,19 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { PART_LABEL, type SessionPart } from '@/lib/sessionParts';
+import type { SessionPart } from '@/lib/sessionParts';
 import { adaptiveCoachOn, setAdaptiveCoach, subscribeAdaptiveCoach } from '@/lib/coachSetting';
 
 export type CoachDecisionView = { id: string; kind: string; goalId: string; part: SessionPart | null; label: string; reason: string };
 
-function CoachTag({ part }: { part?: SessionPart | null }) {
+/** What the coach suggests: the sparkle marks it as the coach's. */
+function CoachLabel({ label }: { label: string }) {
   return (
-    <Badge variant="secondary" className="text-primary">
-      <Sparkles aria-hidden />
-      Coach{part ? ` · ${PART_LABEL[part]}` : ''}
-    </Badge>
+    <span className="flex items-center gap-1.5 font-medium">
+      <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
+      <span className="sr-only">Coach:</span>
+      {label}
+    </span>
   );
 }
 
@@ -35,8 +36,7 @@ export function CoachDecisions({ decisions, onUsualWay }: { decisions: CoachDeci
       {decisions.map(d => (
         <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm">
           <span className="flex min-w-0 flex-col gap-0.5">
-            <CoachTag part={d.part} />
-            <span className="font-medium">{d.label}</span>
+            <CoachLabel label={d.label} />
             <span className="text-xs text-muted-foreground">{d.reason}</span>
           </span>
           <Button
@@ -48,7 +48,7 @@ export function CoachDecisions({ decisions, onUsualWay }: { decisions: CoachDeci
               onUsualWay(d);
             }}
           >
-            Do it the usual way
+            Undo
           </Button>
         </li>
       ))}
@@ -60,8 +60,7 @@ export function CoachSuggestion({ label, reason, onAccept, onDismiss }: { label:
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-inset border border-border bg-background px-3 py-2 text-sm">
       <span className="flex min-w-0 flex-col gap-0.5">
-        <CoachTag />
-        <span className="font-medium">{label}</span>
+        <CoachLabel label={label} />
         <span className="text-xs text-muted-foreground">{reason}</span>
       </span>
       <span className="flex gap-1">
@@ -119,7 +118,7 @@ function WeeklyList({ summary, items }: { summary: string; items: WeeklyItem[] }
             <span className="font-medium">{item.label}</span>
             <span className="text-xs text-muted-foreground">{item.reason}</span>
             {handled[item.id] ? (
-              <small className="text-muted-foreground">{handled[item.id] === 'applied' ? 'Applied: the coach plans with it.' : 'Skipped.'}</small>
+              <small className="text-muted-foreground">{handled[item.id] === 'applied' ? 'Applied' : 'Skipped'}</small>
             ) : (
               <span className="flex gap-1">
                 <Button size="xs" onClick={() => apply(item)}>
@@ -168,7 +167,7 @@ export function WeeklyReview() {
       {review && state !== 'loading' && (
         <>
           <small className="text-muted-foreground">
-            {review.source === 'auto' ? 'Ran by itself' : 'You asked'} on {whenText(review.createdAt)}
+            {whenText(review.createdAt)}
           </small>
           <WeeklyList key={review.id} summary={review.summary} items={review.proposals} />
         </>
@@ -186,13 +185,10 @@ export function WeeklyReviewToday({ className }: { className?: string }) {
   if (!review) return null;
   return (
     <section aria-label="Weekly review for your lesson" className={cn('flex flex-col gap-2 rounded-surface bg-card p-5 shadow-sm ring-1 ring-border', className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="flex items-center gap-2">
-          <Sparkles aria-hidden className="size-4 text-primary" />
-          Your week, for Thursday&apos;s lesson
-        </h2>
-        <small className="text-muted-foreground">Ready {whenText(review.createdAt)}</small>
-      </div>
+      <h2 className="flex items-center gap-2">
+        <Sparkles aria-hidden className="size-4 text-primary" />
+        Your week, for Thursday&apos;s lesson
+      </h2>
       <WeeklyList key={review.id} summary={review.summary} items={review.proposals} />
     </section>
   );

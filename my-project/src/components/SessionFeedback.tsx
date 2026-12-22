@@ -142,14 +142,13 @@ export default function SessionFeedback({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm font-medium text-foreground">Log Today&apos;s Session</p>
       <Table>
         <TableHeader>
           <TableRow>
             {showCheckbox && <TableHead>Done</TableHead>}
             <TableHead>Topic</TableHead>
             <TableHead>Minutes</TableHead>
-            <TableHead>How did it go? (1–5, optional)</TableHead>
+            <TableHead>How did it go?</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -265,7 +264,7 @@ function NoteField({ topic, value, onChange }: { topic: string; value: string; o
         value={value}
         maxLength={NOTE_MAX}
         onChange={e => onChange(e.target.value)}
-        placeholder="Note (optional): how did it go?"
+        placeholder="Note"
         aria-label={`Note on ${topic}`}
         className={inputClass}
       />
