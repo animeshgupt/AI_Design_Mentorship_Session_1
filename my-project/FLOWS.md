@@ -81,7 +81,7 @@ kept for the rest of the day, also after a refresh.
 | Already practised today | Shows the recap, doesn't build a plan | ✓ |
 
 **On a phone** (`e2e/session-bar.spec.ts`) the Session tile is a bar at the bottom of Today, above the tabs:
-minutes, items and goal on the left, Start on the right. Tap the summary → a sheet with the whole plan
+a capsule with the minutes, items and goal, and a round Start button. Tap the summary → a sheet with the whole plan
 (the same content as the tile) → adjust, regenerate or start from there → close it to go back.
 
 | State | Expected | Test |
@@ -114,8 +114,8 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 
 ## 4. Goals · `e2e/goals.spec.ts`
 
-Today opens with goals, one strip of chips above the session: active goals in rank order share the width
-(cover, name, progress and count; today's focus is tinted), then Up next (quieter), then +.
+Today opens with goals, one strip of chips above the session: active goals in rank order share the width,
+up to 320px each (cover, name, progress and count; today's focus is tinted), then Up next (quieter), then +.
 Tap a chip to edit the goal; ⋮ has Practise now, Mark done, priority moves and Remove. A chip shows
 its date only when it is due within a week or behind.
 
@@ -123,6 +123,7 @@ its date only when it is due within a week or behind.
 |---|---|---|
 | Happy | Active and Up next goals are chips; tapping one opens its goal sheet | ✓ |
 | Menu | Practise now builds a plan around that goal; Mark done saves it | ✓ |
+| Width | A single goal stays at most 320px wide, on any screen | ✓ |
 | Add | + opens the goal picker; with three active goals there is no + | ✓ |
 | Empty | One "Add a goal" button | ✓ |
 | Done | Finished goals open from Done | ✓ |

@@ -705,7 +705,7 @@ function PracticeAppInner() {
         ? { kind: 'failed', error: !!error }
         : {
             kind: 'ready',
-            items: brief.items,
+            count: brief.items.length,
             minutes: brief.totalMinutes,
             goal: goalToday,
             resume: savedSession,
@@ -830,12 +830,13 @@ function PracticeAppInner() {
         )}
       </div>
 
-      {/* A phone's bottom bar, in reach of your thumb: the session (on Today), then the tabs */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgb(0_0_0/0.08)] backdrop-blur-xl backdrop-saturate-150 sm:hidden">
+      {/* A phone's bottom bar, in reach of your thumb: the session (on Today), then the tabs.
+          No line above it: the page fades out behind it. Tabs are icons; the current one sits in a soft pill */}
+      <div className="fixed inset-x-0 bottom-0 z-30 bg-background pb-[env(safe-area-inset-bottom)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-linear-to-t before:from-background before:to-transparent sm:hidden">
         {view === 'home' && (
           <SessionBar state={barState} onExpand={() => setSessionOpen(true)} onStart={startSession} onBuild={() => generateBrief()} />
         )}
-        <nav aria-label="Main" className="grid grid-cols-3 px-2">
+        <nav aria-label="Main" className="grid h-14 grid-cols-3 items-center px-6">
           {TABS.map(({ tab, label, icon: Icon }) => {
             const active = tabOf(view) === tab;
             return (
@@ -845,12 +846,12 @@ function PracticeAppInner() {
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setView(tab === 'library' ? lastLibrary : tab)}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-[0.97]',
-                  active ? 'text-primary' : 'text-muted-foreground'
+                  'mx-auto flex h-11 w-17 items-center justify-center rounded-full outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
+                  active ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground'
                 )}
               >
-                <Icon className="size-5" aria-hidden />
-                {label}
+                <Icon className={cn('size-6', active && 'fill-current [fill-opacity:0.25]')} aria-hidden />
+                <span className="sr-only">{label}</span>
               </button>
             );
           })}

@@ -40,3 +40,10 @@ test('finished goals open from Done', async ({ page, api }) => {
   await strip(page).getByRole('button', { name: 'Done (1)' }).click();
   await expect(page.getByRole('dialog', { name: 'All goals' }).getByText('Blues heads')).toBeVisible();
 });
+
+test('one goal does not stretch across the strip @mobile', async ({ page }) => {
+  await page.goto('/');
+  const chip = strip(page).getByRole('listitem').filter({ hasText: 'Major scales in all 12 keys' });
+  await expect(chip).toBeVisible();
+  expect((await chip.boundingBox())!.width).toBeLessThanOrEqual(320);
+});
