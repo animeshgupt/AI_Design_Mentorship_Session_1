@@ -435,3 +435,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani picked "keep it as a label worked out from the ladder" so the two can't disagree
 - Implication: `stageOf` in tuneLadder.ts: Melody until Sing and Melody by ear are done for every part, Backing until Roots, Guide tones, Arpeggios, Over the recording and Other keys are done, then Improv. Shown on the tune player ("Backing stage · 9 of 22 done") and on goal tiles ("Melody · Next: …"). The old `/api/tunes/stage` route is unused and marked so; deleting it waits for Ani's OK
 - Follow-up (2026-12-22): Ani OK'd deleting the unused `/api/tunes/stage` route; removed
+
+**Decision: Familjen Grotesk replaces Schibsted Grotesk** (2026-12-22)
+- Alternative: keep Schibsted Grotesk, picked earlier the same day
+- Reason: Ani asked for the change once Schibsted was live. Familjen Grotesk is a grotesk with odder, friendlier details
+- Implication: only the font setup changes (`layout.tsx`, `globals.css`); the five sizes and colours stay. Titles are pulled in less (-0.01em at 29px, -0.015em at 42px) because this font is already narrower. Its bold stops at 700. Its digits share one width and `:` and `.` stay narrow, so `tabular-nums` is safe on any text
