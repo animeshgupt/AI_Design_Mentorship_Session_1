@@ -409,3 +409,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: one session card per key (12 keys = 12 one-minute cards)
 - Reason: Ani found a plan of 17 cards, 12 of them "1 b3 5 6 b7 · <key>", too much upfront; he asked to consolidate into the practice item
 - Implication: teacher's work and your own breakdowns get one Technique card per item ("1 b3 5 6 b7 · 12 keys", or the key names when 3 or fewer) with today's keys on it. The session player steps through them (Previous/Next key, or tap a key), each with its notation. When logged, the card is written as one play per key (`expandKeyCard`), so key coverage and "missed keys roll forward" work as before. If the session has less room, keys are trimmed off the end and roll forward. Also fixed: notation now shows on these cards (the reference panel had been hidden for app-made cards)
+
+**Decision: Learn tunes from the studio recording; the coach's guesses are about that recording** (2026-12-22)
+- Alternative: keep Haiku guessing the tune's usual key from the video title, whatever the video is
+- Reason: Ani asked for rules so the details match the exact recording, and to find studio recordings where possible
+- Implication: "Add from YouTube" asks Haiku for the key, feel and time signature of that artist's recording (blank if it only knows the usual key) and whether the video is live, a cover or a lesson. Unless the video is a label's studio upload (a "<Artist> - Topic" channel), it searches YouTube for that artist's studio upload of the tune and offers "Use the studio recording". Haiku still can't hear the audio, so its fields stay marked as guesses until you change them
