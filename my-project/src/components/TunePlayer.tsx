@@ -15,8 +15,8 @@
 // Timings come from annotated recordings (JSIR / JAAH). A recording without them still plays,
 // with a manual A–B loop.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Check, ChevronDown, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Pause, Play, Repeat, RotateCcw, Square, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Minus, Pause, Play, Plus, Repeat, RotateCcw, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { writtenChord } from '@/lib/chords';
@@ -72,6 +72,10 @@ const partKey = (p: { startBar: number; endBar: number }) => `${p.startBar}-${p.
 
 const selectClass =
   'rounded-control border border-input bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
+
+// The player's controls sit on one grid of equal halves, all one height, so their edges line up.
+// An odd one out at the end takes the whole row.
+const halves = 'grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2';
 
 type ChartMode = 'chords' | 'roots' | 'guides' | 'arpeggios';
 
@@ -852,12 +856,12 @@ export default function TunePlayer({
   }
   const runButton = (name: string, label: string, onPlay: () => void) =>
     scored.running && runName === name ? (
-      <Button size="sm" onClick={stopRun} className="pointer-coarse:h-11">
+      <Button onClick={stopRun}>
         <Square aria-hidden />
         Stop
       </Button>
     ) : (
-      <Button size="sm" variant="outline" disabled={scored.running} onClick={onPlay} aria-label={`${label} with the click, scored by the mic`} className="pointer-coarse:h-11">
+      <Button variant="outline" disabled={scored.running} onClick={onPlay} aria-label={`${label} with the click, scored by the mic`}>
         <Mic aria-hidden />
         {label}
       </Button>
@@ -925,7 +929,7 @@ export default function TunePlayer({
       {/* 1. The step — where you are on the ladder, what to do, and how it went */}
       {ladder && (
         <section aria-label="Today's step" className="@container flex min-w-0 flex-col gap-3 @2xl:[grid-area:step]">
-          <div className="flex flex-col gap-x-8 gap-y-3 @xl:flex-row @xl:items-start @xl:justify-between">
+          <div className="flex flex-col gap-x-8 gap-y-3 @2xl:flex-row @2xl:items-start @2xl:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-x-3">
                 <h3>
@@ -954,13 +958,13 @@ export default function TunePlayer({
                 <small className="text-muted-foreground">Then a quick recap: {stepText(recap)}.</small>
               )}
             </div>
-            <div className="shrink-0 @xl:max-w-xs">
+            <div className="shrink-0 @2xl:max-w-xs">
           {flow === 'rate' ? (
             <div className="flex flex-col gap-2">
               <small className="font-medium">How did it go?</small>
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Rate this step">
                 {[1, 2, 3, 4, 5].map(r => (
-                  <Button key={r} size="sm" variant="outline" disabled={saving} onClick={() => rateStep(r)} aria-label={`${r} of 5`} className="pointer-coarse:size-11">
+                  <Button key={r} size="icon" variant="outline" disabled={saving} onClick={() => rateStep(r)} aria-label={`${r} of 5`}>
                     {r}
                   </Button>
                 ))}
@@ -968,11 +972,11 @@ export default function TunePlayer({
             </div>
           ) : flow === 'recap' ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={recapDone}>
+              <Button onClick={recapDone}>
                 <Check aria-hidden />
                 Recap done
               </Button>
-              <Button size="sm" variant="ghost" onClick={recapDone}>
+              <Button variant="ghost" onClick={recapDone}>
                 Skip the recap
               </Button>
             </div>
@@ -999,13 +1003,13 @@ export default function TunePlayer({
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               {stepDone && rungId !== 'review' ? (
-                <Button size="sm" variant="secondary" disabled={saving} onClick={undoStep}>
+                <Button variant="secondary" disabled={saving} onClick={undoStep}>
                   <Check aria-hidden />
                   Done · undo
                 </Button>
               ) : capped && rungId !== 'review' ? (
                 <>
-                  <Button size="sm" disabled>
+                  <Button disabled>
                     Come back tomorrow
                   </Button>
                   <small className="text-muted-foreground">Two new steps today.</small>
@@ -1015,7 +1019,6 @@ export default function TunePlayer({
                 </>
               ) : (
                 <Button
-                  size="sm"
                   disabled={saving || (rungId === 'review' && (!!ladder.next || ladder.reviewsDone >= REVIEW_DAYS.length))}
                   onClick={gotIt}
                 >
@@ -1024,7 +1027,7 @@ export default function TunePlayer({
                 </Button>
               )}
               {picked && (
-                <Button size="sm" variant="ghost" onClick={followLadder}>
+                <Button variant="ghost" onClick={followLadder}>
                   Back to today&apos;s step
                 </Button>
               )}
@@ -1133,14 +1136,14 @@ export default function TunePlayer({
         </section>
 
         {/* Which recording, and everything that plays, loops, slows or scores it */}
-        <section aria-label="Player" className="flex min-w-0 flex-col gap-3 [&_[data-slot=button]]:px-2.5">
-            <div className="flex items-center gap-2">
+        <section aria-label="Player" className="flex min-w-0 flex-col gap-2 [&_[data-slot=button]]:px-2">
+            <div className={halves}>
           {tune.recordings.length > 1 && (
             <select
               aria-label="Recording"
               value={recIndex}
               onChange={e => chooseRecording(Number(e.target.value))}
-              className={cn(selectClass, 'min-w-0 flex-1')}
+              className={cn(selectClass, 'h-10 w-full min-w-0 text-ellipsis pointer-coarse:h-11')}
             >
               {tune.recordings.map((r, i) => (
                 <option key={`${r.youtubeId}-${i}`} value={i}>
@@ -1151,6 +1154,7 @@ export default function TunePlayer({
               ))}
             </select>
           )}
+          <div className="flex min-w-0 gap-2 empty:hidden">
           {timing && timing.sections.length > 1 && (
             <select
               aria-label="Which chorus of the recording"
@@ -1159,7 +1163,7 @@ export default function TunePlayer({
                 setChorus(Number(e.target.value));
                 resetCallResponse();
               }}
-              className={cn(selectClass, 'min-w-0 max-w-[45%] shrink-0')}
+              className={cn(selectClass, 'h-10 min-w-0 flex-1 text-ellipsis pointer-coarse:h-11')}
             >
               {timing.sections.map((s, i) => (
                 <option key={`${s.name}-${i}`} value={i}>
@@ -1170,17 +1174,18 @@ export default function TunePlayer({
           )}
               {hasChart && chartShown && (
                 <Button
-                  size="icon-sm"
-                  variant={largeVideo ? 'secondary' : 'ghost'}
+                  size="icon"
+                  variant={largeVideo ? 'secondary' : 'outline'}
                   aria-pressed={largeVideo}
                   aria-label="Larger video"
                   title="Larger video"
-                  className="hidden @4xl:inline-flex" // narrower, the video already fills its side
+                  className="ml-auto hidden @4xl:inline-flex" // narrower, the video already fills its side
                   onClick={() => setLargeVideo(!largeVideo)}
                 >
                   <Maximize2 aria-hidden />
                 </Button>
               )}
+          </div>
             </div>
             {rungId === 'improv' && (
               <a
@@ -1198,16 +1203,14 @@ export default function TunePlayer({
             No chord changes yet. Set Loop start and Loop end while it plays.
           </small>
         )}
-          <div role="group" aria-label="Playback" className="flex flex-wrap items-center gap-2">
-            <Button onClick={togglePlay} disabled={!ready} className={cn('pointer-coarse:h-11', timing ? 'min-w-32 flex-1' : 'w-full')}>
+          <div role="group" aria-label="Playback" className={halves}>
+            <Button onClick={togglePlay} disabled={!ready} className={cn(!timing && 'col-span-2')}>
               {playing || waiting ? <Pause aria-hidden /> : <Play aria-hidden />}
               {playing || waiting ? 'Pause' : loopTimes ? 'Play loop' : 'Play'}
             </Button>
             {!timing && (
-              <>
+              <div className={cn(halves, 'col-span-2')}>
                 <Button
-                  size="sm"
-                className="grow"
                   variant="outline"
                   disabled={!ready}
                   onClick={() => setManualLoop(l => ({ ...l, a: playerRef.current?.getCurrentTime() ?? null }))}
@@ -1215,8 +1218,6 @@ export default function TunePlayer({
                   Loop start{manualLoop.a !== null ? ` ${manualLoop.a.toFixed(1)}s` : ''}
                 </Button>
                 <Button
-                  size="sm"
-                className="grow"
                   variant="outline"
                   disabled={!ready || manualLoop.a === null}
                   onClick={() => setManualLoop(l => ({ ...l, b: playerRef.current?.getCurrentTime() ?? null }))}
@@ -1224,19 +1225,22 @@ export default function TunePlayer({
                   Loop end{manualLoop.b !== null ? ` ${manualLoop.b.toFixed(1)}s` : ''}
                 </Button>
                 {(manualLoop.a !== null || manualLoop.b !== null) && (
-                  <Button size="sm"
-                className="grow" variant="ghost" onClick={() => setManualLoop({ a: null, b: null })}>
+                  <Button variant="outline" onClick={() => setManualLoop({ a: null, b: null })}>
                     <X aria-hidden />
                     Clear loop
                   </Button>
                 )}
-              </>
+              </div>
+            )}
+            {flow !== 'wrap' && setup.loop === 'part' && timing && (
+              <Button variant="outline" disabled={!ready} onClick={hearFirst} title="Hear it first, then play">
+                <Headphones aria-hidden />
+                Hear 30 s
+              </Button>
             )}
             {focus && (
               <Button
-                size="sm"
-                className="grow"
-                variant="ghost"
+                variant="outline"
                 onClick={() => {
                   setFocus(null);
                   resetCallResponse();
@@ -1244,13 +1248,6 @@ export default function TunePlayer({
               >
                 <X aria-hidden />
                 Whole part
-              </Button>
-            )}
-            {flow !== 'wrap' && setup.loop === 'part' && timing && (
-              <Button size="sm"
-                className="grow" variant="ghost" disabled={!ready} onClick={hearFirst} title="Hear it first, then play">
-                <Headphones aria-hidden />
-                Hear 30 s
               </Button>
             )}
           </div>
@@ -1262,36 +1259,37 @@ export default function TunePlayer({
                 ? 'Approximate timing: nudge the start or tempo if the highlight drifts.'
                 : 'No bar timings yet: press "Bar 1 is here" where the head starts, then tap the tempo.'}
             </small>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className={halves}>
               <Button
-                size="xs"
                 variant="outline"
+                className="bg-background"
                 disabled={!ready}
                 onClick={() => saveApprox({ ...approx, start: playerRef.current?.getCurrentTime() ?? 0 })}
               >
                 Bar 1 is here
               </Button>
-              {approx.start !== null && (
-                <>
-                  <span className="text-xs text-muted-foreground">at {approx.start.toFixed(2)}s</span>
-                  <Button size="xs" variant="ghost" aria-label="Start earlier" onClick={() => saveApprox({ ...approx, start: approx.start! - 0.1 })}>
-                    −0.1s
-                  </Button>
-                  <Button size="xs" variant="ghost" aria-label="Start later" onClick={() => saveApprox({ ...approx, start: approx.start! + 0.1 })}>
-                    +0.1s
-                  </Button>
-                </>
-              )}
-              <span className="ml-2 text-xs text-muted-foreground">Tempo</span>
-              <Button size="xs" variant="ghost" aria-label="Slower" onClick={() => saveApprox({ ...approx, bpm: approx.bpm - 1 })}>
-                −
+              <Button variant="outline" className="bg-background" onClick={e => tapTempo(e.timeStamp)}>
+                Tap tempo
               </Button>
-              <span className="text-xs font-medium tabular-nums">{approx.bpm} bpm</span>
-              <Button size="xs" variant="ghost" aria-label="Faster" onClick={() => saveApprox({ ...approx, bpm: approx.bpm + 1 })}>
-                +
+            </div>
+            {approx.start !== null && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="mr-auto">Bar 1 at {approx.start.toFixed(1)} s</span>
+                <Button size="icon" variant="outline" className="bg-background" aria-label="Start earlier" onClick={() => saveApprox({ ...approx, start: approx.start! - 0.1 })}>
+                  <Minus aria-hidden />
+                </Button>
+                <Button size="icon" variant="outline" className="bg-background" aria-label="Start later" onClick={() => saveApprox({ ...approx, start: approx.start! + 0.1 })}>
+                  <Plus aria-hidden />
+                </Button>
+              </div>
+            )}
+            <div className="flex items-center gap-2 text-sm">
+              <span className="mr-auto tabular-nums">{approx.bpm} BPM</span>
+              <Button size="icon" variant="outline" className="bg-background" aria-label="Slower" onClick={() => saveApprox({ ...approx, bpm: approx.bpm - 1 })}>
+                <Minus aria-hidden />
               </Button>
-              <Button size="xs" variant="outline" onClick={e => tapTempo(e.timeStamp)}>
-                Tap
+              <Button size="icon" variant="outline" className="bg-background" aria-label="Faster" onClick={() => saveApprox({ ...approx, bpm: approx.bpm + 1 })}>
+                <Plus aria-hidden />
               </Button>
             </div>
           </div>
@@ -1307,7 +1305,7 @@ export default function TunePlayer({
           <div
             role="group"
             aria-label="Bars to loop"
-            className="flex flex-wrap gap-2 select-none"
+            className={cn('grid gap-2 select-none', ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3'][parts.length] ?? 'grid-cols-4')}
             onPointerLeave={() => drag && setDrag(null)}
             onPointerUp={() => {
               if (dragRange) choosePart(dragRange);
@@ -1320,9 +1318,7 @@ export default function TunePlayer({
               return (
                 <div
                   key={partKey(p)}
-                  // Wide as its bars, so the row reads as a timeline of the tune
-                  style={{ '--bars': p.endBar - p.startBar + 1, flexGrow: p.endBar - p.startBar + 1 } as CSSProperties}
-                  className="flex min-w-[calc(var(--bars)*0.625rem)] basis-0 flex-col gap-1"
+                  className={cn('flex min-w-0 flex-col', parts.length > 3 && p.endBar - p.startBar + 1 > 12 && 'col-span-2')}
                 >
                   <button
                     type="button"
@@ -1334,9 +1330,13 @@ export default function TunePlayer({
                       else choosePart(p);
                     }}
                     className={cn(
-                      'rounded-control border px-2 py-0.5 text-xs font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3',
-                      isLearned ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground',
-                      part && partKey(part) === partKey(p) && 'ring-2 ring-ring'
+                      'h-10 truncate rounded-control border px-2 text-sm font-medium transition-colors pointer-coarse:h-11',
+                      isLearned
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : part && partKey(part) === partKey(p)
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border text-foreground hover:bg-muted',
+                      isLearned && part && partKey(part) === partKey(p) && 'ring-2 ring-ring'
                     )}
                     aria-pressed={!!part && partKey(part) === partKey(p)}
                     title={`${doneHere} of ${PART_RUNGS.length} part steps done`}
@@ -1348,7 +1348,7 @@ export default function TunePlayer({
                       doneHere > 0 && <span className="ml-1 text-muted-foreground tabular-nums">{doneHere}/{PART_RUNGS.length}</span>
                     )}
                   </button>
-                  <div className="flex gap-0.5">
+                  <div className="flex gap-px overflow-hidden px-1">
                     {Array.from({ length: p.endBar - p.startBar + 1 }, (_, i) => p.startBar + i).map(bar => {
                       const inPart = !!shownLoop && bar >= shownLoop.startBar && bar <= shownLoop.endBar;
                       return (
@@ -1366,9 +1366,9 @@ export default function TunePlayer({
                           {/* A thin mark in a taller target */}
                           <span
                             className={cn(
-                              'h-2 w-full rounded-full transition-colors',
+                              'h-1.5 w-full rounded-none transition-colors',
                               inPart ? 'bg-primary' : doneHere > 0 ? 'bg-primary/40' : 'bg-foreground/15',
-                              bar === (runBar ?? currentFormBar) && 'ring-2 ring-ring'
+                              bar === (runBar ?? currentFormBar) && 'h-3'
                             )}
                           />
                         </span>
@@ -1382,8 +1382,8 @@ export default function TunePlayer({
         )}
           </div>
           {/* Speed, how clean this part is at it, and a scored run at it */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex min-w-48 flex-1 items-center rounded-control bg-muted p-[3px]" role="group" aria-label="Speed">
+          <div className={halves}>
+            <div className={cn('flex h-10 rounded-control bg-muted p-[3px] pointer-coarse:h-11', part && tempo && 'col-span-2')} role="group" aria-label="Speed">
               {LADDER.map((r, i) => (
                 <Button
                   key={r}
@@ -1391,7 +1391,7 @@ export default function TunePlayer({
                   variant="ghost"
                   aria-pressed={rate === r}
                   onClick={() => setRate(r)}
-                  className={cn('flex-1 text-sm', rate === r ? 'bg-background shadow-sm hover:bg-background' : 'text-muted-foreground')}
+                  className={cn('h-full min-w-0 flex-1 px-1! text-sm pointer-coarse:min-h-0 pointer-coarse:min-w-0', rate === r ? 'bg-background shadow-sm hover:bg-background' : 'text-muted-foreground')}
                   title={part && tempo && tempo.rung > i ? `Clean at ${r}×` : undefined}
                 >
                   {r}×
@@ -1402,32 +1402,32 @@ export default function TunePlayer({
             {part &&
               (tempo ? (
                 <>
-                  <Button size="sm" variant="outline" onClick={markClean}>
+                  <Button variant="outline" onClick={markClean}>
                     <Check aria-hidden />
                     Clean
                   </Button>
+                  <div className="col-span-1! flex min-w-0 items-center justify-between gap-1">
                   <small className={cn(tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP && 'text-success')}>
                     {tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP
                       ? 'clean at full speed'
                       : `clean ${tempo.clean} of ${CLEAN_TO_STEP} at ${LADDER[tempo.rung]}×`}
                   </small>
-                  <Button size="icon-xs" variant="ghost" className="px-0!" aria-label="Reset the clean count" title="Reset the clean count" onClick={() => saveLadder(null)}>
+                  <Button size="icon" variant="ghost" className="px-0!" aria-label="Reset the clean count" title="Reset the clean count" onClick={() => saveLadder(null)}>
                     <RotateCcw aria-hidden />
                   </Button>
+                  </div>
                 </>
               ) : (
-                <Button size="sm" variant="ghost" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
+                <Button variant="outline" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
                   Build up from 0.5×
                 </Button>
               ))}
           </div>
           {/* Two ways to test yourself on the loop */}
-          <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          <div className={cn(halves, 'empty:hidden')}>
             {timing && loop && (
               <Button
-                size="sm"
-                className="grow"
-                variant={callResponse ? 'secondary' : 'ghost'}
+                variant={callResponse ? 'secondary' : 'outline'}
                 aria-pressed={callResponse}
                 onClick={() => {
                   setCallResponse(c => !c);
@@ -1435,10 +1435,10 @@ export default function TunePlayer({
                 }}
               >
                 <Repeat aria-hidden />
-                Call and response
+                Call &amp; response
               </Button>
             )}
-            {canScore && <div className="flex grow *:grow">{runButton('chart', `Score me at ${runBpm}`, playChart)}</div>}
+            {canScore && runButton('chart', `Score me at ${runBpm}`, playChart)}
           </div>
           {canScore && runLine}
         </section>
@@ -1512,7 +1512,7 @@ export default function TunePlayer({
                       if (t !== null) playerRef.current?.seekTo(t, true);
                     }}
                     className={cn(
-                      'flex w-full flex-col items-start gap-0.5 rounded-inset border px-2.5 py-2 text-left transition-colors',
+                      'flex h-full w-full flex-col items-start gap-0.5 rounded-inset border px-2.5 py-2 text-left transition-colors',
                       'min-h-24',
                       b.formBar === (runBar ?? currentFormBar) ? 'border-primary bg-primary/10' : 'border-border',
                       inFocus && 'ring-2 ring-ring',

@@ -540,3 +540,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the video on the left with the changes, and only the controls on the right (built first, the same day)
 - Reason: Ani asked for it after seeing that on localhost. The controls sit right under the video they act on, and the instruction sits right above the notes it is about
 - Implication: replaces the two layouts above. The left side is 3 parts to 5 on a laptop or a sideways iPad, which keeps four bars a row, and half on an upright iPad. The left side stays in view while a long chart scrolls. "Larger video" makes the sides equal
+
+**Decision: The tune player's controls sit on one grid, all one height** (2026-12-22)
+- Alternative: size each button to its label and let rows wrap
+- Reason: Ani said the button sizes looked weird. There were five heights (25 to 40 px), edges that didn't line up, and buttons with no outline that read as plain text
+- Implication: 40 px high (44 on touch), in halves; the form's parts are equal quarters, so their width no longer shows their length (the bar marks under them do). Play is the only filled button, a mode that is on is grey, and the part you're on is tinted. "Call and response" is shortened to "Call & response" to fit half a phone

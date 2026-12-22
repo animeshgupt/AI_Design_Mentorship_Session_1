@@ -106,6 +106,16 @@ test('the video and its controls are left of the step and chart, and nothing cov
     expect(chart.y).toBeGreaterThanOrEqual(box.y + box.height);
     await play.scrollIntoViewIfNeeded();
   }
+  // The controls line up: one height, and no label spills out of its button
+  const odd = await controls.locator('button:visible, select:visible').evaluateAll(els => {
+    const outer = els.filter(e => !e.closest('[aria-label="Speed"]'));
+    const h = Math.round(outer[0].getBoundingClientRect().height);
+    return [
+      ...outer.filter(e => Math.abs(e.getBoundingClientRect().height - h) > 1),
+      ...els.filter(e => e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1),
+    ].map(e => e.textContent);
+  });
+  expect(odd).toEqual([]);
   await play.click({ trial: true });
   await controls.getByRole('button', { name: 'B', exact: true }).click({ trial: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

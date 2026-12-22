@@ -144,6 +144,7 @@ right, what you read: the step and the chart. On a phone they stack: step, video
 | State | Expected | Test |
 |---|---|---|
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
+| Sizes | Every control is the same height, and no label is wider than its button | ✓ |
 | Larger video | The video grows, and stays larger after a refresh | ✓ |
 | Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
 
