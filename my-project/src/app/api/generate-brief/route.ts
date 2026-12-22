@@ -40,7 +40,8 @@ import {
   type GoalProgress,
 } from '@/lib/goals';
 import { checkGoalsNow } from '@/lib/goalActions';
-import { findTune } from '@/lib/tunesStore';
+import { allTunes, findTune } from '@/lib/tunesStore';
+import { tuneFacts } from '@/lib/materials';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { ladderState, stepText, type ProgressRow } from '@/lib/tuneLadder';
 import { buildCoachContext, preSession, recentDecisions, saveDecisions, type CoachPlan, type Decision } from '@/lib/coach/decisions';
@@ -651,6 +652,7 @@ export async function GET(req: NextRequest) {
         focusLine,
         coach: coachOut,
         goalCheck: goalCheck.stale,
+        tunes: tuneFacts(await allTunes()),
       });
     }
 
@@ -862,6 +864,7 @@ export async function GET(req: NextRequest) {
       focusLine,
       coach: coachOut,
       goalCheck: goalCheck.stale,
+      tunes: tuneFacts(await allTunes()),
       planner: usePlan ? 'coach' : 'haiku',
     });
   } catch (err: any) {

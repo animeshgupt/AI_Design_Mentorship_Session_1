@@ -11,7 +11,6 @@ import MusicNotation from '@/components/MusicNotation';
 import Metronome from '@/components/Metronome';
 import PracticeModule, { PRACTICE_BAR_HEIGHT } from '@/components/PracticeModule';
 import ChatOverlay from '@/components/ChatOverlay';
-import { parseTechniqueItem, generateNotation } from '@/lib/notation';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
@@ -19,10 +18,10 @@ import { isRoutineId, isVirtualId } from '@/lib/routine';
 import TunePlayer from '@/components/TunePlayer';
 import TuneListen from '@/components/TuneListen';
 import PatternCoach from '@/components/PatternCoach';
-import { currentPattern } from '@/lib/progression';
-import { patternLine } from '@/lib/patternCoach';
+import { itemCoach, itemNotation, listenTuneId as listenTuneIdOf, playerTuneId } from '@/lib/materials';
+import { uploadSheetMusic } from '@/lib/sheetUpload';
 import { clearSession, loadSession, saveSession } from '@/lib/sessionProgress';
-import { assignmentNotation, keyLabel, type AssignmentCard } from '@/lib/assignments';
+import { keyLabel, type AssignmentCard } from '@/lib/assignments';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 
@@ -147,38 +146,18 @@ export default function SessionPlayer({
     setCurrentIndex(index);
     setRunStartedAt(Date.now());
   }
-  const currentSheetUrl = sheetUrls[current.notionId];
   const currentEntry = log.find(e => e.id === current.notionId);
+  // Items added from the chat don't carry their sheet, so look on the practice item too
+  const currentSheetUrl = sheetUrls[current.notionId] || currentEntry?.sheetMusicUrl;
   // A tune item (added from Tunes, or the starter's suggested tune) gets the tune tools
   // A tune item, a starter tune, or another goal's recap card opens the tune player
-  const currentTuneId =
-    currentEntry?.tune ||
-    (current.notionId.startsWith('starter:tune:') ? current.notionId.slice('starter:tune:'.length) : '') ||
-    (/^routine:recap-tune:(.+)$/.exec(current.notionId)?.[1] ?? '');
+  const currentTuneId = playerTuneId(current, currentEntry);
   // A tune's first look only asks you to listen: a recording, not the whole ladder
-  const listenTuneId = /^routine:first-look-tune:(.+)$/.exec(current.notionId)?.[1] ?? '';
+  const listenTuneId = listenTuneIdOf(current);
 
-  const notationData = useMemo(() => {
-    // Teacher's work: the coach's reading of it, written out in this card's key
-    if (current.assignment) {
-      const { formula, shape } = current.assignment;
-      return formula && playKey ? assignmentNotation(formula, playKey, shape) : null;
-    }
-    if (!current.isTechnique) return null;
-    const parsed = parseTechniqueItem(current.topic, current.key);
-    return parsed ? generateNotation(parsed) : null;
-  }, [current.topic, current.isTechnique, current.key, current.assignment, playKey]);
-
-  // A concept item with a pattern gets the pattern coach (the first concept it can write out)
-  const coach = useMemo((): (PatternCoachPlan & { fixed: boolean }) | null => {
-    // Sessions built in code name the item, pattern and keys outright
-    if (current.coach) return { ...current.coach, fixed: true };
-    if (!currentEntry || currentEntry.tune || !currentEntry.concepts?.length) return null;
-    const pattern = currentPattern(currentEntry);
-    if (!pattern) return null;
-    const conceptId = currentEntry.concepts.find(c => patternLine(c, pattern, current.key ?? 'C'));
-    return conceptId ? { itemId: currentEntry.id, conceptId, pattern, recap: null, newKeys: [], fixed: false } : null;
-  }, [currentEntry, current.key, current.coach]);
+  // What there is to read comes from lib/materials.ts, shared with the plan's pre-session check
+  const notationData = useMemo(() => itemNotation(current, playKey), [current, playKey]);
+  const coach = useMemo(() => itemCoach(current, currentEntry), [current, currentEntry]);
 
   const embedUrl = useMemo(() => {
     if (!youtube || current.topic !== weakestTopic) return null;
@@ -189,23 +168,8 @@ export default function SessionPlayer({
     setUploading(true);
     setUploadError('');
     try {
-      const ext = file.name.split('.').pop() || 'png';
-      const fileName = `${current.notionId}-${Date.now()}.${ext}`;
-      const form = new FormData();
-      form.append('file', file, fileName);
-      form.append('fileName', fileName);
-
-      const uploadRes = await fetch('/api/upload-sheet-music', { method: 'POST', body: form });
-      const uploadJson = await uploadRes.json();
-      if (!uploadRes.ok) throw new Error(uploadJson.error);
-
-      await fetch('/api/sheet-music', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: current.notionId, url: uploadJson.url }),
-      });
-
-      setSheetUrls(prev => ({ ...prev, [current.notionId]: uploadJson.url }));
+      const url = await uploadSheetMusic(current.notionId, file);
+      setSheetUrls(prev => ({ ...prev, [current.notionId]: url }));
     } catch (e: any) {
       setUploadError(e.message || 'Upload failed');
     } finally {
@@ -687,7 +651,7 @@ export default function SessionPlayer({
             </div>
           )}
 
-          {(!isRoutineId(current.notionId) || coach || currentTuneId || listenTuneId || current.assignment) && refTabs.length > 0 && (
+          {(!isRoutineId(current.notionId) || coach || notationData || currentTuneId || listenTuneId || current.assignment) && refTabs.length > 0 && (
             // The tune player takes the full width (its chart is read from the stand); the rest stays narrow
             <div className={cn('mx-auto w-full border-t border-border pt-6', activeTab === 'tune' ? 'max-w-none' : activeTab === 'pattern' ? 'max-w-4xl' : 'max-w-2xl')}>
               {refTabs.length > 1 ? (
