@@ -560,6 +560,14 @@
 **Next step:**
 - Ani checks on the iPad that one tap starts the sound (Safari may ask for a second tap on the video)
 
+## 2026-12-22 — Snippet Play and Stop below the cover
+
+- The snippet's button moved from the cover to just below it, and turns into Stop while it plays
+- Phones: covers are larger in the Tunes grid and in an opened tune, with less padding around them
+
+**Next step:**
+- Ani looks at it on localhost and checks the sound starts on the iPad
+
 ## 2026-12-22 — Foundations menu as a side panel on mobile
 
 - Library → Foundations on a phone or an upright iPad: the concept comes first; Browse opens the menu from the left and a pick closes it. The laptop is unchanged

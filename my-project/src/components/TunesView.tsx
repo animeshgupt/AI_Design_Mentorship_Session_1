@@ -137,7 +137,7 @@ function TuneTile({
   );
 }
 
-const GRID = 'grid grid-cols-2 gap-x-5 gap-y-6 pt-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
+const GRID = 'grid grid-cols-2 gap-x-3 gap-y-6 pt-2 sm:gap-x-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
 
 // The jazz standards catalogue: covers, search and era. "Set as goal" (the one way a tune enters
 // your practice) is on each tune; your goals and practice items have their own pages.
@@ -299,7 +299,8 @@ export default function TunesView({
     <div className="flex flex-col gap-4">
       <h2 className="sr-only">Tunes</h2>
       <div className={cn('grid gap-4', selected && wide && 'lg:grid-cols-[1fr_24rem]')}>
-        <Card>
+        {/* Phones: no card around the shelf, so the covers get the full width of the page */}
+        <Card className="max-sm:overflow-visible max-sm:rounded-none max-sm:bg-transparent max-sm:ring-0 max-sm:[--card-spacing:0px]">
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <input
