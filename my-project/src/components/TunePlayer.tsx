@@ -148,7 +148,7 @@ export default function TunePlayer({
     startStep && rungOf(startStep.rung) ? { rung: startStep.rung as RungId, part: startStep.part } : null
   );
   const [peek, setPeek] = useState(false); // show a hidden chart anyway
-  // The video small beside the chart, or large (remembered on this device)
+  // The video small beside the step, or large (remembered on this device)
   // (The player only renders after a tap — never in the server HTML — so it can read storage here.)
   const [largeVideo, setLargeVideoState] = useState(() => {
     try {
@@ -890,13 +890,14 @@ export default function TunePlayer({
     chartMode === 'roots' ? 'Roots' : chartMode === 'guides' ? 'Guide-tone line' : chartMode === 'arpeggios' ? 'Arpeggios' : 'Changes';
   const canScore = chartShown && setup.chart !== 'hidden' && setup.chart !== 'chords' && rungId !== 'keys';
   const hasChart = chartBars.length > 0;
-  // The player's column is wider when asked for, or when there's no chart to read
+  // The video takes more of the left side when asked for, or when there's no chart to read
   const wideVideo = largeVideo || !hasChart || !chartShown;
 
   return (
-    // Two columns: what to do and the chart on the left; the video and every control on the right.
-    // On a phone they stack: step, player, chart. (The video never moves in the page: that would
-    // restart the YouTube player.)
+    // What you look at on the left (video, step, chart); every control in one column on the right.
+    // With room the step sits beside the video, so the chart starts higher. On a phone they stack:
+    // step, video, player, chart. (Only the grid moves the video, never the page's own order: that
+    // would restart the YouTube player.)
     <div className="@container flex flex-col gap-6 text-left">
       {coachTip.suggestion && (
         <CoachSuggestion
@@ -915,8 +916,12 @@ export default function TunePlayer({
 
       <div
         className={cn(
-          "grid gap-6 @2xl:grid-rows-[auto_1fr] @2xl:gap-x-8 @2xl:[grid-template-areas:'step_player'_'chart_player']",
-          wideVideo ? '@2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : '@2xl:grid-cols-[minmax(0,1fr)_20rem]'
+          "grid gap-6 @2xl:grid-cols-[minmax(0,1fr)_20rem] @2xl:grid-rows-[auto_auto_1fr] @2xl:gap-x-8 @2xl:[grid-template-areas:'video_player'_'step_player'_'chart_player']",
+          ladder && "@4xl:grid-rows-[auto_1fr] @4xl:[grid-template-areas:'video_step_player'_'chart_chart_player']",
+          ladder &&
+            (wideVideo
+              ? '@4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_20rem]'
+              : '@4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_20rem]')
         )}
       >
       {/* 1. The step — where you are on the ladder, what to do, and how it went */}
@@ -1113,13 +1118,27 @@ export default function TunePlayer({
         </section>
       )}
 
-        {/* 2. Player — the recording and everything that plays, loops, slows or scores it. It stays in
-            view while a long chart scrolls. */}
+        {/* 2. Video */}
+        <section aria-label="Video" className="flex min-w-0 flex-col gap-2 @2xl:[grid-area:video]">
+          <div ref={hostRef} className="aspect-video w-full shrink-0 overflow-hidden rounded-inset border border-border bg-muted" />
+        {skipNote && (
+          <small className="text-muted-foreground">
+            {skipNote}{' '}
+            {recording?.youtubeId && (
+              <a href={`https://www.youtube.com/watch?v=${recording.youtubeId}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                Open on YouTube
+              </a>
+            )}
+          </small>
+        )}
+        </section>
+
+        {/* 3. Player — which recording, and everything that plays, loops, slows or scores it. It stays
+            in view while a long chart scrolls. */}
         <section
           aria-label="Player"
           className="flex min-w-0 flex-col gap-3 @2xl:sticky @2xl:top-4 @2xl:-m-1 @2xl:max-h-[calc(100dvh-var(--practice-bar-h,7rem)-2rem)] @2xl:self-start @2xl:overflow-y-auto @2xl:p-1 @2xl:[grid-area:player] [&_[data-slot=button]]:px-2.5"
         >
-          <div ref={hostRef} className="aspect-video w-full shrink-0 overflow-hidden rounded-inset border border-border bg-muted" />
             <div className="flex items-center gap-2">
           {tune.recordings.length > 1 && (
             <select
@@ -1144,22 +1163,13 @@ export default function TunePlayer({
                   aria-pressed={largeVideo}
                   aria-label="Larger video"
                   title="Larger video"
+                  className="hidden @4xl:inline-flex" // narrower, the video already fills its side
                   onClick={() => setLargeVideo(!largeVideo)}
                 >
                   <Maximize2 aria-hidden />
                 </Button>
               )}
             </div>
-        {skipNote && (
-          <small className="text-muted-foreground">
-            {skipNote}{' '}
-            {recording?.youtubeId && (
-              <a href={`https://www.youtube.com/watch?v=${recording.youtubeId}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                Open on YouTube
-              </a>
-            )}
-          </small>
-        )}
             {rungId === 'improv' && (
               <a
                 href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${tune.title} backing track play along` })}`}
@@ -1436,7 +1446,7 @@ export default function TunePlayer({
           {canScore && runLine}
         </section>
 
-        {/* 3. The chart — what you read while playing */}
+        {/* 4. The chart — what you read while playing */}
         {hasChart && (
           <section aria-label="Chart" className="@container flex min-w-0 flex-col gap-2 @2xl:[grid-area:chart]">
             {rungId === 'keys' && (

@@ -1,5 +1,5 @@
-// The tune player inside a session: the video and every control in one column on the right, the
-// step and the chart on the left. On a phone they stack.
+// The tune player inside a session: the video, step and chart on the left, every control in one
+// column on the right. On a phone they stack.
 
 import { test, expect } from './support/test';
 import { logEntry, sampleTunes } from './support/fixtures';
@@ -78,22 +78,29 @@ test('the loop, play, speed and scoring work from one panel', async ({ page, api
 test('the video can be made larger, and stays that way', async ({ page, api }) => {
   await openTune(page, api);
   const larger = page.getByRole('button', { name: 'Larger video' });
+  const width = async () => (await page.getByRole('region', { name: 'Video', exact: true }).boundingBox())!.width;
+  const small = await width();
   await larger.click();
+  expect(await width()).toBeGreaterThan(small * 1.3);
   await expect(larger).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await page.getByRole('button', { name: /^Resume/ }).click();
   await expect(larger).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the player is a column on the right of the chart, and nothing covers it @mobile', async ({ page, api }) => {
+test('the video is on the left, the controls are a column on the right, and nothing covers them @mobile', async ({ page, api }) => {
   const controls = await openTune(page, api);
   const play = controls.getByRole('button', { name: 'Play loop' });
   const chart = (await page.getByRole('region', { name: 'Chart', exact: true }).boundingBox())!;
+  const video = (await page.getByRole('region', { name: 'Video', exact: true }).boundingBox())!;
   const box = (await controls.boundingBox())!;
   if ((page.viewportSize()?.width ?? 0) >= 768) {
     expect(box.x).toBeGreaterThanOrEqual(chart.x + chart.width);
+    expect(box.x).toBeGreaterThanOrEqual(video.x + video.width);
+    expect(Math.abs(video.x - chart.x)).toBeLessThan(2);
     await expect(play).toBeInViewport({ ratio: 1 }); // without scrolling
   } else {
+    expect(box.y).toBeGreaterThanOrEqual(video.y + video.height);
     expect(chart.y).toBeGreaterThanOrEqual(box.y + box.height);
     await play.scrollIntoViewIfNeeded();
   }

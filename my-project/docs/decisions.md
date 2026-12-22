@@ -530,3 +530,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the controls panel docked along the bottom, with the video beside the chart (built first, the same day)
 - Reason: Ani asked for the video, playback, loop, repeat and section controls together on the right after seeing the docked panel on localhost
 - Implication: replaces the docked panel from the decision above. The right column stays in view while a long chart scrolls. On an upright iPad the chart has two bars a row, to leave the column room. Phones stack: step, player, chart
+
+**Decision: In the tune view the video is on the left too, and only the controls are on the right** (2026-12-22)
+- Alternative: the video at the top of the right column (built first, the same day)
+- Reason: Ani asked for the video on the left after seeing it on localhost. What you look at is now on one side and what you tap on the other
+- Implication: replaces the video's place in the decision above. With room, the step sits beside the video so the changes start no lower. On an upright iPad they stack: video, step, changes. Without the video, the controls for a synced recording fit an iPad held sideways without scrolling
