@@ -4,7 +4,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
-import { coach, db, endTurn, itemById, model, practiceItem, resetAll, rows, toolUse, isoDaysAgo } from './fakes';
+import { coach, db, endTurn, itemById, model, practiceItem, resetAll, rows, signIn, toolUse, isoDaysAgo } from './fakes';
 import { goals, plan } from './helpers';
 import { findTune } from '@/lib/tunesStore';
 import { tunePrep } from '@/lib/tunePrep';
@@ -12,6 +12,7 @@ import { loadCoachContext } from '@/lib/coach/decisions';
 import { checkPlan } from '@/lib/coach/tools';
 import { CLEAN_RATIO, matchNotes, scoreRun, scoreText } from '@/lib/runScore';
 import { quizWeakCard } from '@/lib/quizWeak';
+import { runStart } from '@/lib/reviewSchedule';
 import { plainText } from '@/lib/plainText';
 import * as logRoute from '@/app/api/log-session/route';
 import * as cronRoute from '@/app/api/cron/weekly-review/route';
@@ -159,16 +160,29 @@ test('E9 · nothing missed twice: no weak-spot card', () => {
 
 // ─── The weekly review by itself ──────────────────────────────────────────────
 
-test('E10 · the Thursday run: only with the cron secret, kept, then shown by the app', async () => {
+/** A profile whose lesson is `hours` after this run started, in UTC. */
+const lessonIn = (hours: number) => {
+  const at = new Date(runStart(Date.now()) + hours * 3_600_000);
+  return { lesson_day: at.getUTCDay(), lesson_time: at.toISOString().slice(11, 19), time_zone: 'UTC' };
+};
+
+test('E10 · the review before a lesson: only with the cron secret, only when due, once, then shown by the app', async () => {
   process.env.CRON_SECRET = 'cron-test';
   await tuneGoal();
+  const run = () => cronRoute.GET(req('/api/cron/weekly-review', { headers: { authorization: 'Bearer cron-test' } }));
   const denied = await cronRoute.GET(req('/api/cron/weekly-review'));
   assert.equal(denied.status, 401);
+
+  signIn(lessonIn(48));
+  assert.deepEqual(await (await run()).json(), { ok: true, done: 0 });
+  assert.equal(coach.calls, 0, 'the lesson is two days off');
+
+  signIn(lessonIn(3));
   coach.script = [endTurn('A steady week. Key signatures keep tripping you up.')];
-  const ran = await cronRoute.GET(req('/api/cron/weekly-review', { headers: { authorization: 'Bearer cron-test' } }));
-  assert.equal(ran.status, 200);
+  assert.equal((await run()).status, 200);
   assert.deepEqual((coach.requests[0] as { output_config: unknown }).output_config, { effort: 'medium' });
-  assert.equal(rows('weekly_reviews').length, 1);
+  assert.equal((await run()).status, 200);
+  assert.equal(rows('weekly_reviews').length, 1, 'Vercel calling twice writes one review');
   const shown = await (await weeklyRoute.GET()).json();
   assert.equal(shown.review.source, 'auto');
   assert.match(shown.review.summary, /Key signatures/);

@@ -61,7 +61,7 @@ export function getTune(id: string): Tune | undefined {
   return tunes.find(t => t.id === id);
 }
 
-/** Concert key ("Ab major") → the alto's written key ("F major"). Null when unknown. */
+/** Concert key ("Ab major") → the player's written key ("F major" on alto). Null when unknown. */
 export function writtenKey(concertKey: string | null | undefined): string | null {
   const m = /^([A-G](?:#|b)?) (major|minor)$/.exec(concertKey ?? '');
   if (!m) return null;

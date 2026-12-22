@@ -9,6 +9,7 @@
 
 import { addDays, daysBetween, localDateKey } from './dates';
 import { getConcept, getPattern, ladderFor, library, type Concept } from './library';
+import { player, soundingMidi, type Instrument } from './player';
 import {
   concertNameFor,
   keyAccidentals,
@@ -47,7 +48,7 @@ const pcOf = (name: string) => {
 /** The cycle's spelling of any concert key ("F#" → "Gb"). */
 export const cycleKey = (concert: string) => CYCLE_4THS.find(k => pcOf(k) === pcOf(concert)) ?? 'C';
 
-/** Progress is stored per written key, spelled the readable major way (concert C → "A"). */
+/** Progress is stored per written key, spelled the readable major way (concert C → "A" on alto). */
 export const storedKey = (concert: string) => writtenKeyName(cycleKey(concert)) ?? concert;
 
 /** Whether a concept reads as minor (its formula has a b3 and no natural 3). */
@@ -69,7 +70,7 @@ export function patternTarget(patternId: string): { bpm: number; feel: PatternFe
 
 type N = { li: number; abs: number; symbol?: string }; // letter index, absolute written pitch
 
-const LOWEST = 3 * 12 + 10; // Bb3, the alto's lowest written note
+const LOWEST = 3 * 12 + 10; // Bb3, a saxophone's lowest written note
 const HIGHEST = 6 * 12 + 5; // F6, the top of the normal range
 
 const pos = (n: NotationNote): N => {
@@ -229,7 +230,7 @@ const CHORD_SYMBOL: Record<string, string> = {
   alt7: '7alt',
 };
 
-/** Shift into the alto's range; drop groups that still run past the top. */
+/** Shift into the horn's range; drop groups that still run past the top. */
 function fitRange(groups: Groups): Groups {
   const all = groups.flat();
   if (!all.length) return groups;
@@ -244,14 +245,14 @@ function fitRange(groups: Groups): Groups {
 
 export type PatternLine = {
   notation: NotationData;
-  /** Concert MIDI note numbers, in order, for playback (written minus a major 6th). */
+  /** Concert MIDI note numbers, in order, for playback. */
   midi: number[];
   feel: PatternFeel;
   writtenKey: string; // the written key to show the player, e.g. "D"
 };
 
 /**
- * Today's pattern on a concept, in a concert key: the staff (written pitch for Eb alto) and
+ * Today's pattern on a concept, in a concert key: the staff (the player's written pitch) and
  * the concert pitches to play back. Null when the concept/pattern pair has no written form.
  */
 export function patternLine(conceptId: string, patternId: string, concertKey: string): PatternLine | null {
@@ -291,8 +292,7 @@ export function patternLine(conceptId: string, patternId: string, concertKey: st
       concertLabel: `${concept.name}, ${pattern.name.toLowerCase()}, concert ${key}`,
       writtenLabel: `${concept.name} · ${pattern.name} · ${writtenKey}`,
     },
-    // Written absolute (C4 = 48) → written MIDI (+12) → concert (−9)
-    midi: notes.map(n => n.abs + 3),
+    midi: notes.map(n => soundingMidi(n.abs)),
     feel,
     writtenKey,
   };
@@ -312,13 +312,18 @@ export type PatternKeyRow = {
 /** The day a timestamp falls on, in local time or in `timeZone` (on the server: the user's). */
 export const dayOf = (iso: string, timeZone?: string) => localDateKey(new Date(iso), timeZone);
 
-/** The 12 concert keys, easiest → hardest on alto (library.json keyOrder, written pitch). */
-export const KEY_ORDER: string[] = (() => {
+const keyOrders = new Map<Instrument, string[]>();
+/** The 12 concert keys, easiest → hardest to read and finger (library.json keyOrder, written pitch). */
+export function keyOrder(): string[] {
+  const known = keyOrders.get(player().instrument);
+  if (known) return known;
   const written = library.keyOrder?.written ?? ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb', 'E', 'Ab', 'B', 'Db', 'F#'];
   const keys = written.map(w => cycleKey(concertNameFor(w) ?? 'C'));
   // Any key the data leaves out goes last, round the circle of 4ths
-  return [...new Set([...keys, ...CYCLE_4THS])];
-})();
+  const order = [...new Set([...keys, ...CYCLE_4THS])];
+  keyOrders.set(player().instrument, order);
+  return order;
+}
 
 export type KeyStatus = 'learned' | 'almost' | 'started' | 'new';
 
@@ -376,7 +381,7 @@ export function patternSession(
   const today = opts.today ?? localDateKey(new Date(), opts.timeZone);
   const pattern = opts.pattern ?? rows[0]?.pattern;
   const target = pattern ? patternTarget(pattern).bpm : 100;
-  const order = KEY_ORDER;
+  const order = keyOrder();
   const byKey = new Map(rows.map(r => [r.writtenKey, r]));
   const status = (k: string) => keyStatus(byKey.get(storedKey(k)), target);
   const learned = order.filter(k => status(k) === 'learned');
@@ -436,7 +441,7 @@ export function recapDays(rows: { notion_id: string; key?: string | null; practi
   return out;
 }
 
-/** Written names for concert keys, e.g. ["Db", "Gb"] → ["E", "A"]. */
+/** Written names for concert keys, e.g. on alto ["G", "C"] → ["E", "A"]. */
 export const writtenNames = (keys: string[], minor = false) => keys.map(k => writtenKeyName(k, minor) ?? k);
 
 /** "II–V–I · In 3rds · keys E, A, D" — the next work on a pattern item. */

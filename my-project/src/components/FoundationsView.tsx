@@ -10,6 +10,7 @@ import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
 import { cn } from '@/lib/utils';
 import MusicNotation from '@/components/MusicNotation';
+import { concertPc, horn } from '@/lib/player';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { library, getConcept, linksFor, patternsFor, type Concept, type ConceptType, type Link } from '@/lib/library';
 import {
@@ -54,11 +55,10 @@ function octaveUp(n: NotationNote): NotationNote {
   return { ...n, chordSymbol: undefined, key: n.key.replace(/\/(\d+)$/, (_, o) => `/${Number(o) + 1}`) };
 }
 
-// Keys offered in the picker, as written for Eb alto (what you read and finger).
-// The spelling helpers take a concert root, so convert: written is a major 6th
-// above concert, i.e. concert = written key 3 steps further round this list.
+// Keys offered in the picker, as written (what you read and finger). The spelling helpers take
+// a concert root, so convert.
 const WRITTEN_KEYS = CONCERT_KEYS;
-const concertFor = (writtenKey: string) => CONCERT_KEYS[(WRITTEN_KEYS.indexOf(writtenKey) + 3) % 12];
+const concertFor = (writtenKey: string) => CONCERT_KEYS[concertPc(WRITTEN_KEYS.indexOf(writtenKey))];
 
 type KeyView = {
   keyLabel: string; // "A Dorian"
@@ -68,7 +68,7 @@ type KeyView = {
   chords?: { numeral: string; symbol: string }[]; // progressions
 };
 
-// The concept's actual notes in the chosen key, in written alto pitch only.
+// The concept's actual notes in the chosen key, in written pitch only.
 function keyViewFor(c: Concept, writtenKey: string): KeyView | null {
   const concertKey = concertFor(writtenKey);
   const shortName = c.name.split(' (')[0];
@@ -283,7 +283,7 @@ export default function FoundationsView({
               {keyView && (
                 <section className="flex flex-col gap-2">
                   <h3>Notes to play</h3>
-                  <div className="flex flex-wrap gap-1" role="group" aria-label="Key (Eb alto)">
+                  <div className="flex flex-wrap gap-1" role="group" aria-label={`Key (${horn().key} ${horn().short})`}>
                     {WRITTEN_KEYS.map(k => (
                       <Button
                         key={k}

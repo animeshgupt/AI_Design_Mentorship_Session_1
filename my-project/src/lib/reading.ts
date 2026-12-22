@@ -1,5 +1,5 @@
 // Reading speed: single notes on the staff, one after another, against the clock. You play each
-// one on the horn (the mic hears it) or tap its name. Written pitch for Eb alto; pitch class only,
+// one on the horn (the mic hears it) or tap its name. Written pitch; pitch class only,
 // so any octave you play counts. Client-safe (no Supabase here).
 
 import { noteAt, notePosition, type NotationNote } from './notation';
@@ -18,7 +18,7 @@ export function readingName(n: NotationNote): string {
 export const readingPc = (n: NotationNote) => ((notePosition(n).absolute % 12) + 12) % 12;
 
 /**
- * `n` notes from written C4 up to C6 (the alto's middle two octaves), about a third with a sharp
+ * `n` notes from written C4 up to C6 (a saxophone's middle two octaves), about a third with a sharp
  * or flat, never the same note twice in a row, never E#, B#, Fb or Cb. The same seed gives the
  * same notes.
  */

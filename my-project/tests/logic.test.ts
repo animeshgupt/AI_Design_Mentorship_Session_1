@@ -7,7 +7,7 @@ import { library, ladderFor } from '@/lib/library';
 import { notePosition, writtenKeyName } from '@/lib/notation';
 import {
   CYCLE_4THS,
-  KEY_ORDER,
+  keyOrder,
   NEW_KEYS_PER_DAY,
   keyStatus,
   nextRamp,
@@ -18,6 +18,8 @@ import {
   type PatternKeyRow,
 } from '@/lib/patternCoach';
 import { pickFocusGoal, upcomingFocus, goalLadder, type GoalProgress } from '@/lib/goals';
+
+const KEY_ORDER = keyOrder();
 
 const accidentals = (keys: string[]) => keys.map(k => /^[a-g](#{1,2}|b{1,2})?\//.exec(k)![1] ?? '');
 

@@ -1,15 +1,17 @@
 // Hearing the note you play on the horn: pitch detection from the mic, and turning a concert
-// pitch into the alto's written note. Pure functions, so they can be tested without a mic.
+// pitch into the player's written note. No audio here, so it can be tested without a mic.
 //
 // Detection is McLeod's normalised square difference (NSDF): it finds the period of a sound
 // even when, as on a sax, the overtones are louder than the fundamental. Octave mistakes don't
 // matter here: answers are compared by pitch class (any octave of F# is F#).
 
+import { horn, writtenPc } from './player';
+
 /** Concert MIDI note number for a frequency (A4 = 440 Hz = 69), not rounded. */
 export const hzToMidi = (hz: number) => 69 + 12 * Math.log2(hz / 440);
 
-/** The alto's written pitch class (C = 0) for a concert MIDI note: written is a major 6th up. */
-export const writtenPcOf = (concertMidi: number) => (((Math.round(concertMidi) + 9) % 12) + 12) % 12;
+/** The player's written pitch class (C = 0) for a concert MIDI note. */
+export const writtenPcOf = (concertMidi: number) => writtenPc(Math.round(concertMidi));
 
 const NATURAL: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** Pitch class of a note name like "F#", "Bb" or "C", or null. */
@@ -29,10 +31,10 @@ export type PitchOptions = { minHz?: number; maxHz?: number; minRms?: number; cl
 
 /**
  * The pitch of one frame of audio in Hz, or null when it's too quiet or not a clear note.
- * Defaults cover the alto from low Bb to altissimo (concert Db3 ≈ 139 Hz up to ~1100 Hz).
+ * Defaults cover the player's horn from low Bb to altissimo (up to ~1100 Hz on alto).
  */
 export function detectPitch(buf: Float32Array, sampleRate: number, opts: PitchOptions = {}): number | null {
-  const { minHz = 100, maxHz = 1400, minRms = 0.01, clarity = 0.8 } = opts;
+  const { minHz = horn().minHz, maxHz = 1400, minRms = 0.01, clarity = 0.8 } = opts;
   const n = buf.length;
   let energy = 0;
   for (let i = 0; i < n; i++) energy += buf[i] * buf[i];

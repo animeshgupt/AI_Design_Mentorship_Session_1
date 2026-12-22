@@ -7,15 +7,14 @@
 // to session_log as "routine:assignment:<id>:<concert key>", and progress is read back from there.
 
 import { concertNameFor, notePosition, spellFormula, writtenKeyName, type NotationData, type NotationNote } from './notation';
-import { cycleKey, KEY_ORDER } from './patternCoach';
+import { cycleKey, keyOrder } from './patternCoach';
+import { player, soundingMidi } from './player';
 import { routineId } from './routine';
 
 /** The most teacher's work one session holds, so it never crowds out the goal. */
 export const MAX_BLOCK_MINUTES = 15;
 export const MAX_MINUTES_PER_KEY = 10;
 export const MAX_STEPS = 4;
-/** Your lesson day (Thursday): the default "by when". Matches HomeWidgets' WEEKLY_TARGET. */
-export const LESSON_WEEKDAY = 4;
 
 export type Split = 'spread' | 'all';
 export type Shape = 'upDown' | 'asWritten';
@@ -50,10 +49,10 @@ const parseDay = (d: string) => {
 const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const daysBetween = (a: string, b: string) => Math.round((parseDay(b) - parseDay(a)) / 86_400_000);
 
-/** The next lesson after today (a lesson today counts as done: next week's). */
-export function nextLesson(today: string, weekday = LESSON_WEEKDAY): string {
+/** The next lesson after today (a lesson today counts as done: next week's); no lessons, a week from today. */
+export function nextLesson(today: string, weekday = player().lessonDay): string {
   const now = parseDay(today);
-  const ahead = (weekday - new Date(now).getUTCDay() + 7) % 7 || 7;
+  const ahead = weekday === null ? 7 : (weekday - new Date(now).getUTCDay() + 7) % 7 || 7;
   return dayKey(now + ahead * 86_400_000);
 }
 
@@ -72,8 +71,8 @@ export function keyLabel(concertKey: string, _formula?: string | null): string {
   return writtenKeyName(concertKey) ?? concertKey;
 }
 
-/** All 12, easiest → hardest on alto (the pattern coach's order). */
-export const ALL_KEYS = KEY_ORDER;
+/** All 12, easiest → hardest (the pattern coach's order). */
+export const allKeys = keyOrder;
 
 // ─── Checking the coach's draft ───────────────────────────────────────────────
 
@@ -111,7 +110,7 @@ export function normalizeDraft(
   const formula = cleanFormula(input.formula);
 
   let keys: string[] = [];
-  if (input.allKeys === true) keys = [...ALL_KEYS];
+  if (input.allKeys === true) keys = [...allKeys()];
   else if (Array.isArray(input.keys)) {
     const named = input.keys.map(k =>
       typeof k !== 'string' ? null : opts.concertKeys ? (/^[A-G](b|#)?$/.test(k) && concertNameFor(writtenKeyName(k) ?? '') ? cycleKey(k) : null) : concertFromWritten(k)
@@ -214,8 +213,8 @@ export function playsOf(rows: { notion_id: string; practiced_at: string }[], id:
 
 // ─── Notation ─────────────────────────────────────────────────────────────────
 
-const ALTO_LOW = 3 * 12 + 10; // written Bb3
-const ALTO_HIGH = 6 * 12 + 5; // written F6
+const SAX_LOW = 3 * 12 + 10; // written Bb3
+const SAX_HIGH = 6 * 12 + 5; // written F6
 const shiftOctave = (n: NotationNote, by: number): NotationNote => ({ ...n, key: n.key.replace(/\/(\d+)$/, (_, o) => `/${Number(o) + by}`) });
 
 /**
@@ -231,8 +230,8 @@ export function assignmentNotation(formula: string, concertKey: string, shape: S
   const abs = notes.map(n => notePosition(n).absolute);
   const lo = Math.min(...abs);
   const hi = Math.max(...abs);
-  if (lo < ALTO_LOW && hi + 12 <= ALTO_HIGH) notes = notes.map(n => shiftOctave(n, 1));
-  else if (hi > ALTO_HIGH && lo - 12 >= ALTO_LOW) notes = notes.map(n => shiftOctave(n, -1));
+  if (lo < SAX_LOW && hi + 12 <= SAX_HIGH) notes = notes.map(n => shiftOctave(n, 1));
+  else if (hi > SAX_HIGH && lo - 12 >= SAX_LOW) notes = notes.map(n => shiftOctave(n, -1));
   return {
     lines: [{ notes }],
     concertLabel: '',
@@ -244,8 +243,8 @@ export function assignmentNotation(formula: string, concertKey: string, shape: S
 export const ASSIGNMENT_TARGET_BPM = 100;
 /** What a scored key is filed under, where the pattern coach has its pattern's id. */
 export const ASSIGNMENT_PATTERN = 'assignment';
-/** The staff's notes as concert MIDI, in order: written absolute (C4 = 48) → +12 → −9 for Eb alto. */
-export const assignmentMidi = (n: NotationData): number[] => n.lines.flatMap(l => l.notes.map(x => notePosition(x).absolute + 3));
+/** The staff's notes as concert MIDI, in order. */
+export const assignmentMidi = (n: NotationData): number[] => n.lines.flatMap(l => l.notes.map(x => soundingMidi(notePosition(x).absolute)));
 
 /**
  * What the session player needs to show an assignment card. `keys` (concert, in playing order)

@@ -62,12 +62,12 @@ export const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, proc
   global: { fetch: fetchAsPerson },
 });
 
-/** Everyone with an account, for scheduled work only. */
-export async function everyone(): Promise<string[]> {
+/** Everyone's row in `people`, for scheduled work only. */
+export async function everyone(columns: string): Promise<unknown[]> {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data, error } = await admin.from('people').select('id');
+  const { data, error } = await admin.from('people').select(columns);
   if (error) throw new Error(error.message);
-  return (data ?? []).map(p => p.id as string);
+  return data ?? [];
 }

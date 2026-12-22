@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { markQuizDay, practiceRound, quizOverview, saveQuizAnswer, todaysQuiz } from '@/lib/quizStore';
 import { parseDateKey, userDay } from '@/lib/dates';
 import { SECTIONS, type QuizSection } from '@/lib/quiz';
+import { withPlayer } from '@/lib/playerServer';
 
 // The quiz.
 //   GET  ?today=YYYY-MM-DD&round=0                 → today's daily cards (round 1, 2… for "One more round")
@@ -10,7 +11,7 @@ import { SECTIONS, type QuizSection } from '@/lib/quiz';
 //   POST { key, right, today, practice? }          → saves the answer and returns when the card is due next
 //   POST { finished: { cards, correct }, today }    → today's set is done: records the day, returns the streak
 
-export async function GET(req: NextRequest) {
+export const GET = withPlayer(async (req: NextRequest) => {
   const q = req.nextUrl.searchParams;
   const today = parseDateKey(q.get('today')) ?? userDay(req).today;
   const round = Math.max(0, Math.min(50, Number(q.get('round')) || 0));
@@ -26,9 +27,9 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not load the quiz' }, { status: 500 });
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   const body: { key?: string; right?: boolean; today?: string; practice?: boolean; finished?: { cards?: number; correct?: number } } = await req.json().catch(() => ({}));
   if (body.finished) {
     const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 0);
@@ -48,4 +49,4 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not save the answer' }, { status: 500 });
   }
-}
+});

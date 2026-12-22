@@ -9,8 +9,10 @@ import { goals } from './helpers';
 import * as quizRoute from '@/app/api/quiz/route';
 import { addDays, buildCard, candidateKeys, streakOf, generalKeys, practiceMix, sectionOf, sectionStats, SECTIONS, tuneCadences, type QuizCard, type QuizRow } from '@/lib/quiz';
 import { concertNameFor, notePosition } from '@/lib/notation';
-import { cycleKey, KEY_ORDER, storedKey } from '@/lib/patternCoach';
+import { cycleKey, keyOrder, storedKey } from '@/lib/patternCoach';
 import { findTune } from '@/lib/tunesStore';
+
+const KEY_ORDER = keyOrder();
 
 beforeEach(() => resetAll());
 

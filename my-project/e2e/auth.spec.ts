@@ -2,7 +2,7 @@
 // account needs the fake Supabase (a local run); on a deployment those tests are skipped, because
 // a test can't sign in to Google. Nothing here writes data.
 
-import { test, expect, ON_FAKE_SUPABASE, sessionCookies } from './support/test';
+import { test, expect, ON_FAKE_SUPABASE, openAccount, sessionCookies } from './support/test';
 
 const google = (page: import('@playwright/test').Page) => page.getByRole('link', { name: 'Continue with Google' });
 
@@ -99,9 +99,9 @@ test.describe('signed out', () => {
       expect(await goals()).toContain('autumn-leaves');
       await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some(k => k.includes('jazz-coach:brief:')))).toBe(true);
 
-      await page.getByRole('button', { name: 'Account' }).click();
-      await expect(page.getByRole('heading', { name: 'Test Player' })).toBeVisible();
-      await page.getByRole('button', { name: 'Sign out' }).click();
+      await openAccount(page);
+      await expect(page.getByLabel('Name')).toHaveValue('Test Player');
+      await page.getByRole('button', { name: 'Log out' }).click();
       await expect(page).toHaveURL(/\/login/);
       await page.goto('/');
       await expect(page).toHaveURL(/\/login/);

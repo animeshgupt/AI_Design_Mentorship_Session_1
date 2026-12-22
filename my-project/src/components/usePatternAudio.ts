@@ -1,12 +1,12 @@
 'use client';
 
-// The sound for a scored run (pattern coach, teacher's work, tune steps): the line on alto sax
+// The sound for a scored run (pattern coach, teacher's work, tune steps): the line on sax
 // samples, and count-in clicks to play along with.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadSax, playSaxNote } from '@/lib/saxSampler';
 
-// ─── Playback: alto sax samples and a click, scheduled with Web Audio ─────────────
+// ─── Playback: sax samples and a click, scheduled with Web Audio ─────────────
 
 /** `samples: false` for clicks only: the sax samples aren't fetched. */
 export function usePatternAudio({ samples = true } = {}) {

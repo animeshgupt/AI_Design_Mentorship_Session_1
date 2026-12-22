@@ -10,6 +10,7 @@ import { getPattern } from '@/lib/library';
 import { parseDateKey, userDay } from '@/lib/dates';
 import { isVirtualId } from '@/lib/routine';
 import { parseCardId } from '@/lib/assignments';
+import { withPlayer } from '@/lib/playerServer';
 
 export type SessionItem = {
   id: string;
@@ -26,7 +27,7 @@ function lowestRating(cards: SessionItem[]): number {
   return rated.length ? Math.min(...rated) : 0;
 }
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   const body: { items: SessionItem[]; practicedAt?: string } = await req.json();
   const { items } = body;
   // The browser's local date — the server runs in UTC and would log evening sessions as tomorrow
@@ -152,4 +153,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ success: true, updated: items.length, advancedPatterns });
-}
+});

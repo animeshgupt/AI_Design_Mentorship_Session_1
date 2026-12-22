@@ -7,10 +7,12 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
+import { usePracticeDays } from '@/components/usePracticeDays';
+import { player } from '@/lib/player';
 
-// Weekly target from the home-overview ideation (6 days/week, Thursday is the lesson, 30–40 min/day).
-// Hard-coded until the Settings tab exists — this is the one place to change it.
-export const WEEKLY_TARGET = { days: 6, minMinutes: 180, maxMinutes: 240, lessonWeekday: 4 /* Thu */ };
+// From the home-overview ideation: 30–40 minutes a day, on the days a week you mean to practise.
+// The lesson day comes from your profile.
+const DAILY_TARGET = { min: 30, max: 40 };
 
 export type SessionRow = { topic: string; minutesPracticed: number; selfRating: number; practicedAt: string };
 
@@ -94,6 +96,7 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
   const monday = new Date(today);
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
 
+  const [targetDays] = usePracticeDays();
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
@@ -102,17 +105,17 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
       key,
       label: d.toLocaleDateString(undefined, { weekday: 'short' }),
       minutes: data.dailyMinutes[key] ?? 0,
-      isLesson: d.getDay() === WEEKLY_TARGET.lessonWeekday,
+      isLesson: d.getDay() === player().lessonDay,
       isToday: key === toDateKey(today),
       isFuture: d > today,
     };
   });
 
   const weekMinutes = days.reduce((s, d) => s + d.minutes, 0);
-  const daysPracticed = days.filter(d => d.minutes > 0 && !d.isLesson).length;
-  const dailyTarget = Math.round(WEEKLY_TARGET.minMinutes / WEEKLY_TARGET.days); // 30
+  // The lesson day is a day off, unless you mean to practise every day
+  const daysPracticed = days.filter(d => d.minutes > 0 && (!d.isLesson || targetDays === 7)).length;
   // Headroom above the tallest bar (or the target line) so value labels never clip.
-  const chartMax = Math.max(dailyTarget * 1.5, ...days.map(d => d.minutes)) * 1.15;
+  const chartMax = Math.max(DAILY_TARGET.min * 1.5, ...days.map(d => d.minutes)) * 1.15;
   const pct = (m: number) => `${(m / chartMax) * 100}%`;
 
   return (
@@ -122,13 +125,13 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
       className={className}
       action={
         <span className="text-xs text-muted-foreground tabular-nums">
-          {daysPracticed}/{WEEKLY_TARGET.days} days
+          {daysPracticed}/{targetDays} days
         </span>
       }
     >
       <p className="text-sm text-muted-foreground">
         <span className="text-2xl font-semibold text-foreground tabular-nums">{weekMinutes}</span> of{' '}
-        {WEEKLY_TARGET.minMinutes}–{WEEKLY_TARGET.maxMinutes} min
+        {DAILY_TARGET.min * targetDays}–{DAILY_TARGET.max * targetDays} min
       </p>
 
       {/* The graph is the widget: minutes per day against the daily target line */}
@@ -138,10 +141,10 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
           <li
             aria-hidden
             className="pointer-events-none absolute inset-x-0 border-t border-dashed border-primary/50"
-            style={{ bottom: pct(dailyTarget) }}
+            style={{ bottom: pct(DAILY_TARGET.min) }}
           >
             <span className="absolute -top-5 right-0 bg-card pl-1 text-xs text-muted-foreground">
-              {dailyTarget} min
+              {DAILY_TARGET.min} min
             </span>
           </li>
 
@@ -171,7 +174,7 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
                     className={cn(
                       'w-full max-w-12 rounded-t-md transition-[height] duration-500 ease-out',
                       d.minutes > 0
-                        ? d.minutes >= dailyTarget
+                        ? d.minutes >= DAILY_TARGET.min
                           ? 'bg-primary'
                           : 'bg-primary/60'
                         : 'h-1 rounded-md bg-muted'

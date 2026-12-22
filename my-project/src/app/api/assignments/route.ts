@@ -7,10 +7,11 @@ import { deleteAssignment, fetchAssignments, insertAssignment, setAssignmentStat
 import { normalizeDraft, playsOf, todayShare } from '@/lib/assignments';
 import { fetchSessionLog } from '@/lib/sessionLog';
 import { parseDateKey, userDay } from '@/lib/dates';
+import { withPlayer } from '@/lib/playerServer';
 
 const fail = (err: unknown, status = 500) => NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status });
 
-export async function GET(req: NextRequest) {
+export const GET = withPlayer(async (req: NextRequest) => {
   try {
     const today = parseDateKey(req.nextUrl.searchParams.get('today')) ?? userDay(req).today;
     const { configured, assignments } = await fetchAssignments();
@@ -23,9 +24,9 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   try {
     const body = await req.json();
     const today = parseDateKey(body.today) ?? userDay(req).today;
@@ -39,9 +40,9 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function PATCH(req: NextRequest) {
+export const PATCH = withPlayer(async (req: NextRequest) => {
   try {
     const { id, status } = await req.json();
     if (typeof id !== 'string' || (status !== 'active' && status !== 'done')) return fail(new Error('Bad request'), 400);
@@ -50,9 +51,9 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function DELETE(req: NextRequest) {
+export const DELETE = withPlayer(async (req: NextRequest) => {
   try {
     const { id } = await req.json();
     if (typeof id !== 'string') return fail(new Error('Bad request'), 400);
@@ -61,4 +62,4 @@ export async function DELETE(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});

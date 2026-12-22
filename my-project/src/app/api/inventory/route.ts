@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { addPracticeItem, archivePracticeItem, fetchPracticeLog, updatePracticeItem, type ItemFields } from '@/lib/notion';
 import { getConcept, getPattern } from '@/lib/library';
 import { MAX_BLOCK_MINUTES } from '@/lib/assignments';
+import { withPlayer } from '@/lib/playerServer';
 
 // Practice items (the Practice Log, in Supabase). GET all; POST { topic, ...fields } adds one;
 // PATCH { id, ...fields } edits one; DELETE { id } archives it (kept, restorable).
@@ -26,16 +27,16 @@ function check(f: ItemFields): string | null {
 
 const clean = (f: ItemFields): ItemFields => ({ ...f, topic: f.topic?.trim(), notes: f.notes?.trim() });
 
-export async function GET() {
+export const GET = withPlayer(async () => {
   try {
     const log = await fetchPracticeLog();
     return NextResponse.json({ log });
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   const body: ItemFields = await req.json();
   // Teacher's work goes through the Coach chat (broken down by key, confirmed before saving)
   const bad =
@@ -51,9 +52,9 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function PATCH(req: NextRequest) {
+export const PATCH = withPlayer(async (req: NextRequest) => {
   const { id, ...fields }: ItemFields & { id?: string } = await req.json();
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
   const bad = check(fields);
@@ -64,9 +65,9 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function DELETE(req: NextRequest) {
+export const DELETE = withPlayer(async (req: NextRequest) => {
   const { id }: { id?: string } = await req.json();
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
   try {
@@ -75,4 +76,4 @@ export async function DELETE(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});

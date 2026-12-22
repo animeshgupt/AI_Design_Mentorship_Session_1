@@ -114,3 +114,11 @@ test.describe('in the evening, west of UTC', () => {
     expect(cookies[0]).toContain('time-zone=America%2FChicago');
   });
 });
+
+test("the month's coach is used up: a plain plan, and when the coach is back", async ({ page, api }) => {
+  const paused = "You've used this month's coach. It's back on January 1. Everything else still works.";
+  api.on('GET /api/generate-brief', { body: { ...sampleBrief(api.log), coachPaused: paused } });
+  await page.goto('/');
+  await expect(session(page).getByText(paused)).toBeVisible();
+  await expect(session(page).getByText('3 items')).toBeVisible();
+});

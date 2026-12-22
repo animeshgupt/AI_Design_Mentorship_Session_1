@@ -12,10 +12,12 @@ import * as goalsRoute from '@/app/api/goals/route';
 import * as logRoute from '@/app/api/session-log/route';
 import * as assignmentsRoute from '@/app/api/assignments/route';
 import { addDays, daysBetween, localDateKey, userDay } from '@/lib/dates';
-import { KEY_ORDER, patternSession, storedKey } from '@/lib/patternCoach';
+import { keyOrder, patternSession, storedKey } from '@/lib/patternCoach';
 import { ladderState, WHOLE } from '@/lib/tuneLadder';
 import { pickFocusGoal, type GoalProgress } from '@/lib/goals';
 import { findTune } from '@/lib/tunesStore';
+
+const KEY_ORDER = keyOrder();
 
 const EVENING = new Date('2026-12-22T01:00:00Z');
 const CHICAGO = { today: '2026-12-21', timeZone: 'America/Chicago' };

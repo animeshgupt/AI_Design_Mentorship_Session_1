@@ -3,19 +3,20 @@ import { fetchProgress, setRungDone } from '@/lib/tuneProgress';
 import { ladderState, rungOf } from '@/lib/tuneLadder';
 import { findTune } from '@/lib/tunesStore';
 import { fetchGoals, markGoalDone } from '@/lib/goals';
+import { withPlayer } from '@/lib/playerServer';
 
 // The tune learning ladder. GET ?tuneId= → { configured, rows }.
 // POST { tuneId, startBar, endBar, rung, done } → { configured, finished }. When the last rung
 // is done, the tune's goal moves to Done (it then comes back for spaced reviews).
-export async function GET(req: NextRequest) {
+export const GET = withPlayer(async (req: NextRequest) => {
   try {
     return NextResponse.json(await fetchProgress(req.nextUrl.searchParams.get('tuneId') ?? undefined));
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not load progress' }, { status: 500 });
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   try {
     const b = await req.json();
     const startBar = Number(b.startBar);
@@ -46,4 +47,4 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not save' }, { status: 500 });
   }
-}
+});

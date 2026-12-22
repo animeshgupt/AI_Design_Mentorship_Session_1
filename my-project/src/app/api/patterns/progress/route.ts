@@ -5,6 +5,7 @@ import { fetchGoals, goalItems, markGoalDone } from '@/lib/goals';
 import { fetchPracticeLog } from '@/lib/notion';
 import { ASSIGNMENT_PATTERN } from '@/lib/assignments';
 import { KEYS_TOTAL } from '@/lib/patternCoach';
+import { withPlayer } from '@/lib/playerServer';
 
 /**
  * A key just reached its target: if that finishes a skill goal (its finish pattern now learned in
@@ -35,15 +36,15 @@ async function finishGoal(itemId: string, pattern: string) {
 // Teacher's work keeps its keys here too, with pattern "assignment".
 // POST { itemId, pattern, writtenKey, bestBpm, reachedTarget } → { configured, finished? }:
 // finished when that key completes a skill goal that ends at this pattern.
-export async function GET(req: NextRequest) {
+export const GET = withPlayer(async (req: NextRequest) => {
   try {
     return NextResponse.json(await fetchPatternProgress(req.nextUrl.searchParams.get('itemId') ?? undefined));
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not load progress' }, { status: 500 });
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   try {
     const b = await req.json();
     const bestBpm = Number(b.bestBpm);
@@ -64,4 +65,4 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not save' }, { status: 500 });
   }
-}
+});

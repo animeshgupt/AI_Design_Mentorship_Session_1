@@ -3,11 +3,12 @@ import { afterRung, loadCoachContext, proposalOf, saveDecisions } from '@/lib/co
 import { decisionViews, rungStep, withTimeout } from '@/lib/coach/apply';
 import { userDay } from '@/lib/dates';
 import type { Proposal } from '@/lib/coach/tools';
+import { withPlayer } from '@/lib/playerServer';
 
 // After a low rating or a finished step: at most one suggestion for the rest of today.
 // Body: { goalId | itemId | tuneId, rating, notes? } → { suggestion: { label, reason, proposal, step? } | null }.
 // Accepting it: { accept: decision } saves it as applied.
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   try {
     const body = await req.json();
     if (body.accept) {
@@ -32,4 +33,4 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
-}
+});

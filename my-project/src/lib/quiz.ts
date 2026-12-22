@@ -1,8 +1,8 @@
 // The quiz: short multiple-choice cards in three sections, made in code from the library, your
 // active goals and this week's practice. No model involved. Client-safe (no Supabase here).
 //
-// Every name is in WRITTEN pitch for Eb alto: the key you read, never the concert label.
-// Sounds play at concert pitch, like "Hear it" in the pattern coach (written − a major 6th).
+// Every name is in WRITTEN pitch for the player's horn: the key you read, never the concert label.
+// Sounds play at concert pitch, like "Hear it" in the pattern coach (see player.ts).
 //
 // A card is identified by its key, and the same key always makes the same card.
 //   Notation:  note:<note><octave> · ivl:<root>:<interval>:<m|h> · name:<concept>:<root>
@@ -14,9 +14,10 @@
 // Spacing (Leitner): right moves a card up 1 → 3 → 7 → 21 → 60 days; wrong sends it back to 1.
 
 import { getConcept, library } from './library';
+import { horn, soundingMidi } from './player';
 import { concertNameFor, noteAt, notePosition, progressionRoots, spellFormula, type NotationLine, type NotationNote } from './notation';
 import { writtenChord } from './chords';
-import { KEY_ORDER, patternLine } from './patternCoach';
+import { keyOrder, patternLine } from './patternCoach';
 import { pcOfName } from './pitch';
 import { addDays } from './dates';
 
@@ -95,8 +96,9 @@ const CHORD_SCALE: Record<string, string> = { maj7: 'major', six: 'major', dom7:
 const label = (conceptId: string) => getConcept(conceptId)?.name ?? conceptId;
 const chordSymbol = (writtenRoot: string, chordId: string) => `${writtenRoot}${CHORD_SUFFIX[chordId] ?? ''}`;
 const line = (notes: NotationNote[], extra: Partial<NotationLine> = {}): NotationLine => ({ notes, ...extra });
-/** Written note → concert MIDI (written absolute C4 = 48 → MIDI +12 → concert −9). */
-const concertMidi = (n: NotationNote) => notePosition(n).absolute + 3;
+/** Written note → the concert MIDI note that sounds. */
+const concertMidi = (n: NotationNote) => soundingMidi(notePosition(n).absolute);
+const writtenFor = () => `written for ${horn().short}`;
 
 /** A concept's notes from a written root, spelled in written pitch (root in octave 4). */
 function spelled(conceptId: string, writtenRoot: string) {
@@ -172,17 +174,16 @@ export const NOTE_PAD = ['C', 'C#/Db', 'D', 'D#/Eb', 'E', 'F', 'F#/Gb', 'G', 'G#
 function singleNote(writtenName: string): Body | null {
   const pc = pcOfName(writtenName);
   if (pc == null) return null;
-  // Concert pitch between G3 and F#4: the middle of the alto's sound
-  const concertPc = (pc + 3) % 12;
-  const note = 55 + ((concertPc - 7 + 12) % 12);
+  // Written between E4 and D#5: the middle of the horn's sound
+  const note = soundingMidi(52 + ((pc - 4 + 12) % 12));
   const label = NOTE_PAD[pc];
   return {
     topic: `Hear ${label}`,
-    prompt: 'Which note is this? (written for alto)',
+    prompt: `Which note is this? (${writtenFor()})`,
     options: NOTE_PAD,
     answer: pc,
     optionPcs: NOTE_PAD.map((_, i) => i),
-    explain: `It was ${label} (written for alto).`,
+    explain: `It was ${label} (${writtenFor()}).`,
     audio: { groups: [[note]], step: 1.2 },
   };
 }
@@ -208,7 +209,7 @@ function progressionIn(progId: string, writtenKey: string) {
   return { concept, tonic: roots.writtenTonic, minor, chords: chords as { symbol: string; notes: NotationNote[] }[] };
 }
 
-// Written Gb is concert Bbb: progressions only need the pitch, so name it plainly (A)
+// On alto, written Gb is concert Bbb: progressions only need the pitch, so name it plainly (A)
 const PLAIN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 function plainConcert(written: string): string | null {
   const c = concertNameFor(written);
@@ -291,7 +292,7 @@ function buildBody(key: string, tunes: Record<string, TuneForQuiz>): Body | null
     const ok = (n: string) => !['E#', 'B#', 'Fb', 'Cb'].includes(n);
     const wrong = [m[2] ? m[1] : m[1] + (hash(key) % 2 ? '#' : 'b'), letter(1) + (m[2] ?? ''), letter(-1) + (m[2] ?? ''), letter(2), letter(-2)].filter(ok);
     const c4 = choices(key, name, wrong);
-    return c4 && { topic: `Read ${name}`, prompt: 'Which note is this? (written for alto)', ...c4, explain: `That's ${name}.`, staff: [line([note])], optionPcs: c4.options.map(o => pcOfName(o) ?? -1) };
+    return c4 && { topic: `Read ${name}`, prompt: `Which note is this? (${writtenFor()})`, ...c4, explain: `That's ${name}.`, staff: [line([note])], optionPcs: c4.options.map(o => pcOfName(o) ?? -1) };
   }
   if (kind === 'ivl') {
     const concept = getConcept(b);
@@ -325,7 +326,7 @@ function buildBody(key: string, tunes: Record<string, TuneForQuiz>): Body | null
     const what = `${s.writtenRoot} ${label(a)}`;
     const correct = s.names.join(' ');
     const c4 = choices(key, correct, rotate(nearMisses(s.names), key));
-    return c4 && { topic: `Spell ${what}`, prompt: `Which notes are in ${what}? (written for alto)`, ...c4, explain: `${what}: ${correct}` };
+    return c4 && { topic: `Spell ${what}`, prompt: `Which notes are in ${what}? (${writtenFor()})`, ...c4, explain: `${what}: ${correct}` };
   }
   if (kind === 'name') {
     const concept = getConcept(a);
@@ -483,7 +484,7 @@ function goalKeys(g: QuizGoal, w: Week): string[] {
   if (g.kind === 'skill' && g.conceptId) {
     const c = getConcept(g.conceptId);
     if (!c) return out;
-    const keys = w.keysThisWeek[g.id]?.length ? w.keysThisWeek[g.id] : [KEY_ORDER[0]];
+    const keys = w.keysThisWeek[g.id]?.length ? w.keysThisWeek[g.id] : [keyOrder()[0]];
     const patterns = w.patternsThisWeek?.[g.id]?.filter(p => SEQ_PATTERNS.includes(p)) ?? [];
     for (const k of keys) {
       if (c.type === 'progression') {
@@ -541,7 +542,7 @@ function interleave(lists: string[][]): string[] {
 }
 
 /** Cards for free practice: general theory and ear cards in a section, beyond your goals. */
-export function generalKeys(section: QuizSection, keys: string[] = KEY_ORDER.slice(0, 6)): string[] {
+export function generalKeys(section: QuizSection, keys: string[] = keyOrder().slice(0, 6)): string[] {
   const out: string[] = [];
   if (section === 'notation') {
     for (const oct of [4, 5]) for (const l of 'CDEFGAB') out.push(`note:${l}${oct}`);

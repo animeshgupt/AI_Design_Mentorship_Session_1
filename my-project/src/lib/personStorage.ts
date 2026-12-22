@@ -31,3 +31,8 @@ export const personStorage = {
   /** This person's keys, without the id. */
   keys: () => Object.keys(localStorage).filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length)),
 };
+
+/** Forget today's plan and any session in progress: they name keys for the saxophone you had before. */
+export function clearTodaysPlan() {
+  for (const k of personStorage.keys()) if (/^jazz-coach:(brief|session):/.test(k)) personStorage.removeItem(k);
+}

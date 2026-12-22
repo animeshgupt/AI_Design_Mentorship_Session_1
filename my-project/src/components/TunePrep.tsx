@@ -8,6 +8,7 @@ import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { getPattern } from '@/lib/library';
+import { player } from '@/lib/player';
 import type { PrepSuggestion } from '@/lib/tunePrep';
 import { badBars, chordText, parseChordText, type ChordSheet } from '@/lib/chordEntry';
 import { cn } from '@/lib/utils';
@@ -64,9 +65,9 @@ export function PrepPicker({
     return (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          {title} has no chord changes yet. Add them to get practice items.
+          {title} has no chord changes yet.{player().isOwner && ' Add them to get practice items.'}
         </p>
-        <ChordEntry tuneId={tuneId} onSaved={load} />
+        {player().isOwner && <ChordEntry tuneId={tuneId} onSaved={load} />}
       </div>
     );
   }

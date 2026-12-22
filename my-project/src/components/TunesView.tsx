@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getConcept } from '@/lib/library';
 import { ERA_LABEL, readableLabel, thumbnailUrl, tuneCatalog, tunes as catalogTunes, writtenKey, type Era, type Tune } from '@/lib/tunes';
+import { player } from '@/lib/player';
 import AddFromYouTube from '@/components/AddFromYouTube';
 import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
@@ -324,13 +325,15 @@ export default function TunesView({
                   </Button>
                 ))}
               </div>
-              <div className="sm:ml-auto">
-                <AddFromYouTube
-                  onAdded={id => {
-                    loadTunes().then(() => setSelectedId(id));
-                  }}
-                />
-              </div>
+              {player().isOwner && (
+                <div className="sm:ml-auto">
+                  <AddFromYouTube
+                    onAdded={id => {
+                      loadTunes().then(() => setSelectedId(id));
+                    }}
+                  />
+                </div>
+              )}
             </div>
             {visible.length === 0 ? (
               <p className="text-sm text-muted-foreground">No tunes match.</p>

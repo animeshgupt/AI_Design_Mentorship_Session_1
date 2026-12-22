@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpen, Disc3, GraduationCap, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ThemeToggle } from '@/components/theme-toggle';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import FoundationsView from '@/components/FoundationsView';
 import TunesView from '@/components/TunesView';
@@ -45,6 +44,7 @@ import { localDateKey, rememberTimeZone } from '@/lib/dates';
 import { clearSession, loadSession } from '@/lib/sessionProgress';
 import { personStorage, rememberPerson } from '@/lib/personStorage';
 import { AccountButton } from '@/components/AccountButton';
+import { setPlayer, type Player } from '@/lib/player';
 import type { Person } from '@/lib/people';
 
 type Mode = 'plan' | 'playing' | 'review';
@@ -123,6 +123,7 @@ type Brief = {
   focusLine?: { focus: string; slot: number; next: string | null; then: string | null } | null; // goals' turns
   edited?: boolean; // you changed it (minutes, order, removals, chat) — don't rebuild it silently
   coach?: { summary: string; decisions: CoachDecisionView[] } | null; // the adaptive coach's changes
+  coachPaused?: string; // this month's coach is used up: a plain plan, and this says when it's back
   goalCheck?: StaleGoal[]; // goals left out: their tune, skill or practice item is gone
   tunes?: TuneFacts; // which tunes have a recording and chords, for the pre-session check
 };
@@ -188,7 +189,8 @@ function briefAsPlanText(brief: Brief): string {
     .join('\n');
 }
 
-export default function PracticeApp({ person }: { person: Person }) {
+export default function PracticeApp({ person }: { person: Person & Player }) {
+  setPlayer(person); // before anything names a key: notes, sounds and the mic follow their horn
   // Before any child reads what this browser remembers. Not on the server, where people share the process
   useState(() => {
     if (typeof window !== 'undefined') rememberPerson(person);
@@ -200,7 +202,7 @@ export default function PracticeApp({ person }: { person: Person }) {
   );
 }
 
-function PracticeAppInner({ person }: { person: Person }) {
+function PracticeAppInner({ person }: { person: Person & Player }) {
   const { log: library, onGoalsChanged, refresh: refreshPractice } = usePracticeData();
   // Goals changed after today's plan was edited: offer to rebuild instead of discarding the edits
   const [goalsChanged, setGoalsChanged] = useState(false);
@@ -736,6 +738,7 @@ function PracticeAppInner({ person }: { person: Person }) {
             })}
           </ol>
 
+          {brief.coachPaused && <p className="text-sm text-muted-foreground">{brief.coachPaused}</p>}
           {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}
 
           {check && (
@@ -828,8 +831,7 @@ function PracticeAppInner({ person }: { person: Person }) {
           </nav>
         </div>
         <CoachToggle />
-        <ThemeToggle />
-        <AccountButton name={person.name} />
+        <AccountButton person={person} />
       </header>
 
       {/* Main area */}
@@ -841,7 +843,7 @@ function PracticeAppInner({ person }: { person: Person }) {
               <small><TodayDate /></small>
             </div>
 
-            {/* The weekly review that ran by itself before Thursday's lesson, for two days */}
+            {/* The weekly review that ran by itself before your lesson, for two days */}
             <WeeklyReviewToday className="md:col-span-2 xl:col-span-4" />
 
             {/* What you're working toward, then the session that serves it */}

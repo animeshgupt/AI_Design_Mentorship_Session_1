@@ -620,3 +620,13 @@
 
 **Next step:**
 - Ani signs in once on the live app, then run `20261225_people_required.sql`
+
+## 2026-12-22 — Profiles, tenor, the monthly cap and the account menu
+
+- First sign-in asks for name, saxophone and lesson; the account menu changes them, with practice days, dark mode and Log out
+- Tenor: written keys, chords, sounds, mic and the coach's wording follow the person's saxophone
+- $5 a month of Claude per friend; a weekly review before each person's own lesson
+- `20261226_profiles_and_coach_usage.sql` is on the test copy only
+
+**Next step:**
+- Ani tries it on the preview, then says yes to running that file on the live database, which has to happen before the merge

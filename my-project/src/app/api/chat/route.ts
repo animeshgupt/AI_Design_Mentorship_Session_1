@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
+import { CapReachedError, streamClaude } from '@/lib/spend';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { updateTopicFields } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
@@ -10,6 +11,7 @@ import { getConcept, library } from '@/lib/library';
 import { interpretAssignment } from '@/lib/assignmentCoach';
 import { looksLikePracticeWork, type AssignmentDraft } from '@/lib/assignments';
 import { parseDateKey, userDay } from '@/lib/dates';
+import { withPlayer } from '@/lib/playerServer';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -170,12 +172,10 @@ async function executeInventoryTool(
   return 'Unknown tool.';
 }
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   const { messages, log, plan, today: sentToday }: { messages: Message[]; log: PracticeLogEntry[]; plan: string; today?: string } =
     await req.json();
   const today = parseDateKey(sentToday) ?? userDay(req).today;
-
-  const client = new Anthropic();
 
   const logSummary = log
     .map(e => `- ${e.topic}: ${e.timesPracticed}x practiced, ${e.totalMinutes} min total, last practiced ${e.lastPracticed || 'unknown'}, rated ${e.selfRating}/5${e.notes ? ` (note: ${e.notes})` : ''}`)
@@ -205,7 +205,7 @@ For everything else: keep responses short and practical. They're in the middle o
         // Something to practise (degrees, a teacher's assignment): always the breakdown card. Left to
         // itself the chat model often just replied in text, so nothing was offered to save.
         const lastUser = [...messages].reverse().find(m => m.role === 'user')?.content ?? '';
-        const stream = client.messages.stream({
+        const stream = streamClaude('chat', {
           model: 'claude-haiku-4-5-20251001',
           max_tokens: 512,
           system,
@@ -297,7 +297,7 @@ For everything else: keep responses short and practical. They're in the middle o
             return;
           }
 
-          const followUp = client.messages.stream({
+          const followUp = streamClaude('chat', {
             model: 'claude-haiku-4-5-20251001',
             max_tokens: 256,
             system,
@@ -320,7 +320,7 @@ For everything else: keep responses short and practical. They're in the middle o
 
         controller.close();
       } catch (err: any) {
-        controller.enqueue(encode({ type: 'text', text: `Error: ${err.message}` }));
+        controller.enqueue(encode({ type: 'text', text: err instanceof CapReachedError ? err.message : `Error: ${err.message}` }));
         controller.close();
       }
     },
@@ -329,4 +329,4 @@ For everything else: keep responses short and practical. They're in the middle o
   return new Response(readable, {
     headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' },
   });
-}
+});

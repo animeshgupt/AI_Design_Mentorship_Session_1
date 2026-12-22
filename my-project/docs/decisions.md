@@ -515,3 +515,23 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: rename the hidden `jazz-coach:` keys that browsers store too
 - Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
+
+**Decision: Each person has one saxophone, and the code asks for it instead of being passed it** (2026-12-22)
+- Alternative: hand the instrument to every function that names a key; a second copy of the tenor data
+- Reason: the app stores concert keys and shows written ones, so only the shift, the sounds and the mic's lowest note differ. Dozens of functions name keys, and one forgotten argument would show alto notes to a tenor player
+- Implication: `src/lib/player.ts` holds who is playing. The browser sets it once; on the server a route that names keys must be wrapped in `withPlayer` (`playerServer.ts`), and a test fails if one isn't. Written fingerings, ranges and key order are the same on both
+
+**Decision: Each friend's use of Claude stops at $5 a calendar month** (2026-12-22)
+- Alternative: daily counts (3 plans, 40 chats), planned earlier
+- Reason: Ani asked for a $5 cap. Counts don't bound the cost, because a chat can cost ten times another
+- Implication: every Claude call goes through `src/lib/spend.ts`, which records its cost in `coach_usage`. At the cap the chat and coach stop with the date they're back, and the plan is built without Claude. Ani's account is recorded, not capped. The record can be added to but not changed or deleted by the person
+
+**Decision: The weekly review is written before each person's own lesson** (2026-12-22)
+- Alternative: one job at a fixed hour, or a paid Vercel plan with hourly jobs
+- Reason: Vercel's free plan runs a job once a day, some time within its hour
+- Implication: two daily jobs (10:00 and 15:00 UTC). Each writes the review for people whose lesson comes before the next job, so it is always ready, at most about 20 hours early. No lessons: Monday morning
+
+**Decision: Settings live in one account menu** (2026-12-22)
+- Alternative: a settings page; dark mode staying in the header
+- Reason: Ani asked for one menu with log out, dark mode, instrument, lesson day and time, and anything else that affects how the app is used
+- Implication: it also has the name and practice days a week. That number was 6 on Today and 5 in goal plans; it is now one number, 6 until changed. Instrument and lesson wait for Save, because a new instrument means a new plan

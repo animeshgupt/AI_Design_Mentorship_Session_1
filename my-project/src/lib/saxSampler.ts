@@ -1,19 +1,19 @@
-// Alto sax samples, one per concert note (public/sounds/alto-sax, Musyng Kite, CC BY-SA 3.0).
+// Alto and tenor sax samples, one per concert note (public/sounds, Musyng Kite, CC BY-SA 3.0).
 // Shared by the quiz and the pattern coach. Loaded once per page; notes outside the set use the
 // nearest sample pitched up or down, and a note not loaded yet falls back to a soft synth.
 // Browser only: it uses fetch and Web Audio.
 
-export const SAX_LOW = 46;
-export const SAX_HIGH = 86;
+import { horn } from './player';
 
 const buffers = new Map<number, AudioBuffer>();
 let loading: Promise<void> | null = null;
 
 /** Start (or reuse) loading the samples. Decoded buffers work in any later AudioContext. */
 export function loadSax(ctx: BaseAudioContext): Promise<void> {
+  const { folder, low, high } = horn().samples;
   loading ??= Promise.all(
-    Array.from({ length: SAX_HIGH - SAX_LOW + 1 }, (_, i) => SAX_LOW + i).map(m =>
-      fetch(`/sounds/alto-sax/${m}.mp3`)
+    Array.from({ length: high - low + 1 }, (_, i) => low + i).map(m =>
+      fetch(`/sounds/${folder}/${m}.mp3`)
         .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then(b => ctx.decodeAudioData(b))
         .then(buf => void buffers.set(m, buf))
@@ -36,7 +36,8 @@ export function playSaxNote(
   level = 1
 ): AudioScheduledSourceNode {
   const env = ctx.createGain();
-  const nearest = Math.max(SAX_LOW, Math.min(SAX_HIGH, Math.round(midi)));
+  const { low, high } = horn().samples;
+  const nearest = Math.max(low, Math.min(high, Math.round(midi)));
   const buf = buffers.get(nearest);
   if (buf) {
     // The sax: its own attack, held for the note's length, then a short release
