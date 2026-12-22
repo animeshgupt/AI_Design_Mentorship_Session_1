@@ -80,6 +80,21 @@ kept for the rest of the day, also after a refresh.
 | Empty | New user: Streak "No sessions yet", Last session "Nothing logged yet.", goal slots to add | ✓ |
 | Already practised today | Shows the recap, doesn't build a plan | ✓ |
 
+**On a phone** (`e2e/session-bar.spec.ts`) the Session tile is a bar pinned to the bottom of Today:
+minutes, items and goal on the left, Start on the right. Tap the summary → a sheet with the whole plan
+(the same content as the tile) → adjust, regenerate or start from there → close it to go back.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | The bar stays at the bottom while you scroll; Start opens the first item | ✓ |
+| Details | The sheet shows every item; changing minutes there updates the bar | ✓ |
+| Loading | The bar says Planning… | ✓ |
+| Error | "Couldn't build today's plan" with Try again on the bar | ✓ |
+| Half-done session | The bar says Item 2 of 3 and Resume | ✓ |
+| Already practised today | "Nice work today" and the minutes; the sheet has the recap | ✓ |
+| A goal's Practise now, with an edited plan | The sheet opens to ask before replacing it | ✓ |
+| iPad and laptop | No bar, the tile as before | ✓ |
+
 ## 3. Practice session · `e2e/practice-session.spec.ts`
 
 Start session → each item (timer, metronome, notation) → Done → rate items 1–5 if you like

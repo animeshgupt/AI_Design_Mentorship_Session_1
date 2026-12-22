@@ -465,3 +465,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the switch, on Today or in the Coach panel
 - Reason: Ani asked to remove both from the coach chat. Any single coach change can still be undone on the plan card, and Quiz has its own tab
 - Implication: a browser that had saved the switch as off now gets the coach too. `?coach=off` stays on the plan route as the baseline the tests compare against
+
+**Decision: On a phone, the session is a bar at the bottom of Today** (2026-12-22)
+- Alternative: keep the full Session tile in the page, under the goals
+- Reason: Ani asked for a bottom bar that starts the session or expands to show the details
+- Implication: below 640px `SessionBar.tsx` replaces the tile; its sheet renders the same content (`sessionBody` in `PracticeApp.tsx`), so a change to the tile shows in both. iPad and laptop are unchanged

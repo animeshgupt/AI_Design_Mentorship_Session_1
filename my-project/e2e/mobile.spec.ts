@@ -14,7 +14,7 @@ test('@mobile every top tab and button has a name a screen reader can say', asyn
 
 test('@mobile nothing on Today is wider than the screen', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('heading', { name: 'Long tones' }).waitFor();
+  await page.getByRole('button', { name: 'Start session' }).waitFor();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
@@ -29,7 +29,7 @@ test('@mobile start a session and reach the first item', async ({ page }) => {
 test('@mobile the main buttons are big enough to tap (44 px)', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'touch sizes only apply on touch screens');
   await page.goto('/');
-  await page.getByRole('heading', { name: 'Long tones' }).waitFor();
+  await page.getByRole('button', { name: 'Start session' }).waitFor();
   for (const b of [page.getByRole('button', { name: 'Start session' }), page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Library' })]) {
     const box = await b.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);

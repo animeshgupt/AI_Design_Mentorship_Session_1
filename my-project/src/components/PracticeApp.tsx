@@ -16,6 +16,8 @@ import { PracticeDataProvider, usePracticeData } from '@/components/PracticeData
 import { GoalCheckNotice } from '@/components/GoalCheckNotice';
 import type { StaleGoal } from '@/lib/goalCheck';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
+import SessionBar, { type SessionBarState } from '@/components/SessionBar';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import SessionTimeline from '@/components/SessionTimeline';
 import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
@@ -196,6 +198,8 @@ function PracticeAppInner() {
   const [pendingGoal, setPendingGoal] = useState<string | null>(null);
   // A session started earlier today and not yet logged (refresh, crash): offer to resume it
   const [savedSession, setSavedSession] = useState<{ at: number; of: number } | null>(null);
+  // Phone: the session is a bar at the bottom; this is its sheet with the details
+  const [sessionOpen, setSessionOpen] = useState(false);
   // The page's large title; when it scrolls under the top bar, the bar shows it small
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const [condensed, setCondensed] = useState(false);
@@ -514,12 +518,206 @@ function PracticeAppInner() {
   function practiceGoal(goalId: string) {
     setView('home');
     // Don't throw away a plan you've edited (or a session you've started) without asking
-    if ((brief?.edited || savedSession) && !loading) setPendingGoal(goalId);
-    else generateBrief(goalId);
+    if ((brief?.edited || savedSession) && !loading) {
+      setPendingGoal(goalId);
+      // On a phone the question is in the session sheet, so open it
+      if (window.matchMedia('(max-width: 639.98px)').matches) setSessionOpen(true);
+    } else generateBrief(goalId);
   }
 
+  function startSession() {
+    setSessionOpen(false);
+    setMode('playing');
+  }
+
+  const loggedToday = !!todayItems?.length && !showGenerator && !brief;
+
+  // The session's whole content: the tile on iPad and laptop, the sheet behind the bar on a phone
+  const sessionBody = loggedToday ? (
+    <TodayRecap
+      items={todayItems ?? []}
+      onGenerateAnother={() => {
+        setShowGenerator(true);
+        generateBrief();
+      }}
+    />
+  ) : (
+    <div className="flex flex-col gap-4">
+      {/* Fallback only — normally the plan builds itself. Shown if generation failed. */}
+      {!brief && !loading && autoState === 'done' && (
+        <div className="flex flex-col gap-4 py-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2>{error ? "Couldn't build today's plan" : 'Ready when you are'}</h2>
+            {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+          </div>
+          <Button size="lg" onClick={() => generateBrief()} className="shrink-0 pointer-coarse:h-11">
+            {error ? 'Try again' : 'Build today\'s plan'}
+          </Button>
+        </div>
+      )}
+      {(loading || (!brief && autoState === 'pending')) && (
+        <div className="flex flex-col gap-4" aria-live="polite" aria-busy="true">
+          <PlanLoader fresh={!!brief} />
+          {!brief && (
+            <>
+              <div className="h-3 w-full animate-pulse rounded-full bg-muted" />
+              <div className="grid gap-3 sm:grid-cols-2 lg:flex">
+                {[0, 1, 2, 3, 4].map(i => (
+                  <div key={i} className="h-32 animate-pulse rounded-inset bg-muted/60 lg:flex-1" />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {error && brief && <p className="text-sm text-destructive" role="alert">{error}</p>}
+      {pendingGoal && brief && !loading && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm" role="alert">
+          <span>
+            Rebuild today&apos;s plan around this goal? {savedSession ? 'Your session in progress' : 'Your edits'} will be lost.
+          </span>
+          <span className="flex gap-1">
+            <Button size="xs" onClick={() => generateBrief(pendingGoal)} className="pointer-coarse:h-11">
+              Replace plan
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setPendingGoal(null)} className="pointer-coarse:h-11">
+              Keep this plan
+            </Button>
+          </span>
+        </div>
+      )}
+      {goalsChanged && brief && !loading && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm">
+          <span>Your goals changed. Rebuild today&apos;s plan? Your edits will be lost.</span>
+          <span className="flex gap-1">
+            <Button size="xs" onClick={() => generateBrief()}>Rebuild plan</Button>
+            <Button size="xs" variant="ghost" onClick={() => setGoalsChanged(false)}>Keep this plan</Button>
+          </span>
+        </div>
+      )}
+      {brief && (
+        <>
+          {/* Summary, then the plan's actions side by side: same height, Start the only filled one */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-1">
+              <p className="text-4xl font-semibold tabular-nums leading-none">
+                {brief.totalMinutes}
+                <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
+                {goalToday ? ` · ${goalToday}` : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+              {savedSession && (
+                <Button
+                  size="lg"
+                  variant="ghost"
+                  disabled={loading}
+                  className="order-last w-full px-5 text-muted-foreground sm:order-none sm:w-auto pointer-coarse:h-12"
+                  onClick={() => {
+                    clearSession();
+                    setSavedSession(null);
+                  }}
+                >
+                  Start over
+                </Button>
+              )}
+              {/* On a phone Regenerate is just its icon, so both fit on one line */}
+              <Button
+                size="lg"
+                variant="secondary"
+                onClick={() => generateBrief()}
+                disabled={loading}
+                className="w-12 px-0 sm:w-auto sm:px-5 pointer-coarse:h-12"
+              >
+                <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden />
+                <span className="sr-only sm:not-sr-only">{loading ? 'Regenerating…' : 'Regenerate'}</span>
+              </Button>
+              <Button
+                size="lg"
+                onClick={startSession}
+                disabled={loading}
+                className="flex-1 px-6 font-semibold sm:flex-none pointer-coarse:h-12"
+              >
+                <Play className="size-4 fill-current" aria-hidden />
+                {savedSession ? `Resume · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Time split by the session's four parts (warm-up, technique, new material, fun):
+              one segment per item, coloured by part. The names and minutes are on the cards below */}
+          <ol className="flex w-full gap-2" aria-label="Time by part">
+            {groupByPart(brief.items).map((g, gi) => {
+              const minutes = g.items.reduce((sum, { item }) => sum + item.minutes, 0);
+              return (
+                <li key={`${g.part}-${gi}`} className="flex min-w-0 flex-col gap-1.5" style={{ flexGrow: minutes, flexBasis: 0 }}>
+                  <span className="flex h-2 gap-0.5" aria-hidden>
+                    {g.items.map(({ item }) => (
+                      <span
+                        key={item.notionId}
+                        title={`${item.topic} · ${item.minutes} min`}
+                        className="h-full rounded-full"
+                        style={{ flexGrow: item.minutes, background: partColor(g.part) }}
+                      />
+                    ))}
+                  </span>
+                  <span className="sr-only">
+                    {PART_LABEL[g.part]} {minutes} min
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}
+
+          {brief.coach && <CoachDecisions decisions={brief.coach.decisions} onUsualWay={usualWay} />}
+
+          {brief.repeatWarning && (
+            <p className="rounded-inset border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+              Same items as your last session.
+            </p>
+          )}
+
+          <SessionTimeline
+            orientation="horizontal"
+            items={brief.items}
+            weakestTopic={brief.weakestTopic}
+            youtube={brief.youtube}
+            onAdjustMinutes={adjustItemMinutes}
+            onRemove={removeItem}
+            onReorder={reorderItems}
+            stats={brief.log}
+          />
+        </>
+      )}
+    </div>
+  );
+
+  const barState: SessionBarState = loggedToday
+    ? { kind: 'done', minutes: (todayItems ?? []).reduce((sum, i) => sum + i.minutesPracticed, 0), count: (todayItems ?? []).length }
+    : loading || (!brief && autoState === 'pending')
+      ? { kind: 'planning' }
+      : !brief
+        ? { kind: 'failed', error: !!error }
+        : {
+            kind: 'ready',
+            items: brief.items,
+            minutes: brief.totalMinutes,
+            goal: goalToday,
+            resume: savedSession,
+            notice: error
+              ? { text: "Couldn't build a new plan", error: true }
+              : goalsChanged || pendingGoal
+                ? { text: 'Goals changed. Rebuild?' }
+                : undefined,
+          };
+
   return (
-    <div className="flex flex-col gap-6 pb-20">
+    <div className="flex flex-col gap-6 pb-20 max-sm:pb-28">
       {/* Top bar: app name, the three tabs, theme toggle. Sticks to the top as you scroll */}
       {/* A translucent bar, like an iOS navigation bar. Once the large title scrolls away, its
           small version shows here */}
@@ -570,175 +768,9 @@ function PracticeAppInner() {
             {/* What you're working toward, then the session that serves it */}
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
 
-            {/* The session — full-width hero tile, content laid out left-to-right */}
-            <Widget
-              icon={<Music />}
-              label="Session"
-              className="md:col-span-2 xl:col-span-4"
-            >
-              {todayItems && todayItems.length > 0 && !showGenerator && !brief ? (
-                <TodayRecap
-                  items={todayItems}
-                  onGenerateAnother={() => {
-                    setShowGenerator(true);
-                    generateBrief();
-                  }}
-                />
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {/* Fallback only — normally the plan builds itself. Shown if generation failed. */}
-                  {!brief && !loading && autoState === 'done' && (
-                    <div className="flex flex-col gap-4 py-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <h2>{error ? "Couldn't build today's plan" : 'Ready when you are'}</h2>
-                        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-                      </div>
-                      <Button size="lg" onClick={() => generateBrief()} className="shrink-0 pointer-coarse:h-11">
-                        {error ? 'Try again' : 'Build today\'s plan'}
-                      </Button>
-                    </div>
-                  )}
-                  {(loading || (!brief && autoState === 'pending')) && (
-                    <div className="flex flex-col gap-4" aria-live="polite" aria-busy="true">
-                      <PlanLoader fresh={!!brief} />
-                      {!brief && (
-                        <>
-                          <div className="h-3 w-full animate-pulse rounded-full bg-muted" />
-                          <div className="grid gap-3 sm:grid-cols-2 lg:flex">
-                            {[0, 1, 2, 3, 4].map(i => (
-                              <div key={i} className="h-32 animate-pulse rounded-inset bg-muted/60 lg:flex-1" />
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-                  {error && brief && <p className="text-sm text-destructive" role="alert">{error}</p>}
-                  {pendingGoal && brief && !loading && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm" role="alert">
-                      <span>
-                        Rebuild today&apos;s plan around this goal? {savedSession ? 'Your session in progress' : 'Your edits'} will be lost.
-                      </span>
-                      <span className="flex gap-1">
-                        <Button size="xs" onClick={() => generateBrief(pendingGoal)} className="pointer-coarse:h-11">
-                          Replace plan
-                        </Button>
-                        <Button size="xs" variant="ghost" onClick={() => setPendingGoal(null)} className="pointer-coarse:h-11">
-                          Keep this plan
-                        </Button>
-                      </span>
-                    </div>
-                  )}
-                  {goalsChanged && brief && !loading && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm">
-                      <span>Your goals changed. Rebuild today&apos;s plan? Your edits will be lost.</span>
-                      <span className="flex gap-1">
-                        <Button size="xs" onClick={() => generateBrief()}>Rebuild plan</Button>
-                        <Button size="xs" variant="ghost" onClick={() => setGoalsChanged(false)}>Keep this plan</Button>
-                      </span>
-                    </div>
-                  )}
-                  {brief && (
-                    <>
-                      {/* Summary, then the plan's actions side by side: same height, Start the only filled one */}
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div className="flex flex-col gap-1">
-                          <p className="text-4xl font-semibold tabular-nums leading-none">
-                            {brief.totalMinutes}
-                            <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
-                            {goalToday ? ` · ${goalToday}` : ''}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-                          {savedSession && (
-                            <Button
-                              size="lg"
-                              variant="ghost"
-                              disabled={loading}
-                              className="order-last w-full px-5 text-muted-foreground sm:order-none sm:w-auto pointer-coarse:h-12"
-                              onClick={() => {
-                                clearSession();
-                                setSavedSession(null);
-                              }}
-                            >
-                              Start over
-                            </Button>
-                          )}
-                          {/* On a phone Regenerate is just its icon, so both fit on one line */}
-                          <Button
-                            size="lg"
-                            variant="secondary"
-                            onClick={() => generateBrief()}
-                            disabled={loading}
-                            className="w-12 px-0 sm:w-auto sm:px-5 pointer-coarse:h-12"
-                          >
-                            <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden />
-                            <span className="sr-only sm:not-sr-only">{loading ? 'Regenerating…' : 'Regenerate'}</span>
-                          </Button>
-                          <Button
-                            size="lg"
-                            onClick={() => setMode('playing')}
-                            disabled={loading}
-                            className="flex-1 px-6 font-semibold sm:flex-none pointer-coarse:h-12"
-                          >
-                            <Play className="size-4 fill-current" aria-hidden />
-                            {savedSession ? `Resume · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Time split by the session's four parts (warm-up, technique, new material, fun):
-                          one segment per item, coloured by part. The names and minutes are on the cards below */}
-                      <ol className="flex w-full gap-2" aria-label="Time by part">
-                        {groupByPart(brief.items).map((g, gi) => {
-                          const minutes = g.items.reduce((sum, { item }) => sum + item.minutes, 0);
-                          return (
-                            <li key={`${g.part}-${gi}`} className="flex min-w-0 flex-col gap-1.5" style={{ flexGrow: minutes, flexBasis: 0 }}>
-                              <span className="flex h-2 gap-0.5" aria-hidden>
-                                {g.items.map(({ item }) => (
-                                  <span
-                                    key={item.notionId}
-                                    title={`${item.topic} · ${item.minutes} min`}
-                                    className="h-full rounded-full"
-                                    style={{ flexGrow: item.minutes, background: partColor(g.part) }}
-                                  />
-                                ))}
-                              </span>
-                              <span className="sr-only">
-                                {PART_LABEL[g.part]} {minutes} min
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ol>
-
-                      {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}
-
-                      {brief.coach && <CoachDecisions decisions={brief.coach.decisions} onUsualWay={usualWay} />}
-
-                      {brief.repeatWarning && (
-                        <p className="rounded-inset border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-                          Same items as your last session.
-                        </p>
-                      )}
-
-                      <SessionTimeline
-                        orientation="horizontal"
-                        items={brief.items}
-                        weakestTopic={brief.weakestTopic}
-                        youtube={brief.youtube}
-                        onAdjustMinutes={adjustItemMinutes}
-                        onRemove={removeItem}
-                        onReorder={reorderItems}
-                        stats={brief.log}
-                      />
-                    </>
-                  )}
-                </div>
-              )}
+            {/* The session — full-width hero tile, content laid out left-to-right. A phone gets SessionBar instead */}
+            <Widget icon={<Music />} label="Session" className="max-sm:hidden md:col-span-2 xl:col-span-4">
+              {sessionBody}
             </Widget>
 
             {/* Then the numbers: one row of equal tiles that support the plan rather than compete with it */}
@@ -798,6 +830,21 @@ function PracticeAppInner() {
           />
         )}
       </div>
+
+      {/* The session on a phone: a bar in reach of your thumb, and its details in a sheet */}
+      {view === 'home' && (
+        <>
+          <SessionBar state={barState} onExpand={() => setSessionOpen(true)} onStart={startSession} onBuild={() => generateBrief()} />
+          <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Session</DialogTitle>
+              </DialogHeader>
+              {sessionBody}
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
 
       {/* Music Coach — docked right-hand panel, opened from the Coach button in the top bar */}
       <ChatOverlay
