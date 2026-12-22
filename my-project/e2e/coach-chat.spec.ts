@@ -48,7 +48,7 @@ test('the panel opens and closes, and Close gives focus back', async ({ page }) 
 
 test('the Adaptive coach switch lives in the coach panel and is remembered', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('region', { name: "Today's session" }).getByRole('checkbox', { name: 'Adaptive coach' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Session', exact: true }).getByRole('checkbox', { name: 'Adaptive coach' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Coach', exact: true }).click();
   const setting = page.getByRole('complementary', { name: 'Music Coach' }).getByRole('checkbox', { name: 'Adaptive coach' });
   await expect(setting).toBeChecked();

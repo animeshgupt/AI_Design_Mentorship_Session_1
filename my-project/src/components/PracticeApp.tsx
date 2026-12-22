@@ -567,25 +567,14 @@ function PracticeAppInner() {
             {/* The weekly review that ran by itself before Thursday's lesson, for two days */}
             <WeeklyReviewToday className="md:col-span-2 xl:col-span-4" />
 
-            {/* Today's session — full-width hero tile, content laid out left-to-right */}
+            {/* What you're working toward, then the session that serves it */}
+            <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
+
+            {/* The session — full-width hero tile, content laid out left-to-right */}
             <Widget
               icon={<Music />}
-              label="Today's session"
+              label="Session"
               className="md:col-span-2 xl:col-span-4"
-              action={
-                brief && (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => generateBrief()}
-                    disabled={loading}
-                    className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4"
-                  >
-                    <RefreshCw className={cn(loading && 'animate-spin')} aria-hidden />
-                    {loading ? 'Regenerating…' : 'Regenerate'}
-                  </Button>
-                )
-              }
             >
               {todayItems && todayItems.length > 0 && !showGenerator && !brief ? (
                 <TodayRecap
@@ -651,7 +640,7 @@ function PracticeAppInner() {
                   )}
                   {brief && (
                     <>
-                      {/* Summary + the one primary action. Regenerate lives in the tile header. */}
+                      {/* Summary, then the plan's actions side by side: same height, Start the only filled one */}
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div className="flex flex-col gap-1">
                           <p className="text-4xl font-semibold tabular-nums leading-none">
@@ -663,24 +652,41 @@ function PracticeAppInner() {
                             {goalToday ? ` · ${goalToday}` : ''}
                           </p>
                         </div>
-                        <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
-                          <Button size="lg" onClick={() => setMode('playing')} disabled={loading} className="w-full sm:w-auto pointer-coarse:h-12">
-                            <Play aria-hidden />
-                            {savedSession ? `Resume session · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
-                          </Button>
+                        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                           {savedSession && (
                             <Button
-                              size="xs"
+                              size="lg"
                               variant="ghost"
-                              className="text-muted-foreground pointer-coarse:h-11"
+                              disabled={loading}
+                              className="order-last w-full px-5 text-muted-foreground sm:order-none sm:w-auto pointer-coarse:h-12"
                               onClick={() => {
                                 clearSession();
                                 setSavedSession(null);
                               }}
                             >
-                              Start over instead
+                              Start over
                             </Button>
                           )}
+                          {/* On a phone Regenerate is just its icon, so both fit on one line */}
+                          <Button
+                            size="lg"
+                            variant="secondary"
+                            onClick={() => generateBrief()}
+                            disabled={loading}
+                            className="w-12 px-0 sm:w-auto sm:px-5 pointer-coarse:h-12"
+                          >
+                            <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden />
+                            <span className="sr-only sm:not-sr-only">{loading ? 'Regenerating…' : 'Regenerate'}</span>
+                          </Button>
+                          <Button
+                            size="lg"
+                            onClick={() => setMode('playing')}
+                            disabled={loading}
+                            className="flex-1 px-6 font-semibold sm:flex-none pointer-coarse:h-12"
+                          >
+                            <Play className="size-4 fill-current" aria-hidden />
+                            {savedSession ? `Resume · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
+                          </Button>
                         </div>
                       </div>
 
@@ -735,10 +741,7 @@ function PracticeAppInner() {
               )}
             </Widget>
 
-            {/* Then your goals, then the numbers: one row of equal tiles that support the plan
-                rather than compete with it */}
-            <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
-
+            {/* Then the numbers: one row of equal tiles that support the plan rather than compete with it */}
             {home ? (
               <>
                 <h2 className="sr-only">Progress</h2>
