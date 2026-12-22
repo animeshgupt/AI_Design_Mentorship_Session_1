@@ -544,6 +544,14 @@
 **Next step:**
 - Ani signs in again on each device after the deploy; decide on Sentry (needs a Sentry account first)
 
+## 2026-12-21 — Evening plans use today's date
+- From 6 PM Central the server (UTC) planned for tomorrow. The browser now sends its time zone and the plan, goal focus, key recaps, tune reviews, coach and logging all use that day.
+- Also fixed: goals due in 14 days across a clock change, evening recordings filed under tomorrow, and the date under "Today" flashing tomorrow's while the page loads.
+- `tests/evening.test.ts` pins the clock to 7 PM Central; one browser test checks the time zone is sent.
+
+**Next step:**
+- Ani opens the app one evening and checks the plan and teacher's work keys look right
+
 ## 2026-12-22 — Play a snippet from a tune's cover
 
 - Tunes: "Open player" is gone; hover the cover (or tap it on iPad) to hear about 30 seconds from the start of the melody. Stop ends it early

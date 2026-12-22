@@ -22,7 +22,7 @@ export default async function SpikePage() {
 
   return (
     <main style={{ fontFamily: 'monospace', padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
-      <h1>Jazz Coach — Spike</h1>
+      <h1>Blue Bridge — Spike</h1>
 
 <h2>Practice Log ({log.length} items)</h2>
       <pre style={{ background: '#f4f4f4', padding: '1rem', overflow: 'auto' }}>

@@ -1,6 +1,6 @@
 # Flows
 
-Every journey through Jazz Coach, start to finish, with the states that usually get skipped.
+Every journey through Blue Bridge, start to finish, with the states that usually get skipped.
 Each flow has end-to-end tests in `e2e/` (Playwright). When a flow changes, change it here and
 in its test file in the same pull request.
 
@@ -23,7 +23,7 @@ Pro 11 (the target device) and an iPhone 13.
 
 ## What this app doesn't have (on purpose, for now)
 
-Jazz Coach is one person's app behind one shared password (`APP_PASSWORD`). So there is **no
+Blue Bridge is one person's app behind one shared password (`APP_PASSWORD`). So there is **no
 sign-up, no forgot-password, no accounts and no log out**, and "user A opening user B's data"
 can't happen. The permission that matters is: without the password, no page and no API hands out
 data or takes a write. That is flow 1. If the app ever gets a second user, sign-up, reset, log
@@ -64,14 +64,16 @@ bookmarked screen opened on Today.
 
 ## 2. Today's plan · `e2e/today-plan.spec.ts`
 
-Open the app → the plan builds itself (Claude) → adjust minutes, remove items, regenerate → it is
+Open the app → the plan builds itself (Claude) in the Session tile, under your goals → adjust minutes, remove items, regenerate → it is
 kept for the rest of the day, also after a refresh.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
+| Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
+| Layout | Goals above the session; Regenerate and Start session side by side, same height (on a phone Regenerate is its icon) | ✓ |
 | Loading | A count-in loader with what the coach is doing ("Your coach is reading your recent sessions…") and a placeholder (`aria-busy`); one Opus pass can take 10 to 20 seconds | ✓ |
 | Error: server | "Couldn't build today's plan", the reason, and Try again, which works | ✓ |
 | Error: network | Same message, not a blank tile | ✓ |
@@ -90,14 +92,15 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Short timer | "Only 0:01 on the clock…": log the planned minutes, skip, or keep going | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
-| Refresh mid-session | Today offers "Resume session · item 2 of 3" | ✓ |
+| Refresh mid-session | Today offers "Resume · item 2 of 3", with Start over beside it | ✓ |
 | A card holding several keys | Step through the keys on one card (Next key, or tap a key); logged as one play per key | ✓ |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 
 ## 4. Goals · `e2e/goals.spec.ts`
 
-Today shows goals as one strip of chips: active goals in rank order, then Up next (quieter), then +.
+Today opens with goals, one strip of chips above the session: active goals in rank order share the width
+(cover, name, progress and count; today's focus is tinted), then Up next (quieter), then +.
 Tap a chip to edit the goal; ⋮ has Practise now, Mark done, priority moves and Remove. A chip shows
 its date only when it is due within a week or behind.
 
@@ -196,7 +199,7 @@ read a teacher's assignment).
 | Error: network | "Something went wrong. Try again." | ✓ |
 | Error: server | Same, not an empty bubble | ✓ |
 | Open / close | The Coach button says whether the panel is open | ✓ |
-| Setting | The Adaptive coach switch is here (not on Today) and is remembered after a refresh | ✓ |
+| Panel | Only the weekly review sits above the chat; adaptive coaching is always on | ✓ |
 
 Fixed while writing these: a server error from the chat left an empty bubble with no message.
 

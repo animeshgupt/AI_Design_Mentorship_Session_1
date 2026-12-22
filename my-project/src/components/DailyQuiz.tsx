@@ -25,7 +25,7 @@ export const QUIZ_OPEN_EVENT = OPEN;
 // The page may mount after the event (it's a different view), so it checks this on mount
 let pendingStart = false;
 
-/** Go to the Quiz page from anywhere (the Today tile, the coach panel). `start` begins the daily set. */
+/** Go to the Quiz page from anywhere (the Today tile). `start` begins the daily set. */
 export function openDailyQuiz(opts: { start?: boolean } = {}) {
   if (opts.start) pendingStart = true;
   window.dispatchEvent(new CustomEvent(OPEN, { detail: opts }));

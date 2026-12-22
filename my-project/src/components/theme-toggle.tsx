@@ -12,7 +12,8 @@ export function ThemeToggle() {
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
-    return <Button variant="ghost" size="icon-sm" aria-label="Toggle theme" />;
+    // No click handler until the theme is known: disabled, so an early tap is not silently lost
+    return <Button variant="ghost" size="icon-sm" aria-label="Toggle theme" disabled />;
   }
 
   return (

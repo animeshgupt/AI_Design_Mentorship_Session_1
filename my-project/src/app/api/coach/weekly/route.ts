@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { saveDecisions } from '@/lib/coach/decisions';
 import { latestWeeklyReview, runWeeklyReview } from '@/lib/coach/weeklyStore';
+import { userDay } from '@/lib/dates';
 import type { Proposal } from '@/lib/coach/tools';
 
 export const maxDuration = 60;
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
       const [saved] = await saveDecisions('weekly', [body.apply as Proposal]);
       return NextResponse.json({ saved });
     }
-    const review = await runWeeklyReview('asked');
+    const review = await runWeeklyReview('asked', userDay(req));
     if (!review) return NextResponse.json({ error: "The coach couldn't do a review just now. Try again in a minute." }, { status: 502 });
     return NextResponse.json({ summary: review.summary, proposals: review.proposals, createdAt: review.createdAt });
   } catch (err) {
