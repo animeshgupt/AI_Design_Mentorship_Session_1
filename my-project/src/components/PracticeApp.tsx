@@ -461,7 +461,7 @@ function PracticeAppInner() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Log Today's Session</CardTitle>
+          <CardTitle>Log Today's Session</CardTitle>
           <CardDescription>Confirm minutes and rate how each item went</CardDescription>
         </CardHeader>
         <CardContent>
@@ -509,7 +509,7 @@ function PracticeAppInner() {
       {/* A translucent bar, like an iOS navigation bar. Once the large title scrolls away, its
           small version shows here */}
       <header className="sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 border-b border-border bg-material px-4 py-2 backdrop-blur-xl backdrop-saturate-150 lg:-mx-8 lg:-mt-8 lg:px-8">
-        <span className="hidden min-w-28 font-heading text-[1.0625rem] font-semibold text-foreground sm:inline">
+        <span className="hidden min-w-28 font-heading text-lg font-semibold text-foreground sm:inline">
           {condensed ? pageTitle : 'Jazz Coach'}
         </span>
         <div className="flex min-w-0 flex-1 sm:justify-center">
@@ -774,7 +774,7 @@ function PracticeAppInner() {
                     view === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  <Icon className="size-4" aria-hidden />
+                  <Icon className="hidden size-4 sm:block" aria-hidden />
                   {label}
                 </button>
               ))}

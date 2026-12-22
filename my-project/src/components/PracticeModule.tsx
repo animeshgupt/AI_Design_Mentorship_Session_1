@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 /**
  * One tool in the session player's practice bar (timer, metronome): a caption, a live readout,
  * and the play/pause toggle for *that* tool — so every control sits inside what it controls.
- * Fixed height so every module and the bar's action buttons line up (see PRACTICE_BAR_HEIGHT).
+ * Both tools share one height, tall enough for a readout you can read from the music stand; the bar's
+ * action buttons use PRACTICE_BAR_HEIGHT.
  */
 export const PRACTICE_BAR_HEIGHT = 'h-14';
 
@@ -36,8 +37,7 @@ export default function PracticeModule({
   return (
     <div
       className={cn(
-        PRACTICE_BAR_HEIGHT,
-        'relative flex items-center gap-3 overflow-hidden rounded-inset border bg-background pr-2 pl-3 transition-colors',
+        'relative flex h-20 items-center gap-3 overflow-hidden rounded-inset border bg-background pr-2 pl-3 transition-colors',
         // Running state is shown by the border and the filled toggle, not colour alone (icon changes too)
         running ? 'border-primary/60' : 'border-border',
         className
@@ -45,7 +45,7 @@ export default function PracticeModule({
     >
       <div className="flex min-w-0 flex-col justify-center gap-0.5">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-muted-foreground">{label}</span>
+          <span className="text-xs font-semibold text-muted-foreground">{label}</span>
           {aside}
         </div>
         {children}

@@ -199,7 +199,7 @@ export function ChordEntry({ tuneId, onSaved }: { tuneId: string; onSaved: () =>
             value={text}
             onChange={e => setText(e.target.value)}
             placeholder={'[A] Cm7 | Cm7 | Fm7 Bb7 | Ebmaj7 |\n[B] Am7b5 | D7b9 | Gm7 | Gm7 |'}
-            className={cn(inputClass, 'font-mono')}
+            className={inputClass}
           />
           <div className="flex gap-2">
             <Button
@@ -241,7 +241,7 @@ export function ChordEntry({ tuneId, onSaved }: { tuneId: string; onSaved: () =>
                     value={bar}
                     onChange={e => setSheet(s => ({ ...s, bars: s.bars.map((b, j) => (j === i ? e.target.value : b)) }))}
                     aria-invalid={bad.has(i + 1)}
-                    className={cn(inputClass, 'font-mono', bad.has(i + 1) && 'border-destructive')}
+                    className={cn(inputClass, bad.has(i + 1) && 'border-destructive')}
                   />
                 </label>
               );

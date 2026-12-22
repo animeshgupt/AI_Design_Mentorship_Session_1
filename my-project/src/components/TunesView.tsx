@@ -58,11 +58,11 @@ function Thumbnail({ tune, className }: { tune: Tune; className?: string }) {
     return (
       <div
         className={cn(
-          'flex aspect-square w-full items-end rounded-inset bg-primary p-4 text-primary-foreground',
+          'flex aspect-square w-full items-end overflow-hidden rounded-inset bg-primary p-3 text-primary-foreground',
           className
         )}
       >
-        <span className="text-lg leading-tight font-semibold text-balance">{tune.title}</span>
+        <span className="font-heading text-base leading-tight font-semibold text-balance hyphens-auto">{tune.title}</span>
       </div>
     );
   }
@@ -126,7 +126,7 @@ function TuneTile({
         )}
       </span>
       <span className="flex flex-col gap-0.5 px-0.5">
-        <span className="truncate text-sm font-medium text-foreground">{tune.title}</span>
+        <span className="line-clamp-2 text-sm leading-snug font-medium text-foreground">{tune.title}</span>
         <small className="truncate text-muted-foreground">
           {[tune.composer, detailsLine(tune)].filter(Boolean).join(' · ')}
         </small>
@@ -307,9 +307,9 @@ export default function TunesView({
       <div className={cn('grid gap-4', selected && wide && 'lg:grid-cols-[1fr_24rem]')}>
         <Card>
           <CardHeader>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-1.5">
-                <CardTitle className="text-base">Tunes</CardTitle>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-60 flex-1 flex-col gap-1.5">
+                <CardTitle>Tunes</CardTitle>
                 <CardDescription>
                   {tunes.length} jazz tunes to learn. Keys are written pitch for Eb alto.
                 </CardDescription>
@@ -375,7 +375,7 @@ export default function TunesView({
             <CardHeader>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-col gap-1.5">
-                  <CardTitle className="text-base">{selected.title}</CardTitle>
+                  <CardTitle>{selected.title}</CardTitle>
                   <CardDescription>{subtitle}</CardDescription>
                 </div>
                 <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={() => setSelectedId(null)}>

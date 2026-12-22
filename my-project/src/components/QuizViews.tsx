@@ -583,7 +583,7 @@ export function ResultsView({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-center gap-1 py-4 text-center">
-        <span className="font-heading text-6xl font-bold tabular-nums tracking-tight">
+        <span className="font-heading text-6xl font-semibold tabular-nums">
           {right}
           <span className="text-3xl text-muted-foreground">/{results.length}</span>
         </span>
