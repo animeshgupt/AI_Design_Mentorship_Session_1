@@ -152,14 +152,9 @@ export default function ChatOverlay({
             <PanelRightClose />
           </Button>
         </div>
-        {/* On the main screen only: the weekly review */}
-        {!aboveBar && (
-          <div className="border-b border-border px-4 py-3">
-            <WeeklyReview />
-          </div>
-        )}
-        <div className="min-h-0 flex-1 p-4">
-          <ChatInterface log={log} plan={plan} onApplyProposal={onApplyProposal} />
+        <div className="min-h-0 flex-1">
+          {/* On the main screen only: the latest weekly review, above the first message */}
+          <ChatInterface log={log} plan={plan} onApplyProposal={onApplyProposal} intro={!aboveBar && <WeeklyReview />} />
         </div>
       </aside>
 

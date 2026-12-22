@@ -1,5 +1,5 @@
 // The weekly review, kept so Today can show it: the Thursday run writes one before the lesson
-// (src/app/api/cron/weekly-review), and a review you ask for in the coach panel is kept too.
+// (src/app/api/cron/weekly-review), and a review run through /api/coach/weekly is kept too.
 // Without the table the review still runs; it just isn't kept.
 
 import type { UserDay } from '@/lib/dates';
