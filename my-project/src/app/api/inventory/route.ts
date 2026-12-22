@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { addPracticeItem, archivePracticeItem, fetchPracticeLog, updatePracticeItem, type ItemFields } from '@/lib/notion';
 import { getConcept, getPattern } from '@/lib/library';
 
-// Practice items (the Notion Practice Log). GET all; POST { topic, ...fields } adds one;
-// PATCH { id, ...fields } edits one; DELETE { id } archives it (Notion's trash, restorable).
+// Practice items (the Practice Log, in Supabase). GET all; POST { topic, ...fields } adds one;
+// PATCH { id, ...fields } edits one; DELETE { id } archives it (kept, restorable).
 // Fields: topic, notes, conceptId, pattern, source, tempoBpm (see ItemFields).
 
 const fail = (err: unknown) => NextResponse.json({ error: (err as Error).message }, { status: 500 });
@@ -31,7 +31,13 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const body: ItemFields = await req.json();
-  const bad = body.topic === undefined ? 'Give the item a name' : check(body);
+  // Teacher's work goes through the Coach chat (broken down by key, confirmed before saving)
+  const bad =
+    body.topic === undefined
+      ? 'Give the item a name'
+      : body.source === 'Teacher'
+        ? "Add teacher's work in the Coach chat, so it's broken down by key"
+        : check(body);
   if (bad) return NextResponse.json({ error: bad }, { status: 400 });
   try {
     const id = await addPracticeItem({ ...clean(body), topic: body.topic!.trim() });

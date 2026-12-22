@@ -7,7 +7,6 @@ import { KEYS_TOTAL, TEMPO_STEP, cycleKey, nextRamp, patternTarget, storedKey } 
 import { fetchGoals, goalItems, itemGoal, setGoalRamp } from '@/lib/goals';
 import { routineId } from '@/lib/routine';
 import { getPattern } from '@/lib/library';
-import { upsertPracticeItem } from '@/lib/practiceItems';
 import { parseDateKey } from '@/lib/dates';
 import { isVirtualId } from '@/lib/routine';
 
@@ -34,22 +33,19 @@ export async function POST(req: NextRequest) {
   const currentLog = await fetchPracticeLog();
   const currentById = Object.fromEntries(currentLog.map(e => [e.id, e]));
 
-  // The warm-up and starter items have no Notion page or practice_items row — they're logged
+  // The warm-up and starter items have no practice_items row — they're logged
   // to session_log only (via /api/session-log), so skip them here.
   const updates = items.filter(item => !isVirtualId(item.id)).map(item => {
     const current = currentById[item.id];
     if (!current) return Promise.resolve();
     const currentState = { timesPracticed: current.timesPracticed, totalMinutes: current.totalMinutes };
     const update = { minutesPracticed: item.minutesPracticed, selfRating: item.selfRating, practicedAt };
-    return Promise.all([
-      updatePracticeEntry(item.id, currentState, { ...update, tempoBpm: item.tempoBpm }),
-      upsertPracticeItem(item.id, current.topic, currentState, update),
-    ]);
+    return updatePracticeEntry(item.id, currentState, { ...update, tempoBpm: item.tempoBpm });
   });
 
   await Promise.all(updates);
 
-  // Pattern ladders: an item moves up a rung in Notion once its current pattern is learned, so
+  // Pattern ladders: an item moves up a rung in the Practice Log once its current pattern is learned, so
   // the next brief uses the harder pattern. With the pattern coach's table: learned = all 12
   // keys at target tempo, and a 1–2 rating puts today's keys back to "not yet" (next session
   // repeats them). Without the table: the older rule, the last 3 sessions rated 4+ (history =

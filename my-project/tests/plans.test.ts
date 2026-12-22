@@ -2,7 +2,7 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { db, isoDaysAgo, model, notion, notionItem, pastSessions, resetAll, rows, today, daysAgo } from './fakes';
+import { db, isoDaysAgo, itemById, itemByTune, itemIdByTune, items, model, practiceItem, pastSessions, resetAll, rows, today, daysAgo } from './fakes';
 import { goals, keyProgress, logSession, plan, active, type PlanItem } from './helpers';
 import { findTune } from '@/lib/tunesStore';
 import { ladderState, WHOLE } from '@/lib/tuneLadder';
@@ -22,7 +22,7 @@ const concert = (written: string) => cycleKey(concertNameFor(written)!);
 async function majorGoal(opts: { whole?: boolean; ramp?: number } = {}) {
   const { goal } = await goals.add({ conceptId: 'major', label: 'Major scale in all 12 keys', ...(opts.whole ? {} : { finishPattern: 'straight' }) });
   if (opts.ramp) db.goals!.rows.find(r => r.id === goal.id)!.new_keys = opts.ramp;
-  const item = notion.pages.find(p => String(JSON.stringify(p.properties.Tune)).includes('for:skill:major'))!;
+  const item = { id: itemIdByTune('for:skill:major') };
   return { goalId: goal.id as string, itemId: item.id };
 }
 
@@ -166,8 +166,7 @@ test('C8 · finish after straight: the 12th learned key completes the goal, the 
   assert.ok(list.find(g => g.id === waiting));
   // Logging the session doesn't move the item on to 3rds
   await logSession({ items: [{ id: itemId, minutesPracticed: 9, selfRating: 4, key: concert('F#'), pattern: 'straight' }], practicedAt: today() });
-  const page = notion.pages.find(p => p.id === itemId)!;
-  assert.equal((page.properties.Pattern as { select: { name: string } }).select.name, 'straight');
+  assert.equal(itemById(itemId)!.pattern, 'straight');
 });
 
 test('C9 · whole ladder: 12 learned keys move the item up to 3rds when logged', async () => {
@@ -182,9 +181,9 @@ test('C9 · whole ladder: 12 learned keys move the item up to 3rds when logged',
 async function tuneGoal(id = 'autumn-leaves', picks = 2) {
   const tune = (await findTune(id))!;
   const { tunePrep } = await import('@/lib/tunePrep');
-  const items = tunePrep(tune).suggestions.slice(0, picks).map(s => s.id);
-  const { goal } = await goals.add({ tuneId: id, items });
-  return { tune, goalId: goal.id as string, tuneItemId: notion.pages.find(p => String(JSON.stringify(p.properties.Tune)).includes(`"${id}"`))!.id };
+  const picked = tunePrep(tune).suggestions.slice(0, picks).map(s => s.id);
+  const { goal } = await goals.add({ tuneId: id, items: picked });
+  return { tune, goalId: goal.id as string, tuneItemId: String(items().find(r => r.tune === id)!.notion_id) };
 }
 
 function tuneSteps(tuneId: string, chords: string[], n: number, daysAgoDone = 1) {
@@ -218,7 +217,7 @@ test('C11 · tune goal mid-ladder: one new step plus a recap of the last', async
 
 test('C12 · a finished tune due for review takes the fun ending', async () => {
   const other = (await findTune('all-the-things-you-are'))!;
-  notionItem({ topic: other.title, tune: other.id, source: 'Me' });
+  practiceItem({ topic: other.title, tune: other.id, source: 'Me' });
   tuneSteps(other.id, other.chordChanges, 999, 10); // every step, 10 days ago: first review (3 days) due
   await tuneGoal();
   const p = await plan();
@@ -248,7 +247,7 @@ test('C14 · 2 goals: focus line, a first look for the new tune, total in budget
 test('C15 · 3 goals: recaps for goals with learned keys, first looks for new ones', async () => {
   await majorGoal();
   const { goal: dorian } = await goals.add({ conceptId: 'dorian' });
-  const dorianItem = notion.pages.find(p => String(JSON.stringify(p.properties.Tune)).includes('for:skill:dorian'))!.id;
+  const dorianItem = itemIdByTune('for:skill:dorian');
   key(dorianItem, 'C', 'learned', 3);
   await tuneGoal();
   const p = await plan();
@@ -283,9 +282,9 @@ function resetSessions(n: number) {
 }
 
 test('C17 · items from removed or waiting goals never appear; one teacher item at most', async () => {
-  const stale = notionItem({ topic: 'E aeolian scale – Autumn Leaves', concepts: ['aeolian'], pattern: 'straight', tune: 'for:autumn-leaves', source: 'Coach' });
-  const t1 = notionItem({ topic: 'Teacher etude 1', source: 'Teacher', last: '2026-11-01', times: 2 });
-  const t2 = notionItem({ topic: 'Teacher etude 2', source: 'Teacher', last: '2026-12-01', times: 2 });
+  const stale = practiceItem({ topic: 'E aeolian scale – Autumn Leaves', concepts: ['aeolian'], pattern: 'straight', tune: 'for:autumn-leaves', source: 'Coach' });
+  const t1 = practiceItem({ topic: 'Teacher etude 1', source: 'Teacher', last: '2026-11-01', times: 2 });
+  const t2 = practiceItem({ topic: 'Teacher etude 2', source: 'Teacher', last: '2026-12-01', times: 2 });
   await tuneGoal('all-the-things-you-are');
   model.extraIds = [stale, t2]; // the model tries to plan them anyway
   const p = await plan();
@@ -301,7 +300,7 @@ test('C18 · "Weakest" only when it is the lowest of at least two rated items', 
   const { tune } = await tuneGoal();
   let p = await plan();
   assert.equal(p.weakestTopic, undefined, 'nothing rated');
-  for (const pg of notion.pages) pg.properties['Self Rating'] = { number: pg.properties.Tune && String(JSON.stringify(pg.properties.Tune)).includes(`for:${tune.id}`) ? 2 : 4 };
+  for (const r of items()) r.last_rating = String(r.tune).includes(`for:${tune.id}`) ? 2 : 4;
   p = await plan();
   assert.ok(p.weakestTopic && /Autumn Leaves/.test(p.weakestTopic));
 });

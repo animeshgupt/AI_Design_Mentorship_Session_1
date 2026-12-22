@@ -16,7 +16,7 @@ type Message = { role: 'user' | 'assistant'; content: string };
 const tools: Anthropic.Tool[] = [
   {
     name: 'add_practice_topic',
-    description: 'Add a plain topic to the user\'s Notion practice log (their long-term inventory, not today\'s plan), exactly as named. Only when they ask for a plain item as is. For something they need to practise (an exercise, notes or degrees, a pattern or scale in keys, a teacher\'s assignment), use break_down_practice instead.',
+    description: 'Add a plain topic to the user\'s practice log (their long-term inventory, not today\'s plan), exactly as named. Only when they ask for a plain item as is. For something they need to practise (an exercise, notes or degrees, a pattern or scale in keys, a teacher\'s assignment), use break_down_practice instead.',
     input_schema: {
       type: 'object' as const,
       properties: {
@@ -39,7 +39,7 @@ const tools: Anthropic.Tool[] = [
   },
   {
     name: 'update_practice_topic',
-    description: 'Update the notes or self-rating for an existing practice topic in the user\'s Notion log. Use this when the user asks to update, change, or edit an existing topic.',
+    description: 'Update the notes or self-rating for an existing practice topic in the user\'s practice log. Use this when the user asks to update, change, or edit an existing topic.',
     input_schema: {
       type: 'object' as const,
       properties: {
@@ -137,7 +137,7 @@ async function executeInventoryTool(
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
       ...(input.self_rating !== undefined ? { selfRating: input.self_rating } : {}),
     });
-    return `Updated "${entry.topic}" in your Notion log.`;
+    return `Updated "${entry.topic}" in your practice log.`;
   }
 
   if (name === 'propose_plan_change') {
@@ -212,7 +212,7 @@ ${plan}
 
 Tools available:
 - break_down_practice: when the user tells you something they need to practise (a teacher's assignment, degrees, a pattern in keys, an exercise). Shows a breakdown card (notation per key, keys, time split, steps) they check and save. Prefer it over add_practice_topic.
-- add_practice_topic / update_practice_topic: mutate the long-term Notion inventory directly — these apply immediately. add_practice_topic only for a plain item they ask to add as is.
+- add_practice_topic / update_practice_topic: mutate the long-term inventory directly — these apply immediately. add_practice_topic only for a plain item they ask to add as is.
 - propose_plan_change: suggest a change to TODAY's plan only. This never applies automatically — it shows the user a card to accept or reject. Use this, not the inventory tools, when the user is talking about today's session specifically (swap an item, remove one, add one, change timing).
 - set_goal: set a goal (a tune or a Foundations skill, optional target date) — applies immediately. Use it, not add_practice_topic, when the user wants to work toward a tune or skill.
 

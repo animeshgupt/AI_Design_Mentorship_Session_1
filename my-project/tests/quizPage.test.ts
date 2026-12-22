@@ -4,7 +4,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
-import { db, isoDaysAgo, notion, resetAll, today } from './fakes';
+import { db, isoDaysAgo, itemIdByTune, resetAll, today } from './fakes';
 import { goals } from './helpers';
 import * as quizRoute from '@/app/api/quiz/route';
 import { addDays, buildCard, candidateKeys, streakOf, generalKeys, practiceMix, sectionOf, sectionStats, SECTIONS, tuneCadences, type QuizCard, type QuizRow } from '@/lib/quiz';
@@ -137,7 +137,7 @@ test('F3 · sequence answers are right in all 12 keys', () => {
 
 test('F4 · free practice moves the spacing but doesn\'t finish today\'s set', async () => {
   await goals.add({ conceptId: 'major', label: 'Major scale in all 12 keys', finishPattern: 'straight' });
-  const item = notion.pages.find(p => String(JSON.stringify(p.properties.Tune)).includes('for:skill:major'))!;
+  const item = { id: itemIdByTune('for:skill:major') };
   db.pattern_progress!.rows.push({ item_id: item.id, pattern: 'straight', written_key: storedKey(cycleKey(concertNameFor('G')!)), best_bpm: 90, reached_target: false, updated_at: isoDaysAgo(1) });
   const before = await json(await quizRoute.GET(req(`/api/quiz?today=${T}`)));
   assert.equal(before.cards.length, 2);

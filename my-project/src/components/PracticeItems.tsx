@@ -2,8 +2,8 @@
 
 // The Practice items page (under Library): every item in the Practice Log, with only three
 // actions — add, edit and delete. Goals live on their own page (Goals.tsx); nothing here
-// sets or shows them. Delete archives the item's Notion page (Notion's trash), so it can be
-// restored from Notion.
+// sets or shows them. Delete archives the item (archived_at in practice_items), so it can be
+// brought back.
 
 import { useState } from 'react';
 import { Disc3, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -18,7 +18,9 @@ import type { PracticeLogEntry } from '@/lib/notion';
 const inputClass =
   'rounded-control border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
 
-const SOURCES = ['Me', 'Teacher', 'Coach'];
+// Teacher's work isn't added here: it goes through the Coach chat, which breaks it down by key
+// and asks before saving. An older item already marked Teacher keeps that source when edited.
+const SOURCES = ['Me', 'Coach'];
 
 type Form = { topic: string; conceptId: string; pattern: string; source: string; tempo: string; notes: string };
 
@@ -139,13 +141,14 @@ function ItemForm({
               Source
               <select className={inputClass} value={form.source} onChange={set('source')}>
                 <option value="">None</option>
-                {SOURCES.map(s => (
+                {[...SOURCES, ...(form.source && !SOURCES.includes(form.source) ? [form.source] : [])].map(s => (
                   <option key={s} value={s}>
                     {s}
                   </option>
                 ))}
               </select>
             </label>
+            <p className="text-xs text-muted-foreground sm:col-span-3">Teacher&rsquo;s work: add it in the Coach chat, so it&rsquo;s broken down by key.</p>
           </div>
           <label className="flex flex-col gap-1 text-sm">
             Tempo (BPM, optional)
@@ -200,8 +203,8 @@ function DeleteDialog({ item, onClose }: { item: PracticeLogEntry | null; onClos
         <DialogHeader>
           <DialogTitle>Delete {item?.topic}?</DialogTitle>
           <DialogDescription>
-            It leaves your practice items and sessions. Its Notion page is archived, not erased: restore it from Notion’s
-            trash if you change your mind.
+            It leaves your practice items and sessions. It’s archived, not erased, so it can be brought back if you
+            change your mind.
           </DialogDescription>
         </DialogHeader>
         {error && (

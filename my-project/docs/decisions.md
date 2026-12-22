@@ -384,3 +384,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the hard cap of 2 new items a session
 - Reason: Ani asked that the number adjust to his overall goals instead of being fixed
 - Implication: `src/lib/newItems.ts` sets the usual number: up to 4 with no active goals, 1 when the focus goal is due within 14 days, else 2 (3 when 6 or more are waiting). The adaptive coach sees the waiting items and can propose another number (0 to 4, never more than are waiting) with a reason via `propose_new_items`; it shows on the plan card and "Do it the usual way" undoes it. Weekly review doesn't set it. The decision is saved with no goal (goal_id null)
+
+**Decision: The Practice Log moves from Notion to Supabase** (2026-12-22)
+- Alternative: keep items in Notion and their history in Supabase
+- Reason: Ani chose one source of truth. With two stores, items and goals drifted apart (goals linked in Notion while the goals table was empty)
+- Implication: `practice_items` now holds each item's fields (notes, sheet, metronome, concepts, pattern, source, tune link, created/archived) as well as its history. The 20 Notion rows were copied with their Notion page ids as `notion_id`, so session_log, goals and pattern_progress still match. `src/lib/notion.ts` keeps its name and function signatures but reads and writes Supabase; the Notion database is no longer used. Deleting an item sets `archived_at`
+
+**Decision: Teacher's work is added only through the Coach chat (or its Today tile), never as a plain Library item** (2026-12-22)
+- Alternative: let Practice items add an item with source Teacher
+- Reason: Ani wants every assignment broken down by the coach (notation, keys, smaller chunks) and confirmed before it saves; a plain Library item has no key plan
+- Implication: the Practice items page no longer offers Teacher as a source (older Teacher items keep theirs), and POST /api/inventory refuses one

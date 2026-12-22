@@ -3,7 +3,7 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { coach, db, endTurn, isoDaysAgo, maxTokens, model, notion, notionItem, refusal, resetAll, rows, toolUse } from './fakes';
+import { coach, db, endTurn, isoDaysAgo, maxTokens, itemIdByTune, model, practiceItem, refusal, resetAll, rows, toolUse } from './fakes';
 import { goals, plan, type PlanItem } from './helpers';
 import { NextRequest } from 'next/server';
 import { loadCoachContext } from '@/lib/coach/decisions';
@@ -34,7 +34,7 @@ const withoutCoach = <T extends { coach?: unknown }>(p: T) => {
 
 async function majorGoal() {
   const { goal } = await goals.add({ conceptId: 'major', label: 'Major scale in all 12 keys', finishPattern: 'straight' });
-  const item = notion.pages.find(p => String(JSON.stringify(p.properties.Tune)).includes('for:skill:major'))!;
+  const item = { id: itemIdByTune('for:skill:major') };
   return { goalId: goal.id as string, itemId: item.id };
 }
 function key(itemId: string, written: string, best: number, learned = false, daysAgo = 1) {
@@ -185,7 +185,7 @@ test('D8 · accepted keys, tempo and a drill change the plan, are shown with rea
 
 test('D8b · the coach can change how many new items join today, within what is waiting', async () => {
   const { goalId } = await majorGoal();
-  const ids = ['One', 'Two', 'Three'].map(topic => notionItem({ topic }));
+  const ids = ['One', 'Two', 'Three'].map(topic => practiceItem({ topic }));
   const ctx = await loadCoachContext();
   assert.deepEqual(ctx.newItems?.map(n => n.topic), ['One', 'Two', 'Three']);
   const n = (count: number) => check({ kind: 'new_items', goalId: '', count, reason: 'r' }, ctx, []);
