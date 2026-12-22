@@ -24,7 +24,7 @@ if (!jaahDir || !cachePath) {
   process.exit(1);
 }
 const TUNES = path.resolve('data/tunes/tunes.json');
-const UA = 'jazz-practice-coach/0.1 (personal, non-commercial)';
+const UA = 'blue-bridge/0.1 (personal, non-commercial)';
 const BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
 const DURATION_TOLERANCE = 3; // seconds
 

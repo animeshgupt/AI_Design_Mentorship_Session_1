@@ -500,3 +500,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Implication: replaces the shared password (`APP_PASSWORD`). `src/lib/supabase.ts` runs each query as the signed-in person; the service role key is only used by the weekly review, for one person at a time. An account is refused unless the email is in `invites`. Ani's existing data moves to their account at first sign-in
 - Goes live in two parts: `20261224_people.sql` before the deploy (the old app keeps working), `20261225_people_required.sql` after Ani has signed in once
 - Uploads are private now, one folder per person, opened through `/api/files`
+
+**Decision: The app is called Blue Bridge everywhere a person can see it** (2026-12-22)
+- Alternative: rename the hidden `jazz-coach:` keys that browsers store too
+- Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
+- Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests

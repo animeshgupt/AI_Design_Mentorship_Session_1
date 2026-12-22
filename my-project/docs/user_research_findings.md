@@ -1,4 +1,4 @@
-# User Research Findings — Jazz Saxophone Daily Coach
+# User Research Findings — Blue Bridge
 
 ---
 

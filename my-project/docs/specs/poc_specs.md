@@ -1,4 +1,4 @@
-# POC Specs — Jazz Saxophone Daily Coach
+# POC Specs — Blue Bridge
 
 **Stack:** Next.js + TypeScript, Tailwind + shadcn/ui, Supabase, Claude API (Anthropic SDK), Vercel, secrets in `.env.local`
 

@@ -1,4 +1,4 @@
-# User Research Plan — Jazz Saxophone Daily Coach
+# User Research Plan — Blue Bridge
 
 ---
 

@@ -26,7 +26,7 @@ Object.assign(process.env, {
 
 // Tunes you add live in data/tunes/added.json under the working folder: run from a scratch
 // folder with test tunes (one with no chords) so your own file is never read or written
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'jazz-coach-tests-'));
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'blue-bridge-tests-'));
 fs.mkdirSync(path.join(work, 'data/tunes'), { recursive: true });
 fs.copyFileSync(path.join(root, 'tests/fixtures/added.json'), path.join(work, 'data/tunes/added.json'));
 process.chdir(work);

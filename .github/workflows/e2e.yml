@@ -1,6 +1,6 @@
 # End-to-end tests (my-project/e2e, flows listed in my-project/FLOWS.md).
 #
-# Runs every time Vercel finishes a preview deployment of the jazzcoach project for a pull
+# Runs every time Vercel finishes a preview deployment of the Blue Bridge project for a pull
 # request, against that preview's URL. The check is called "e2e / Vercel preview"; make it
 # required in GitHub's branch protection for main so a failing flow blocks the merge.
 #
@@ -28,11 +28,14 @@ concurrency:
 jobs:
   preview:
     name: Vercel preview
-    # Only finished jazzcoach previews (not production, not other Vercel projects on this repo)
+    # Only finished Blue Bridge previews (not production, not other Vercel projects on this repo).
+    # The Vercel project was called jazzcoach; its old name stays here until it is renamed
     if: >-
       github.event.deployment_status.state == 'success' &&
       contains(github.event.deployment.environment, 'Preview') &&
-      contains(github.event.deployment_status.target_url, 'jazzcoach')
+      (contains(github.event.deployment_status.target_url, 'bluebridge') ||
+      contains(github.event.deployment_status.target_url, 'blue-bridge') ||
+      contains(github.event.deployment_status.target_url, 'jazzcoach'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
