@@ -69,6 +69,7 @@ and are skipped on a deployment.
 | Logged out / forged | A made-up session, or one signed with another key, counts as signed out | ✓ |
 | Logged out: API | Every data API answers 401 without a session (reads and writes) | ✓ (11 routes) |
 | Safety | `?next=https://other.site` or `//other.site` never sends you off the site after signing in | ✓ |
+| Google's reply arrives twice (Safari) | If one copy signed you in, you get in; no error is shown | ✓ |
 | Google's button | Follows Google's branding rules, with the logo loaded from Google | ✓ deployment |
 | Keyboard | Tab reaches Sign in with Google | ✓ |
 

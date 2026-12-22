@@ -27,6 +27,20 @@ test.describe('signed out', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
+  test('the failed copy of a doubled Google reply: you still get in, without an error', async ({ page, context, baseURL }) => {
+    await page.goto('/login?error=failed&next=%2F%3Fview%3Dtunes');
+    await expect(page.getByRole('status')).toHaveText('Signing in…');
+    // The copy that worked sets the session a moment later
+    await context.addCookies((await sessionCookies(process.env.E2E_EMAIL ?? 'test@example.com', process.env.E2E_PASSWORD ?? 'e2e-password')).map(c => ({ ...c, url: baseURL! })));
+    await expect(page).toHaveURL(/\/\?view=tunes/);
+  });
+
+  test('a sign-in that really failed says so', async ({ page }) => {
+    await page.goto('/login?error=failed');
+    await expect(page.getByText("Couldn't sign you in. Try again.")).toBeVisible();
+    await expect(google(page)).toBeVisible();
+  });
+
   test("Google's button shows Google's own, current logo", async ({ page }) => {
     test.skip(ON_FAKE_SUPABASE, 'loads the logo from Google, so it needs the network');
     await page.route('https://www.gstatic.com/images/branding/**', r => r.continue());
