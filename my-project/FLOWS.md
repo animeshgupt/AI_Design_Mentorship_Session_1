@@ -1,0 +1,230 @@
+# Flows
+
+Every journey through Jazz Coach, start to finish, with the states that usually get skipped.
+Each flow has end-to-end tests in `e2e/` (Playwright). When a flow changes, change it here and
+in its test file in the same pull request.
+
+**How the tests work.** Playwright opens a real browser and clicks through the app. Every `/api`
+call the page makes is answered by a fake backend (`e2e/support/mockApi.ts`), so the tests never
+read or write your real Notion, Supabase or Claude data, even on a Vercel preview that is wired to
+them. Sign-in and the "no data without signing in" checks are the exception: they use the real
+server, and only read. Every test also fails if the browser console shows a red error, or if the
+page calls an API the fake backend doesn't know (so a new call can't slip in untested).
+
+```
+npm run e2e                                  # starts a local server and runs everything
+npm run e2e -- today-plan                    # one flow
+npm run e2e:ui                               # watch it click through, step by step
+E2E_BASE_URL=https://… E2E_APP_PASSWORD=… VERCEL_AUTOMATION_BYPASS_SECRET=… npm run e2e   # a deployment
+```
+
+Devices: every test runs on a desktop Chrome window; tests tagged `@mobile` also run on an iPad
+Pro 11 (the target device) and an iPhone 13.
+
+## What this app doesn't have (on purpose, for now)
+
+Jazz Coach is one person's app behind one shared password (`APP_PASSWORD`). So there is **no
+sign-up, no forgot-password, no accounts and no log out**, and "user A opening user B's data"
+can't happen. The permission that matters is: without the password, no page and no API hands out
+data or takes a write. That is flow 1. If the app ever gets a second user, sign-up, reset, log
+out and per-user data checks become flows here first.
+
+## States checked for every flow
+
+| State | What it means here |
+|---|---|
+| Happy | The journey works start to finish and saves what it should |
+| Empty | No data yet: a brand-new Practice Log, no goals, no sessions |
+| Loading | Something shows while a slow call (Claude, Notion) is under way |
+| Error | The server fails (500) or the network drops; the page says what happened and how to go on |
+| Bad input | Empty or wrong form input is stopped with a message, nothing is saved |
+| Logged out | Opening the page or its API without signing in |
+| Keyboard | Done with Tab, Enter, Space, Escape and shortcuts only |
+| Mobile | iPad and phone size: nothing cut off, buttons named and big enough to tap |
+
+---
+
+## 1. Sign in · `e2e/auth.spec.ts`
+
+Open the app → sign-in page → type the password → Enter → the page you were going to.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | `/?view=tunes` while signed out → sign-in → back on Tunes, not Today | ✓ |
+| Bad input: wrong password | "Incorrect password", stays on sign-in, can try again | ✓ |
+| Bad input: empty | Enter is disabled until something is typed | ✓ |
+| Logged out / expired | An old or wrong cookie (password changed) counts as signed out | ✓ |
+| Logged out: API | Every data API answers 401 without the cookie (reads and writes) | ✓ (10 routes) |
+| Safety | `?next=https://other.site` or `//other.site` never sends you off the site after signing in | ✓ |
+| Keyboard | The password box has focus on load; Enter submits | ✓ |
+
+Fixed while writing these: the sign-in page followed any `?next=` link, including other sites
+(an open redirect), and the redirect to sign-in dropped the `?view=…` part of the address, so a
+bookmarked screen opened on Today.
+
+## 2. Today's plan · `e2e/today-plan.spec.ts`
+
+Open the app → the plan builds itself (Claude) → adjust minutes, remove items, regenerate → it is
+kept for the rest of the day, also after a refresh.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | 3 items, total minutes; + and × change the total and count | ✓ |
+| Refresh | The edited plan comes back without calling Claude again | ✓ |
+| Regenerate | A fresh plan is asked for | ✓ |
+| Loading | "Building today's plan…" and a placeholder (`aria-busy`) | ✓ |
+| Error: server | "Couldn't build today's plan", the reason, and Try again, which works | ✓ |
+| Error: network | Same message, not a blank tile | ✓ |
+| Empty | New user: Streak "No sessions yet", Last session "Nothing logged yet.", goal slots to add | ✓ |
+| Already practised today | Shows the recap, doesn't build a plan | ✓ |
+
+## 3. Practice session · `e2e/practice-session.spec.ts`
+
+Start session → each item (timer, metronome, notation) → Done → rate every item 1–5 → Log
+session → saved to Notion and the session history → back to Today with the recap.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | Every item logged once to both places, with its rating | ✓ |
+| Bad input | Log session stays disabled until every practised item is rated | ✓ |
+| Short timer | "Only 0:01 on the clock…": log the planned minutes, skip, or keep going | ✓ |
+| Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
+| Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
+| Refresh mid-session | Today offers "Resume session · item 2 of 3" | ✓ |
+| Keyboard | Start and move through items with Enter and Space | ✓ |
+| Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
+
+## 4. Goals · covered inside `today-plan` and `mobile`
+
+Add a goal to a slot (tune, skill or practice item) → it shapes the plan → practise it now.
+The empty slots and the goal tile render in the tests above. Adding, reordering and finishing a
+goal are **not yet tested end to end** (they are covered by the unit tests in `tests/goals.test.ts`).
+
+## 5. Adding practice (Coach chat) · `e2e/adding-practice.spec.ts`
+
+Everything is added through the Coach chat. Tell it what you're working on → a breakdown card
+(notation, keys, steps) → pick **My own practice** or **From my teacher** → Save to my sessions.
+Teacher's work becomes an assignment on Today's Teacher's work tile; your own becomes a practice
+item, and the chat asks "Make it a goal too?".
+
+| State | Expected | Test |
+|---|---|---|
+| Happy: teacher's work | Saved as an assignment and shown on Today | ✓ |
+| Happy: own practice | Saved as a practice item with its breakdown, then the goal question | ✓ |
+| Whose is it | The card guesses from your words; you can switch before saving | ✓ |
+| Error | The save error shows, the card stays, saving again works | ✓ |
+| Teacher's work tile | Done marks it finished; Remove asks a second time | ✓ |
+| Empty | The tile says to tell the Coach chat | ✓ |
+
+## 6. Quiz · `e2e/quiz.spec.ts`
+
+Today tile → Start → answer 5 cards (tap, or keys 1–4 / A–D, Enter for next) → results, misses
+to go over → Done. Practice by type works the same way from the Quiz tab.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | Every answer saved, a miss comes back at the end, results show "4 right on the first try" | ✓ |
+| Done for today | The tile says Done and has no Start | ✓ |
+| Error | The tile and the Quiz page both say why the quiz didn't load | ✓ |
+| Keyboard | Number key answers, Enter goes on, Escape closes | ✓ |
+
+## 7. Practice items (Library) · `e2e/practice-items.spec.ts`
+
+Library → Practice items → edit or delete an item (adding is in the Coach chat, flow 5).
+
+| State | Expected | Test |
+|---|---|---|
+| No Add here | There is no Add item button | ✓ |
+| Happy: edit | The change is sent for that item | ✓ |
+| Delete | Asks first; Cancel keeps it, Delete removes it | ✓ |
+| Bad input: no name | Clearing the name shows "Give the item a name", nothing saved | ✓ |
+| Empty | "No practice items yet", and Pick a tune goes to Tunes | ✓ |
+| Error | The reason shows instead of the table | ✓ |
+| Keyboard | The edit dialog opens with Enter, the first field has focus, Escape closes | ✓ |
+
+## 8. Tunes (Library) · `e2e/library.spec.ts`
+
+Library → Tunes → search or filter by era → open a tune → set it as a goal, open the player.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | Search narrows the grid; a tune opens and Back closes it | ✓ |
+| Link | `?view=tunes&tune=airegin` opens that tune | ✓ |
+| Empty search | "No tunes match." | ✓ |
+| Error | The built-in catalog still shows | ✓ |
+
+## 9. Foundations (Library) · `e2e/library.spec.ts`
+
+Library → Foundations → pick a concept → formula, chords, notes to play, ways to practise.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | A concept opens with its formula | ✓ |
+| Empty search | "Nothing matches." | ✓ |
+
+## 10. Coach chat · `e2e/coach-chat.spec.ts`
+
+Coach → type a question → the answer streams in (it can also add items, propose plan changes or
+read a teacher's assignment).
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | The answer shows; the coach is sent today's plan | ✓ |
+| Bad input: empty | Send is disabled | ✓ |
+| Error: network | "Something went wrong. Try again." | ✓ |
+| Error: server | Same, not an empty bubble | ✓ |
+| Open / close | The Coach button says whether the panel is open | ✓ |
+
+Fixed while writing these: a server error from the chat left an empty bubble with no message.
+
+## 11. Getting around · `e2e/navigation.spec.ts`
+
+| State | Expected | Test |
+|---|---|---|
+| Tabs | Today, Library, Quiz change the screen and the address; Back and Forward follow | ✓ |
+| Bookmark / refresh | A screen in the address opens again on refresh | ✓ |
+| Unknown screen | `?view=nope` falls back to Today | ✓ |
+| Dead link | An unknown page answers 404 | ✓ |
+| Keyboard | Tab reaches the tabs; Enter switches | ✓ |
+| Theme | The theme toggle switches dark mode | ✓ |
+
+## 12. Phone and iPad · `e2e/mobile.spec.ts` (tagged `@mobile`)
+
+| State | Expected | Test |
+|---|---|---|
+| Names | Every top button has a name a screen reader can say | ✓ |
+| Layout | Nothing on Today is wider than the screen | ✓ |
+| Tap size | Start session and the tabs are at least 44 px tall on touch screens | ✓ |
+| Session | A session starts and Done — Next is on screen | ✓ |
+
+Fixed while writing these: on a phone the Coach button had no name for screen readers (its word
+is hidden at that size).
+
+## Not covered yet
+
+- Goals: add, reorder, finish, "Practise now" (flow 4).
+- Tune player: YouTube playback, chord chart, the tune ladder and its rungs.
+- Pattern coach and "Play to answer" (microphone): a browser in CI has no horn to listen to.
+- Weekly review and the adaptive coach's changes on the plan.
+- Add from YouTube, sheet-music and recording uploads.
+- Notation images have no text alternative yet: a screen reader hears "image" on a quiz card.
+
+---
+
+## Before each release: a 10-minute manual pass
+
+Automated tests catch broken flows, not confusing ones. Before merging something you'll use
+tonight, click through on the laptop and on the iPad (or the phone):
+
+1. **Sign in** in a private window. Wrong password once, then the right one.
+2. **Today**: does the plan make sense? Change a minute, remove an item, refresh.
+3. **Session**: start it, play one item with the metronome and notation, exit halfway and pick
+   "Log what I've done". Can you read it from 2–3 ft with the horn in hand?
+4. **Quiz**: do today's set with the keyboard only, then with touch on the iPad.
+5. **Library**: open a tune, a Foundations concept and Practice items.
+6. **Coach**: ask one real question, and add one thing to practise (save it, then delete it from Practice items).
+7. **Dev tools open** (Console tab) the whole time: any red error is a bug, even if the page looks fine.
+8. **Screen reader**: on the key screens (sign-in, Today, session, quiz) run ANDI
+   (ssa.gov/accessibility/andi) or a quick VoiceOver / JAWS pass: every button says what it
+   does, focus is visible, and errors are read out.
+9. **Dark mode** once, on Today and in a session.

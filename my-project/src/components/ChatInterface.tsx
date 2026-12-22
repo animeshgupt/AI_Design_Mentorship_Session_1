@@ -202,7 +202,8 @@ export default function ChatInterface({
         body: JSON.stringify({ messages: [...history, { role: 'user', content: text }], log, plan, today: localDateKey() }),
       });
 
-      if (!res.body) throw new Error('No response body');
+      // A server error is a JSON body, not the stream: say so instead of leaving an empty bubble
+      if (!res.ok || !res.body) throw new Error(`Chat failed (${res.status})`);
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
