@@ -38,6 +38,7 @@ test('regenerate asks for a fresh plan', async ({ page, api }) => {
 });
 
 test('goals sit above the session, and Regenerate and Start session are side by side @mobile', async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 640, 'a phone has the session bar instead (session-bar.spec.ts)');
   await page.goto('/');
   const start = await session(page).getByRole('button', { name: 'Start session' }).boundingBox();
   const again = await session(page).getByRole('button', { name: 'Regenerate' }).boundingBox();

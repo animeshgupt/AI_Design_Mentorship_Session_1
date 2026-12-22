@@ -445,6 +445,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the session first with Regenerate as a small link in the tile's corner
 - Reason: Ani asked for goals on top at the same thin size, the tile called just "Session", and Start session and Regenerate next to each other
 - Implication: active goals share the strip's width, with a larger cover, a progress count and a tint (no outline) for today's focus. Start is the only filled button; Regenerate is the same height in grey, icon-only on a phone. A half-done session shows Start over in the same row
+- Follow-up (2026-12-22): Ani asked for a max width on each goal; active goals now stop at 320px instead of filling the row
 
 **Decision: The login cookie holds a signed token, and wrong guesses are slowed and locked out** (2026-12-18)
 - Alternative: keep storing APP_PASSWORD itself in the cookie with no limit on guesses
@@ -465,6 +466,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the switch, on Today or in the Coach panel
 - Reason: Ani asked to remove both from the coach chat. Any single coach change can still be undone on the plan card, and Quiz has its own tab
 - Implication: a browser that had saved the switch as off now gets the coach too. `?coach=off` stays on the plan route as the baseline the tests compare against
+
+**Decision: On a phone, the session is a bar at the bottom of Today** (2026-12-22)
+- Alternative: keep the full Session tile in the page, under the goals
+- Reason: Ani asked for a bottom bar that starts the session or expands to show the details
+- Implication: below 640px `SessionBar.tsx` replaces the tile; its sheet renders the same content (`sessionBody` in `PracticeApp.tsx`), so a change to the tile shows in both. iPad and laptop are unchanged
+- Follow-up (2026-12-22): Ani asked for Today, Library and Quiz at the bottom too. On a phone the tabs sit under the session bar on Today, and alone on Library and Quiz; the top bar keeps the name, Coach and theme
+- Follow-up (2026-12-22): Ani sent a screenshot of the Claude app's bottom bar and asked for that styling on mobile: the session is a floating capsule with round buttons, the tabs are icons only with a soft grey pill on the current one, and the page fades out behind instead of a line. The capsule and pill are `rounded-full` on purpose
 
 **Decision: A tune's cover plays a snippet; the full player opens only in a session** (2026-12-22)
 - Alternative: keep the "Open player" button in the tune's details; or keep the cover on screen with only the sound playing
