@@ -495,7 +495,7 @@ export default function PatternCoach({
       {/* Tempo ladder */}
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex flex-col items-center">
-          <span className="font-heading text-5xl font-bold tracking-tight tabular-nums">{bpm}</span>
+          <span className="font-heading text-5xl font-bold tabular-nums">{bpm}</span>
           <small>BPM · {target.feel}</small>
         </div>
         <div className="flex flex-col gap-1 text-sm">

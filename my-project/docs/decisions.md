@@ -425,6 +425,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani's answers on the "How the jazz coach works" board. A slower single Opus pass is fine with a loader; the mic should listen whenever Play is on; a key is done at 9 of 10 notes right at goal tempo on two different days; the rating stays but is optional; weak spots go in by themselves; the lesson is Thursday about 5 PM, so the review must be ready by noon
 - Implication: the coach gets `get_practice_items` / `propose_plan` (checked like its other proposals) and plans in its pre-session run (45 s limit; Haiku is only the fallback). Pattern coach Play counts in, listens and scores each run (`src/lib/runScore.ts`); Clean/Missed stay for when the mic can't hear. An unrated item keeps its last rating. The most-missed quiz card (2+ misses) is a 3-minute Technique card. A Vercel cron runs the review Thursday 15:00 UTC (9 AM Ani's time) into `weekly_reviews`; Today shows it for two days. The cron needs a `CRON_SECRET` env var on the jazzcoach project.
 
+**Decision: Schibsted Grotesk throughout, on one five-size scale** (2026-12-22)
+- Alternative: Besley titles with Public Sans text (score cover), Newsreader throughout (concert programme), or keep SF Pro / Inter
+- Reason: Ani asked for type that doesn't look like every AI-made site, compared the three on the real Today and practice screens, and picked this one. Bold, tight titles sit closest to the jazz posters on his mood board
+- Implication: `globals.css` maps Tailwind's `text-*` names to 14/17/20/24/29 (17px × 1.2) plus 42 for the practice topic and big numbers; `text-sm` and `text-base` are both 17px. Badges are sentence case, not spaced capitals. Secondary text, blue, red, green and orange were darkened in light mode (and button text is ink on blue in dark mode) so text passes 4.5:1. The practice bar is taller so the timer and tempo can be read from the stand
+
 **Decision: A tune's Melody / Backing / Improv stage is a label read off the ladder, not stored** (2026-12-22)
 - Alternative: drop the stage and show only the ladder; or keep storing it separately (in the item's Pattern field)
 - Reason: Ani picked "keep it as a label worked out from the ladder" so the two can't disagree

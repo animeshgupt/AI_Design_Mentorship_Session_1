@@ -245,7 +245,7 @@ export function PracticeItemsPage({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1.5">
-            <CardTitle className="text-base">Practice items</CardTitle>
+            <CardTitle>Practice items</CardTitle>
             <CardDescription>Everything in your Practice Log. Sessions are built from these.</CardDescription>
           </div>
         </CardHeader>

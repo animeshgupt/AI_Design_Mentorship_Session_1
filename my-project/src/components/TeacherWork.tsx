@@ -125,7 +125,7 @@ function AssignmentRow({ a, onChange }: { a: Listed; onChange: () => void }) {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <h3 className="text-base">{a.title}</h3>
+        <h3>{a.title}</h3>
         <p className="text-sm text-muted-foreground">{a.understood}</p>
         {a.today && (
           <p className="text-sm">
@@ -271,7 +271,7 @@ function DraftReview({
     <div className="flex flex-col gap-4 border-t border-border pt-4">
       <div className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-muted-foreground">Here&apos;s what I understood</span>
-        <h3 className="text-lg">{draft.title}</h3>
+        <h3>{draft.title}</h3>
         <p className="text-sm">{draft.understood}</p>
         {draft.question && (
           <p className="rounded-inset bg-primary/10 px-3 py-2 text-sm text-primary">

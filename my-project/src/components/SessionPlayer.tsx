@@ -389,6 +389,7 @@ export default function SessionPlayer({
 
   // The practice bar's real height (it wraps to more rows on narrow phones) → a CSS variable used
   // for the page's bottom padding and for lifting the Music Coach button above the bar on phones.
+  const [minutes, seconds] = formatTimer(elapsedSeconds).split(':');
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -618,7 +619,7 @@ export default function SessionPlayer({
             <span className="text-sm font-semibold text-muted-foreground">
               {PART_LABEL[partOf(current)]}
             </span>
-            <h2 className="text-2xl tracking-tight text-balance text-foreground sm:text-4xl">{current.topic}</h2>
+            <h2 className="text-2xl text-foreground sm:text-4xl">{current.topic}</h2>
             <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
             {!!current.assignment?.howTo.length && (
               <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
@@ -756,10 +757,13 @@ export default function SessionPlayer({
             }
           >
             <div className="flex items-baseline gap-1.5">
-              <span className={cn('text-lg font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
-                {formatTimer(elapsedSeconds)}
+              <span className={cn('text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
+                {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
+                {minutes}
+                <span className="normal-nums">:</span>
+                {seconds}
               </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground">
                 {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
               </span>
             </div>

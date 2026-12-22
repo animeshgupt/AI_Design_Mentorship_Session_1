@@ -291,7 +291,7 @@ export function LastSessionWidget({ data, className }: { data: HomeData; classNa
               <p className="mt-1 text-xs text-muted-foreground">items</p>
             </div>
             <div>
-              <p className="text-2xl font-semibold tabular-nums leading-none">{avg.toFixed(1)}</p>
+              <p className="text-2xl font-semibold leading-none">{avg.toFixed(1)}</p>
               <p className="mt-1 text-xs text-muted-foreground">avg rating</p>
             </div>
           </div>
