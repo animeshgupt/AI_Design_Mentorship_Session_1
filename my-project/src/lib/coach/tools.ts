@@ -20,6 +20,7 @@ import {
 } from '@/lib/patternCoach';
 import { NEW_STEPS_PER_DAY } from '@/lib/tuneLadder';
 import { NOTE_MAX, type SessionLogRow } from '@/lib/sessionLog';
+import { BACKLOG, DEADLINE_DAYS, NEW_ITEM_MINUTES, NEW_ITEMS_MAX } from '@/lib/newItems';
 
 // ─── What the coach can see ───────────────────────────────────────────────────
 
@@ -68,6 +69,7 @@ export type CoachContext = {
   decisions: { kind: string; goalId: string | null; reason: string; status: string; createdAt: string }[];
   skip: Set<string>; // "kind:goalId" you put back to the usual way today
   quizWeak?: { topic: string; misses: number }[]; // daily-quiz cards missed twice or more
+  newItems?: { topic: string; added: string }[]; // items added but never played, oldest first
 };
 
 // ─── What the coach can propose ───────────────────────────────────────────────
@@ -78,7 +80,8 @@ export type Proposal =
   | { kind: 'keys'; goalId: string; keys: string[]; reason: string } // keys: concert, from written names
   | { kind: 'tempo'; goalId: string; bpm: number; reason: string }
   | { kind: 'drill'; goalId: string; title: string; minutes: number; reason: string }
-  | { kind: 'review'; goalId: string; inDays: number; reason: string };
+  | { kind: 'review'; goalId: string; inDays: number; reason: string }
+  | { kind: 'new_items'; goalId: ''; count: number; reason: string }; // the whole session, no goal
 
 export const MAX_TEMPO_CHANGE = 8;
 export const MAX_DRILLS = 2;
@@ -96,7 +99,7 @@ const tool = (name: string, description: string, properties: Record<string, obje
 });
 
 export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
-  tool('get_goals', 'Your goals: active ones by slot, Up next, recent coach decisions.', {}),
+  tool('get_goals', 'Your goals: active ones by slot, Up next, recent coach decisions, and the new items waiting for their first go.', {}),
   tool(
     'get_ladder_state',
     "One goal's ladder. Skill: each key in written pitch (learned / almost / started / new, best tempo), the key ramp and today's usual new keys. Tune: steps done, today's usual new step, the last step and the one before.",
@@ -133,6 +136,11 @@ export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
     in_days: { type: 'integer' },
     reason,
   }),
+  tool(
+    'propose_new_items',
+    `How many new items (added but never played, see get_goals → new_items) join today's session, 0 to ${NEW_ITEMS_MAX}, ${NEW_ITEM_MINUTES} min each. The usual: up to ${NEW_ITEMS_MAX} with no active goals, 1 when the focus goal is due within ${DEADLINE_DAYS} days, else 2 (3 with ${BACKLOG}+ waiting). Propose another number when the goals call for it, e.g. more when an item feeds an active goal, fewer when a goal needs the time.`,
+    { count: { type: 'integer' }, reason }
+  ),
 ];
 
 // ─── Guardrails ───────────────────────────────────────────────────────────────
@@ -166,6 +174,15 @@ export function baselineBpm(s: SkillLadder): number {
  */
 export function check(p: Proposal, ctx: CoachContext, accepted: Proposal[]): { ok: true; proposal: Proposal } | { ok: false; error: string } {
   const fail = (error: string) => ({ ok: false as const, error });
+  if (p.kind === 'new_items') {
+    if (!p.reason?.trim()) return fail('Give a reason.');
+    if (p.reason.length > REASON_MAX) return fail(`Keep the reason under ${REASON_MAX} characters.`);
+    if (ctx.skip.has('new_items:')) return fail('Ani chose the usual way for this today. Leave it.');
+    const waiting = ctx.newItems?.length ?? 0;
+    if (!Number.isInteger(p.count) || p.count < 0 || p.count > Math.min(NEW_ITEMS_MAX, waiting))
+      return fail(`Pick 0 to ${Math.min(NEW_ITEMS_MAX, waiting)}: ${waiting} new item${waiting === 1 ? ' is' : 's are'} waiting, at most ${NEW_ITEMS_MAX} a session.`);
+    return { ok: true, proposal: { ...p, goalId: '' } };
+  }
   const goal = ctx.goals.find(g => g.id === p.goalId);
   if (!goal) return fail(`No goal with id ${p.goalId}. Use an id from get_goals.`);
   if (!p.reason?.trim()) return fail('Give a reason.');
@@ -252,6 +269,8 @@ function proposalOf(name: string, i: Input): Proposal | null {
       return { kind: 'drill', ...base, title: String(i.title ?? ''), minutes: Number(i.minutes) };
     case 'propose_review':
       return { kind: 'review', ...base, inDays: Number(i.in_days) };
+    case 'propose_new_items':
+      return { kind: 'new_items', goalId: '', count: Number(i.count), reason: base.reason };
   }
   return null;
 }
@@ -261,6 +280,7 @@ function readGoals(ctx: CoachContext) {
     today: ctx.today,
     goals: ctx.goals.map(g => ({ id: g.id, kind: g.kind, name: g.name, status: g.status, slot: g.slot, target_date: g.targetDate })),
     recent_coach_decisions: ctx.decisions.slice(0, 10),
+    new_items: ctx.newItems ?? [],
   };
 }
 
@@ -329,7 +349,7 @@ export function runTool(name: string, input: Input, ctx: CoachContext, accepted:
   if (!p) return { content: `Unknown tool ${name}.`, isError: true };
   const r = check(p, ctx, accepted);
   if (!r.ok) return { content: r.error, isError: true };
-  // One proposal per kind and goal: a later one replaces the earlier (drills add up)
+  // One proposal per kind and goal (new_items: per session): a later one replaces the earlier (drills add up)
   const same = p.kind === 'drill' ? -1 : accepted.findIndex(a => a.kind === p.kind && a.goalId === p.goalId);
   if (same >= 0) accepted.splice(same, 1, r.proposal);
   else accepted.push(r.proposal);

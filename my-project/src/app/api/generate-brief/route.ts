@@ -24,6 +24,8 @@ import { getConcept, getPattern } from '@/lib/library';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { entry, starterInventory, virtualTuneEntry, STARTER_PREFIX } from '@/lib/starter';
 import { tunePrep } from '@/lib/tunePrep';
+import { NEW_ITEM_MINUTES, usualNewItemCount, waitingNewItems } from '@/lib/newItems';
+import { expandBreakdowns } from '@/lib/itemBreakdown';
 import {
   computeGoalProgress,
   fetchGoals,
@@ -134,32 +136,16 @@ function giveGoalItemHalf<T extends { notionId: string; minutes: number }>(items
   );
 }
 
-/** At most this many new items (see newItems) join one session; the rest come next time. */
-const MAX_NEW_ITEMS = 2;
-const NEW_ITEM_MINUTES = 5;
-
-/**
- * Items you've just added (in the coach chat or on Practice items) that haven't been played yet
- * and don't belong to a goal: they're in the next plan for sure, oldest first, MAX_NEW_ITEMS a
- * session. Once played they're ordinary items.
- */
-function newItems(log: PracticeLogEntry[]): PracticeLogEntry[] {
-  return log
-    .filter(e => !e.id.startsWith(STARTER_PREFIX) && !e.forTune && !e.tune && !e.timesPracticed && !e.lastPracticed)
-    .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))
-    .slice(0, MAX_NEW_ITEMS);
-}
-
 /**
  * The items a session may plan: never one tied to a goal that isn't active (its Tune field
  * points at a removed, waiting or finished goal). With a focus goal, only that goal's items plus
- * at most one ungrouped teacher item (the least recently played) and the new items.
+ * at most one ungrouped teacher item (the least recently played) and today's new items.
  */
-function plannable(log: PracticeLogEntry[], focusItems: PracticeLogEntry[] | null, activeRefs: Set<string>): PracticeLogEntry[] {
+function plannable(log: PracticeLogEntry[], focusItems: PracticeLogEntry[] | null, activeRefs: Set<string>, newCount: number): PracticeLogEntry[] {
   const free = log.filter(e => !e.forTune || activeRefs.has(e.forTune));
   if (!focusItems) return free;
   const ids = new Set(focusItems.map(e => e.id));
-  const fresh = newItems(free).filter(e => !ids.has(e.id));
+  const fresh = waitingNewItems(free).slice(0, newCount).filter(e => !ids.has(e.id));
   const teacher = free
     .filter(e => !ids.has(e.id) && !fresh.includes(e) && !e.forTune && !e.tune && e.source === 'Teacher')
     .sort((a, b) => (a.lastPracticed || '').localeCompare(b.lastPracticed || ''))[0];
@@ -363,6 +349,14 @@ export async function GET(req: NextRequest) {
       };
     });
 
+    // New items today: as many as your goals leave room for (see newItems.ts), or the coach's number
+    const waiting = waitingNewItems(log).length;
+    const newCount = Math.min(
+      waiting,
+      decided(decisions, 'new_items')?.count ??
+        usualNewItemCount({ waiting, activeGoals: progress.filter(g => g.status === 'active').length, focusTargetDate: focus?.targetDate, today: todayKey })
+    );
+
     // Pattern coach: per concept item, today's recap key (the learned key most overdue) and new
     // keys (easiest first; as many as its goal's ramp allows). The brief's key for the item
     // becomes the first of them.
@@ -453,8 +447,8 @@ export async function GET(req: NextRequest) {
       const newKeys = s.newKeys.length ? s.newKeys : s.order.filter(k => !s.learned.includes(k)).slice(0, 2);
       const names = writtenNames(newKeys, minor);
       const related = relatedExercise(coached.conceptId, newKeys[0]);
-      const fresh = newItems(log).filter(e => e.id !== goalItem.id);
-      const teacher = plannable(log, [goalItem], new Set()).find(e => e.id !== goalItem.id && !fresh.includes(e));
+      const fresh = waitingNewItems(log).slice(0, newCount).filter(e => e.id !== goalItem.id);
+      const teacher = plannable(log, [goalItem], new Set(), newCount).find(e => e.id !== goalItem.id && !fresh.includes(e));
       const freshMinutes = fresh.length * NEW_ITEM_MINUTES;
       const tempo = decided(decisions, 'tempo', focus.id);
       const coach = (itemId: string, conceptId: string, pattern: string, recap: string | null, keys: string[], of?: { index: number; total: number }) => ({
@@ -573,9 +567,11 @@ export async function GET(req: NextRequest) {
         part: 'fun',
         drone: droneKey,
       });
+      // Items you broke down in the Coach chat: one card per key, with notation
+      const planned = expandBreakdowns(items, log, recentSessionRows, todayKey);
       return NextResponse.json({
-        items,
-        totalMinutes: items.reduce((t, i) => t + i.minutes, 0),
+        items: planned,
+        totalMinutes: planned.reduce((t, i) => t + i.minutes, 0),
         weakestTopic: undefined,
         youtube: null,
         log,
@@ -589,7 +585,7 @@ export async function GET(req: NextRequest) {
 
     // Everything else: the model plans from the items this session may use
     const activeRefs = new Set(progress.filter(g => g.status === 'active').map(goalRef));
-    const planLog = plannable(log, focus ? goalItems(focus, log).concat(goalItem && !goalItems(focus, log).includes(goalItem) ? [goalItem] : []) : null, activeRefs);
+    const planLog = plannable(log, focus ? goalItems(focus, log).concat(goalItem && !goalItems(focus, log).includes(goalItem) ? [goalItem] : []) : null, activeRefs, newCount);
 
     // The coach's call on a tune goal's step: the planner is told, and the tune player opens on it
     const rungTexts: Record<string, string> = {};
@@ -645,7 +641,7 @@ export async function GET(req: NextRequest) {
     const known = new Set(planLog.map(e => e.id));
     brief.items = brief.items.filter((i: { notionId?: string }) => !!i.notionId && known.has(i.notionId));
     // Items you just added are in for sure: the model may not leave them out
-    for (const e of newItems(planLog)) {
+    for (const e of waitingNewItems(planLog).slice(0, newCount)) {
       if (brief.items.some((i: { notionId: string }) => i.notionId === e.id)) continue;
       brief.items.push({ notionId: e.id, topic: e.topic, minutes: NEW_ITEM_MINUTES, why: 'New: you added it, so it gets its first go today.', isTechnique: true });
     }
@@ -716,6 +712,9 @@ export async function GET(req: NextRequest) {
         ...(rungSteps[item.notionId] ? { tuneStep: rungSteps[item.notionId] } : {}),
       };
     });
+
+    // Items you broke down in the Coach chat: one card per key, with notation
+    brief.items = expandBreakdowns(brief.items, log, recentSessionRows, todayKey);
 
     // The warm-up always opens the session, at a fixed length (not renormalized).
     brief.items.unshift({

@@ -100,17 +100,21 @@ Add a goal to a slot (tune, skill or practice item) → it shapes the plan → p
 The empty slots and the goal tile render in the tests above. Adding, reordering and finishing a
 goal are **not yet tested end to end** (they are covered by the unit tests in `tests/goals.test.ts`).
 
-## 5. Teacher's work · `e2e/teacher-work.spec.ts`
+## 5. Adding practice (Coach chat) · `e2e/adding-practice.spec.ts`
 
-Add → type what your teacher assigned → Read it (Claude breaks it into keys and steps) → check
-the breakdown → Save → it shows on Today and in the next plans.
+Everything is added through the Coach chat. Tell it what you're working on → a breakdown card
+(notation, keys, steps) → pick **My own practice** or **From my teacher** → Save to my sessions.
+Teacher's work becomes an assignment on Today's Teacher's work tile; your own becomes a practice
+item, and the chat asks "Make it a goal too?".
 
 | State | Expected | Test |
 |---|---|---|
-| Happy | The breakdown shows; Save adds it to the tile | ✓ |
-| Bad input: empty | Read it is disabled | ✓ |
-| Error | The coach's message shows and your text is kept | ✓ |
-| Cancel | Closes without saving anything | ✓ |
+| Happy: teacher's work | Saved as an assignment and shown on Today | ✓ |
+| Happy: own practice | Saved as a practice item with its breakdown, then the goal question | ✓ |
+| Whose is it | The card guesses from your words; you can switch before saving | ✓ |
+| Error | The save error shows, the card stays, saving again works | ✓ |
+| Teacher's work tile | Done marks it finished; Remove asks a second time | ✓ |
+| Empty | The tile says to tell the Coach chat | ✓ |
 
 ## 6. Quiz · `e2e/quiz.spec.ts`
 
@@ -126,17 +130,17 @@ to go over → Done. Practice by type works the same way from the Quiz tab.
 
 ## 7. Practice items (Library) · `e2e/practice-items.spec.ts`
 
-Library → Practice items → add, edit or delete an item.
+Library → Practice items → edit or delete an item (adding is in the Coach chat, flow 5).
 
 | State | Expected | Test |
 |---|---|---|
-| Happy: add | The dialog saves it and it appears in the table | ✓ |
+| No Add here | There is no Add item button | ✓ |
 | Happy: edit | The change is sent for that item | ✓ |
 | Delete | Asks first; Cancel keeps it, Delete removes it | ✓ |
-| Bad input: no name | "Give the item a name", nothing saved | ✓ |
+| Bad input: no name | Clearing the name shows "Give the item a name", nothing saved | ✓ |
 | Empty | "No practice items yet", and Pick a tune goes to Tunes | ✓ |
 | Error | The reason shows instead of the table | ✓ |
-| Keyboard | The dialog opens with Enter, the first field has focus, Escape closes | ✓ |
+| Keyboard | The edit dialog opens with Enter, the first field has focus, Escape closes | ✓ |
 
 ## 8. Tunes (Library) · `e2e/library.spec.ts`
 
@@ -218,7 +222,7 @@ tonight, click through on the laptop and on the iPad (or the phone):
    "Log what I've done". Can you read it from 2–3 ft with the horn in hand?
 4. **Quiz**: do today's set with the keyboard only, then with touch on the iPad.
 5. **Library**: open a tune, a Foundations concept and Practice items.
-6. **Coach**: ask one real question.
+6. **Coach**: ask one real question, and add one thing to practise (save it, then delete it from Practice items).
 7. **Dev tools open** (Console tab) the whole time: any red error is a bug, even if the page looks fine.
 8. **Screen reader**: on the key screens (sign-in, Today, session, quiz) run ANDI
    (ssa.gov/accessibility/andi) or a quick VoiceOver / JAWS pass: every button says what it

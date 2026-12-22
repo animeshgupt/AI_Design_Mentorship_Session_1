@@ -293,7 +293,7 @@ export default function ChatInterface({
           if (m.draft) {
             return (
               <div key={i} className="mb-4">
-                <DraftCard initial={m.draft} />
+                <DraftCard initial={m.draft} afterSavedItem={(itemId, topic) => <GoalAskCard itemId={itemId} topic={topic} />} />
               </div>
             );
           }

@@ -7,10 +7,9 @@
 // with `api.on(...)`, and read what the page sent from `api.calls`.
 
 import type { Page, Route, Request } from '@playwright/test';
-import { sampleBrief, sampleGoal, sampleLog, sampleQuizCards, sampleTunes, todayKey } from './fixtures';
+import { sampleBrief, sampleDraft, sampleGoal, sampleLog, sampleQuizCards, sampleTunes, todayKey } from './fixtures';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { GoalProgress } from '@/lib/goals';
-import { normalizeDraft } from '@/lib/assignments';
 
 type Json = Record<string, unknown> | unknown[];
 // body: JSON; stream: lines of newline-delimited JSON (the coach chat streams its answer that way)
@@ -109,6 +108,7 @@ export class MockApi {
       return { body: { id } };
     },
     'PATCH /api/inventory': (_req, body) => {
+      if (body?.topic !== undefined && !String(body.topic).trim()) return { status: 400, body: { error: 'Give the item a name' } };
       this.log = this.log.map(e => (e.id === body.id ? { ...e, ...body } : e));
       return { body: { success: true } };
     },
@@ -132,13 +132,7 @@ export class MockApi {
         return { body: { assignment } };
       }
       if (!body?.text?.trim()) return { status: 400, body: { error: 'Type what your teacher assigned first.' } };
-      // What the coach (Claude) would hand back, put through the app's own checks
-      const draft = normalizeDraft(
-        { title: '1 3 b5 6 b7', understood: 'Play 1, 3, flat 5, 6 and flat 7 up and back down in every key.', formula: '1 3 b5 6 b7', allKeys: true, split: 'spread', minutesPerKey: 3, howTo: ['Slowly, with the metronome'] },
-        body.text,
-        body.today ?? todayKey()
-      );
-      return { body: { draft } };
+      return { body: { draft: sampleDraft(body.text) } };
     },
     'PATCH /api/assignments': (_req, body) => {
       this.assignments = this.assignments.map(a => ((a as { id: string }).id === body.id ? { ...(a as object), ...body } : a));

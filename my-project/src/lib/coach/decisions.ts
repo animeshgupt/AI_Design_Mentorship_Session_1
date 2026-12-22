@@ -18,6 +18,7 @@ import { ladderState, progressKey, rungOf, stepKey, stepText, type ProgressRow }
 import { runCoach } from './agent';
 import { quizWeakSpots } from '@/lib/quizStore';
 import type { CoachContext, CoachGoal, Proposal, SkillLadder, TuneLadder } from './tools';
+import { waitingNewItems } from '@/lib/newItems';
 
 export type DecisionPoint = 'pre-session' | 'after-rung' | 'weekly';
 export type Decision = Proposal & { id: string; point: DecisionPoint; createdAt: string; status: 'applied' | 'overridden' };
@@ -97,6 +98,7 @@ export async function buildCoachContext(d: {
     decisions: (d.decisions ?? []).map(x => ({ kind: x.kind, goalId: x.goalId, reason: x.reason, status: x.status, createdAt: x.createdAt })),
     skip: new Set(d.skip ?? []),
     quizWeak: d.quizWeak ?? [],
+    newItems: waitingNewItems(d.log).map(e => ({ topic: e.topic, added: (e.createdAt || '').slice(0, 10) })),
   };
 }
 
@@ -142,7 +144,7 @@ export async function saveDecisions(point: DecisionPoint, proposals: Proposal[],
       id,
       created_at: createdAt,
       point,
-      goal_id: goalId,
+      goal_id: goalId || null,
       kind,
       payload,
       reason,
@@ -186,7 +188,7 @@ export async function preSession(ctx: CoachContext): Promise<{ proposals: Propos
   const run = await runCoach({
     ctx,
     effort: 'low',
-    task: `Before today's session (${ctx.today}). The app has a usual plan from the ladders. Check the active goals and recent sessions, then propose changes only where the evidence supports them: today's focus, a skill goal's new keys or starting tempo, a tune goal's step pace, or a short drill. Usually that's zero to two proposals.`,
+    task: `Before today's session (${ctx.today}). The app has a usual plan from the ladders. Check the active goals and recent sessions, then propose changes only where the evidence supports them: today's focus, a skill goal's new keys or starting tempo, a tune goal's step pace, a short drill, or how many new items join today (when any are waiting and the goals call for a different number than the usual). Usually that's zero to two proposals.`,
   });
   if (!run) return null;
   return { proposals: run.proposals.filter(p => p.kind !== 'review'), summary: run.summary };
@@ -215,7 +217,7 @@ export async function weekly(ctx: CoachContext): Promise<{ proposals: Decision[]
   if (!run) return null;
   const now = new Date().toISOString();
   return {
-    proposals: run.proposals.map(p => ({ ...p, id: crypto.randomUUID(), point: 'weekly' as const, createdAt: now, status: 'applied' as const })),
+    proposals: run.proposals.filter(p => p.kind !== 'new_items').map(p => ({ ...p, id: crypto.randomUUID(), point: 'weekly' as const, createdAt: now, status: 'applied' as const })),
     summary: run.summary,
   };
 }

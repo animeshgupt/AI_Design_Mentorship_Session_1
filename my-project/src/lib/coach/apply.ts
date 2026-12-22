@@ -85,8 +85,12 @@ export function decisionViews(ds: Decision[], ctx: CoachContext): DecisionView[]
               ? { advance: 'A new step today', repeat: 'Repeat the last step', repeat_slower: 'Repeat the last step, slower', step_back: 'Go back one step' }[d.action]
               : d.kind === 'drill'
                 ? `Drill: ${d.title}, ${d.minutes} min`
-                : `Look back at ${name(d.goalId)} in ${d.inDays} days`;
-    const part: SessionPart | null = d.kind === 'drill' ? 'technique' : d.kind === 'focus' || d.kind === 'review' ? null : 'new';
+                : d.kind === 'new_items'
+                  ? d.count
+                    ? `${d.count} new item${d.count === 1 ? '' : 's'} today`
+                    : 'No new items today'
+                  : `Look back at ${name(d.goalId)} in ${d.inDays} days`;
+    const part: SessionPart | null = d.kind === 'drill' || d.kind === 'new_items' ? 'technique' : d.kind === 'focus' || d.kind === 'review' ? null : 'new';
     return { id: d.id, kind: d.kind, goalId: d.goalId, part, label, reason: d.reason };
   });
 }

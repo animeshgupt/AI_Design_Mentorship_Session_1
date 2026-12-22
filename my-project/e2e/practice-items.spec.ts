@@ -1,27 +1,23 @@
-// FLOWS.md › 7. Practice items (Library): see, add, edit and delete what sessions are built from.
+// FLOWS.md › 7. Practice items (Library): see, edit and delete what sessions are built from.
+// Adding is done through the Coach chat (adding-practice.spec.ts).
 
 import { test, expect } from './support/test';
 
-test('happy path: add an item and it shows in the list', async ({ page, api }) => {
+test('there is no Add button here: adding goes through the Coach chat', async ({ page }) => {
   await page.goto('/?view=items');
   await expect(page.getByRole('row', { name: /Long tones/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Add item' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Add a practice item' });
-  await dialog.getByLabel('Topic').fill('Bb blues heads');
-  await dialog.getByRole('button', { name: 'Add item' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByRole('row', { name: /Bb blues heads/ })).toBeVisible();
-  expect(api.callsTo('POST /api/inventory')[0].body.topic).toBe('Bb blues heads');
+  await expect(page.getByRole('button', { name: 'Add item' })).toHaveCount(0);
 });
 
-test('empty form: adding with no name shows an error and saves nothing', async ({ page, api }) => {
+test('bad input: clearing the name shows an error and saves nothing', async ({ page, api }) => {
   test.info().annotations.push({ type: 'console-errors-expected', description: 'the 400 is logged by the browser' });
   await page.goto('/?view=items');
-  await page.getByRole('button', { name: 'Add item' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Add a practice item' });
-  await dialog.getByRole('button', { name: 'Add item' }).click();
+  await page.getByRole('button', { name: 'Edit Long tones' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit: Long tones' });
+  await dialog.getByLabel('Topic').fill('');
+  await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Give the item a name');
-  expect(api.log).toHaveLength(3);
+  expect(api.log.find(e => e.id === 'item-long-tones')?.topic).toBe('Long tones');
 });
 
 test('edit an item', async ({ page, api }) => {
@@ -60,9 +56,9 @@ test('error: the list says why it could not load', async ({ page, api }) => {
   await expect(page.getByText('Notion is not responding')).toBeVisible();
 });
 
-test('keyboard only: the add dialog opens, takes focus, and closes with Escape', async ({ page }) => {
+test('keyboard only: the edit dialog opens, takes focus, and closes with Escape', async ({ page }) => {
   await page.goto('/?view=items');
-  await page.getByRole('button', { name: 'Add item' }).first().focus();
+  await page.getByRole('button', { name: 'Edit Long tones' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog').getByLabel('Topic')).toBeFocused();
   await page.keyboard.press('Escape');

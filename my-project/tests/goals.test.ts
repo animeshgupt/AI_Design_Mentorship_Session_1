@@ -4,26 +4,25 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { db, notion, notionItem, resetAll, rows } from './fakes';
+import { db, itemById, itemByTopic, items, practiceItem, resetAll, rows } from './fakes';
 import { active, goals } from './helpers';
 import { prepFor } from '@/lib/goalActions';
 import { findTune } from '@/lib/tunesStore';
 import { tunePrep } from '@/lib/tunePrep';
 
-const created = () => notion.writes.filter(w => w.method === 'POST' && w.path === '/pages');
-const tuneField = (id: string) =>
-  ((notion.pages.find(p => p.id === id)?.properties.Tune as { rich_text: { plain_text: string }[] } | undefined)?.rich_text ?? [])
-    .map(t => t.plain_text)
-    .join('');
-const pageByTopic = (topic: string) =>
-  notion.pages.find(p => (p.properties.Topic as { title: { plain_text: string }[] }).title[0].plain_text === topic);
+const created = () => items().length;
+const tuneField = (id: string) => String(itemById(id)?.tune ?? '');
+const pageByTopic = (topic: string) => {
+  const r = itemByTopic(topic);
+  return r && { id: String(r.notion_id), row: r };
+};
 
 beforeEach(() => resetAll());
 
 // ─── A. Adding goals ──────────────────────────────────────────────────────────
 
 test('A1 · a tune, a skill and a practice item fill slots 1, 2 and 3', async () => {
-  const itemId = notionItem({ topic: 'Bebop scale', concepts: ['bebop-dominant'], pattern: 'straight', source: 'Me' });
+  const itemId = practiceItem({ topic: 'Bebop scale', concepts: ['bebop-dominant'], pattern: 'straight', source: 'Me' });
   const t = await goals.add({ tuneId: 'autumn-leaves' });
   const s = await goals.add({ conceptId: 'major', label: 'Major scale in all 12 keys' });
   const p = await goals.add({ fromItemId: itemId });
@@ -35,12 +34,12 @@ test('A1 · a tune, a skill and a practice item fill slots 1, 2 and 3', async ()
     ['tune', 'skill', 'skill']
   );
   // The tune got its own practice item; the skill a Coach item on its first pattern; the item joined its goal
-  const tuneItem = notion.pages.find(pg => tuneField(pg.id) === 'autumn-leaves');
+  const tuneItem = items().find(r => r.tune === 'autumn-leaves');
   assert.ok(tuneItem, 'tune practice item created');
   const skillItem = pageByTopic('Major scale in all 12 keys')!;
   assert.equal(tuneField(skillItem.id), 'for:skill:major');
-  assert.equal((skillItem.properties.Pattern as { select: { name: string } }).select.name, 'straight');
-  assert.equal((skillItem.properties.Source as { select: { name: string } }).select.name, 'Coach');
+  assert.equal(skillItem.row.pattern, 'straight');
+  assert.equal(skillItem.row.source, 'Coach');
   assert.match(tuneField(itemId), /^for:(skill:bebop-dominant|goal:)/);
 });
 
@@ -64,7 +63,7 @@ test('A3 · adding the same tune or skill again never makes a duplicate', async 
   assert.equal(a.goal.id, b.goal.id);
   assert.equal(c.goal.id, d.goal.id);
   assert.equal(rows('goals').length, 2);
-  assert.equal(notion.pages.filter(p => tuneField(p.id) === 'autumn-leaves').length, 1, 'one tune item');
+  assert.equal(items().filter(r => r.tune === 'autumn-leaves').length, 1, 'one tune item');
 });
 
 test('A4 · a tune with no chords: the goal saves, no suggestions, nothing crashes', async () => {
@@ -81,16 +80,15 @@ test('A4 · a tune with no chords: the goal saves, no suggestions, nothing crash
   assert.equal(list.goals[0].nextStep, 'Next: add the chords');
 });
 
-test('A5 · a practice item with history becomes a goal without a new Notion item', async () => {
-  const id = notionItem({ topic: 'G major II–V–I', concepts: ['ii-v-i-major'], pattern: 'guide-tones', times: 5, rating: 4, last: '2026-12-01' });
-  const before = created().length;
+test('A5 · a practice item with history becomes a goal without a new item', async () => {
+  const id = practiceItem({ topic: 'G major II–V–I', concepts: ['ii-v-i-major'], pattern: 'guide-tones', times: 5, rating: 4, last: '2026-12-01' });
+  const before = created();
   const r = await goals.add({ fromItemId: id, label: 'II–V–Is' });
   assert.equal(r.status, 200);
-  assert.equal(created().length, before, 'no new page');
+  assert.equal(created(), before, 'no new item');
   assert.equal(tuneField(id), 'for:skill:ii-v-i-major');
-  const page = notion.pages.find(p => p.id === id)!;
-  assert.equal((page.properties['Times Practiced'] as { number: number }).number, 5, 'history kept');
-  assert.equal((page.properties.Pattern as { select: { name: string } }).select.name, 'guide-tones', 'pattern kept');
+  assert.equal(itemById(id)!.times_practiced, 5, 'history kept');
+  assert.equal(itemById(id)!.pattern, 'guide-tones', 'pattern kept');
 });
 
 test('A6 · the coach chat sets goals through the same path (setGoal)', () => {
@@ -110,7 +108,7 @@ test('A7 · ticked suggestions become Coach items with Tune "for:<tune id>"', as
     const page = pageByTopic(p.topic);
     assert.ok(page, `created: ${p.topic}`);
     assert.equal(tuneField(page!.id), `for:${tune.id}`);
-    assert.equal((page!.properties.Source as { select: { name: string } }).select.name, 'Coach');
+    assert.equal(page!.row.source, 'Coach');
   }
 });
 
@@ -186,7 +184,7 @@ test('B4 · remove from a slot and from Up next: items stay, Up next moves up', 
   const [a] = await three();
   const d = (await goals.add({ conceptId: 'aeolian' })).goal.id;
   const e = (await goals.add({ conceptId: 'lydian' })).goal.id;
-  const pagesBefore = notion.pages.length;
+  const pagesBefore = items().length;
   await goals.remove(a);
   let list = (await goals.list()).goals;
   assert.equal(list.find(g => g.id === a), undefined);
@@ -194,17 +192,17 @@ test('B4 · remove from a slot and from Up next: items stay, Up next moves up', 
   await goals.remove(e);
   list = (await goals.list()).goals;
   assert.equal(list.find(g => g.id === e), undefined);
-  assert.equal(notion.pages.length, pagesBefore, 'practice items kept');
-  assert.equal(notion.pages.filter(p => p.archived).length, 0);
+  assert.equal(items().length, pagesBefore, 'practice items kept');
+  assert.equal(items().filter(r => r.archived_at).length, 0);
 });
 
 test('B5 · add more suggested items from Edit, skipping ones already there', async () => {
   const tune = (await findTune('autumn-leaves'))!;
   const all = tunePrep(tune).suggestions;
   const { goal } = await goals.add({ tuneId: tune.id, items: [all[0].id] });
-  const before = created().length;
+  const before = created();
   await goals.patch({ id: goal.id, addItems: [all[0].id, all[1].id] });
-  assert.equal(created().length - before, 1, 'only the new one');
+  assert.equal(created() - before, 1, 'only the new one');
   assert.ok(pageByTopic(all[1].topic));
 });
 

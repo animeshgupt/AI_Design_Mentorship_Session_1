@@ -6,6 +6,7 @@ import { buildCard, generalKeys, type QuizCard } from '@/lib/quiz';
 import { tunes as catalog, type Tune } from '@/lib/tunes';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { GoalProgress } from '@/lib/goals';
+import { normalizeDraft, type AssignmentDraft } from '@/lib/assignments';
 
 export function todayKey(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -117,4 +118,13 @@ export function sampleQuizCards(n = 5): QuizCard[] {
 /** A handful of real catalog tunes (no network art needed: tests block outside requests). */
 export function sampleTunes(n = 6): Tune[] {
   return catalog.slice(0, n);
+}
+
+/** What the coach (Claude) hands back for "1 3 b5 6 b7 in all keys", put through the app's own checks. */
+export function sampleDraft(raw = '1 3 b5 6 b7 in all keys'): AssignmentDraft {
+  return normalizeDraft(
+    { title: '1 3 b5 6 b7', understood: 'Play 1, 3, flat 5, 6 and flat 7 up and back down in every key.', formula: '1 3 b5 6 b7', allKeys: true, split: 'spread', minutesPerKey: 3, howTo: ['Slowly, with the metronome'] },
+    raw,
+    todayKey()
+  );
 }

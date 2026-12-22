@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { addPracticeItem, archivePracticeItem, fetchPracticeLog, updatePracticeItem, type ItemFields } from '@/lib/notion';
 import { getConcept, getPattern } from '@/lib/library';
+import { MAX_BLOCK_MINUTES } from '@/lib/assignments';
 
-// Practice items (the Notion Practice Log). GET all; POST { topic, ...fields } adds one;
-// PATCH { id, ...fields } edits one; DELETE { id } archives it (Notion's trash, restorable).
-// Fields: topic, notes, conceptId, pattern, source, tempoBpm (see ItemFields).
+// Practice items (the Practice Log, in Supabase). GET all; POST { topic, ...fields } adds one;
+// PATCH { id, ...fields } edits one; DELETE { id } archives it (kept, restorable).
+// Fields: topic, notes, conceptId, pattern, source, tempoBpm, breakdown (see ItemFields). A breakdown
+// comes from the Coach chat's card: your own practice, broken down by key.
 
 const fail = (err: unknown) => NextResponse.json({ error: (err as Error).message }, { status: 500 });
 const SOURCES = ['Me', 'Teacher', 'Coach'];
@@ -15,6 +17,10 @@ function check(f: ItemFields): string | null {
   if (f.pattern && !getPattern(f.pattern)) return 'Unknown pattern';
   if (f.source && !SOURCES.includes(f.source)) return 'Unknown source';
   if (f.tempoBpm != null && !(f.tempoBpm >= 20 && f.tempoBpm <= 400)) return 'Tempo should be 20–400 BPM';
+  if (f.breakdown != null) {
+    const b = f.breakdown;
+    if (!Array.isArray(b.keys) || !Array.isArray(b.howTo) || !(b.minutesPerKey >= 1 && b.minutesPerKey <= MAX_BLOCK_MINUTES)) return 'That breakdown looks incomplete';
+  }
   return null;
 }
 
@@ -31,7 +37,13 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const body: ItemFields = await req.json();
-  const bad = body.topic === undefined ? 'Give the item a name' : check(body);
+  // Teacher's work goes through the Coach chat (broken down by key, confirmed before saving)
+  const bad =
+    body.topic === undefined
+      ? 'Give the item a name'
+      : body.source === 'Teacher'
+        ? "Add teacher's work in the Coach chat, so it's broken down by key"
+        : check(body);
   if (bad) return NextResponse.json({ error: bad }, { status: 400 });
   try {
     const id = await addPracticeItem({ ...clean(body), topic: body.topic!.trim() });
