@@ -25,6 +25,7 @@ import type { PracticeLogEntry } from '@/lib/notion';
 import { entry, starterInventory, virtualTuneEntry, STARTER_PREFIX } from '@/lib/starter';
 import { tunePrep } from '@/lib/tunePrep';
 import { NEW_ITEM_MINUTES, usualNewItemCount, waitingNewItems } from '@/lib/newItems';
+import { expandBreakdowns } from '@/lib/itemBreakdown';
 import {
   computeGoalProgress,
   fetchGoals,
@@ -566,9 +567,11 @@ export async function GET(req: NextRequest) {
         part: 'fun',
         drone: droneKey,
       });
+      // Items you broke down in the Coach chat: one card per key, with notation
+      const planned = expandBreakdowns(items, log, recentSessionRows, todayKey);
       return NextResponse.json({
-        items,
-        totalMinutes: items.reduce((t, i) => t + i.minutes, 0),
+        items: planned,
+        totalMinutes: planned.reduce((t, i) => t + i.minutes, 0),
         weakestTopic: undefined,
         youtube: null,
         log,
@@ -709,6 +712,9 @@ export async function GET(req: NextRequest) {
         ...(rungSteps[item.notionId] ? { tuneStep: rungSteps[item.notionId] } : {}),
       };
     });
+
+    // Items you broke down in the Coach chat: one card per key, with notation
+    brief.items = expandBreakdowns(brief.items, log, recentSessionRows, todayKey);
 
     // The warm-up always opens the session, at a fixed length (not renormalized).
     brief.items.unshift({

@@ -38,12 +38,12 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
     pk: ['notion_id'],
     columns: [
       'notion_id', 'topic', 'last_rating', 'last_practiced', 'times_practiced', 'total_minutes', 'updated_at', 'notes',
-      'sheet_music_url', 'time_signature', 'subdivision', 'tempo_bpm', 'concepts', 'pattern', 'source', 'tune', 'created_at', 'archived_at',
+      'sheet_music_url', 'time_signature', 'subdivision', 'tempo_bpm', 'concepts', 'pattern', 'source', 'tune', 'created_at', 'archived_at', 'breakdown',
     ],
     defaults: () => ({
       notes: '', sheet_music_url: '', time_signature: '', subdivision: '', tempo_bpm: null, concepts: [], pattern: '', source: '', tune: '',
       times_practiced: 0, total_minutes: 0, last_rating: 0, last_practiced: null,
-      created_at: new Date(Date.UTC(2026, 0, 1) + ++itemSeq * 1000).toISOString(), archived_at: null,
+      created_at: new Date(Date.UTC(2026, 0, 1) + ++itemSeq * 1000).toISOString(), archived_at: null, breakdown: null,
     }),
   },
   tune_progress: {

@@ -14,4 +14,6 @@ alter table practice_items
   add column if not exists source text not null default '',
   add column if not exists tune text not null default '', -- a tune id, or "for:<goal ref>"
   add column if not exists created_at timestamptz not null default now(),
-  add column if not exists archived_at timestamptz;
+  add column if not exists archived_at timestamptz,
+  -- Your own practice broken down in the Coach chat (degrees, keys, steps, minutes per key)
+  add column if not exists breakdown jsonb;

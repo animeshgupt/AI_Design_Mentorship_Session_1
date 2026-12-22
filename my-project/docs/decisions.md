@@ -394,3 +394,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: let Practice items add an item with source Teacher
 - Reason: Ani wants every assignment broken down by the coach (notation, keys, smaller chunks) and confirmed before it saves; a plain Library item has no key plan
 - Implication: the Practice items page no longer offers Teacher as a source (older Teacher items keep theirs), and POST /api/inventory refuses one
+
+**Decision: Everything to practise is added in the Coach chat, broken down, and confirmed before it's saved** (2026-12-22)
+- Alternative: keep three ways in (chat breakdown, the Teacher's work tile's box, a plain add in chat) plus Add item on Practice items
+- Reason: Ani asked for one way in: type it in the Coach chat, the coach breaks it down, then it's stored. He chose that his own practice is saved as a Practice Log item that can become a goal, not as teacher's work
+- Implication: the chat's plain `add_practice_topic` tool, the tile's Add box and Practice items' Add item are gone (editing and deleting stay). The breakdown card asks "My own practice" or "From my teacher" (guessed from the words). Teacher's work saves as an assignment as before. Your own saves as an item with `breakdown` (jsonb): when planned it becomes one card per key with notation, at most 3 keys a session, unplayed keys first, and its cards count toward the item when logged. After saving, the chat asks "Make it a goal too?"

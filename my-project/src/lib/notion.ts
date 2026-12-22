@@ -4,6 +4,7 @@
 // no longer read or written.) Server-only.
 
 import { supabase } from './supabase';
+import type { ItemBreakdown } from './itemBreakdown';
 
 export type PracticeLogEntry = {
   id: string;
@@ -27,6 +28,8 @@ export type PracticeLogEntry = {
   // ordinary concept items with a pattern ladder, linked to the tune they prepare you for.
   forTune: string;
   createdAt?: string;
+  // Broken down in the Coach chat (degrees, keys, steps): planned as one card per key, with notation
+  breakdown?: ItemBreakdown | null;
 };
 
 type Row = {
@@ -47,6 +50,7 @@ type Row = {
   tune: string | null;
   created_at: string | null;
   archived_at: string | null;
+  breakdown: ItemBreakdown | null;
 };
 
 const TABLE = 'practice_items';
@@ -73,6 +77,7 @@ function toEntry(r: Row): PracticeLogEntry {
     pattern: r.pattern ?? '',
     source: r.source ?? '',
     createdAt: r.created_at ?? '',
+    breakdown: r.breakdown ?? null,
     ...splitTune(r.tune ?? ''),
   };
 }
@@ -128,6 +133,7 @@ export type ItemFields = {
   pattern?: string | null;
   source?: string | null; // "Me" / "Teacher" / "Coach"
   tempoBpm?: number | null;
+  breakdown?: ItemBreakdown | null; // from the Coach chat's breakdown card
 };
 
 function itemColumns(f: ItemFields): Partial<Row> {
@@ -138,6 +144,7 @@ function itemColumns(f: ItemFields): Partial<Row> {
   if (f.pattern !== undefined) p.pattern = f.pattern ?? '';
   if (f.source !== undefined) p.source = f.source ?? '';
   if (f.tempoBpm !== undefined) p.tempo_bpm = f.tempoBpm ?? null;
+  if (f.breakdown !== undefined) p.breakdown = f.breakdown ?? null;
   return p;
 }
 

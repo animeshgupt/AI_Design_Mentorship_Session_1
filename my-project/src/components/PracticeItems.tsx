@@ -6,7 +6,7 @@
 // brought back.
 
 import { useState } from 'react';
-import { Disc3, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Disc3, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -236,7 +236,6 @@ export function PracticeItemsPage({
 }) {
   const { log, logError } = usePracticeData();
   const [editing, setEditing] = useState<PracticeLogEntry | null>(null);
-  const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<PracticeLogEntry | null>(null);
   const items = [...(log ?? [])].sort((a, b) => a.topic.localeCompare(b.topic));
 
@@ -247,10 +246,6 @@ export function PracticeItemsPage({
           <CardTitle className="text-base">Practice items</CardTitle>
           <CardDescription>Everything in your Practice Log. Sessions are built from these.</CardDescription>
         </div>
-        <Button size="sm" onClick={() => setAdding(true)}>
-          <Plus aria-hidden />
-          Add item
-        </Button>
       </CardHeader>
       <CardContent>
         <h2 className="sr-only">Practice items</h2>
@@ -263,7 +258,7 @@ export function PracticeItemsPage({
             <h2 className="text-lg">No practice items yet</h2>
             <p className="max-w-md text-sm text-muted-foreground">
               Practice items are what your sessions are built from. The easiest way to get some is to pick a tune as a
-              goal: the coach suggests items worked out from its chords. You can also add your own.
+              goal: the coach suggests items worked out from its chords. To add your own, tell the Coach chat.
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               {onPickTune && (
@@ -272,10 +267,6 @@ export function PracticeItemsPage({
                   Pick a tune
                 </Button>
               )}
-              <Button variant="outline" onClick={() => setAdding(true)} className="pointer-coarse:h-11">
-                <Plus aria-hidden />
-                Add item
-              </Button>
             </div>
           </div>
         )}
@@ -299,10 +290,9 @@ export function PracticeItemsPage({
       </CardContent>
       <ItemForm
         item={editing}
-        open={adding || !!editing}
+        open={!!editing}
         onOpenChange={o => {
           if (!o) {
-            setAdding(false);
             setEditing(null);
           }
         }}

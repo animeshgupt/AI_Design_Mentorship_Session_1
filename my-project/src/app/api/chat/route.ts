@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import type { PracticeLogEntry } from '@/lib/notion';
-import { addPracticeTopic, updateTopicFields } from '@/lib/notion';
+import { updateTopicFields } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { fetchGoals, updateGoal } from '@/lib/goals';
 import { setGoal, GoalsNotMigratedError } from '@/lib/goalActions';
@@ -15,20 +15,8 @@ type Message = { role: 'user' | 'assistant'; content: string };
 
 const tools: Anthropic.Tool[] = [
   {
-    name: 'add_practice_topic',
-    description: 'Add a plain topic to the user\'s practice log (their long-term inventory, not today\'s plan), exactly as named. Only when they ask for a plain item as is. For something they need to practise (an exercise, notes or degrees, a pattern or scale in keys, a teacher\'s assignment), use break_down_practice instead.',
-    input_schema: {
-      type: 'object' as const,
-      properties: {
-        topic: { type: 'string', description: 'The name of the practice topic to add' },
-        notes: { type: 'string', description: 'Optional notes about this topic (e.g. what to focus on, context)' },
-      },
-      required: ['topic'],
-    },
-  },
-  {
     name: 'break_down_practice',
-    description: 'When the user says what they need to practise (a teacher\'s assignment, an exercise, degrees like "1 3 b5 6 b7", a pattern in all keys): read it into a breakdown with notation in every key, the keys, how they spread over the days to the lesson, minutes and small steps. It is shown to the user as a card to check, change and save; nothing is saved until they tap Save. Pass their words as they said them.',
+    description: 'The only way to add something to practise. Whenever the user wants to add anything (their own item or exercise, a teacher\'s assignment, degrees like "1 3 b5 6 b7", a pattern or scales in some keys): read it into a breakdown with notation in every key, the keys, how they spread over the days to the lesson, minutes and small steps. It is shown to the user as a card to check, change and save; nothing is saved until they tap Save. Pass their words as they said them.',
     input_schema: {
       type: 'object' as const,
       properties: {
@@ -56,7 +44,7 @@ const tools: Anthropic.Tool[] = [
 
 This does NOT apply the change. It only shows the user a card to accept or reject. Your follow-up reply must not open with "Done", "I've added/removed/swapped it", or any other phrasing implying it already happened — open with something like "I've suggested..." or "Suggested that above —" and point them to the card to approve it.
 
-For "add" or the "new_topic" side of "swap", new_topic must be the exact name of an existing topic from the user's practice log (look it up — don't invent a topic that isn't already in their inventory; if it doesn't exist yet, tell the user to add it to their inventory first via add_practice_topic).`,
+For "add" or the "new_topic" side of "swap", new_topic must be the exact name of an existing topic from the user's practice log (look it up — don't invent a topic that isn't already in their inventory; if it doesn't exist yet, offer to break it down with break_down_practice so they can add it first).`,
     input_schema: {
       type: 'object' as const,
       properties: {
@@ -75,7 +63,7 @@ For "add" or the "new_topic" side of "swap", new_topic must be the exact name of
   },
   {
     name: 'set_goal',
-    description: `Set a goal: a TUNE the user wants to learn, or a SKILL (a Foundations concept such as major II–V–I or dorian), with an optional target date. Up to 3 goals are active at once; more wait in "Up next". Each session focuses on one active goal. Setting a goal also adds its practice item, so don't call add_practice_topic for it. If it's already a goal, this updates its target date. Use this whenever the user says they want to learn/work toward a tune or a skill, or sets/changes a goal's date.`,
+    description: `Set a goal: a TUNE the user wants to learn, or a SKILL (a Foundations concept such as major II–V–I or dorian), with an optional target date. Up to 3 goals are active at once; more wait in "Up next". Each session focuses on one active goal. Setting a goal also adds its practice item, so don't break it down separately. If it's already a goal, this updates its target date. Use this whenever the user says they want to learn/work toward a tune or a skill, or sets/changes a goal's date.`,
     input_schema: {
       type: 'object' as const,
       properties: {
@@ -108,15 +96,6 @@ async function executeTool(name: string, input: Record<string, any>, log: Practi
       console.error('[chat] break_down_practice failed', err);
       return { result: `Couldn't break it down: ${(err as Error).message}`, failed: true };
     }
-  }
-  if (name === 'add_practice_topic') {
-    const topic = String(input.topic ?? '').trim();
-    if (!topic) return { result: 'Say what to call the practice item.' };
-    const itemId = await addPracticeTopic(topic, input.notes ?? '');
-    return {
-      goalAsk: { itemId, topic },
-      result: `Added "${topic}" to the practice log. It will be in the next plan. A card below asks the user whether it should also be a goal: don't ask that yourself, just say it's added in one short line.`,
-    };
   }
   return { result: await executeInventoryTool(name, input, log) };
 }
@@ -211,10 +190,10 @@ Today's generated plan:
 ${plan}
 
 Tools available:
-- break_down_practice: when the user tells you something they need to practise (a teacher's assignment, degrees, a pattern in keys, an exercise). Shows a breakdown card (notation per key, keys, time split, steps) they check and save. Prefer it over add_practice_topic.
-- add_practice_topic / update_practice_topic: mutate the long-term inventory directly — these apply immediately. add_practice_topic only for a plain item they ask to add as is.
+- break_down_practice: the only way to add something to practise, their own or their teacher's (an item, an exercise, degrees, a pattern or scales in keys). Shows a breakdown card (notation per key, keys, steps, minutes) they check, mark as their own or their teacher's, and save. Nothing is added until they tap Save.
+- update_practice_topic: change the notes or rating of an existing item — applies immediately.
 - propose_plan_change: suggest a change to TODAY's plan only. This never applies automatically — it shows the user a card to accept or reject. Use this, not the inventory tools, when the user is talking about today's session specifically (swap an item, remove one, add one, change timing).
-- set_goal: set a goal (a tune or a Foundations skill, optional target date) — applies immediately. Use it, not add_practice_topic, when the user wants to work toward a tune or skill.
+- set_goal: set a goal (a tune or a Foundations skill, optional target date) — applies immediately. Use it when the user wants to work toward a tune or skill.
 
 For everything else: keep responses short and practical. They're in the middle of practicing — no lectures.`;
 

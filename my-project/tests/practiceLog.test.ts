@@ -63,3 +63,35 @@ test("P5 · teacher's work can't be added from Practice items: it goes through t
   assert.match((await res.json()).error, /Coach chat/);
   assert.deepEqual(await fetchPracticeLog(), []);
 });
+
+// ─── Your own practice, broken down in the chat ───────────────────────────────
+
+const breakdown = { formula: '1 3 b5 6 b7', shape: 'upDown' as const, keys: ['C', 'F', 'Bb', 'Eb'], minutesPerKey: 3, howTo: ['Slowly', 'At tempo'], understood: 'The set in four keys.' };
+
+test('P6 · a broken-down item is planned as cards per key with notation, and the keys go round', async () => {
+  const { plan, logSession } = await import('./helpers');
+  const id = await addPracticeItem({ topic: '1 3 b5 6 b7', source: 'Me', breakdown });
+  const p = await plan();
+  assert.equal(p.status, 200, p.error);
+  const cards = p.items.filter(i => i.notionId.startsWith(`routine:assignment:${id}:`));
+  assert.ok(cards.length >= 1 && cards.length <= 3, `cards: ${cards.length}`);
+  assert.equal(cards[0].key, 'C', 'first key first');
+  assert.ok(!p.items.some(i => i.notionId === id), 'the item itself became its cards');
+  assert.match(cards[0].why ?? '', /Your own breakdown/);
+
+  // Playing them counts toward the item, once, with the cards' minutes
+  const r = await logSession({ items: cards.map(c => ({ id: c.notionId, minutesPracticed: 3, selfRating: 4, key: c.key })), practicedAt: '2026-12-21' });
+  assert.equal(r.status, 200);
+  const [e] = await fetchPracticeLog();
+  assert.deepEqual([e.timesPracticed, e.totalMinutes, e.lastPracticed], [1, 3 * cards.length, '2026-12-21']);
+});
+
+test('P7 · itemShare: unplayed keys first, then the longest unplayed; never more than 3', async () => {
+  const { itemShare } = await import('@/lib/itemBreakdown');
+  const twelve = { ...breakdown, keys: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb', 'E', 'Ab', 'B', 'Db', 'F#'] };
+  assert.deepEqual(itemShare(twelve, [], 30, '2026-12-22').keys, ['C', 'G', 'F']);
+  const plays = [{ key: 'C', day: '2026-12-20' }, { key: 'G', day: '2026-12-20' }];
+  assert.deepEqual(itemShare(twelve, plays, 6, '2026-12-22').keys, ['F', 'D']);
+  const all = breakdown.keys.map((key, i) => ({ key, day: `2026-12-1${i}` }));
+  assert.deepEqual(itemShare(breakdown, all, 3, '2026-12-22'), { keys: ['C'], minutesEach: 3, covered: 4, total: 4, round: 2 });
+});

@@ -9,6 +9,7 @@ import { routineId } from '@/lib/routine';
 import { getPattern } from '@/lib/library';
 import { parseDateKey } from '@/lib/dates';
 import { isVirtualId } from '@/lib/routine';
+import { parseCardId } from '@/lib/assignments';
 
 export type SessionItem = {
   id: string;
@@ -42,6 +43,24 @@ export async function POST(req: NextRequest) {
     const update = { minutesPracticed: item.minutesPracticed, selfRating: item.selfRating, practicedAt };
     return updatePracticeEntry(item.id, currentState, { ...update, tempoBpm: item.tempoBpm });
   });
+
+  // Cards of an item you broke down in the chat ("routine:assignment:<item id>:<key>") count
+  // toward that item: once a session, with all its cards' minutes and the lowest rating
+  const cardsByItem = new Map<string, SessionItem[]>();
+  for (const item of items) {
+    const c = parseCardId(item.id);
+    if (c && currentById[c.id]) cardsByItem.set(c.id, [...(cardsByItem.get(c.id) ?? []), item]);
+  }
+  for (const [id, cards] of cardsByItem) {
+    const current = currentById[id];
+    updates.push(
+      updatePracticeEntry(
+        id,
+        { timesPracticed: current.timesPracticed, totalMinutes: current.totalMinutes },
+        { minutesPracticed: cards.reduce((t, c) => t + c.minutesPracticed, 0), selfRating: Math.min(...cards.map(c => c.selfRating)), practicedAt }
+      )
+    );
+  }
 
   await Promise.all(updates);
 
