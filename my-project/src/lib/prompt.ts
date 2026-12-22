@@ -1,5 +1,6 @@
 import { PracticeLogEntry } from './notion';
 import { getConcept, getPattern } from './library';
+import { daysBetween, localDateKey } from './dates';
 import { currentPattern, patternStep } from './progression';
 import type { RoutineExercise } from './routine';
 
@@ -41,16 +42,17 @@ export function buildBriefPrompt(
     // Today's focus goal: a tune or a skill. ref is how its items point at it (Tune field
     // "for:<ref>"); otherRefs are the other active goals, which get their turn another day.
     goal?: { kind: 'tune' | 'skill'; ref: string; title: string; mainItemId: string; mainMinutes: number; otherRefs: string[] };
+    today?: string; // your date (YYYY-MM-DD); the server's own day can already be tomorrow
   } = {}
 ): string {
-  const today = new Date().toISOString().split('T')[0];
+  const today = opts.today ?? localDateKey();
   const minMinutes = opts.minMinutes ?? 30;
   const maxMinutes = opts.maxMinutes ?? 40;
 
   const rows = log
     .map(e => {
       const daysSince = e.lastPracticed
-        ? Math.floor((Date.now() - new Date(e.lastPracticed).getTime()) / 86_400_000)
+        ? daysBetween(e.lastPracticed, today)
         : 999;
       // Technique items linked to the goal tune (Practice Log Tune field "for:<tune id>")
       const goalMark = !opts.goal || e.id === opts.goal.mainItemId

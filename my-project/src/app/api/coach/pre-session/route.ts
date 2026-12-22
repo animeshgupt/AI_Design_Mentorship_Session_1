@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { loadCoachContext, preSession } from '@/lib/coach/decisions';
+import { userDay } from '@/lib/dates';
 import { decisionViews, withTimeout } from '@/lib/coach/apply';
 
 // The coach's pre-session proposals on their own (the plan route runs the same and applies
@@ -7,7 +8,7 @@ import { decisionViews, withTimeout } from '@/lib/coach/apply';
 export async function POST(req: NextRequest) {
   try {
     const { skip = [] } = (await req.json().catch(() => ({}))) as { skip?: string[] };
-    const ctx = await loadCoachContext(skip);
+    const ctx = await loadCoachContext(skip, userDay(req));
     const run = await withTimeout(preSession(ctx));
     if (!run) return NextResponse.json({ proposals: null });
     const views = decisionViews(

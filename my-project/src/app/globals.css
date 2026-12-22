@@ -20,8 +20,8 @@
        text-3xl               29px  screen titles (h1)
        text-4xl and up        42px  topic, timer and tempo on the practice screen, big scores
      Titles are pulled in more as they grow; reading sizes stay as drawn. */
-  --font-sans: var(--font-schibsted), system-ui, sans-serif;
-  --font-heading: var(--font-schibsted), system-ui, sans-serif;
+  --font-sans: var(--font-schibsted, system-ui), system-ui, sans-serif;
+  --font-heading: var(--font-schibsted, system-ui), system-ui, sans-serif;
   --text-xs: 0.875rem;      --text-xs--line-height: 1.4;
   --text-sm: 1.0625rem;     --text-sm--line-height: 1.5;
   --text-base: 1.0625rem;   --text-base--line-height: 1.5;
@@ -196,7 +196,7 @@
     font-kerning: normal;
     font-synthesis: none; /* never a faked bold or italic: load the real one in layout.tsx */
   }
-  h1, h2, h3 { font-family: var(--font-schibsted), system-ui, sans-serif; font-weight: 700; text-wrap: balance; }
+  h1, h2, h3 { font-family: var(--font-schibsted, system-ui), system-ui, sans-serif; font-weight: 700; text-wrap: balance; }
   h1 { font-size: var(--text-3xl); line-height: 1.2; letter-spacing: -0.02em; }
   h2 { font-size: var(--text-2xl); line-height: 1.25; letter-spacing: -0.015em; }
   h3 { font-size: var(--text-lg); line-height: 1.3; letter-spacing: -0.005em; }

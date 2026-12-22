@@ -446,6 +446,16 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: a live-app security check found the cookie held the password for a year and nothing stopped repeated guesses; anyone who guessed it could run up the Claude API bill. Ani chose to fix it along with the Next.js upgrade
 - Implication: `src/lib/auth.ts` signs a fixed label with the password (HMAC-SHA256) and the middleware compares in constant time. Changing APP_PASSWORD signs everyone out, and the upgrade signs out existing devices once. A wrong password waits 1 s; 5 wrong tries from one IP lock it for the rest of 15 minutes. The count is in server memory, so it is best-effort on Vercel (per instance, reset by a cold start)
 
+**Decision: Set the app font on `<html>` directly, with a fallback inside the variable** (2026-12-22)
+- Alternative: keep only `var(--font-schibsted), system-ui, sans-serif`, and clear `.next` whenever the font looks wrong
+- Reason: Ani's localhost showed Times. After a pull, the Next 16.2.7 dev server can keep serving the old compiled `globals.css`, which names a font variable the new `layout.tsx` no longer defines. CSS then ignores the whole `font-family` line, including `system-ui, sans-serif`
+- Implication: `layout.tsx` puts `className` as well as `variable` on `<html>`, and every use is `var(--font-schibsted, system-ui)`. If other styles look old after a pull, delete `.next` and restart. Familjen Grotesk was tried on a branch and dropped: Ani had only seen the Times fallback, so Schibsted Grotesk stays
+
+**Decision: "Today" on the server is the browser's day, sent as a time-zone cookie** (2026-12-21)
+- Alternatives: fix the app to US Central; have every API call send its date
+- Reason: Vercel runs in UTC, so from 6 PM Central plans, goal focus, key recaps and tune reviews were worked out for tomorrow. A cookie reaches every API route without each call having to remember it, and follows Ani when travelling
+- Implication: API routes use `userDay(req)` from `src/lib/dates.ts`, never `new Date().toISOString()` for a day. Saved timestamps are placed on a day in the same zone. The Thursday review cron has no browser, so it uses UTC; at 15:00 UTC that is the same date in the US
+
 **Decision: Adaptive coaching is always on, with no switch; no Quiz button in the Coach panel** (2026-12-22)
 - Alternative: keep the switch, on Today or in the Coach panel
 - Reason: Ani asked to remove both from the coach chat. Any single coach change can still be undone on the plan card, and Quiz has its own tab

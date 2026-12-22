@@ -18,6 +18,7 @@ import { concertNameFor, noteAt, notePosition, progressionRoots, spellFormula, t
 import { writtenChord } from './chords';
 import { KEY_ORDER, patternLine } from './patternCoach';
 import { pcOfName } from './pitch';
+import { addDays } from './dates';
 
 export type QuizSection = 'notation' | 'ear' | 'sequences';
 export const SECTIONS: { id: QuizSection; label: string }[] = [
@@ -583,11 +584,7 @@ export type QuizRow = {
   last_seen_on: string | null; // last answered in the daily quiz (free practice leaves it)
 };
 
-export function addDays(day: string, n: number): string {
-  const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
+export { addDays };
 
 /** The day a card was last answered (daily or free practice): due date minus its interval. */
 export const answeredOn = (r: QuizRow) => addDays(r.due_on, -r.interval_days);

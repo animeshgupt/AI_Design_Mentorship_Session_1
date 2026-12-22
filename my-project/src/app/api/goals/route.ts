@@ -15,6 +15,7 @@ import { goalItems, goalLadder, pickFocusGoal, sessionsBeforeToday, type GoalPro
 import { fetchProgress } from '@/lib/tuneProgress';
 import { ladderState, stepText } from '@/lib/tuneLadder';
 import { findTune } from '@/lib/tunesStore';
+import { userDay, type UserDay } from '@/lib/dates';
 import { getConcept, getPattern, ladderFor } from '@/lib/library';
 import { currentPattern } from '@/lib/progression';
 import { fetchPatternProgress } from '@/lib/patternProgress';
@@ -32,7 +33,7 @@ type Step = {
   skill?: GoalProgress['skill'];
 };
 
-async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[]): Promise<Record<string, Step>> {
+async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[], day: UserDay): Promise<Record<string, Step>> {
   const { rows } = await fetchProgress().catch(() => ({ rows: [] }));
   const keyRows = await fetchPatternProgress().catch(() => ({ configured: false, rows: [] }));
   const sessionRows = goals.some(g => g.kind === 'skill') ? (await fetchSessionLog(365).catch(() => ({ rows: [] }))).rows : [];
@@ -46,7 +47,7 @@ async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[]): Promis
         out[g.id] = { nextStep: 'Next: add the chords', stepsDone: 0, stepsTotal: 0 };
         continue;
       }
-      const state = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === tune.id));
+      const state = ladderState(tune.chordChanges, rows.filter(r => r.tuneId === tune.id), day);
       out[g.id] = {
         nextStep: `${state.stage} · ${state.next ? `Next: ${stepText(state.next)}` : 'Every rung done: reviews next'}`,
         stepsDone: state.done,
@@ -66,6 +67,7 @@ async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[]): Promis
           pattern: current,
           perSession: g.newKeys,
           recaps: recapDays(sessionRows, item.id),
+          ...day,
         });
         const keys = s.newKeys.length ? s.newKeys : s.order.filter(k => !s.learned.includes(k)).slice(0, 3);
         out[g.id] = {
@@ -110,15 +112,15 @@ function fail(err: unknown) {
   return NextResponse.json({ error: (err as Error).message }, { status: 500 });
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const { configured, migrated, goals } = await fetchGoals();
     if (!configured) return NextResponse.json({ configured: false, migrated: false, goals: [] });
     const log = await fetchPracticeLog();
     const withProgress = await computeGoalProgress(goals, log);
-    const todayKey = new Date().toISOString().slice(0, 10);
-    const focus = pickFocusGoal(withProgress, todayKey, await sessionsBeforeToday(todayKey).catch(() => 0));
-    const steps = await nextSteps(withProgress, log);
+    const day = userDay(req);
+    const focus = pickFocusGoal(withProgress, day.today, await sessionsBeforeToday(day.today).catch(() => 0));
+    const steps = await nextSteps(withProgress, log, day);
     return NextResponse.json({
       configured,
       migrated,

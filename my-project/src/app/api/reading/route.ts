@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchReadingRuns, saveReadingRun } from '@/lib/readingStore';
 import { readingRecord } from '@/lib/reading';
-import { localDateKey, parseDateKey } from '@/lib/dates';
+import { parseDateKey, userDay } from '@/lib/dates';
 
 // Reading speed.
 //   GET                                              → { configured, last, best }
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     // Before saving, so "last" in the answer is the run before this one
     const before = await fetchReadingRuns();
     const saved = await saveReadingRun({
-      day: parseDateKey(body.today) ?? localDateKey(),
+      day: parseDateKey(body.today) ?? userDay(req).today,
       notes,
       correct,
       median_ms: int(body.medianMs, 60_000),

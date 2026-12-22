@@ -2,6 +2,7 @@
 // (src/app/api/cron/weekly-review), and a review you ask for in the coach panel is kept too.
 // Without the table the review still runs; it just isn't kept.
 
+import type { UserDay } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { decisionViews } from './apply';
 import { proposalOf, weekly, loadCoachContext } from './decisions';
@@ -13,8 +14,8 @@ const missing = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find the table/i.test(e.message ?? ''));
 
 /** Run the review now and keep it. Null when the coach couldn't do it. */
-export async function runWeeklyReview(source: WeeklyReview['source']): Promise<WeeklyReview | null> {
-  const ctx = await loadCoachContext();
+export async function runWeeklyReview(source: WeeklyReview['source'], day?: UserDay): Promise<WeeklyReview | null> {
+  const ctx = await loadCoachContext([], day);
   const run = await weekly(ctx);
   if (!run) return null;
   const views = decisionViews(run.proposals, ctx);

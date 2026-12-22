@@ -11,6 +11,7 @@ import { fetchSessionLog, type SessionLogRow } from '@/lib/sessionLog';
 import { fetchPatternProgress } from '@/lib/patternProgress';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { currentPattern } from '@/lib/progression';
+import { userDay, type UserDay } from '@/lib/dates';
 import { isMinor, patternLine, patternSession, patternTarget, recapDays, type PatternKeyRow } from '@/lib/patternCoach';
 import { getConcept, getPattern } from '@/lib/library';
 import { findTune } from '@/lib/tunesStore';
@@ -33,6 +34,7 @@ export async function buildCoachContext(d: {
   ladderRows: ProgressRow[];
   sessions: SessionLogRow[];
   today: string;
+  timeZone?: string; // yours, to place saved timestamps on a day
   skip?: string[];
   decisions?: Decision[];
   quizWeak?: { topic: string; misses: number }[];
@@ -67,11 +69,11 @@ export async function buildCoachContext(d: {
         targetBpm: patternTarget(pattern).bpm,
         minor: isMinor(getConcept(conceptId)),
         rows,
-        session: patternSession(rows, { pattern, perSession: g.newKeys, recaps: recapDays(d.sessions, item.id), today: d.today }),
+        session: patternSession(rows, { pattern, perSession: g.newKeys, recaps: recapDays(d.sessions, item.id), today: d.today, timeZone: d.timeZone }),
       };
     } else if (tune?.chordChanges.length) {
       const rows = d.ladderRows.filter(r => r.tuneId === tune.id);
-      const s = ladderState(tune.chordChanges, rows, d.today);
+      const s = ladderState(tune.chordChanges, rows, d);
       // The step finished before the last one, for "step back"
       const finished = rows.filter(r => rungOf(r.rung) && r.rung !== 'listen').sort((a, b) => b.completedAt.localeCompare(a.completedAt));
       const before = finished[1] ? s.steps.find(st => stepKey(st) === progressKey(finished[1].rung, finished[1])) : undefined;
@@ -103,8 +105,7 @@ export async function buildCoachContext(d: {
 }
 
 /** The same context, loaded fresh (for the after-rung and weekly calls). */
-export async function loadCoachContext(skip: string[] = []): Promise<CoachContext> {
-  const today = new Date().toISOString().slice(0, 10);
+export async function loadCoachContext(skip: string[] = [], day: UserDay = userDay()): Promise<CoachContext> {
   const [log, { goals }, { rows: sessions }, patterns, ladder, decisions, quizWeak] = await Promise.all([
     fetchPracticeLog(),
     fetchGoals(),
@@ -114,7 +115,7 @@ export async function loadCoachContext(skip: string[] = []): Promise<CoachContex
     recentDecisions(14),
     quizWeakSpots().catch(() => []),
   ]);
-  return buildCoachContext({ goals, log, patternRows: patterns.rows, ladderRows: ladder.rows, sessions, today, skip, decisions, quizWeak });
+  return buildCoachContext({ goals, log, patternRows: patterns.rows, ladderRows: ladder.rows, sessions, ...day, skip, decisions, quizWeak });
 }
 
 /** A decision without its bookkeeping: the proposal to save when Ani accepts it. */

@@ -1,3 +1,4 @@
+import { localDateKey } from './dates';
 import { supabase } from './supabase';
 
 export type PracticeItemState = {
@@ -36,7 +37,7 @@ export async function upsertPracticeItem(
     notion_id: notionId,
     topic,
     last_rating: update.selfRating,
-    last_practiced: update.practicedAt ?? new Date().toISOString().split('T')[0],
+    last_practiced: update.practicedAt ?? localDateKey(),
     times_practiced: current.timesPracticed + 1,
     total_minutes: current.totalMinutes + update.minutesPracticed,
     updated_at: new Date().toISOString(),

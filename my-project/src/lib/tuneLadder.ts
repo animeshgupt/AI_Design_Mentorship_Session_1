@@ -10,6 +10,7 @@
 // guide tones and arpeggios are scheduled alongside the next part's melody.
 
 import { writtenChord } from './chords';
+import { addDays, localDateKey } from './dates';
 import { formParts, type FormPart, type TuneStage } from './tuneStage';
 
 export type RungId =
@@ -138,17 +139,16 @@ export function stageOf(steps: Step[], isDone: (s: Step) => boolean): TuneStage 
 
 export const NEW_STEPS_PER_DAY = 2;
 
-/** YYYY-MM-DD in local time. */
-export function dayKey(d: Date | string): string {
-  const x = typeof d === 'string' ? new Date(d) : d;
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+/** YYYY-MM-DD in local time, or in `timeZone` (on the server: the user's). */
+export function dayKey(d: Date | string, timeZone?: string): string {
+  return localDateKey(typeof d === 'string' ? new Date(d) : d, timeZone);
 }
 
 /** Where a tune is on the ladder, from its progress rows. */
 export function ladderState(
   chordChanges: string[],
   rows: Pick<ProgressRow, 'startBar' | 'endBar' | 'rung' | 'completedAt'>[],
-  today: string = dayKey(new Date())
+  { today, timeZone }: { today: string; timeZone?: string } = { today: dayKey(new Date()) }
 ): LadderState {
   const steps = ladderSteps(learningParts(chordChanges));
   const doneKeys = new Set(rows.map(r => progressKey(r.rung, r)));
@@ -161,18 +161,14 @@ export function ladderState(
     .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   const last = finished[0];
   const recap = last ? steps.find(s => stepKey(s) === progressKey(last.rung, last)) ?? null : null;
-  const newToday = finished.filter(r => dayKey(r.completedAt) === today).length;
+  const newToday = finished.filter(r => dayKey(r.completedAt, timeZone) === today).length;
   const reviews = rows.filter(r => /^review-\d$/.test(r.rung));
   const reviewsDone = reviews.length;
   let reviewDue: string | null = null;
   if (!next && reviewsDone < REVIEW_DAYS.length) {
     // Counted from the last review, or from when the last rung was finished
     const last = rows.map(r => r.completedAt).sort().at(-1);
-    if (last) {
-      const d = new Date(last);
-      d.setDate(d.getDate() + REVIEW_DAYS[reviewsDone]);
-      reviewDue = d.toISOString().slice(0, 10);
-    }
+    if (last) reviewDue = addDays(dayKey(last, timeZone), REVIEW_DAYS[reviewsDone]);
   }
   const stage = stageOf(steps, s => doneKeys.has(stepKey(s)));
   return { steps, done, total: steps.length, next, remaining, recap, listened, newToday, reviewsDone, reviewDue, stage };
@@ -272,12 +268,6 @@ export type PacePlan = {
   finishBy: string | null; // YYYY-MM-DD at this pace
   status: 'ahead' | 'on-track' | 'behind' | null; // only with a target date
   suggestedDate: string | null; // when behind: a date that fits one new step a session
-};
-
-const addDays = (day: string, n: number) => {
-  const d = new Date(`${day}T12:00:00`);
-  d.setDate(d.getDate() + n);
-  return dayKey(d);
 };
 
 /** "Sing A, B · Melody by ear A · Roots A" for a week's steps. */

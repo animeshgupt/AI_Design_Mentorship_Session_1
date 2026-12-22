@@ -3,6 +3,7 @@
 // database. Its rows were copied over with their Notion page ids, and the Notion database is
 // no longer read or written.) Server-only.
 
+import { localDateKey } from './dates';
 import { supabase } from './supabase';
 import type { ItemBreakdown } from './itemBreakdown';
 
@@ -199,7 +200,7 @@ export async function updatePracticeEntry(
   await update(id, {
     times_practiced: current.timesPracticed + 1,
     total_minutes: current.totalMinutes + u.minutesPracticed,
-    last_practiced: u.practicedAt ?? new Date().toISOString().split('T')[0],
+    last_practiced: u.practicedAt ?? localDateKey(),
     // The rating is optional: unrated (0) keeps the last one you gave
     ...(u.selfRating > 0 ? { last_rating: u.selfRating } : {}),
     // Only present when the tempo was changed mid-session — becomes next session's starting tempo

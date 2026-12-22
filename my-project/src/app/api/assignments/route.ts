@@ -6,13 +6,13 @@ import { interpretAssignment } from '@/lib/assignmentCoach';
 import { deleteAssignment, fetchAssignments, insertAssignment, setAssignmentStatus } from '@/lib/assignmentStore';
 import { normalizeDraft, playsOf, todayShare } from '@/lib/assignments';
 import { fetchSessionLog } from '@/lib/sessionLog';
-import { localDateKey, parseDateKey } from '@/lib/dates';
+import { parseDateKey, userDay } from '@/lib/dates';
 
 const fail = (err: unknown, status = 500) => NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status });
 
 export async function GET(req: NextRequest) {
   try {
-    const today = parseDateKey(req.nextUrl.searchParams.get('today')) ?? localDateKey();
+    const today = parseDateKey(req.nextUrl.searchParams.get('today')) ?? userDay(req).today;
     const { configured, assignments } = await fetchAssignments();
     const { rows } = assignments.length ? await fetchSessionLog(120) : { rows: [] };
     return NextResponse.json({
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const today = parseDateKey(body.today) ?? localDateKey();
+    const today = parseDateKey(body.today) ?? userDay(req).today;
     if (body.draft) {
       // Checked again: what's saved is exactly what the rules allow
       const draft = normalizeDraft(body.draft, String(body.draft.raw ?? ''), today, { concertKeys: true });
