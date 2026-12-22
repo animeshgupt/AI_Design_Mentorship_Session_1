@@ -535,6 +535,15 @@
 **Next step:**
 - Ani adds the two repo secrets and makes the check required for main
 
+## 2026-12-18 — Live-app health check and security fixes
+- Checked Supabase advisors and logs and Vercel runtime errors: no crashes, no DB errors, RLS on everywhere (info notes only). Only warning is a library's `url.parse` deprecation.
+- Next.js 16.2.7 → 16.5.3 (eslint-config-next too): clears all Next.js security advisories in `npm audit`.
+- Login hardened (signed cookie token, 1 s delay on a wrong password, 5-try lockout per IP). Existing devices must sign in once more after deploy. 115 tests (auth.test.ts new).
+- `tune_segments` is never created, on purpose: only the old tune player wrote it, and `tuneProgress.ts` reads it once to carry old marks over; a missing table is handled.
+
+**Next step:**
+- Ani signs in again on each device after the deploy; decide on Sentry (needs a Sentry account first)
+
 ## 2026-12-22 — Play a snippet from a tune's cover
 
 - Tunes: "Open player" is gone; hover the cover (or tap it on iPad) to hear about 30 seconds from the start of the melody. Stop ends it early
