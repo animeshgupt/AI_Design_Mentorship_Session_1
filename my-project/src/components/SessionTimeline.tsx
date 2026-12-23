@@ -25,8 +25,9 @@ import type { Material } from '@/lib/materials';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 
 /** One row of cards: they share the width while they fit, and scroll sideways once they don't.
- *  Runs to the edges of the tile or sheet (20px padding), so a cut-off card shows there is more. */
-export const CARD_ROW = 'relative -mx-5 flex gap-3 overflow-x-auto overscroll-x-contain px-5 py-1 scroll-px-5';
+ *  Runs to the edges of the tile or sheet (20px padding), so a cut-off card shows there is more.
+ *  The 4px above and below is room for the cards' outlines, not extra spacing. */
+export const CARD_ROW = 'relative -mx-5 -my-1 flex gap-3 overflow-x-auto overscroll-x-contain px-5 py-1 scroll-px-5';
 export const ROW_CARD = 'min-w-0 flex-[1_0_13rem]';
 
 // A dragged card only moves sideways, and stays inside the visible row. Past the edge it would

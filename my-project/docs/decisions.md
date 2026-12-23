@@ -570,3 +570,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a separate, centred view for the sheet, as other items have
 - Reason: Ani asked for the same layout when moving between Play along and Sheet music
 - Implication: both tabs share one player, so the recording keeps playing while you read. The sheet is as wide as the right column, and a tap opens it as wide as the screen (on every item). On a phone the sheet comes first, so the tab you tapped shows something
+
+**Decision: The session's time bar has one gap size and a soft glow** (2026-12-23)
+- Alternative: wider gaps between the four parts than between items in a part (as before)
+- Reason: Ani asked for even padding and a subtle glow that bleeds out from the bar
+- Implication: colour alone marks the parts; the cards below still name them. 4px between segments, 20px around the bar. The glow is a blurred copy of the bar, so it takes each segment's own colour
