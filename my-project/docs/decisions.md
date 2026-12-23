@@ -677,3 +677,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: fetch scans or fake-book pages from the web
 - Reason: Ani asked for the sheet closest to the recording. Most standards are still in copyright and friends will use the app, so only songs published in the US by 1930 show their melody (11 of 143, from OpenEWLD). The rest get the recording's chords with a guide-tone line, and a link to a licensed sheet
 - Implication: the sheet follows the chosen recording's key and chords. A page Ani attaches wins, on every card for that tune. Nothing new is stored: melodies live in `data/tunes/melodies.json`. Check a song's publication year before adding one
+
+**Decision: The tunes catalog is in the key of the recording the player opens with** (2026-12-23)
+- Alternative: keep the lead-sheet keys and shift every title, drill and label by a stored amount
+- Reason: Autumn Leaves drills showed C# minor on alto (corrects the "tune's own key" entry above), but Bill Evans plays it in E minor on alto. Seven tunes differed: Autumn Leaves, Bye Bye Blackbird, Don't Get Around Much Anymore, Grandpa's Spells, Lullaby of Birdland, On Green Dolphin Street, Summertime
+- Implication: `matchRecording()` in `recordingKey.ts` is the one place that reads a recording's key; `tests/recordingKey.test.ts` fails if a tune drifts from its recording. Six tunes match too poorly to tell and are listed there. The four Autumn Leaves items made in the old key are read in the new one in `notion.ts`; their rows aren't changed

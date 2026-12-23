@@ -39,7 +39,9 @@ export type Tune = {
   id: string;
   title: string;
   composer?: string | null;
-  concertKey: string | null; // e.g. "Ab major" — concert pitch; show writtenKey() instead
+  // e.g. "Ab major" — concert pitch; show writtenKey() instead. This and chordChanges are in the key of
+  // the first timed recording, so drills match what the player opens with (tests/recordingKey.test.ts)
+  concertKey: string | null;
   timeSignature?: string | null;
   tempo?: string | null; // e.g. "MEDIUM", "UP", "BALLAD"
   feel?: string | null; // e.g. "SWING", "LATIN"

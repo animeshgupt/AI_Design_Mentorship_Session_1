@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hasMelody, leadSheet, matchRecording, type LeadSheetData, type SheetBar } from '@/lib/leadSheet';
+import { hasMelody, leadSheet, type LeadSheetData, type SheetBar } from '@/lib/leadSheet';
 import { notePosition } from '@/lib/notation';
 import { setPlayer, player } from '@/lib/player';
+import { matchRecording } from '@/lib/recordingKey';
 import { getTune, tunes } from '@/lib/tunes';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,8 +35,8 @@ test('L1 · Autumn Leaves follows the key of the recording: Bill Evans, then Nat
   assert.equal(evans.offset, 1); // that head is marked a bar out: its first bar is the form's second
   const cole = leadSheet(tune, recorded('autumn-leaves', 'YVedK1VUfLM'))!;
   assert.equal(cole.key, 'B minor'); // D minor concert
-  // No timings: the catalog's key
-  assert.equal(leadSheet(tune, null)!.key, 'C# minor');
+  // No timings: the catalog's key, which is Bill Evans's
+  assert.equal(leadSheet(tune, null)!.key, 'E minor');
 });
 
 test('L2 · a public domain melody, moved to the key and the horn', () => {
