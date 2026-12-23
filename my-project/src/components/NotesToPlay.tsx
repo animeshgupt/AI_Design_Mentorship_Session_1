@@ -21,7 +21,7 @@ export default function NotesToPlay({ notation, bpm }: { notation: NotationData;
         <MusicNotation data={notation} roomy />
       </div>
       <div className={AREA.side}>
-        <Button variant="secondary" size="lg" onClick={() => (playing ? stop() : play(midi, bpm, 'quarters', false))} className="ml-auto flex px-6">
+        <Button variant="secondary" size="lg" onClick={() => (playing ? stop() : play(midi, bpm, 'quarters', false))} className="flex w-full">
           {playing ? <Square aria-hidden /> : <Headphones aria-hidden />}
           {playing ? 'Stop' : 'Hear it'}
         </Button>

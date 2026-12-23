@@ -218,5 +218,8 @@ test('a quiz weak spot shows its notes, and an attached page fits the screen it 
   } else {
     const sheet = (await page.getByAltText('Sheet music excerpt for Lesson etude', { exact: true }).boundingBox())!;
     expect(sheet.width).toBeGreaterThan(box.width - 4);
+    // Scrolled down the page, Coach and Exit session are still there
+    await page.evaluate(() => scrollTo(0, 100));
+    await expect(page.getByRole('button', { name: 'Exit session' })).toBeInViewport();
   }
 });

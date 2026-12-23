@@ -667,3 +667,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: leave them until after PR 46
 - Reason: a quiz weak spot asked for notes it didn't show; "Bb blues scale" sat over a G blues scale; an attached page filled a third of its box; a phone's bottom bar took 35% of the screen; a sideways iPad hid the tune's lower controls
 - Implication: the plan sends a weak spot's `notes`; `shownTitle()` also covers titles that are only a scale, arpeggio or II–V–I in a key; `SheetPage` shows a tall page as two halves on a wide screen; the `short:` variant is for wide, low screens
+
+**Decision: Every drill control sits on the left, only the notes on the right** (2026-12-23)
+- Alternative: the controls under the notes (the first version of the two columns)
+- Reason: Ani asked for it after seeing the first version
+- Implication: `DrillControls` is laid out for a narrow column. Two columns start at an upright iPad; attached pages and videos stay under the words there, for width. Key names in the plan's words are left out beside the pattern coach, which shows them live

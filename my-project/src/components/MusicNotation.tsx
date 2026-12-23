@@ -119,8 +119,9 @@ export default function MusicNotation({ data, compact = false, caption = !compac
           const glyph = ACCIDENTAL_GLYPH[n.accidental];
           if (glyph) note.addModifier(new Accidental(glyph), 0);
           if (n.chordSymbol) {
+            // "b", as in the tune charts: the font has no ♭, and Safari's stand-in leaves gaps around it
             note.addModifier(
-              new Annotation(n.chordSymbol).setFont(textFont, 13, 600).setVerticalJustification(Annotation.VerticalJustify.TOP),
+              new Annotation(n.chordSymbol.replace(/♭/g, 'b')).setFont(textFont, 13, 600).setVerticalJustification(Annotation.VerticalJustify.TOP),
               0
             );
           }

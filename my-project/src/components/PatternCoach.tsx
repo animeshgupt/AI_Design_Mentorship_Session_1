@@ -282,7 +282,7 @@ export default function PatternCoach({
 
   return (
     <section aria-label="Pattern coach" className="contents">
-      <div className={cn('flex flex-col gap-4', AREA.keys)}>
+      <div className={cn('flex flex-col gap-4 short:md:gap-2', AREA.keys)}>
         {finished && <GoalFinished finished={finished} onClose={() => setFinished(null)} />}
       {coachTip.suggestion && (
         <CoachSuggestion

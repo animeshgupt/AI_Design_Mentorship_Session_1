@@ -17,7 +17,7 @@ import type { PlanProposal } from '@/lib/planProposal';
 import { applyPlanChange } from '@/lib/planChange';
 import { cardText } from '@/lib/chatContext';
 import { usePracticeData } from '@/components/PracticeData';
-import { AREA, ITEM_GRID } from '@/components/itemLayout';
+import { AREA, ITEM_GRID, WIDE_GRID } from '@/components/itemLayout';
 import NotesToPlay from '@/components/NotesToPlay';
 import SheetPage from '@/components/SheetPage';
 import { shownTitle, type NotationLine } from '@/lib/notation';
@@ -36,6 +36,13 @@ import { isMinor, START_BPM, tuneKeyOf, type PatternCoachPlan } from '@/lib/patt
 const SHORT_SECONDS = 30;
 // A video as wide as the card allows without its height pushing the page into a scroll
 const VIDEO_FIT = 'mx-auto w-full max-w-[max(18rem,calc((100dvh-var(--practice-bar-h,7rem)-17rem)*16/9))]';
+// The pattern coach shows today's keys, live. The plan's words were written when the plan was made, so
+// they repeat the keys at best and contradict them at worst: "… Today: new keys C, G.", "… in C, slowly".
+const withoutKeys = (text: string) =>
+  text
+    .replace(/\s*\bToday: (?=[^.]*\b[A-G][#b]?(?![a-z]))[^.]*\.?/g, '')
+    .replace(/ in (?:the key of )?[A-G][#b]?(?: (?:major|minor))?(?=[,.;:)]|$| (?:first|then|and|at|with|slowly)\b)/g, '')
+    .trim();
 // Moves focus to something that just replaced the button you pressed (kept outside: runs once per mount)
 const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
@@ -382,67 +389,69 @@ export default function SessionPlayer({
     </Button>
   );
   const sheetPanel = (
-    <div className={cn('flex flex-col items-center gap-3', !onTune && AREA.music)}>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={e => {
-          const file = e.target.files?.[0];
-          if (file) handleSheetMusicSelect(file);
-          e.target.value = '';
-        }}
-      />
-      {onTune && (
-        <div className="flex min-h-9 w-full items-center justify-between gap-3">
-          <h3>Sheet music</h3>
-          {currentSheetUrl && replaceSheet}
-        </div>
-      )}
-      {currentSheetUrl ? (
-        <>
-          <Dialog>
-            <DialogTrigger
-              aria-label="Enlarge the sheet music"
-              className="block w-full cursor-zoom-in overflow-hidden rounded-inset border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {onTune ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={currentSheetUrl} alt={`Sheet music excerpt for ${shownTitle(current.topic)}`} className="w-full" />
-              ) : (
-                <SheetPage key={currentSheetUrl} src={currentSheetUrl} alt={`Sheet music excerpt for ${shownTitle(current.topic)}`} />
-              )}
-            </DialogTrigger>
-            {/* As wide as the screen, to read from the stand; a tall page scrolls */}
-            <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
-              <DialogTitle>{shownTitle(current.topic)}</DialogTitle>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={currentSheetUrl} alt={`Sheet music for ${shownTitle(current.topic)}, enlarged`} className="w-full rounded-inset bg-background" />
-            </DialogContent>
-          </Dialog>
-          {!onTune && replaceSheet}
-        </>
-      ) : (
-        // Empty state: the one action says what goes here
-        <div className={cn('flex w-full flex-col items-center justify-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center', onTune && 'min-h-52')}>
-          <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
-          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-            {uploading ? 'Uploading…' : 'Add sheet music'}
-          </Button>
-        </div>
-      )}
-      {uploadError && (
-        <p className="text-xs text-destructive" role="alert">
-          {uploadError}
-        </p>
-      )}
-    </div>
+    <>
+      <div className={cn('flex flex-col items-center gap-3', !onTune && AREA.wideMusic)}>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={e => {
+            const file = e.target.files?.[0];
+            if (file) handleSheetMusicSelect(file);
+            e.target.value = '';
+          }}
+        />
+        {onTune && (
+          <div className="flex min-h-9 w-full items-center justify-between gap-3">
+            <h3>Sheet music</h3>
+            {currentSheetUrl && replaceSheet}
+          </div>
+        )}
+        {currentSheetUrl ? (
+          <>
+            <Dialog>
+              <DialogTrigger
+                aria-label="Enlarge the sheet music"
+                className="block w-full cursor-zoom-in overflow-hidden rounded-inset border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {onTune ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={currentSheetUrl} alt={`Sheet music excerpt for ${shownTitle(current.topic)}`} className="w-full" />
+                ) : (
+                  <SheetPage key={currentSheetUrl} src={currentSheetUrl} alt={`Sheet music excerpt for ${shownTitle(current.topic)}`} />
+                )}
+              </DialogTrigger>
+              {/* As wide as the screen, to read from the stand; a tall page scrolls */}
+              <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
+                <DialogTitle>{shownTitle(current.topic)}</DialogTitle>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={currentSheetUrl} alt={`Sheet music for ${shownTitle(current.topic)}, enlarged`} className="w-full rounded-inset bg-background" />
+              </DialogContent>
+            </Dialog>
+          </>
+        ) : (
+          // Empty state: the one action says what goes here
+          <div className={cn('flex w-full flex-col items-center justify-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center', onTune && 'min-h-52')}>
+            <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
+            <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+              {uploading ? 'Uploading…' : 'Add sheet music'}
+            </Button>
+          </div>
+        )}
+        {uploadError && (
+          <p className="text-xs text-destructive" role="alert">
+            {uploadError}
+          </p>
+        )}
+      </div>
+      {!onTune && currentSheetUrl && replaceSheet && <div className={cn(AREA.side, '-ml-2.5')}>{replaceSheet}</div>}
+    </>
   );
 
   const refPanels: Record<string, React.ReactNode> = {
     listen: listenTuneId && (
-      <div className={cn(AREA.music, VIDEO_FIT)}>
+      <div className={cn(AREA.wideMusic, VIDEO_FIT)}>
         <TuneListen key={current.notionId} tuneId={listenTuneId} />
       </div>
     ),
@@ -475,7 +484,7 @@ export default function SessionPlayer({
         <NotesToPlay key={current.notionId} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} />
       )),
     video: embedUrl && (
-      <div className={cn('flex flex-col gap-2', AREA.music, VIDEO_FIT)}>
+      <div className={cn('flex flex-col gap-2', AREA.wideMusic, VIDEO_FIT)}>
         {/* Guardrail (CLAUDE.md): the video is a candidate, not a confirmed match */}
         <p className="text-center text-xs text-muted-foreground">
           Suggested: check it matches <span className="font-medium">{shownTitle(current.topic)}</span>
@@ -503,7 +512,7 @@ export default function SessionPlayer({
         {shownTitle(current.topic).replace(/(?<=II)[–-]V[–-](?=I)/, m => `\u2060${m[0]}\u2060V\u2060${m[2]}\u2060`)}
       </h2>
       <div className={cn('flex flex-col gap-2', !onTune && (hasMaterial ? AREA.text : 'items-center'))}>
-        <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
+        <p className="max-w-xl text-base text-pretty text-foreground/80">{coach ? withoutKeys(current.why) : current.why}</p>
         {!!current.assignment?.howTo.length && (
           <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
             {current.assignment.howTo.map((step, i) => (
@@ -519,7 +528,7 @@ export default function SessionPlayer({
         {current.isTechnique && current.variation && (
           <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
             <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {current.variation}
+            {coach ? withoutKeys(current.variation) : current.variation}
           </p>
         )}
       </div>
@@ -585,7 +594,8 @@ export default function SessionPlayer({
   return (
     // Bottom padding clears the fixed practice bar so no content is ever hidden behind it
     <div className="flex flex-col gap-4 short:md:gap-2 lg:-mt-4 lg:-mb-6 pb-[var(--practice-bar-h,13rem)]">
-      <div className="-my-1 flex items-center gap-1">
+      {/* Stays in reach when a long item scrolls */}
+      <div className="sticky top-0 z-10 -mx-1 -my-1 flex items-center gap-1 bg-background px-1">
         <Badge variant="outline" className="mr-auto">
           Item {currentIndex + 1} of {sessionItems.length}
         </Badge>
@@ -683,7 +693,7 @@ export default function SessionPlayer({
               key={current.notionId}
               value={activeTab ?? undefined}
               onValueChange={v => setOpenTab(String(v))}
-              className={ITEM_GRID}>
+              className={activeTab === 'pattern' || activeTab === 'notation' ? ITEM_GRID : WIDE_GRID}>
               {header}
               {refTabs.length > 1 && tabsList(cn(AREA.tabs, 'justify-self-start'))}
               {keyPicker}
