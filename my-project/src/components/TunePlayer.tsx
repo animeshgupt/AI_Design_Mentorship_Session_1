@@ -50,6 +50,7 @@ import {
 import { usePracticeData } from '@/components/PracticeData';
 import { CoachSuggestion, useAfterRung } from '@/components/CoachNotes';
 import LeadSheet from '@/components/LeadSheet';
+import { useHeardMelody } from '@/components/useHeardMelody';
 import RunFeedback from '@/components/RunFeedback';
 import { usePatternAudio } from '@/components/usePatternAudio';
 import { useScoredRun } from '@/components/useScoredRun';
@@ -768,7 +769,9 @@ export default function TunePlayer({
     return out;
   }, [tune, part, timing, recBarOf]);
 
-  // The sheet the app writes: the whole form, in this recording's key and with its changes
+  // The sheet the app writes: the whole form, in this recording's key and with its changes, and with
+  // the melody once you've had it written out from your own file
+  const heard = useHeardMelody({ on: !!sheet && !ownSheet, youtubeId: recording?.youtubeId, timing: syncedTiming, from: chorusStart, formBars });
   const written = useMemo(() => {
     if (!tune) return null;
     if (!syncedTiming) return leadSheet(tune, null);
@@ -776,8 +779,8 @@ export default function TunePlayer({
     const recorded = Array.from({ length: formBars }, (_, i) => syncedTiming.chords[from + i] ?? '');
     // A chorus that opens on "the last chord carries on" needs that chord named
     for (let i = from - 1; i >= 0 && !recorded[0]; i--) recorded[0] = syncedTiming.chords[i]?.split(' ').at(-1) ?? '';
-    return leadSheet(tune, recorded, syncedTiming.beatsPerBar);
-  }, [tune, syncedTiming, chorus, formBars]);
+    return leadSheet(tune, recorded, syncedTiming.beatsPerBar, heard.notes);
+  }, [tune, syncedTiming, chorus, formBars, heard.notes]);
 
   // Roots, a guide-tone line and arpeggios for the chart's chords, in order
   const chartTools = useMemo(() => {
@@ -913,7 +916,25 @@ export default function TunePlayer({
       </div>
     );
   const sheetShown =
-    sheet && written && !ownSheet ? <LeadSheet tune={tune} sheet={written} parts={parts} currentBar={currentFormBar} action={addSheet} /> : sheet;
+    sheet && written && !ownSheet ? (
+      <LeadSheet
+        // Another recording or chorus: no note is picked in it yet
+        key={`${recIndex}:${chorus}`}
+        tune={tune}
+        sheet={written}
+        parts={parts}
+        currentBar={currentFormBar}
+        fixing={heard.fixing}
+        action={
+          <>
+            {heard.button}
+            {addSheet}
+          </>
+        }
+      />
+    ) : (
+      sheet
+    );
   if (!recording?.youtubeId)
     return (
       <div className="flex flex-col gap-4">

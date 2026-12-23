@@ -698,3 +698,11 @@
 
 **Next step:**
 - Ani tries it on localhost
+
+## 2026-12-23 — Melody written out from your own recording
+
+- Write out the melody, beside Use my own on the sheet the app writes: pick your audio file, see the chorus as notes, fix the wrong ones
+- Runs on localhost only, with the transcriber beside the app (`transcriber/README.md`)
+
+**Next step:**
+- Ani tries it with a file where a saxophone plays the melody, then decides whether melodies are kept

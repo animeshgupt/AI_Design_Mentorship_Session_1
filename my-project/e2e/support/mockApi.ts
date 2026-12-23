@@ -164,6 +164,7 @@ export class MockApi {
     'GET /api/reading': () => ({ body: { best: null, runs: [] } }),
     'GET /api/tunes': () => ({ body: { tunes: sampleTunes() } }),
     'GET /api/tunes/progress': () => ({ body: { rows: [], configured: true } }),
+    'GET /api/tunes/transcribe': () => ({ body: { available: false } }),
     'GET /api/tunes/prep': () => ({ body: { items: [] } }),
     'GET /api/patterns/progress': () => ({ body: { rows: [], configured: true } }),
     'POST /api/patterns/progress': () => ({ body: { configured: true, finished: null } }),
