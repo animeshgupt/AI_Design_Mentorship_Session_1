@@ -181,3 +181,25 @@ test("the month's coach is used up: a plain plan, and when the coach is back", a
   await expect(session(page).getByText(paused)).toBeVisible();
   await expect(session(page).getByText('3 items')).toBeVisible();
 });
+
+test('the time bar has even gaps and even space around it @mobile', async ({ page, api }) => {
+  const brief = sampleBrief(sampleLog());
+  // Items with nothing missing, so no notice sits between the bar and the cards
+  brief.items = brief.items.map((item, i) => ({ ...item, topic: `Long tones ${i + 1}` }));
+  api.on('GET /api/generate-brief', { body: brief });
+  await page.goto('/');
+  const phone = page.viewportSize()!.width < 640;
+  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
+  const root = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true });
+  await expect(root.getByRole('list', { name: 'Time by part' })).toBeAttached();
+  await page.waitForTimeout(500); // the phone's sheet slides up
+  const box = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!;
+  const seg = (name: string) => box(root.getByTitle(new RegExp(`^${name} · \\d+ min$`)).last());
+  const [a, b, c] = [await seg('Long tones 1'), await seg('Long tones 2'), await seg('Long tones 3')];
+  expect(b.x - (a.x + a.width)).toBeCloseTo(4, 0);
+  expect(c.x - (b.x + b.width)).toBeCloseTo(4, 0);
+  expect(b.width / a.width).toBeCloseTo(2, 1); // 10 minutes against 5
+  const start = await box(root.getByRole('button', { name: 'Start session' }));
+  const card = await box(root.getByRole('list', { name: 'Session items' }).getByRole('listitem').first());
+  expect(a.y - (start.y + start.height)).toBeCloseTo(card.y - (a.y + a.height), 0);
+});

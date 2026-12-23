@@ -600,3 +600,9 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a settings page; dark mode staying in the header
 - Reason: Ani asked for one menu with log out, dark mode, instrument, lesson day and time, and anything else that affects how the app is used
 - Implication: it also has the name and practice days a week. That number was 6 on Today and 5 in goal plans; it is now one number, 6 until changed. Instrument and lesson wait for Save, because a new instrument means a new plan
+
+**Decision: The session's time bar has one gap size and a faint glow** (2026-12-23)
+- Alternative: wider gaps between the four parts than between items in a part (as before)
+- Reason: Ani asked for even padding and a subtle glow that bleeds out from the bar
+- Implication: colour alone marks the parts; the cards below still name them. 4px between segments, 20px around the bar. The glow is a blurred copy of the bar, so it takes each segment's own colour
+- Follow-up (2026-12-23): Ani asked for the glow to be very subtle, so it's at 25% in light mode and 35% in dark
