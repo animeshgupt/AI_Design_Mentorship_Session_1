@@ -3,7 +3,7 @@
 // decide what to show, so the check can't promise something the player doesn't have. No I/O here.
 
 import { assignmentNotation, type AssignmentCard } from '@/lib/assignments';
-import { generateNotation, parseTechniqueItem, type NotationData, type NotationLine } from '@/lib/notation';
+import { generateNotation, parseTechniqueItem, shownTitle, type NotationData, type NotationLine } from '@/lib/notation';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { patternLine, type PatternCoachPlan } from '@/lib/patternCoach';
 import { currentPattern } from '@/lib/progression';
@@ -137,7 +137,7 @@ export function checkPlan(
         fix: tuneId
           ? { type: 'tune', tuneId }
           : m.kind === 'video'
-            ? { type: 'search', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${item.topic} saxophone`)}` }
+            ? { type: 'search', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${shownTitle(item.topic)} saxophone`)}` }
             : m.kind === 'sheet'
               ? { type: 'upload' }
               : null,

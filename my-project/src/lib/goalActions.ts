@@ -2,6 +2,7 @@
 // here, so a goal always has a Practice Log item to rate and log: the tune's own item for a
 // tune goal, or one item for the skill's concept (on its pattern ladder) for a skill goal.
 
+import { shownTitle } from './notation';
 import { addGoal, fetchGoals, goalRef, GoalsNotMigratedError, setGoalStatus, type Goal } from './goals';
 import { addTunePractice, addTunePrepItem, fetchPracticeLog, setItemGoal } from './notion';
 import { tunePrep } from './tunePrep';
@@ -51,7 +52,7 @@ export async function setGoal(input: {
   if (input.conceptId && !concept) throw new Error('Unknown skill');
   if (fromItem) {
     // A skill goal from an item: with its Foundations concept if it has one, else just its label
-    const label = input.label?.trim() || fromItem.topic;
+    const label = input.label?.trim() || shownTitle(fromItem.topic);
     const goal = await addGoal({ kind: 'skill', conceptId: concept?.id ?? null, label, targetDate: input.targetDate, finishPattern: input.finishPattern });
     await setItemGoal(fromItem.id, goalRef(goal));
     return { goal, title: label, itemAdded: false };
