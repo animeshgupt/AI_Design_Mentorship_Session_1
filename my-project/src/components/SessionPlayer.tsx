@@ -84,7 +84,7 @@ function briefAsPlanText(items: BriefItem[]): string {
   return items
     .map(
       (item, i) =>
-        `${i + 1}. ${item.topic} (${item.minutes} min) — ${item.why}${item.variation ? `\n   Try: ${item.variation}` : ''}`
+        `${i + 1}. ${shownTitle(item.topic)} (${item.minutes} min) — ${item.why}${item.variation ? `\n   Try: ${item.variation}` : ''}`
     )
     .join('\n');
 }

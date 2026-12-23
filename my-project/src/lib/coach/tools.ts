@@ -4,6 +4,7 @@
 // an error so it can try again. The coach never creates, edits or deletes goals or items: the
 // plan applies accepted proposals on top of the usual one, and you can undo each.
 
+import { shownTitle, titleKey } from '@/lib/notation';
 import type Anthropic from '@anthropic-ai/sdk';
 import {
   keyOrder,
@@ -173,7 +174,7 @@ export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
             minutes: { type: 'integer' },
             why: str('One sentence.'),
             variation: str('Technique only; empty otherwise.'),
-            key: str('Concert key for technique items; empty otherwise.'),
+            key: str("Concert key for technique items (the item's concert_key when it has one); empty otherwise."),
           },
           required: ['id', 'minutes', 'why', 'variation', 'key'],
           additionalProperties: false,
@@ -311,18 +312,19 @@ export function checkPlan(p: Extract<Proposal, { kind: 'plan' }>, ctx: CoachCont
   for (const i of p.items) {
     const c = byId.get(i.id);
     if (!c) return fail(`No item with id ${i.id}. Use ids from get_practice_items.`);
-    if (seen.has(i.id)) return fail(`${c.topic} is listed twice.`);
+    if (seen.has(i.id)) return fail(`${shownTitle(c.topic)} is listed twice.`);
     seen.add(i.id);
-    if (!Number.isInteger(i.minutes) || i.minutes < 2 || i.minutes > 25) return fail(`${c.topic}: give it 2 to 25 minutes.`);
+    if (!Number.isInteger(i.minutes) || i.minutes < 2 || i.minutes > 25) return fail(`${shownTitle(c.topic)}: give it 2 to 25 minutes.`);
     const key = i.key.trim();
     if (key && !CONCERT_KEYS.includes(key)) return fail(`"${key}" isn't a concert key. Use one of ${CONCERT_KEYS.join(', ')}, or leave it empty.`);
     if (/\b[A-G](#|b)?\s+(major|minor|dorian|mixolydian|blues)\b/.test(`${i.why} ${i.variation}`))
-      return fail(`${c.topic}: don't name keys in why or variation. Write {key} instead, since the player reads written pitch.`);
+      return fail(`${shownTitle(c.topic)}: don't name keys in why or variation. Write {key} instead, since the player reads written pitch.`);
     items.push({ id: i.id, minutes: i.minutes, why: i.why.trim(), variation: c.technique ? i.variation.trim() : '', key: c.technique ? key : '' });
   }
   const total = items.reduce((t, i) => t + i.minutes, 0);
   if (total < plan.minMinutes || total > plan.maxMinutes) return fail(`The minutes add up to ${total}. Make them ${plan.minMinutes} to ${plan.maxMinutes}.`);
-  return { ok: true, proposal: { ...p, items, weakest: p.weakest.trim() } };
+  const weakest = p.weakest.trim();
+  return { ok: true, proposal: { ...p, items, weakest: plan.items.find(c => shownTitle(c.topic) === weakest)?.topic ?? weakest } };
 }
 
 // ─── Running a tool call ──────────────────────────────────────────────────────
@@ -405,7 +407,7 @@ function readSessions(ctx: CoachContext, days: number) {
     .slice(0, 80)
     .map(r => ({
       date: r.practiced_at,
-      item: r.topic,
+      item: shownTitle(r.topic),
       minutes: r.minutes_practiced,
       rating: r.self_rating || 'not rated', // the rating is optional
       key: r.key ? writtenNames([r.key])[0] : null,
@@ -427,7 +429,14 @@ export function runTool(name: string, input: Input, ctx: CoachContext, accepted:
   if (name === 'get_quiz_weak_spots') return ok(ctx.quizWeak ?? []);
   if (name === 'get_practice_items') {
     if (!ctx.plan) return { content: "Not today: the app builds this session itself from the skill's keys.", isError: true };
-    return ok({ minutes: `${ctx.plan.minMinutes}–${ctx.plan.maxMinutes}`, items: ctx.plan.items });
+    return ok({
+      minutes: `${ctx.plan.minMinutes}–${ctx.plan.maxMinutes}`, items: ctx.plan.items.map(i => ({
+        ...i,
+        topic: shownTitle(i.topic),
+        // propose_plan takes concert keys: the one behind the written key in the title
+        ...(titleKey(i.topic) ? { concert_key: titleKey(i.topic) } : {}),
+      })),
+    });
   }
   const p = proposalOf(name, input);
   if (!p) return { content: `Unknown tool ${name}.`, isError: true };

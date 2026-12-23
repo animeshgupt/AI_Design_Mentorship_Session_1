@@ -68,6 +68,10 @@ test('E1 · the coach picks the items in its own pass: no Haiku call, its items 
   const toolResult = JSON.stringify(coach.requests[1]);
   assert.match(toolResult, new RegExp(prepItemId));
   assert.match(toolResult, /minutes/);
+  // By the title the player sees (alto), with the concert key its plan has to name
+  assert.match(toolResult, /E minor II–V–I – Autumn Leaves/);
+  assert.doesNotMatch(toolResult, /G minor/);
+  assert.match(toolResult, /concert_key[^,}]*G/);
 });
 
 test('E2 · no plan from the coach (or the coach is off): Haiku plans as before', async () => {

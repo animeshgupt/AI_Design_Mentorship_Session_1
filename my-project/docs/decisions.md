@@ -682,3 +682,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: every control on the left (the version before)
 - Reason: Ani asked for it, with the 12-key switcher as the example
 - Implication: the key switcher, Next key, the Notation/Sheet music tabs and Replace image are at the top of the right column; tempo, Score me, Hear it, loop and Mark it yourself stay left. The tune player keeps the layout Ani chose. `AssignmentCoach` stays mounted from key to key, so the switcher keeps the focus
+
+**Decision: The Coach reads and says titles in the written key too** (2026-12-23)
+- Alternative: give it the stored concert titles and ask it to convert
+- Reason: the chat, the daily plan and the weekly review were given "G minor II–V–I" for an item an alto player sees as E minor, so the Coach could say the wrong key
+- Implication: everything sent to them goes through `shownTitle()`; names it sends back are matched the same way (`findByName(…, shownTitle)`), and cards still carry the stored title. `get_practice_items` adds `concert_key`, since `propose_plan` takes concert keys

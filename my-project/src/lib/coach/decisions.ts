@@ -4,6 +4,7 @@
 // - weekly: by itself before the lesson. A list of suggestions to apply or skip.
 // Decisions are saved in coach_decisions when that table exists; without it the coach still works.
 
+import { shownTitle } from '@/lib/notation';
 import { supabase } from '@/lib/supabase';
 import { fetchPracticeLog, type PracticeLogEntry } from '@/lib/notion';
 import { fetchGoals, goalItems, type Goal } from '@/lib/goals';
@@ -101,7 +102,7 @@ export async function buildCoachContext(d: {
     decisions: (d.decisions ?? []).map(x => ({ kind: x.kind, goalId: x.goalId, reason: x.reason, status: x.status, createdAt: x.createdAt })),
     skip: new Set(d.skip ?? []),
     quizWeak: d.quizWeak ?? [],
-    newItems: waitingNewItems(d.log).map(e => ({ topic: e.topic, added: (e.createdAt || '').slice(0, 10) })),
+    newItems: waitingNewItems(d.log).map(e => ({ topic: shownTitle(e.topic), added: (e.createdAt || '').slice(0, 10) })),
   };
 }
 

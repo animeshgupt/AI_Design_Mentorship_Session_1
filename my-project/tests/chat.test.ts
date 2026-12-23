@@ -168,3 +168,25 @@ test("CH8 · a plan change shows a card with the exact name; one that can't be m
   assert.ok(!no.some(e => e.type === 'proposal'));
   assert.match(JSON.stringify(requests[1].messages.at(-1)), /No card was shown: Couldn't find/);
 });
+
+test('CH9 · the coach knows items by the titles the player sees, and its changes find the right item', async () => {
+  resetAll();
+  requests = [];
+  const stored = 'G minor II–V–I – Autumn Leaves';
+  const seen = 'E minor II–V–I – Autumn Leaves'; // on alto
+  const log = [{ id: 'i1', topic: stored, timesPracticed: 0, totalMinutes: 0, lastPracticed: '', selfRating: 0, notes: '' }];
+  streams = [[{ type: 'tool_use', id: 't1', name: 'propose_plan_change', input: { action: 'remove', target_topic: seen, reason: 'r' } }], [{ type: 'text', text: 'Suggested above.' }]];
+  const events = await chat({ log, planTopics: ['Long tones', stored] });
+  assert.match(requests[0].system, /- E minor II–V–I – Autumn Leaves: 0x/);
+  assert.doesNotMatch(requests[0].system, /G minor/);
+  assert.equal(events.find(e => e.type === 'proposal').proposal.targetTopic, stored);
+  const card = cardText({ topic: stored, minutes: 6, why: 'The home key.' }, { index: 0, of: 2, seconds: 0 });
+  assert.match(card, /"E minor II–V–I – Autumn Leaves"/);
+  assert.doesNotMatch(card, /G minor/);
+  // Its card in the chat history, too
+  const [, said] = chatHistory([
+    { id: '1', role: 'user', content: 'Hi' },
+    { id: '2', role: 'assistant', content: '', proposal: { id: 'p', action: 'remove', targetTopic: stored, reason: 'r' } },
+  ] as Parameters<typeof chatHistory>[0]);
+  assert.match(said.content, /E minor II/);
+});

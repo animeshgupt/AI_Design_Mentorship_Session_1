@@ -1,5 +1,6 @@
 'use client';
 
+import { shownTitle } from '@/lib/notation';
 import type { AssignmentCard } from '@/lib/assignments';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
@@ -186,7 +187,7 @@ function briefAsPlanText(brief: Brief): string {
   return brief.items
     .map(
       (item, i) =>
-        `${i + 1}. ${item.topic} (${item.minutes} min) — ${item.why}${item.variation ? `\n   Try: ${item.variation}` : ''}`
+        `${i + 1}. ${shownTitle(item.topic)} (${item.minutes} min) — ${item.why}${item.variation ? `\n   Try: ${item.variation}` : ''}`
     )
     .join('\n');
 }
