@@ -5,24 +5,30 @@
 // on is tinted, as on the chart.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ExternalLink } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ExternalLink, Plus, Trash2, Undo2 } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { licensedSheetUrl, type LeadSheetData, type SheetBar, type SheetNote } from '@/lib/leadSheet';
+import type { Fix } from '@/lib/heardMelody';
 import type { FormPart } from '@/lib/tuneStage';
 import type { Tune } from '@/lib/tunes';
+import { cn } from '@/lib/utils';
 
 type Box = { bar: number; left: number; top: number; width: number; height: number };
+type Spot = { of: number; label: string; left: number; top: number };
+/** Fixing the notes heard on a recording: tap one, then change it. */
+type Picking = { picked: number | null; pick: (of: number) => void };
 
 const ROW = 124; // one row of music, before scaling
 const STAVE_TOP = 28; // VexFlow leaves its own room above the staff, where the chords go
 const MARGIN = 4;
 
-function Staves({ sheet, parts, currentBar, label }: { sheet: LeadSheetData; parts: FormPart[]; currentBar: number | null; label: string }) {
+function Staves({ sheet, parts, currentBar, label, picking }: { sheet: LeadSheetData; parts: FormPart[]; currentBar: number | null; label: string; picking?: Picking }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const drawRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [boxes, setBoxes] = useState<Box[]>([]);
+  const [spots, setSpots] = useState<Spot[]>([]);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -46,7 +52,7 @@ function Staves({ sheet, parts, currentBar, label }: { sheet: LeadSheetData; par
       host.innerHTML = '';
 
       const perRow = width >= 520 ? 4 : 2;
-      const scale = width >= 1000 ? 1.35 : width >= 760 ? 1.1 : perRow === 4 || sheet.kind === 'melody' ? 0.9 : 1;
+      const scale = width >= 1000 ? 1.35 : width >= 760 ? 1.1 : perRow === 4 || sheet.kind !== 'guides' ? 0.9 : 1;
       const full = width / scale;
       const rows = Array.from({ length: Math.ceil(sheet.bars.length / perRow) }, (_, r) => sheet.bars.slice(r * perRow, (r + 1) * perRow));
       const renderer = new Renderer(host, Renderer.Backends.SVG);
@@ -70,7 +76,7 @@ function Staves({ sheet, parts, currentBar, label }: { sheet: LeadSheetData; par
         for (let i = 0; i < n.dots; i++) Dot.buildAndAttach([note], { all: true });
         return note;
       };
-      type Drawn = { note: InstanceType<typeof StaveNote>; from: SheetNote; row: number };
+      type Drawn = { note: InstanceType<typeof StaveNote>; from: SheetNote; row: number; bar: number };
       const drawn: Drawn[] = [];
 
       rows.forEach((bars, r) => {
@@ -113,7 +119,7 @@ function Staves({ sheet, parts, currentBar, label }: { sheet: LeadSheetData; par
           voice.draw(context, stave);
           beams.forEach(b => b.setContext(context).draw());
           tuplets.forEach(t => t.setContext(context).draw());
-          notes.forEach((note, k) => drawn.push({ note, from: bar.notes[k], row: r }));
+          notes.forEach((note, k) => drawn.push({ note, from: bar.notes[k], row: r, bar: bar.bar }));
 
           // Chords above, each over the beat it starts on
           const start = stave.getNoteStartX();
@@ -169,6 +175,16 @@ function Staves({ sheet, parts, currentBar, label }: { sheet: LeadSheetData; par
         ends.forEach(e => new StaveTie({ ...e, firstIndexes: [0], lastIndexes: [0] }).setContext(context).draw());
       });
       setBoxes(placed);
+      // Where each heard note is; one held over a barline counts where it starts
+      const heads = drawn.filter(({ from }, i) => from.of !== undefined && from.of !== drawn[i - 1]?.from.of);
+      setSpots(
+        heads.map(({ note, from, bar }) => ({
+          of: from.of!,
+          label: `${from.note!.key.split('/')[0].replace(/^./, c => c.toUpperCase())}, ${bar ? `bar ${bar}` : 'pickup'}`,
+          left: (note.getAbsoluteX() + note.getGlyphWidth() / 2) * scale,
+          top: note.getYs()[0] * scale,
+        }))
+      );
     })();
     return () => {
       cancelled = true;
@@ -177,13 +193,37 @@ function Staves({ sheet, parts, currentBar, label }: { sheet: LeadSheetData; par
 
   const here = currentBar === null ? undefined : boxes.find(b => b.bar === currentBar + sheet.offset);
   return (
-    <div ref={boxRef} role="img" aria-label={label} className="relative w-full">
+    <div ref={boxRef} role={picking ? 'group' : 'img'} aria-label={label} className="relative w-full">
       {here && <div aria-hidden data-current-bar={here.bar} className="absolute rounded-inset bg-primary/10" style={{ left: here.left, top: here.top, width: here.width, height: here.height }} />}
       {/* VexFlow draws stems black whatever the theme */}
       <div ref={drawRef} className="relative [&_.vf-stem]:stroke-foreground" />
+      {picking &&
+        spots.map(s => (
+          <button
+            key={s.of}
+            type="button"
+            aria-label={s.label}
+            aria-pressed={picking.picked === s.of}
+            onClick={() => picking.pick(s.of)}
+            className={cn(
+              'absolute h-11 w-6 -translate-x-1/2 -translate-y-1/2 rounded-control outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring',
+              picking.picked === s.of && 'bg-primary/25 hover:bg-primary/25'
+            )}
+            style={{ left: s.left, top: s.top }}
+          />
+        ))}
     </div>
   );
 }
+
+const FIXES: { fix: Fix; name: string; icon: typeof ArrowUp }[] = [
+  { fix: 'up', name: 'Half step up', icon: ArrowUp },
+  { fix: 'down', name: 'Half step down', icon: ArrowDown },
+  { fix: 'earlier', name: 'Earlier', icon: ArrowLeft },
+  { fix: 'later', name: 'Later', icon: ArrowRight },
+  { fix: 'add', name: 'Add a note', icon: Plus },
+  { fix: 'remove', name: 'Remove', icon: Trash2 },
+];
 
 export default function LeadSheet({
   tune,
@@ -191,48 +231,92 @@ export default function LeadSheet({
   parts,
   currentBar,
   action,
+  fixing,
 }: {
   tune: Pick<Tune, 'id' | 'title'>;
   sheet: LeadSheetData;
   parts: FormPart[];
   currentBar: number | null; // the bar of the form the recording is on
   action?: ReactNode;
+  /** For notes heard on your recording: change one (the answer is the note to go on with), or undo. */
+  fixing?: { change: (of: number, fix: Fix) => number | null; undo?: () => void };
 }) {
-  const melody = sheet.kind === 'melody';
-  const name = melody ? 'Melody' : 'Guide-tone line';
-  const staves = <Staves sheet={sheet} parts={parts} currentBar={currentBar} label={`${name} and chords for ${tune.title}${sheet.key ? ` in ${sheet.key}` : ''}`} />;
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
+  const name = { melody: 'Melody', heard: 'Melody', guides: 'Guide-tone line' }[sheet.kind];
+  const about = { melody: `${sheet.composer}, ${sheet.year}`, heard: 'from your recording, not saved', guides: '' }[sheet.kind];
+  const picking = fixing && open ? { picked, pick: setPicked } : undefined;
+  const staves = (
+    <Staves sheet={sheet} parts={parts} currentBar={currentBar} picking={picking} label={`${name} and chords for ${tune.title}${sheet.key ? ` in ${sheet.key}` : ''}`} />
+  );
+  const frame = 'block w-full rounded-inset border border-border bg-card p-2';
   return (
     <div className="flex flex-col gap-2">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h3>
           {name}
-          <small className="ml-3 font-normal tracking-normal text-muted-foreground">
-            {[sheet.key, melody && `${sheet.composer}, ${sheet.year}`].filter(Boolean).join(' · ')}
-          </small>
+          <small className="ml-3 font-normal tracking-normal text-muted-foreground">{[sheet.key, about].filter(Boolean).join(' · ')}</small>
         </h3>
         <div className="flex flex-wrap items-center gap-1">
-          {!melody && (
+          {sheet.kind === 'guides' && (
             <a href={licensedSheetUrl(tune)} target="_blank" rel="noreferrer" data-slot="button" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
               <ExternalLink aria-hidden />
               Buy the melody
             </a>
           )}
+          {fixing && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={open}
+              onClick={() => {
+                setOpen(!open);
+                setPicked(null);
+              }}
+            >
+              Fix notes
+            </Button>
+          )}
           {action}
         </div>
       </div>
-      <Dialog>
-        <DialogTrigger
-          aria-label="Enlarge the sheet music"
-          className="block w-full cursor-zoom-in rounded-inset border border-border bg-card p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {staves}
-        </DialogTrigger>
-        {/* As wide as the screen, to read from the stand */}
-        <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
-          <DialogTitle>{tune.title}</DialogTitle>
-          {staves}
-        </DialogContent>
-      </Dialog>
+      {picking && fixing && (
+        <div role="toolbar" aria-label="Fix notes" className="flex flex-wrap items-center gap-1">
+          {FIXES.map(({ fix, name, icon: Icon }) => (
+            <Button key={fix} variant="outline" size="icon" aria-label={name} title={name} disabled={picked === null} onClick={() => picked !== null && setPicked(fixing.change(picked, fix))}>
+              <Icon aria-hidden />
+            </Button>
+          ))}
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Undo"
+            title="Undo"
+            disabled={!fixing.undo}
+            onClick={() => {
+              fixing.undo?.();
+              setPicked(null);
+            }}
+          >
+            <Undo2 aria-hidden />
+          </Button>
+          {picked === null && <span className="ml-2 text-sm text-muted-foreground">Tap a note</span>}
+        </div>
+      )}
+      {picking ? (
+        <div className={frame}>{staves}</div>
+      ) : (
+        <Dialog>
+          <DialogTrigger aria-label="Enlarge the sheet music" className={cn(frame, 'cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-ring')}>
+            {staves}
+          </DialogTrigger>
+          {/* As wide as the screen, to read from the stand */}
+          <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
+            <DialogTitle>{tune.title}</DialogTitle>
+            {staves}
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
