@@ -86,15 +86,15 @@ test("teacher's work without a mic: says so, and you can mark it yourself", asyn
 });
 
 test('pattern coach: one tempo with the metronome, one place to read the notes, and it fits the screen @mobile', async ({ page, api }) => {
-  const topic = 'E minor II–V–I – Autumn Leaves';
+  const topic = 'G minor II–V–I – Autumn Leaves';
   const entry = logEntry('p1', topic, { concepts: ['ii-v-i-minor'], pattern: 'chord-tones', source: 'Coach', forTune: 'autumn-leaves' });
   api.log = [entry];
   api.on('GET /api/generate-brief', brief({ notionId: 'p1', topic, minutes: 6, why: 'Runs through Autumn Leaves. Today: new keys C, G.', variation: 'Arpeggiate each chord in C, slowly.', isTechnique: true, part: 'technique' } as { topic: string }, [entry]));
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
-  // The title is in the player's key: concert E minor is C# minor on alto
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('C# minor');
-  await expect(page.getByRole('list', { name: "Today's keys" }).getByRole('button').first()).toHaveText('C#'); // the tune's key first
+  // The title is in the player's key: concert G minor, Bill Evans's key, is E minor on alto
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('E minor');
+  await expect(page.getByRole('list', { name: "Today's keys" }).getByRole('button').first()).toHaveText('E'); // the tune's key first
   // Keys the plan's words named before are left out: the coach shows today's, live
   await expect(page.getByText('Runs through Autumn Leaves.', { exact: true })).toBeVisible();
   await expect(page.getByText('Arpeggiate each chord, slowly.')).toBeVisible();

@@ -132,20 +132,20 @@ test('L-stage · the tune stage is read off the ladder: Melody, then Backing, th
 });
 
 test("L20 · a tune's item starts in the tune's key, then the usual order; progress is kept", () => {
-  const item = { topic: 'E minor II–V–I – Autumn Leaves', forTune: 'autumn-leaves' };
+  const item = { topic: 'G minor II–V–I – Autumn Leaves', forTune: 'autumn-leaves' };
   const first = tuneKeyOf(item, true)!;
   const row = (written: string, extra: Partial<PatternKeyRow>): PatternKeyRow => ({ itemId: 'x', pattern: 'chord-tones', writtenKey: written, bestBpm: 0, reachedTarget: false, updatedAt: '2026-12-01T12:00:00Z', ...extra });
   const today = (rows: PatternKeyRow[], f?: string) => writtenNames(patternSession(rows, { pattern: 'chord-tones', first: f }).newKeys, true);
   assert.deepEqual(today([]), ['C', 'G'], 'before: the easiest keys');
-  assert.deepEqual(today([], first), ['C#', 'C'], 'the key you play it in on alto, then the easiest');
-  assert.deepEqual(today([row('G', { bestBpm: 80 })], first), ['C#', 'G'], 'a key you started comes next');
+  assert.deepEqual(today([], first), ['E', 'C'], 'the key you play it in on alto, then the easiest');
+  assert.deepEqual(today([row('G', { bestBpm: 80 })], first), ['E', 'G'], 'a key you started comes next');
   assert.deepEqual(today([row(storedKey(first), { bestBpm: 120, reachedTarget: true })], first), ['C', 'G'], 'learned: on to the rest');
   assert.equal(patternSession([], { pattern: 'chord-tones', first }).order.length, 12);
 
   // Guide tones name no key: the tune's own, when it's the same mode
   const guide = { topic: 'Guide tones (3rds and 7ths) through the changes – Autumn Leaves', forTune: 'autumn-leaves' };
-  assert.equal(tuneKeyOf(guide, true, { concertKey: 'E minor' }), 'E');
-  assert.equal(tuneKeyOf(guide, false, { concertKey: 'E minor' }), undefined);
+  assert.equal(tuneKeyOf(guide, true, { concertKey: 'G minor' }), 'G');
+  assert.equal(tuneKeyOf(guide, false, { concertKey: 'G minor' }), undefined);
   // Not for a tune: easiest first, as before
   assert.equal(tuneKeyOf({ topic: 'All major scales in 12 keys', forTune: 'skill:major' }, false), undefined);
   assert.equal(tuneKeyOf({ topic: 'C major scale', forTune: '' }, false), undefined);

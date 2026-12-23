@@ -672,3 +672,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the controls under the notes (the first version of the two columns)
 - Reason: Ani asked for it after seeing the first version
 - Implication: `DrillControls` is laid out for a narrow column. Two columns start at an upright iPad; attached pages and videos stay under the words there, for width. Key names in the plan's words are left out beside the pattern coach, which shows them live
+
+**Decision: The tunes catalog is in the key of the recording the player opens with** (2026-12-23)
+- Alternative: keep the lead-sheet keys and shift every title, drill and label by a stored amount
+- Reason: Autumn Leaves drills showed C# minor on alto (corrects the "tune's own key" entry above), but Bill Evans plays it in E minor on alto. Seven tunes differed: Autumn Leaves, Bye Bye Blackbird, Don't Get Around Much Anymore, Grandpa's Spells, Lullaby of Birdland, On Green Dolphin Street, Summertime
+- Implication: `matchRecording()` in `recordingKey.ts` is the one place that reads a recording's key; `tests/recordingKey.test.ts` fails if a tune drifts from its recording. Six tunes match too poorly to tell and are listed there. The four Autumn Leaves items made in the old key are read in the new one in `notion.ts`; their rows aren't changed

@@ -41,10 +41,10 @@ test('P2 · edits, a sheet, a goal link and a logged session all land on the sam
 });
 
 test('P3 · a tune prep item points at its tune; an item copied from Notion keeps its old id', async () => {
-  await addTunePrepItem({ topic: 'E minor II–V–I – Autumn Leaves', conceptId: 'ii-v-i-minor', pattern: 'chord-tones', tuneId: 'autumn-leaves' });
+  await addTunePrepItem({ topic: 'G minor II–V–I – Autumn Leaves', conceptId: 'ii-v-i-minor', pattern: 'chord-tones', tuneId: 'autumn-leaves' });
   const old = practiceItem({ id: '436691c6-ef66-815e-8943-d8ef93a2101e', topic: 'Autumn Leaves', tune: 'autumn-leaves' });
   const log = await fetchPracticeLog();
-  assert.equal(log.find(e => e.topic.startsWith('E minor'))!.forTune, 'autumn-leaves');
+  assert.equal(log.find(e => e.topic.startsWith('G minor'))!.forTune, 'autumn-leaves');
   assert.equal(log.find(e => e.id === old)!.tune, 'autumn-leaves');
 });
 
