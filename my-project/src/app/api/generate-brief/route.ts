@@ -17,6 +17,7 @@ import {
   recapDays,
   patternLine,
   patternSession,
+  tuneKeyOf,
   todayKeysText,
   writtenNames,
   type PatternSession,
@@ -446,16 +447,21 @@ export const GET = withPlayer(async (req: NextRequest) => {
     );
 
     // Pattern coach: per concept item, today's recap key (the learned key most overdue) and new
-    // keys (easiest first; as many as its goal's ramp allows). The brief's key for the item
+    // keys (the tune's own key first, then easiest first; as many as its goal's ramp allows). The brief's key for the item
     // becomes the first of them.
-    const patternToday: Record<string, { session: PatternSession; minor: boolean; conceptId: string; pattern: string }> = {};
+    const patternToday: Record<string, { session: PatternSession; minor: boolean; conceptId: string; pattern: string; tuneKey?: string }> = {};
+    const tuneById = new Map((await allTunes()).map(t => [t.id, t]));
     for (const e of log) {
       const pattern = currentPattern(e);
       const conceptId = pattern ? e.concepts.find(c => patternLine(c, pattern, 'C')) : undefined;
       if (!pattern || !conceptId) continue;
       const owner = itemGoal(progress, log, e.id);
+      const minor = isMinor(getConcept(conceptId));
+      // An item that prepares a tune starts in the tune's key, so it's useful there right away
+      const tuneKey = tuneKeyOf(e, minor, tuneById.get(e.forTune));
       const usual = patternSession(patternRows.rows.filter(r => r.itemId === e.id && r.pattern === pattern), {
         pattern,
+        first: tuneKey,
         perSession: owner?.newKeys,
         recaps: recapDays(recentSessionRows, e.id),
         ...day,
@@ -464,9 +470,10 @@ export const GET = withPlayer(async (req: NextRequest) => {
       const coachKeys = owner ? decided(decisions, 'keys', owner.id) : undefined;
       patternToday[e.id] = {
         session: coachKeys ? { ...usual, newKeys: coachKeys.keys } : usual,
-        minor: isMinor(getConcept(conceptId)),
+        minor,
         conceptId,
         pattern,
+        tuneKey,
       };
     }
 
@@ -805,6 +812,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
       return {
         ...item,
         key,
+        ...(coached?.tuneKey ? { tuneKey: coached.tuneKey } : {}),
         // The app names today's keys itself, in written pitch, so they match the staff
         why: [fillKey(item.why), coached && todayKeysText(coached.session, coached.minor) && `Today: ${todayKeysText(coached.session, coached.minor)}.`]
           .filter(Boolean)

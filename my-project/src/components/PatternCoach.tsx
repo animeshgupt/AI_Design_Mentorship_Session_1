@@ -62,6 +62,7 @@ export default function PatternCoach({
   conceptId,
   patternId,
   startBpm,
+  tuneKey,
   bpm,
   setBpm,
   fixedKeys,
@@ -70,6 +71,7 @@ export default function PatternCoach({
   conceptId: string;
   patternId: string;
   startBpm?: number | null; // the item's tempo
+  tuneKey?: string; // concert key to start in: the tune's own, for an item that prepares one
   // The tempo you're at, shared with the session's metronome
   bpm: number;
   setBpm: Dispatch<SetStateAction<number>>;
@@ -93,7 +95,7 @@ export default function PatternCoach({
     setRows(all);
     setInDb(db);
     const forPattern = all.filter(r => r.pattern === patternId);
-    const live = patternSession(forPattern, { pattern: patternId });
+    const live = patternSession(forPattern, { pattern: patternId, first: tuneKey });
     const p = fixedKeys ? { ...live, recap: fixedKeys.recap, newKeys: fixedKeys.newKeys } : live;
     setPlan(p);
     const first = p.recap ?? p.newKeys[0];
@@ -127,7 +129,7 @@ export default function PatternCoach({
   const mine = useMemo(() => rows.filter(r => r.pattern === patternId), [rows, patternId]);
   // Today's keys are planned once, when progress loads, so the list doesn't reshuffle as keys
   // are learned mid-session; `session` stays live for the counts.
-  const session = useMemo(() => patternSession(mine, { pattern: patternId }), [mine, patternId]);
+  const session = useMemo(() => patternSession(mine, { pattern: patternId, first: tuneKey }), [mine, patternId, tuneKey]);
   const fixedRecap = fixedKeys?.recap ?? null;
   const fixedNew = fixedKeys?.newKeys.join(',');
   const today = useMemo(

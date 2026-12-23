@@ -14,6 +14,7 @@ import {
   concertNameFor,
   keyAccidentals,
   parseTechniqueItem,
+  titleKey,
   noteAt,
   notePosition,
   progressionRoots,
@@ -357,7 +358,7 @@ export function afterCleanRun(
 }
 
 export type PatternSession = {
-  order: string[]; // concert keys, easiest → hardest
+  order: string[]; // concert keys, easiest → hardest (after the tune's own, for a tune's item)
   recap: string | null; // a learned key due for a recap (most overdue), or null
   newKeys: string[]; // today's new keys (concert): unfinished ones first, then the next in order
   learned: string[]; // learned keys (clean at target on 2 days), concert
@@ -368,7 +369,21 @@ export type PatternSession = {
 };
 
 /**
+ * The concert key an item starts in when it prepares a tune: the one its title names, else (guide
+ * tones through the whole form) the tune's own key, when the item is in the same mode.
+ */
+export function tuneKeyOf(item: { topic: string; forTune?: string }, minor: boolean, tune?: { concertKey?: string | null }): string | undefined {
+  if (!item.forTune || /^(skill|goal):/.test(item.forTune)) return undefined;
+  const named = titleKey(item.topic);
+  if (named) return cycleKey(named);
+  const m = /^([A-G][#b]?) (major|minor)$/.exec(tune?.concertKey ?? '');
+  return m && (m[2] === 'minor') === minor ? cycleKey(m[1]) : undefined;
+}
+
+/**
  * Today's plan for one item's pattern.
+ * - `first`: the key the item starts in (a tune's own, see tuneKeyOf). It leads until it's learned;
+ *   the other keys follow in the usual order.
  * - New keys: `perSession` of them (the goal's ramp, default 2): keys already started or
  *   almost learned come first, then untouched keys in difficulty order.
  * - Recap: the learned key most overdue for a recap. A key is due 1 day after it's learned,
@@ -376,12 +391,12 @@ export type PatternSession = {
  */
 export function patternSession(
   rows: PatternKeyRow[],
-  opts: { pattern?: string; perSession?: number; recaps?: Record<string, string[]>; today?: string; timeZone?: string } = {}
+  opts: { pattern?: string; first?: string; perSession?: number; recaps?: Record<string, string[]>; today?: string; timeZone?: string } = {}
 ): PatternSession {
   const today = opts.today ?? localDateKey(new Date(), opts.timeZone);
   const pattern = opts.pattern ?? rows[0]?.pattern;
   const target = pattern ? patternTarget(pattern).bpm : 100;
-  const order = keyOrder();
+  const order = opts.first ? [opts.first, ...keyOrder().filter(k => k !== opts.first)] : keyOrder();
   const byKey = new Map(rows.map(r => [r.writtenKey, r]));
   const status = (k: string) => keyStatus(byKey.get(storedKey(k)), target);
   const learned = order.filter(k => status(k) === 'learned');
@@ -389,7 +404,8 @@ export function patternSession(
   const learnedToday = rows.filter(r => r.reachedTarget && dayOf(r.updatedAt, opts.timeZone) === today).length;
   const capped = learnedToday >= NEW_KEYS_PER_DAY;
   const rank: Record<KeyStatus, number> = { almost: 0, started: 1, new: 2, learned: 3 };
-  const left = order.filter(k => status(k) !== 'learned').sort((a, b) => rank[status(a)] - rank[status(b)]);
+  const place = (k: string) => (k === opts.first ? -1 : rank[status(k)]);
+  const left = order.filter(k => status(k) !== 'learned').sort((a, b) => place(a) - place(b));
   const per = Math.min(NEW_KEYS_MAX, Math.max(1, opts.perSession ?? NEW_KEYS_START));
 
   // Spaced recap: the most overdue learned key (none learned today: they were just played)

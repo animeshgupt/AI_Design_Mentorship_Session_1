@@ -403,6 +403,9 @@ export function writtenKeyName(concertKey: string, minor = false): string | null
 const TUNE_ITEM_TITLE = /^([A-G][#b]?) ((?:major|minor) II[–-]V[–-]I|[a-z ]+ scale(?: \(then [^)]*\))?) – /;
 const MINOR_TITLE = /minor|dorian|phrygian|aeolian|locrian/;
 
+/** The concert key a tune's practice item names in its stored title, if it names one. */
+export const titleKey = (topic: string): string | undefined => TUNE_ITEM_TITLE.exec(topic)?.[1];
+
 function rekeyTitle(topic: string, rename: (root: string, minor: boolean) => string | null): string {
   const m = TUNE_ITEM_TITLE.exec(topic);
   if (!m) return topic;

@@ -28,7 +28,8 @@ import { uploadSheetMusic } from '@/lib/sheetUpload';
 import { clearSession, loadSession, saveSession } from '@/lib/sessionProgress';
 import { keyLabel, type AssignmentCard } from '@/lib/assignments';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
-import { START_BPM, type PatternCoachPlan } from '@/lib/patternCoach';
+import { getConcept } from '@/lib/library';
+import { isMinor, START_BPM, tuneKeyOf, type PatternCoachPlan } from '@/lib/patternCoach';
 
 // Under this many seconds on an item, Done asks first: it's usually a timer that never started
 const SHORT_SECONDS = 30;
@@ -46,6 +47,7 @@ type BriefItem = {
   variation?: string;
   sheetMusicUrl?: string;
   key?: string; // concert key the brief picked for today — used when the topic names none
+  tuneKey?: string; // concert key a tune's practice item starts in (the pattern coach's first key)
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
@@ -460,6 +462,7 @@ export default function SessionPlayer({
         fixedKeys={coach.fixed ? { recap: coach.recap, newKeys: coach.newKeys, of: coach.of } : undefined}
         bpm={drillBpm}
         setBpm={setDrillBpm}
+        tuneKey={current.tuneKey ?? (currentEntry && tuneKeyOf(currentEntry, isMinor(getConcept(coach.conceptId))))}
         startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
     ),

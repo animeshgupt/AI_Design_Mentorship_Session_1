@@ -94,6 +94,7 @@ test('pattern coach: one tempo with the metronome, one place to read the notes, 
   await page.getByRole('button', { name: 'Start session' }).click();
   // The title is in the player's key: concert E minor is C# minor on alto
   await expect(page.getByRole('heading', { level: 2 })).toContainText('C# minor');
+  await expect(page.getByRole('list', { name: "Today's keys" }).getByRole('button').first()).toHaveText('C#'); // the tune's key first
   await expect(page.getByRole('tab')).toHaveCount(0); // no Notation or Sheet music beside it
   const coach = page.getByRole('region', { name: 'Pattern coach' });
   const metronome = page.getByRole('region', { name: 'Practice controls' });

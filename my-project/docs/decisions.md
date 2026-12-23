@@ -657,3 +657,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: rewrite the stored titles
 - Reason: only the player's key is shown, but the notation and the coach read the stored one
 - Implication: use `shownTitle()` wherever a practice item's title is displayed, never on one that is saved or parsed
+
+**Decision: A tune's practice items start in the tune's key** (2026-12-23)
+- Alternative: the 12 keys easiest first for every item
+- Reason: the Autumn Leaves II–V–I started in C and G; the key the song uses (C# minor on alto) came near the end. Ani agreed
+- Implication: the tune's key leads until it's learned, then the others follow as before. Skill goals and other items are unchanged, and so is saved progress
