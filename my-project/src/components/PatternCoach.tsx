@@ -8,21 +8,21 @@
 // - Keys go round the circle of 4ths from where you left off: a short recap in a learned key,
 //   then up to 3 new keys (4 a day at most, with an override). All 12 learned = the rung is
 //   learned, and the item moves up its pattern ladder when the session is logged.
-// - Play: a bar of count-in clicks, then the click carries on while you play the line; the mic
+// - Score me: a bar of count-in clicks, then the click carries on while you play the line; the mic
 //   listens and scores the run (notes right, tempo held). 9 of 10 notes with the tempo held is a
 //   clean run, anything else a miss. Clean and Missed stay as buttons for when the mic can't hear.
 // Space = Clean, Enter = Next key (when no button or field has focus).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Headphones, PartyPopper, Play, Plus, Repeat, Square, Check, X } from 'lucide-react';
-import RunFeedback from '@/components/RunFeedback';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { ChevronRight, PartyPopper, Plus } from 'lucide-react';
+import DrillControls from '@/components/DrillControls';
+import { AREA } from '@/components/itemLayout';
 import { usePatternAudio } from '@/components/usePatternAudio';
 import { useScoredRun } from '@/components/useScoredRun';
-import { scoreRun, scoreText, type RunScore } from '@/lib/runScore';
+import { scoreRun, type RunScore } from '@/lib/runScore';
 import { usePracticeData } from '@/components/PracticeData';
 import { CoachSuggestion, useAfterRung } from '@/components/CoachNotes';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import MusicNotation from '@/components/MusicNotation';
 import { getPattern } from '@/lib/library';
@@ -62,12 +62,19 @@ export default function PatternCoach({
   conceptId,
   patternId,
   startBpm,
+  tuneKey,
+  bpm,
+  setBpm,
   fixedKeys,
 }: {
   itemId: string;
   conceptId: string;
   patternId: string;
   startBpm?: number | null; // the item's tempo
+  tuneKey?: string; // concert key to start in: the tune's own, for an item that prepares one
+  // The tempo you're at, shared with the session's metronome
+  bpm: number;
+  setBpm: Dispatch<SetStateAction<number>>;
   // A session built in code names today's keys: a recap key only, or the new keys only
   fixedKeys?: { recap: string | null; newKeys: string[]; of?: { index: number; total: number } };
 }) {
@@ -82,14 +89,13 @@ export default function PatternCoach({
   const [finished, setFinished] = useState<Finished | null>(null);
   const [plan, setPlan] = useState<ReturnType<typeof patternSession> | null>(null);
   const baseBpm = Math.max(40, Math.round(startBpm ?? START_BPM));
-  const [bpm, setBpm] = useState(baseBpm);
 
   // Progress is in: plan today's keys and start the first one a little under its best
   function loaded(all: PatternKeyRow[], db: boolean) {
     setRows(all);
     setInDb(db);
     const forPattern = all.filter(r => r.pattern === patternId);
-    const live = patternSession(forPattern, { pattern: patternId });
+    const live = patternSession(forPattern, { pattern: patternId, first: tuneKey });
     const p = fixedKeys ? { ...live, recap: fixedKeys.recap, newKeys: fixedKeys.newKeys } : live;
     setPlan(p);
     const first = p.recap ?? p.newKeys[0];
@@ -123,7 +129,7 @@ export default function PatternCoach({
   const mine = useMemo(() => rows.filter(r => r.pattern === patternId), [rows, patternId]);
   // Today's keys are planned once, when progress loads, so the list doesn't reshuffle as keys
   // are learned mid-session; `session` stays live for the counts.
-  const session = useMemo(() => patternSession(mine, { pattern: patternId }), [mine, patternId]);
+  const session = useMemo(() => patternSession(mine, { pattern: patternId, first: tuneKey }), [mine, patternId, tuneKey]);
   const fixedRecap = fixedKeys?.recap ?? null;
   const fixedNew = fixedKeys?.newKeys.join(',');
   const today = useMemo(
@@ -148,7 +154,6 @@ export default function PatternCoach({
   const coachTip = useAfterRung();
 
   const run = useScoredRun(audio);
-  const running = run.running;
   const [lastScore, setLastScore] = useState<RunScore | null>(null);
 
   // A new key starts a little under its best (or at the item's tempo)
@@ -207,7 +212,7 @@ export default function PatternCoach({
       setBpm(b => Math.min(target.bpm + 40, b + TEMPO_STEP));
     } else setStreak(s => s + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- save only reads state it's given
-  }, [bestToday, bpm, target.bpm, keyRow, itemId, patternId, stored, streak]);
+  }, [bestToday, bpm, setBpm, target.bpm, keyRow, itemId, patternId, stored, streak]);
 
   function missed() {
     setStreak(0);
@@ -270,14 +275,15 @@ export default function PatternCoach({
 
   if (!pattern || !concept) return null;
   if (!line) {
-    return <p className="text-center text-sm text-muted-foreground">No written pattern for {pattern.name} on {concept.name} yet.</p>;
+    return <p className={cn('text-sm text-muted-foreground', AREA.music)}>No written pattern for {pattern.name} on {concept.name} yet.</p>;
   }
 
   const keyNames = writtenNames(keys, minor);
 
   return (
-    <section aria-label="Pattern coach" className="flex flex-col gap-5">
-      {finished && <GoalFinished finished={finished} onClose={() => setFinished(null)} />}
+    <section aria-label="Pattern coach" className="contents">
+      <div className={cn('flex flex-col gap-4 short:md:gap-2', AREA.now)}>
+        {finished && <GoalFinished finished={finished} onClose={() => setFinished(null)} />}
       {coachTip.suggestion && (
         <CoachSuggestion
           label={coachTip.suggestion.label}
@@ -289,129 +295,43 @@ export default function PatternCoach({
           onDismiss={coachTip.dismiss}
         />
       )}
-      {/* Where you are: recap or new key, and the count */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Where you are: recap or new key, and the count */}
         <div className="flex flex-col gap-0.5">
-          <h3 className="flex items-center gap-2">
-            {isRecap ? <Badge variant="secondary">Recap</Badge> : <Badge>New key</Badge>}
-            {pattern.name}
-            <span className="font-normal text-muted-foreground">in {line.writtenKey}</span>
+          <h3>
+            {pattern.name} <span className="font-normal text-muted-foreground">in {line.writtenKey}</span>
           </h3>
           <small>
-            {learnedKeys}/{KEYS_TOTAL} keys learned
+            {isRecap ? 'Recap' : 'New key'} · {learnedKeys}/{KEYS_TOTAL} keys learned
             {!inDb && ' · saved on this device'}
           </small>
         </div>
-        <ol className="flex flex-wrap gap-1" aria-label="Today's keys">
-          {keyNames.map((name, i) => (
-            <li key={`${name}-${i}`}>
-              <button
-                type="button"
-                onClick={() => goToKey(i)}
-                aria-current={i === index ? 'step' : undefined}
-                className={cn(
-                  'rounded-control px-2 py-1 text-sm tabular-nums outline-none transition focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11',
-                  i === index ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground hover:bg-muted',
-                  i !== index && keyStatus(mine.find(r => r.writtenKey === storedKey(keys[i])), target.bpm) === 'learned' && 'text-success',
-                  // Almost (clean once): half filled
-                  i !== index &&
-                    keyStatus(mine.find(r => r.writtenKey === storedKey(keys[i])), target.bpm) === 'almost' &&
-                    'bg-linear-to-r from-success/35 from-50% to-secondary to-50%'
-                )}
-              >
-                {name}
-              </button>
-            </li>
-          ))}
-        </ol>
       </div>
 
-      {/* The staff, big enough to read from a stand */}
-      <div className="rounded-inset border border-border bg-background p-2 [&_svg]:max-w-full">
-        <MusicNotation data={line.notation} />
-      </div>
-
-      {/* Tempo ladder */}
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex flex-col items-center">
-          <span className="font-heading text-5xl font-bold tabular-nums">{bpm}</span>
-          <small>BPM · {target.feel}</small>
-        </div>
-        <div className="flex flex-col gap-1 text-sm">
-          <span>
-            Target <span className="font-medium tabular-nums">{target.bpm}</span>
-            {reached && <span className="ml-1 text-success">· learned</span>}
-            {status === 'almost' && <span className="ml-1 text-success">· almost: clean again another day</span>}
-          </span>
-          <span className="text-muted-foreground">
-            Best today <span className="tabular-nums">{bestToday ?? '—'}</span>
-            {keyRow?.bestBpm ? ` · best ever ${keyRow.bestBpm}` : ''}
-          </span>
-          <span className="text-muted-foreground" aria-live="polite">
-            {streak === 1 && 'One more clean run steps up'}
-          </span>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {running ? (
-            <Button size="lg" onClick={run.stop}>
-              <Square aria-hidden />
-              Stop
-            </Button>
-          ) : (
-            <Button size="lg" onClick={playRun}>
-              <Play aria-hidden />
-              Play
-            </Button>
-          )}
-          <Button size="lg" variant="secondary" onClick={clean} aria-keyshortcuts="Space">
-            <Check aria-hidden />
-            Clean
-          </Button>
-          <Button size="lg" variant="ghost" onClick={missed}>
-            <X aria-hidden />
-            Missed
-          </Button>
-        </div>
-      </div>
-
-      {/* What the mic heard on the last run */}
-      <RunFeedback
-        running={running}
-        mic={run.mic}
-        result={
-          lastScore && {
-            clean: lastScore.clean,
-            text: `${scoreText(lastScore)}${!lastScore.played ? '' : lastScore.clean ? ' · clean' : ' · counted as a miss'}`,
-          }
-        }
-        prompt="Listening… play the line after the count-in."
-        fallback="Tap Clean or Missed yourself."
-      />
-
-      {/* Hear it, and move on */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        {audio.playing ? (
-          <Button variant="secondary" onClick={run.stop}>
-            <Square aria-hidden />
-            Stop
-          </Button>
-        ) : (
-          <Button variant="secondary" onClick={() => audio.play(line.midi, bpm, line.feel, loop)}>
-            <Headphones aria-hidden />
-            Hear it
-          </Button>
-        )}
-        <Button
-          variant={loop ? 'secondary' : 'ghost'}
-          size="sm"
-          aria-pressed={loop}
-          onClick={() => setLoop(l => !l)}
-          className={cn(!loop && 'text-muted-foreground')}
-        >
-          <Repeat aria-hidden />
-          Loop
-        </Button>
-        <div className="ml-auto flex items-center gap-2">
+      <div className={AREA.music}>
+        {/* The keys change the notes, so they sit right above them */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <ol className="flex flex-wrap gap-1" aria-label="Today's keys">
+            {keyNames.map((name, i) => (
+              <li key={`${name}-${i}`}>
+                <button
+                  type="button"
+                  onClick={() => goToKey(i)}
+                  aria-current={i === index ? 'step' : undefined}
+                  className={cn(
+                    'min-w-9 rounded-control px-2 py-1 text-sm tabular-nums outline-none transition focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11',
+                    i === index ? 'bg-foreground text-background' : 'bg-secondary text-secondary-foreground hover:bg-muted',
+                    i !== index && keyStatus(mine.find(r => r.writtenKey === storedKey(keys[i])), target.bpm) === 'learned' && 'text-success',
+                    // Almost (clean once): half filled
+                    i !== index &&
+                      keyStatus(mine.find(r => r.writtenKey === storedKey(keys[i])), target.bpm) === 'almost' &&
+                      'bg-linear-to-r from-success/35 from-50% to-secondary to-50%'
+                  )}
+                >
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ol>
           {atEnd ? (
             today.done || session.done ? (
               <small className="text-success">All 12 keys at target.</small>
@@ -439,12 +359,33 @@ export default function PatternCoach({
               </Button>
             )
           ) : (
-            <Button onClick={nextKey} aria-keyshortcuts="Enter">
+            <Button variant="outline" onClick={nextKey} aria-keyshortcuts="Enter" className="pointer-coarse:h-11">
               Next key: {keyNames[index + 1]}
               <ChevronRight aria-hidden />
             </Button>
           )}
         </div>
+        <MusicNotation data={line.notation} caption={false} roomy />
+      </div>
+
+      <div className={AREA.side}>
+        <DrillControls
+          bpm={bpm}
+          target={target.bpm}
+          feel={target.feel === 'eighths' ? 'Eighths' : 'Quarters'}
+          status={reached ? 'learned' : status === 'almost' ? 'almost: clean again another day' : undefined}
+          best={[bestToday && `Best today ${bestToday}`, keyRow?.bestBpm && `best ever ${keyRow.bestBpm}`].filter(Boolean).join(' · ')}
+          streak={streak}
+          run={run}
+          score={lastScore}
+          onScore={playRun}
+          onHear={() => audio.play(line.midi, bpm, line.feel, loop)}
+          hearing={audio.playing && !run.running}
+          loop={loop}
+          onLoop={() => setLoop(l => !l)}
+          onClean={clean}
+          onMissed={missed}
+        />
       </div>
     </section>
   );

@@ -1,7 +1,7 @@
 // FLOWS.md › 2. Today's plan, on a phone: the session is a bar at the bottom of Today, and its
 // details open in a sheet. Runs in the `phone` project; on iPad only the last test does.
 
-import { test, expect } from './support/test';
+import { test, expect, practiseTwoMinutes } from './support/test';
 import { todayKey } from './support/fixtures';
 
 type Page = import('@playwright/test').Page;
@@ -55,8 +55,8 @@ test.describe('phone', () => {
   test('@mobile a half-done session resumes from the bar', async ({ page }) => {
     await page.goto('/');
     await bar(page).getByRole('button', { name: 'Start session' }).click();
+    await practiseTwoMinutes(page);
     await page.getByRole('button', { name: 'Done — Next' }).click();
-    await page.getByRole('button', { name: /Log the planned \d+ min/ }).click();
     await expect(page.getByText('Item 2 of 3')).toBeVisible();
     await page.reload();
     await expect(bar(page).getByText('Item 2 of 3')).toBeVisible();

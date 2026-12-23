@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { MaterialIcons } from '@/components/MaterialsCheck';
 import type { Material } from '@/lib/materials';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
+import { shownTitle } from '@/lib/notation';
 
 /** One row of cards: they share the width while they fit, and scroll sideways once they don't.
  *  Runs to the edges of the tile or sheet (20px padding), so a cut-off card shows there is more.
@@ -103,7 +104,7 @@ function ItemControls({
       <Button
         variant="outline"
         size="icon-sm"
-        aria-label={`Remove ${item.topic}`}
+        aria-label={`Remove ${shownTitle(item.topic)}`}
         disabled={!canRemove}
         onClick={() => onRemove(item.notionId)}
         className="rounded-control pointer-coarse:size-11 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -125,7 +126,7 @@ function ItemBody({
 }) {
   return (
     <>
-      <span className="line-clamp-2 text-sm font-medium text-foreground" title={item.topic}>{item.topic}</span>
+      <span className="line-clamp-2 text-sm font-medium text-foreground" title={shownTitle(item.topic)}>{shownTitle(item.topic)}</span>
       <p className="line-clamp-3 text-xs text-muted-foreground" title={item.why}>{item.why}</p>
       {item.isTechnique && item.variation && (
         <p className="flex gap-1 text-xs text-primary">
@@ -136,7 +137,7 @@ function ItemBody({
       {isWeakest && youtube && (
         // Guardrail (CLAUDE.md): the video is a candidate, not a confirmed match.
         <div className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">Suggested — verify it matches {item.topic}</span>
+          <span className="text-xs text-muted-foreground">Suggested — verify it matches {shownTitle(item.topic)}</span>
           <a
             href={youtube.url}
             target="_blank"
@@ -243,7 +244,7 @@ function HorizontalCard({
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
-          aria-label={`Reorder ${item.topic} — drag, or press space then use arrow keys`}
+          aria-label={`Reorder ${shownTitle(item.topic)} — drag, or press space then use arrow keys`}
           className={cn(
             'absolute top-0 left-1/2 flex h-5 w-16 -translate-x-1/2 touch-none items-center justify-center rounded-control focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none pointer-coarse:h-7 pointer-coarse:w-20',
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
@@ -272,7 +273,7 @@ function HorizontalCard({
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={`Remove ${item.topic}`}
+            aria-label={`Remove ${shownTitle(item.topic)}`}
             disabled={itemCount <= 1}
             onClick={() => onRemove!(item.notionId)}
             className="-mr-1.5 ml-auto text-muted-foreground hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-11"
@@ -285,8 +286,8 @@ function HorizontalCard({
       {/* What it is, and the evidence for including it — enough to trust or swap it */}
       {/* Fixed two-line title block so every card's content starts and ends at the same place.
           Deliberate exception to the h3 ramp size: card titles in a 5-up grid need to fit. */}
-      <h3 className="line-clamp-2 min-h-[2lh] text-base leading-snug text-foreground" title={item.topic}>
-        {item.topic}
+      <h3 className="line-clamp-2 min-h-[2lh] text-base leading-snug text-foreground" title={shownTitle(item.topic)}>
+        {shownTitle(item.topic)}
       </h3>
       {(stats || !!materials?.length) && (
         <div className="flex items-start gap-2">
@@ -302,7 +303,7 @@ function HorizontalCard({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={`Decrease minutes for ${item.topic}`}
+              aria-label={`Decrease minutes for ${shownTitle(item.topic)}`}
               disabled={item.minutes <= 1}
               onClick={() => onAdjustMinutes!(item.notionId, -1)}
               className="rounded-none pointer-coarse:size-11"
@@ -315,7 +316,7 @@ function HorizontalCard({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={`Increase minutes for ${item.topic}`}
+              aria-label={`Increase minutes for ${shownTitle(item.topic)}`}
               onClick={() => onAdjustMinutes!(item.notionId, 1)}
               className="rounded-none pointer-coarse:size-11"
             >

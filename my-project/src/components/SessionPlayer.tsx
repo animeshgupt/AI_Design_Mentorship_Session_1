@@ -8,29 +8,41 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import AssignmentCoach from '@/components/AssignmentCoach';
-import MusicNotation from '@/components/MusicNotation';
-import Metronome from '@/components/Metronome';
+import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
 import PracticeModule, { PRACTICE_BAR_HEIGHT } from '@/components/PracticeModule';
-import ChatOverlay from '@/components/ChatOverlay';
+import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { applyPlanChange } from '@/lib/planChange';
 import { cardText } from '@/lib/chatContext';
 import { usePracticeData } from '@/components/PracticeData';
-import { isRoutineId, isVirtualId } from '@/lib/routine';
+import { AREA, ITEM_GRID, TABS_ROW, WIDE_GRID } from '@/components/itemLayout';
+import NotesToPlay from '@/components/NotesToPlay';
+import SheetPage from '@/components/SheetPage';
+import { shownTitle, type NotationLine } from '@/lib/notation';
 import TunePlayer from '@/components/TunePlayer';
 import TuneListen from '@/components/TuneListen';
 import PatternCoach from '@/components/PatternCoach';
-import { itemCoach, itemNotation, listenTuneId as listenTuneIdOf, playerTuneId } from '@/lib/materials';
+import { canAttachSheet, itemCoach, itemNotation, listenTuneId as listenTuneIdOf, playerTuneId } from '@/lib/materials';
 import { uploadSheetMusic } from '@/lib/sheetUpload';
 import { clearSession, loadSession, saveSession } from '@/lib/sessionProgress';
 import { keyLabel, type AssignmentCard } from '@/lib/assignments';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
-import type { PatternCoachPlan } from '@/lib/patternCoach';
+import { getConcept } from '@/lib/library';
+import { isMinor, START_BPM, tuneKeyOf, type PatternCoachPlan } from '@/lib/patternCoach';
 
 // Under this many seconds on an item, Done asks first: it's usually a timer that never started
 const SHORT_SECONDS = 30;
+// A video as wide as the card allows without its height pushing the page into a scroll
+const VIDEO_FIT = 'mx-auto w-full max-w-[max(18rem,calc((100dvh-var(--practice-bar-h,7rem)-17rem)*16/9))]';
+// The pattern coach shows today's keys, live. The plan's words were written when the plan was made, so
+// they repeat the keys at best and contradict them at worst: "… Today: new keys C, G.", "… in C, slowly".
+const withoutKeys = (text: string) =>
+  text
+    .replace(/\s*\bToday: (?=[^.]*\b[A-G][#b]?(?![a-z]))[^.]*\.?/g, '')
+    .replace(/ in (?:the key of )?[A-G][#b]?(?: (?:major|minor))?(?=[,.;:)]|$| (?:first|then|and|at|with|slowly)\b)/g, '')
+    .trim();
 // Moves focus to something that just replaced the button you pressed (kept outside: runs once per mount)
 const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
@@ -43,11 +55,13 @@ type BriefItem = {
   variation?: string;
   sheetMusicUrl?: string;
   key?: string; // concert key the brief picked for today — used when the topic names none
+  tuneKey?: string; // concert key a tune's practice item starts in (the pattern coach's first key)
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
   drone?: string; // fun ending: a concert key to drone in while you improvise
   assignment?: AssignmentCard; // teacher's work: its notes in today's key
+  notes?: NotationLine[]; // a quiz weak spot: the notes to play, written pitch
 };
 
 function formatTimer(totalSeconds: number): string {
@@ -70,7 +84,7 @@ function briefAsPlanText(items: BriefItem[]): string {
   return items
     .map(
       (item, i) =>
-        `${i + 1}. ${item.topic} (${item.minutes} min) — ${item.why}${item.variation ? `\n   Try: ${item.variation}` : ''}`
+        `${i + 1}. ${shownTitle(item.topic)} (${item.minutes} min) — ${item.why}${item.variation ? `\n   Try: ${item.variation}` : ''}`
     )
     .join('\n');
 }
@@ -116,6 +130,8 @@ export default function SessionPlayer({
   const actuals = useRef<Record<string, number>>(resumed?.actuals ?? {});
   // Tempos changed mid-session, by Notion ID — saved back to Notion on submit so next session starts there
   const [changedTempos, setChangedTempos] = useState<Record<string, number>>(resumed?.changedTempos ?? {});
+  // The tempo of the drill on screen (pattern coach, teacher's work): the metronome clicks the same one
+  const [drillBpm, setDrillBpm] = useState(START_BPM);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Which reference tab is open — the metronome steps back while you play along with a recording
   const [openTab, setOpenTab] = useState<string | null>(null);
@@ -150,15 +166,20 @@ export default function SessionPlayer({
     setShortDone(false);
     setOpenTab(null);
     setKeyIndex(0);
+    setDrillBpm(START_BPM);
     setCurrentIndex(index);
     setRunStartedAt(Date.now());
   }
   const currentEntry = log.find(e => e.id === current.notionId);
   // Items added from the chat don't carry their sheet, so look on the practice item too
-  const currentSheetUrl = sheetUrls[current.notionId] || currentEntry?.sheetMusicUrl;
+  const itemSheetUrl = sheetUrls[current.notionId] || currentEntry?.sheetMusicUrl;
+  // Only a teacher's item or a song you added takes sheet music; one that's already there always shows
+  const canAddSheet = canAttachSheet(library?.find(e => e.id === current.notionId) ?? currentEntry);
   // A tune item (added from Tunes, or the starter's suggested tune) gets the tune tools
   // A tune item, a starter tune, or another goal's recap card opens the tune player
   const currentTuneId = playerTuneId(current, currentEntry);
+  // A page you attached to a tune shows whichever card opens that tune
+  const currentSheetUrl = itemSheetUrl || (currentTuneId && (library ?? log).find(e => e.tune === currentTuneId && e.sheetMusicUrl)?.sheetMusicUrl) || undefined;
   // A tune's first look only asks you to listen: a recording, not the whole ladder
   const listenTuneId = listenTuneIdOf(current);
 
@@ -254,15 +275,15 @@ export default function SessionPlayer({
     onComplete(nextActuals, changedTempos);
   }
 
-  /** Done: log this item's time and move on. `minutes` overrides the clock; null skips the item. */
-  function markDone(minutes?: number | null) {
-    if (minutes === undefined && elapsedSeconds < SHORT_SECONDS) {
+  /** Done: log this item's time and move on. Skipping moves on without logging it. */
+  function markDone({ skip = false } = {}) {
+    if (!skip && elapsedSeconds < SHORT_SECONDS) {
       pauseClock();
       setShortDone(true);
       return;
     }
-    if (minutes === null) delete actuals.current[current.notionId];
-    else actuals.current[current.notionId] = minutes ?? Math.max(1, Math.round(elapsedSeconds / 60));
+    if (skip) delete actuals.current[current.notionId];
+    else actuals.current[current.notionId] = Math.max(1, Math.round(elapsedSeconds / 60));
 
     if (currentIndex + 1 < sessionItems.length) {
       moveTo(currentIndex + 1);
@@ -318,7 +339,7 @@ export default function SessionPlayer({
   }
 
   // The practice bar's real height (it wraps to more rows on narrow phones) → a CSS variable used
-  // for the page's bottom padding and for lifting the Music Coach button above the bar on phones.
+  // for the page's bottom padding.
   const [minutes, seconds] = formatTimer(elapsedSeconds).split(':');
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -345,10 +366,11 @@ export default function SessionPlayer({
     listenTuneId && { value: 'listen', label: 'Listen', icon: <Video aria-hidden /> },
     currentTuneId && { value: 'tune', label: 'Play along', icon: <Disc3 aria-hidden /> },
     coach && { value: 'pattern', label: 'Pattern coach', icon: <Gauge aria-hidden /> },
-    notationData && { value: 'notation', label: 'Notation', icon: <Music aria-hidden /> },
+    // Not beside the pattern coach: it writes out the same item, with the sound and the scoring
+    notationData && !coach && { value: 'notation', label: 'Notation', icon: <Music aria-hidden /> },
     embedUrl && { value: 'video', label: 'Video', icon: <Video aria-hidden /> },
-    // Sheet music is saved to the item's Notion page, so only items that have one get the tab
-    !isVirtualId(current.notionId) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
+    // A tune always has one: yours, or the one the app writes to match the recording
+    (currentTuneId || currentSheetUrl || canAddSheet) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
   ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
   const defaultTab = listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
@@ -359,73 +381,148 @@ export default function SessionPlayer({
   // The sheet music takes the chart's place inside the tune player, so the recording keeps playing
   const sheetInTune = onTune && activeTab === 'sheet';
 
-  const replaceSheet = (
+  // Notes sit beside the words from an upright iPad; a page or a video needs more width
+  const besideNotes = activeTab === 'pattern' || activeTab === 'notation';
+  const drilling = activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment);
+  // The warm-up and other cards with nothing to read or watch are just their words
+  const hasMaterial = refTabs.length > 0;
+
+  // One card, many keys: step through them here instead of a card per key. They change the notes, so they sit right above them
+  const keyPicker = cardKeys.length > 1 && (
+    <div className={cn('flex gap-3', hasMaterial ? 'flex-wrap items-center gap-x-5' : 'flex-col items-center')}>
+      <div className="flex items-center gap-3">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Previous key"
+          disabled={keyIndex === 0}
+          onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
+          className="pointer-coarse:size-11">
+          <ChevronLeft aria-hidden />
+        </Button>
+        <p className="min-w-36 text-center text-lg" aria-live="polite">
+          <span className="font-semibold">{keyLabel(playKey ?? '')}</span>
+          <span className="text-muted-foreground"> · key {keyIndex + 1} of {cardKeys.length}</span>
+        </p>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Next key"
+          disabled={keyIndex >= cardKeys.length - 1}
+          onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
+          className="pointer-coarse:size-11">
+          <ChevronRight aria-hidden />
+        </Button>
+      </div>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Today's keys">
+        {cardKeys.map((k, i) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={i === keyIndex}
+            onClick={() => setKeyIndex(i)}
+            className={cn(
+              'min-w-9 rounded-control px-2 py-1 text-sm pointer-coarse:min-h-11',
+              i === keyIndex ? 'bg-foreground text-background' : i < keyIndex ? 'bg-secondary text-foreground' : 'text-muted-foreground'
+            )}>
+            {keyLabel(k)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const replaceSheet = canAddSheet && (
     <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
       <ImagePlus />
       {uploading ? 'Uploading…' : 'Replace image'}
     </Button>
   );
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept="image/*"
+      className="hidden"
+      onChange={e => {
+        const file = e.target.files?.[0];
+        if (file) handleSheetMusicSelect(file);
+        e.target.value = '';
+      }}
+    />
+  );
+  const uploadFailed = uploadError && (
+    <p className="text-xs text-destructive" role="alert">
+      {uploadError}
+    </p>
+  );
+  // Beside the sheet the app writes: your own page takes its place
+  const addSheet = canAddSheet && (
+    <>
+      {fileInput}
+      <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+        <ImagePlus aria-hidden />
+        {uploading ? 'Uploading…' : 'Use my own'}
+      </Button>
+      {uploadFailed}
+    </>
+  );
   const sheetPanel = (
-    <div className="flex flex-col items-center gap-3">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={e => {
-          const file = e.target.files?.[0];
-          if (file) handleSheetMusicSelect(file);
-          e.target.value = '';
-        }}
-      />
-      {onTune && (
-        <div className="flex min-h-9 w-full items-center justify-between gap-3">
-          <h3>Sheet music</h3>
-          {currentSheetUrl && replaceSheet}
-        </div>
-      )}
-      {currentSheetUrl ? (
-        <>
-          <Dialog>
-            <DialogTrigger
-              aria-label="Enlarge the sheet music"
-              className="block w-full cursor-zoom-in overflow-hidden rounded-inset border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={currentSheetUrl}
-                alt={`Sheet music excerpt for ${current.topic}`}
-                className={cn('w-full', !onTune && 'max-h-72 object-contain')}
-              />
-            </DialogTrigger>
-            {/* As wide as the screen, to read from the stand; a tall page scrolls */}
-            <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
-              <DialogTitle>{current.topic}</DialogTitle>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={currentSheetUrl} alt={`Sheet music for ${current.topic}, enlarged`} className="w-full rounded-inset bg-background" />
-            </DialogContent>
-          </Dialog>
-          {!onTune && replaceSheet}
-        </>
-      ) : (
-        // Empty state: the one action says what goes here
-        <div className={cn('flex w-full flex-col items-center justify-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center', onTune && 'min-h-52')}>
-          <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
-          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-            {uploading ? 'Uploading…' : 'Add sheet music'}
-          </Button>
-        </div>
-      )}
-      {uploadError && (
-        <p className="text-xs text-destructive" role="alert">
-          {uploadError}
-        </p>
-      )}
-    </div>
+    <>
+      <div className={onTune ? 'flex flex-col items-center gap-3' : AREA.wideMusic}>
+        {!onTune && keyPicker}
+        {!onTune && currentSheetUrl && replaceSheet && <div className="-my-1 self-end">{replaceSheet}</div>}
+        {fileInput}
+        {onTune && (
+          <div className="flex min-h-9 w-full items-center justify-between gap-3">
+            <h3>Sheet music</h3>
+            {currentSheetUrl && replaceSheet}
+          </div>
+        )}
+        {currentSheetUrl ? (
+          <>
+            <Dialog>
+              <DialogTrigger
+                aria-label="Enlarge the sheet music"
+                className="block w-full cursor-zoom-in overflow-hidden rounded-inset border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {onTune ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={currentSheetUrl} alt={`Sheet music excerpt for ${shownTitle(current.topic)}`} className="w-full" />
+                ) : (
+                  <SheetPage key={currentSheetUrl} src={currentSheetUrl} alt={`Sheet music excerpt for ${shownTitle(current.topic)}`} />
+                )}
+              </DialogTrigger>
+              {/* As wide as the screen, to read from the stand; a tall page scrolls */}
+              <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
+                <DialogTitle>{shownTitle(current.topic)}</DialogTitle>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={currentSheetUrl} alt={`Sheet music for ${shownTitle(current.topic)}, enlarged`} className="w-full rounded-inset bg-background" />
+              </DialogContent>
+            </Dialog>
+          </>
+        ) : !canAddSheet ? (
+          <p className="w-full text-sm text-muted-foreground">No sheet music for this one.</p>
+        ) : (
+          // Empty state: the one action says what goes here
+          <div className={cn('flex w-full flex-col items-center justify-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center', onTune && 'min-h-52')}>
+            <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
+            <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+              {uploading ? 'Uploading…' : 'Add sheet music'}
+            </Button>
+          </div>
+        )}
+        {uploadFailed}
+      </div>
+    </>
   );
 
   const refPanels: Record<string, React.ReactNode> = {
-    listen: listenTuneId && <TuneListen key={current.notionId} tuneId={listenTuneId} />,
+    listen: listenTuneId && (
+      <div className={cn(AREA.wideMusic, VIDEO_FIT)}>
+        <TuneListen key={current.notionId} tuneId={listenTuneId} />
+      </div>
+    ),
     tune: currentTuneId && (
       <TunePlayer
         key={current.notionId}
@@ -433,6 +530,8 @@ export default function SessionPlayer({
         itemId={current.notionId}
         startStep={current.tuneStep}
         sheet={sheetInTune ? sheetPanel : undefined}
+        ownSheet={!!currentSheetUrl}
+        addSheet={addSheet}
       />
     ),
     pattern: coach && (
@@ -442,20 +541,24 @@ export default function SessionPlayer({
         conceptId={coach.conceptId}
         patternId={coach.pattern}
         fixedKeys={coach.fixed ? { recap: coach.recap, newKeys: coach.newKeys, of: coach.of } : undefined}
+        bpm={drillBpm}
+        setBpm={setDrillBpm}
+        tuneKey={current.tuneKey ?? (currentEntry && tuneKeyOf(currentEntry, isMinor(getConcept(coach.conceptId))))}
         startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
     ),
     notation: notationData &&
       (current.assignment && playKey ? (
-        <AssignmentCoach key={`${current.notionId}:${playKey}`} card={current.assignment} concertKey={playKey} notation={notationData} />
+        <AssignmentCoach key={current.notionId} keys={keyPicker} card={current.assignment} concertKey={playKey} notation={notationData} bpm={drillBpm} setBpm={setDrillBpm} />
       ) : (
-        <MusicNotation data={notationData} />
+        <NotesToPlay key={current.notionId} keys={keyPicker} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} />
       )),
     video: embedUrl && (
-      <div className="flex flex-col gap-2">
+      <div className={cn(AREA.wideMusic, VIDEO_FIT)}>
+        {keyPicker}
         {/* Guardrail (CLAUDE.md): the video is a candidate, not a confirmed match */}
-        <p className="text-center text-xs text-muted-foreground">
-          Suggested: check it matches <span className="font-medium">{current.topic}</span>
+        <p className="self-center text-center text-xs text-muted-foreground">
+          Suggested: check it matches <span className="font-medium">{shownTitle(current.topic)}</span>
         </p>
         <div className="aspect-video w-full overflow-hidden rounded-inset border border-border">
           <iframe
@@ -472,10 +575,63 @@ export default function SessionPlayer({
     sheet: sheetPanel,
   };
 
+  // What to practice and why
+  const header = (
+    <div className={cn('flex flex-col', onTune ? 'gap-0.5 short:md:flex-row short:md:items-baseline short:md:gap-3' : hasMaterial ? 'contents' : 'mx-auto max-w-2xl items-center gap-2 py-4 text-center')}>
+      <h2 className={cn('text-2xl text-balance text-foreground', onTune ? 'sm:text-4xl short:md:text-2xl' : hasMaterial ? AREA.head : 'sm:text-4xl')}>
+        {/* A II–V–I stays in one piece when the title wraps */}
+        {shownTitle(current.topic).replace(/(?<=II)[–-]V[–-](?=I)/, m => `\u2060${m[0]}\u2060V\u2060${m[2]}\u2060`)}
+      </h2>
+      <div className={cn('flex flex-col gap-2', !onTune && (hasMaterial ? AREA.text : 'items-center'))}>
+        <p className="max-w-xl text-base text-pretty text-foreground/80">{coach ? withoutKeys(current.why) : current.why}</p>
+        {!!current.assignment?.howTo.length && (
+          <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
+            {current.assignment.howTo.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ol>
+        )}
+        {current.drone && (
+          <div className="mt-2">
+            <Drone key={current.notionId} concertKey={current.drone} />
+          </div>
+        )}
+        {current.isTechnique && current.variation && (
+          <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
+            <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {coach ? withoutKeys(current.variation) : current.variation}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  const tabsList = (className: string) => (
+    <TabsList aria-label="Reference material" className={className}>
+      {refTabs.map(t => (
+        <TabsTrigger key={t.value} value={t.value}>
+          {t.icon}
+          {t.label}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  );
+
   return (
     // Bottom padding clears the fixed practice bar so no content is ever hidden behind it
-    <div className="flex flex-col gap-4 pb-[calc(var(--practice-bar-h,13rem)+1.5rem)]">
-      {/* Today's session as a thin strip along the top: one segment per item, sized by its minutes.
+    <div className="flex flex-col gap-4 short:md:gap-2 lg:-mt-4 lg:-mb-6 pb-[var(--practice-bar-h,13rem)]">
+      {/* Stays in reach when a long item scrolls */}
+      <div className="sticky top-0 z-10 -mx-1 -my-1 flex items-center gap-1 bg-background px-1">
+        <Badge variant="outline" className="mr-auto">
+          Item {currentIndex + 1} of {sessionItems.length}
+        </Badge>
+        <CoachToggle session />
+        <Button variant="ghost" onClick={requestExit} className="text-muted-foreground pointer-coarse:h-11">
+          Exit session
+        </Button>
+      </div>
+
+      {/* Today's session as a thin strip under it: one segment per item, sized by its minutes.
           Replaces the old left rail, so the music gets the full width. */}
       <nav aria-label="Today's session">
         <ol className="flex w-full gap-1.5">
@@ -500,10 +656,10 @@ export default function SessionPlayer({
                     isCurrent ? 'font-medium text-foreground' : 'hidden text-muted-foreground sm:flex',
                     isDone && 'line-through'
                   )}
-                  title={`${item.topic} · ${item.minutes} min`}
+                  title={`${shownTitle(item.topic)} · ${item.minutes} min`}
                 >
                   {isDone && <Check className="size-3 shrink-0" aria-label="done" />}
-                  <span className="truncate">{item.topic}</span>
+                  <span className="truncate">{shownTitle(item.topic)}</span>
                 </span>
               </li>
             );
@@ -512,15 +668,6 @@ export default function SessionPlayer({
       </nav>
 
       <div className="min-w-0">
-        <div className="mb-4 flex items-center justify-between">
-          <Badge variant="outline">
-            Item {currentIndex + 1} of {sessionItems.length}
-          </Badge>
-          <Button variant="ghost" size="sm" onClick={requestExit}>
-            Exit session
-          </Button>
-        </div>
-
         {showExitConfirm && (
           <div className="mb-4 flex flex-col gap-3 rounded-inset border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
             <p className="text-foreground">
@@ -541,161 +688,88 @@ export default function SessionPlayer({
           </div>
         )}
 
-        <div className={cn('flex flex-col rounded-surface border border-border bg-card px-4 sm:px-8', onTune ? 'gap-5 py-5 sm:py-6' : 'gap-6 py-6 sm:py-8')}>
-          {/* Item header — what to practice and why */}
-          <div className={cn('flex flex-col', onTune ? 'gap-0.5' : 'mx-auto max-w-2xl items-center gap-2 text-center')}>
-            <h2 className="text-2xl text-foreground sm:text-4xl">{current.topic}</h2>
-            <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
-            {!!current.assignment?.howTo.length && (
-              <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
-                {current.assignment.howTo.map((step, i) => (
-                  <li key={i}>{step}</li>
-                ))}
-              </ol>
-            )}
-            {current.drone && (
-              <div className="mt-2">
-                <Drone key={current.notionId} concertKey={current.drone} />
-              </div>
-            )}
-            {current.isTechnique && current.variation && (
-              <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
-                <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {current.variation}
-              </p>
-            )}
-          </div>
-
-          {/* Reference material — one panel, one view at a time. Not for the warm-up or other
-              app-made cards with nothing to show; cards the app built with notes (the pattern coach's
-              recap, related exercise and key cards, a tune's first look or recap) get theirs. */}
-          {cardKeys.length > 1 && (
-            // One card, many keys: step through them here instead of a card per key
-            <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-3">
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="Previous key"
-                  disabled={keyIndex === 0}
-                  onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
-                  className="pointer-coarse:size-11">
-                  <ChevronLeft aria-hidden />
-                </Button>
-                <p className="min-w-40 text-center text-lg" aria-live="polite">
-                  <span className="font-semibold">{keyLabel(playKey ?? '')}</span>
-                  <span className="text-muted-foreground"> · key {keyIndex + 1} of {cardKeys.length}</span>
-                </p>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="Next key"
-                  disabled={keyIndex >= cardKeys.length - 1}
-                  onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
-                  className="pointer-coarse:size-11">
-                  <ChevronRight aria-hidden />
-                </Button>
-              </div>
-              <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Today's keys">
-                {cardKeys.map((k, i) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={i === keyIndex}
-                    onClick={() => setKeyIndex(i)}
-                    className={cn(
-                      'min-w-9 rounded-control px-2 py-1 text-sm pointer-coarse:min-h-11',
-                      i === keyIndex ? 'bg-primary text-primary-foreground' : i < keyIndex ? 'bg-secondary text-foreground' : 'text-muted-foreground'
-                    )}>
-                    {keyLabel(k)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {(!isRoutineId(current.notionId) || coach || notationData || currentTuneId || listenTuneId || current.assignment) && refTabs.length > 0 && (
-            // The tune player takes the full width (its chart is read from the stand); the rest stays narrow
-            <div className={cn('mx-auto w-full', onTune ? 'max-w-none' : 'border-t border-border pt-6', !onTune && (activeTab === 'pattern' ? 'max-w-4xl' : 'max-w-2xl'))}>
-              {refTabs.length > 1 ? (
-                // Keyed per item so each item opens on its own best tab
-                <Tabs
-                  key={current.notionId}
-                  value={openTab && refTabs.some(t => t.value === openTab) ? openTab : defaultTab}
-                  onValueChange={v => setOpenTab(String(v))}
-                  className={cn('flex flex-col gap-4', onTune ? 'items-start' : 'items-center')}>
-                  <TabsList aria-label="Reference material" className={cn(onTune && 'md:-mt-18 md:self-end')}>
-                    {refTabs.map(t => (
-                      <TabsTrigger key={t.value} value={t.value}>
-                        {t.icon}
-                        {t.label}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                  {onTune && (
-                    // One panel for both tabs, so the player isn't restarted by switching
-                    <TabsContent key="tune" value={sheetInTune ? 'sheet' : 'tune'} className="w-full">
-                      {refPanels.tune}
+        <div className={cn('@container rounded-surface border border-border bg-card px-4 py-5 sm:px-6', onTune && 'flex flex-col gap-5 sm:px-8 short:md:gap-3 short:md:py-2')}>
+          {onTune ? (
+            <>
+              {header}
+              {/* The tune player takes the full width: its chart is read from the stand */}
+              <Tabs
+                key={current.notionId}
+                value={activeTab ?? undefined}
+                onValueChange={v => setOpenTab(String(v))}
+                className="flex w-full flex-col items-start gap-4 short:md:gap-2">
+                {refTabs.length > 1 && tabsList('md:-mt-18 md:self-end short:md:-mt-13')}
+                {/* One panel for both tabs, so the player isn't restarted by switching */}
+                <TabsContent key="tune" value={sheetInTune ? 'sheet' : 'tune'} className="w-full">
+                  {refPanels.tune}
+                </TabsContent>
+                {refTabs
+                  .filter(t => t.value !== 'tune' && t.value !== 'sheet')
+                  .map(t => (
+                    <TabsContent key={t.value} value={t.value} className="mx-auto w-full max-w-2xl">
+                      {refPanels[t.value]}
                     </TabsContent>
-                  )}
-                  {refTabs
-                    .filter(t => !onTune || (t.value !== 'tune' && t.value !== 'sheet'))
-                    .map(t => (
-                      <TabsContent key={t.value} value={t.value} className={cn('w-full', onTune && 'mx-auto max-w-2xl')}>
-                        {refPanels[t.value]}
-                      </TabsContent>
-                    ))}
-                </Tabs>
-              ) : (
-                refPanels[refTabs[0].value]
-              )}
-            </div>
+                  ))}
+              </Tabs>
+            </>
+          ) : hasMaterial ? (
+            // What to do and its controls on the left, what you read on the right (itemLayout.ts).
+            // Keyed per item so each opens on its own best tab.
+            <Tabs
+              key={current.notionId}
+              value={activeTab ?? undefined}
+              onValueChange={v => setOpenTab(String(v))}
+              className={cn(besideNotes ? ITEM_GRID : WIDE_GRID, refTabs.length > 1 ? TABS_ROW.shown : TABS_ROW.none)}>
+              {header}
+              {refTabs.length > 1 && tabsList(besideNotes ? AREA.tabs : AREA.wideTabs)}
+              {refTabs.map(t => (
+                <TabsContent key={t.value} value={t.value} className="contents">
+                  {refPanels[t.value]}
+                </TabsContent>
+              ))}
+            </Tabs>
+          ) : (
+            <>
+              {header}
+              {keyPicker}
+            </>
           )}
         </div>
       </div>
 
       {/* Practice bar — fixed to the bottom so the timer, metronome and Previous / Done are always in reach.
           Left: the two tools, each with its own play toggle. Right: navigation. Every piece is the same
-          height (PRACTICE_BAR_HEIGHT). Full width; the right padding leaves the
-          Music Coach button sitting inside the bar's right edge. */}
+          height (PRACTICE_BAR_HEIGHT). */}
       <div
         ref={barRef}
         role="region"
         aria-label="Practice controls"
         className="fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
       >
-        <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6 lg:pr-48">
+        <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6">
           {shortDone ? (
             // Done with almost nothing on the clock: the question takes the bar's place until it's
-            // answered. Keep practicing sits where Done was, so a double tap can't log anything.
+            // answered. Keep practicing sits where Done was, so a double tap can't skip anything.
             <>
               <div
                 ref={focusOnShow}
                 tabIndex={-1}
                 role="alert"
-                className="flex w-full items-center gap-3 outline-none md:min-h-20 md:pr-32 lg:w-auto lg:pr-0"
+                className="flex w-full items-center gap-3 outline-none md:w-auto"
               >
                 <TimerOff className="size-6 shrink-0 text-warning" aria-hidden />
-                <div>
-                  <p className="text-lg font-semibold">Only {formatTimer(elapsedSeconds)} on the clock</p>
-                  <p className="text-sm text-muted-foreground">Did the timer miss your practice?</p>
-                </div>
+                <p className="text-lg font-semibold">Only {formatTimer(elapsedSeconds)} on the clock</p>
               </div>
-              <div className="flex w-full flex-wrap gap-2 sm:flex-nowrap lg:ml-auto lg:w-auto">
-                <Button onClick={() => markDone(current.minutes)} className={cn(PRACTICE_BAR_HEIGHT, 'w-full sm:w-auto sm:flex-1 lg:flex-none')}>
-                  <Check aria-hidden />
-                  Log the planned {current.minutes} min
-                </Button>
-                <Button variant="outline" onClick={() => markDone(null)} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 lg:flex-none')}>
+              <div className="flex w-full gap-2 md:ml-auto md:w-auto">
+                <Button variant="outline" onClick={() => markDone({ skip: true })} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-5 md:flex-none')}>
                   Skip this item
                 </Button>
                 <Button
-                  variant="ghost"
                   onClick={() => {
                     setShortDone(false);
                     setRunStartedAt(Date.now());
                   }}
-                  className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 lg:flex-none')}
+                  className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-6 md:flex-none')}
                 >
                   Keep practicing
                 </Button>
@@ -709,7 +783,7 @@ export default function SessionPlayer({
                 onToggle={toggleClock}
                 startLabel="Start timer"
                 stopLabel="Pause timer"
-                className="min-w-40 flex-1 sm:flex-none"
+                className="flex-auto sm:min-w-40 sm:flex-none"
                 footer={
                   // Progress along the bottom edge — fills toward this item's target time
                   <div
@@ -727,14 +801,14 @@ export default function SessionPlayer({
                   </div>
                 }
               >
-                <div className="flex items-baseline gap-1.5">
-                  <span className={cn('text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
+                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
+                  <span className={cn('text-xl leading-tight sm:text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
                     {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
                     {minutes}
                     <span className="normal-nums">:</span>
                     {seconds}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs whitespace-nowrap text-muted-foreground max-sm:leading-tight">
                     {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
                   </span>
                 </div>
@@ -745,13 +819,17 @@ export default function SessionPlayer({
                 key={current.notionId}
                 // Steps back (still usable) while a recording is the timekeeper
                 className={cn(
-                  'min-w-56 flex-1 sm:flex-none',
-                  (activeTab === 'tune' || sheetInTune || activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment)) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
+                  'flex-auto sm:min-w-56 sm:flex-none',
+                  (activeTab === 'tune' || sheetInTune) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
                 )}
                 initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
+                sharedBpm={drilling ? drillBpm : undefined}
                 timeSignature={currentEntry?.timeSignature}
                 subdivision={currentEntry?.subdivision}
-                onBpmChange={bpm => setChangedTempos(prev => ({ ...prev, [current.notionId]: bpm }))}
+                onBpmChange={bpm => {
+                  if (drilling) setDrillBpm(bpm);
+                  setChangedTempos(prev => ({ ...prev, [current.notionId]: bpm }));
+                }}
               />
 
               {/* Navigation — Done is the one primary action. "Previous" (not "Back") so it can't be
@@ -768,7 +846,7 @@ export default function SessionPlayer({
                 </Button>
                 <Button onClick={() => markDone()} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-6 lg:flex-none')}>
                   <Check />
-                  {isLast ? 'Done — Finish' : 'Done — Next'}
+                  {isLast ? 'Done — Finish' : 'Done — Next item'}
                 </Button>
               </div>
             </>
@@ -783,7 +861,7 @@ export default function SessionPlayer({
         planTopics={sessionItems.map(i => i.topic)}
         onScreen={cardText(current, { index: currentIndex, of: sessionItems.length, seconds: elapsedSeconds, concertKey: playKey })}
         onApplyProposal={applyProposal}
-        aboveBar
+        inSession
       />
     </div>
   );

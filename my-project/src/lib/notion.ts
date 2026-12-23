@@ -61,10 +61,21 @@ function check(error: { message: string } | null) {
   if (error) throw new Error(`Practice Log: ${error.message}`);
 }
 
+// Items made for Autumn Leaves while the catalog had it in concert E minor. It's now in the key of the
+// recording the player opens with (G minor), so these are read in that key. The rows aren't changed.
+const RETUNED: [was: string, now: string][] = [
+  ['E minor II–V–I – Autumn Leaves', 'G minor II–V–I – Autumn Leaves'],
+  ['G major II–V–I – Autumn Leaves', 'Bb major II–V–I – Autumn Leaves'],
+  ['E aeolian scale – Autumn Leaves', 'G aeolian scale – Autumn Leaves'],
+  ['C major scale – Autumn Leaves', 'Eb major scale – Autumn Leaves'],
+];
+const retuned = new Map(RETUNED);
+const beforeRetune = new Map(RETUNED.map(([was, now]) => [now, was]));
+
 function toEntry(r: Row): PracticeLogEntry {
   return {
     id: r.notion_id,
-    topic: r.topic ?? '',
+    topic: retuned.get(r.topic) ?? r.topic ?? '',
     timesPracticed: r.times_practiced ?? 0,
     totalMinutes: r.total_minutes ?? 0,
     lastPracticed: r.last_practiced ?? '',
@@ -156,7 +167,15 @@ export async function addPracticeItem(f: ItemFields & { topic: string }): Promis
 
 /** Edits an item from the Practice items page. */
 export async function updatePracticeItem(id: string, f: ItemFields): Promise<void> {
-  await update(id, itemColumns(f));
+  const columns = itemColumns(f);
+  // An old title that wasn't edited stays as it's stored
+  const was = columns.topic && beforeRetune.get(columns.topic);
+  if (was) {
+    const { data, error } = await supabase.from(TABLE).select('*').eq('notion_id', id);
+    check(error);
+    if ((data as Row[] | null)?.[0]?.topic === was) delete columns.topic;
+  }
+  await update(id, columns);
 }
 
 /** Deletes an item from the app: it's marked archived, not erased, so it can be restored. */

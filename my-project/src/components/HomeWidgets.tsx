@@ -9,6 +9,7 @@ import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
 import { usePracticeDays } from '@/components/usePracticeDays';
 import { player } from '@/lib/player';
+import { shownTitle } from '@/lib/notation';
 
 // From the home-overview ideation: 30–40 minutes a day, on the days a week you mean to practise.
 // The lesson day comes from your profile.
@@ -275,7 +276,7 @@ export function LastSessionWidget({ data, className }: { data: HomeData; classNa
           <ul className="flex flex-col gap-2">
             {rows.map((r, i) => (
               <li key={i} className="flex items-center justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate" title={r.topic}>{r.topic}</span>
+                <span className="min-w-0 truncate" title={shownTitle(r.topic)}>{shownTitle(r.topic)}</span>
                 <span className="flex shrink-0 items-center gap-3">
                   <span className="text-xs text-muted-foreground tabular-nums">{r.minutesPracticed}m</span>
                   <RatingPips rating={r.selfRating} />
@@ -343,7 +344,7 @@ export function LibraryWidget({
           <ul className="flex flex-col gap-1.5">
             {slipping.map(i => (
               <li key={i.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate" title={i.topic}>{i.topic}</span>
+                <span className="min-w-0 truncate" title={shownTitle(i.topic)}>{shownTitle(i.topic)}</span>
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{agoLabel(i.lastPracticed)}</span>
               </li>
             ))}

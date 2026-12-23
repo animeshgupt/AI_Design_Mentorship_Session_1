@@ -622,3 +622,73 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the blocked upload the timings were made for, or shift its timings to fit
 - Reason: the blocked one was the tune's only recording, so nothing played. The new one is the same orchestra's RCA recording, but 3 seconds shorter, over the limit for trusting the old timings
 - Implication: Play along uses approximate timing for Manteca. The snippet starts at 35 s, an estimate from the old timings (`melodyAt`)
+
+**Decision: The short-timer question offers only Skip and Keep practicing** (2026-12-23)
+- Alternative: keep "Log the planned N min" for a timer that missed your practice
+- Reason: Ani asked for just the two choices in the bottom bar
+- Implication: an item with under 30 seconds on the clock can't be logged; only time on the timer counts
+
+**Decision: In a session, Coach sits at the top beside Exit session** (2026-12-23)
+- Alternative: the floating button in the bottom bar
+- Reason: Ani asked for it. The bottom bar now holds only practice controls, and Coach is in the same corner as on the main screens
+- Implication: the button scrolls away with the top of the page on a long item, as Exit session does
+
+**Decision: A session item reads left to right, on one screen** (2026-12-23)
+- Alternative: the centred column, with title, tabs and headings above the notes
+- Reason: Ani: "feels unoptimized", "I don't have to scroll too much". The item number, Coach and Exit session move above the session strip
+- Implication: `itemLayout.ts` holds the grid; what to do and the keys go left, the notes and their controls right. A phone still scrolls
+
+**Decision: The drill's controls say who plays, and there is one tempo** (2026-12-23)
+- Alternative: Play, Clean, Missed and Hear it in one row, with a second tempo on the metronome
+- Reason: Ani found them confusing. "Score me" is you playing, "Hear it" is the app; Clean and Missed sit under "Mark it yourself". The metronome shows and clicks the drill's tempo
+- Implication: changing the metronome changes the tempo you're scored at. How a run is scored is unchanged
+
+**Decision: No Notation tab beside the pattern coach** (2026-12-23)
+- Alternative: keep both
+- Reason: the same item twice, and the tab had no sound or scoring. Ani agreed
+- Implication: items with only notation, and teacher's work, keep theirs
+
+**Decision: Sheet music only on a teacher's item or a song you added** (2026-12-23)
+- Alternative: on every item
+- Reason: Ani asked. The app writes out the rest
+- Implication: attached sheets still show everywhere; the pre-session check stops asking for sheets elsewhere
+
+**Decision: Titles show the written key, stored titles stay concert** (2026-12-23)
+- Alternative: rewrite the stored titles
+- Reason: only the player's key is shown, but the notation and the coach read the stored one
+- Implication: use `shownTitle()` wherever a practice item's title is displayed, never on one that is saved or parsed
+
+**Decision: A tune's practice items start in the tune's key** (2026-12-23)
+- Alternative: the 12 keys easiest first for every item
+- Reason: the Autumn Leaves II–V–I started in C and G; the key the song uses (C# minor on alto) came near the end. Ani agreed
+- Implication: the tune's key leads until it's learned, then the others follow as before. Skill goals and other items are unchanged, and so is saved progress
+
+**Decision: Five fixes from the practice-screen critique** (2026-12-23)
+- Alternative: leave them until after PR 46
+- Reason: a quiz weak spot asked for notes it didn't show; "Bb blues scale" sat over a G blues scale; an attached page filled a third of its box; a phone's bottom bar took 35% of the screen; a sideways iPad hid the tune's lower controls
+- Implication: the plan sends a weak spot's `notes`; `shownTitle()` also covers titles that are only a scale, arpeggio or II–V–I in a key; `SheetPage` shows a tall page as two halves on a wide screen; the `short:` variant is for wide, low screens
+
+**Decision: Every drill control sits on the left, only the notes on the right** (2026-12-23)
+- Alternative: the controls under the notes (the first version of the two columns)
+- Reason: Ani asked for it after seeing the first version
+- Implication: `DrillControls` is laid out for a narrow column. Two columns start at an upright iPad; attached pages and videos stay under the words there, for width. Key names in the plan's words are left out beside the pattern coach, which shows them live
+
+**Decision: Every tune gets sheet music written by the app, matched to the recording** (2026-12-23)
+- Alternative: fetch scans or fake-book pages from the web
+- Reason: Ani asked for the sheet closest to the recording. Most standards are still in copyright and friends will use the app, so only songs published in the US by 1930 show their melody (11 of 143, from OpenEWLD). The rest get the recording's chords with a guide-tone line, and a link to a licensed sheet
+- Implication: the sheet follows the chosen recording's key and chords. A page Ani attaches wins, on every card for that tune. Nothing new is stored: melodies live in `data/tunes/melodies.json`. Check a song's publication year before adding one
+
+**Decision: The tunes catalog is in the key of the recording the player opens with** (2026-12-23)
+- Alternative: keep the lead-sheet keys and shift every title, drill and label by a stored amount
+- Reason: Autumn Leaves drills showed C# minor on alto (corrects the "tune's own key" entry above), but Bill Evans plays it in E minor on alto. Seven tunes differed: Autumn Leaves, Bye Bye Blackbird, Don't Get Around Much Anymore, Grandpa's Spells, Lullaby of Birdland, On Green Dolphin Street, Summertime
+- Implication: `matchRecording()` in `recordingKey.ts` is the one place that reads a recording's key; `tests/recordingKey.test.ts` fails if a tune drifts from its recording. Six tunes match too poorly to tell and are listed there. The four Autumn Leaves items made in the old key are read in the new one in `notion.ts`; their rows aren't changed
+
+**Decision: Whatever changes the notes sits right above them** (2026-12-23)
+- Alternative: every control on the left (the version before)
+- Reason: Ani asked for it, with the 12-key switcher as the example
+- Implication: the key switcher, Next key, the Notation/Sheet music tabs and Replace image are at the top of the right column; tempo, Score me, Hear it, loop and Mark it yourself stay left. The tune player keeps the layout Ani chose. `AssignmentCoach` stays mounted from key to key, so the switcher keeps the focus
+
+**Decision: The Coach reads and says titles in the written key too** (2026-12-23)
+- Alternative: give it the stored concert titles and ask it to convert
+- Reason: the chat, the daily plan and the weekly review were given "G minor II–V–I" for an item an alto player sees as E minor, so the Coach could say the wrong key
+- Implication: everything sent to them goes through `shownTitle()`; names it sends back are matched the same way (`findByName(…, shownTitle)`), and cards still carry the stored title. `get_practice_items` adds `concert_key`, since `propose_plan` takes concert keys

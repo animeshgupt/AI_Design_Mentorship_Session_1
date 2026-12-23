@@ -1,10 +1,11 @@
+import { shownTitle } from '@/lib/notation';
 import { NextRequest } from 'next/server';
 import type Anthropic from '@anthropic-ai/sdk';
 import { askClaude, CapReachedError, streamClaude } from '@/lib/spend';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { updateTopicFields } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
-import { checkPlanChange } from '@/lib/planChange';
+import { checkPlanChange, findByName } from '@/lib/planChange';
 import { cleanOptions, endsWithQuestion } from '@/lib/answers';
 import { goalsText, quizText, reviewText, type ChatGoal } from '@/lib/chatContext';
 import { quizWeakSpots } from '@/lib/quizStore';
@@ -158,9 +159,7 @@ async function executeInventoryTool(
   log: PracticeLogEntry[]
 ): Promise<string> {
   if (name === 'update_practice_topic') {
-    const entry = log.find(
-      e => e.topic.toLowerCase() === String(input.topic_name).toLowerCase()
-    );
+    const entry = findByName(String(input.topic_name ?? ''), log, shownTitle);
     if (!entry) {
       return `Couldn't find a topic named "${input.topic_name}" in your log. Check the name and try again.`;
     }
@@ -168,7 +167,7 @@ async function executeInventoryTool(
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
       ...(input.self_rating !== undefined ? { selfRating: input.self_rating } : {}),
     });
-    return `Updated "${entry.topic}" in your practice log.`;
+    return `Updated "${shownTitle(entry.topic)}" in your practice log.`;
   }
 
   if (name === 'propose_plan_change') {
@@ -179,21 +178,18 @@ async function executeInventoryTool(
   if (name === 'set_goal') {
     try {
       if (input.item) {
-        const wantedItem = String(input.item).toLowerCase().trim();
-        const item =
-          log.find(e => e.topic.toLowerCase().trim() === wantedItem) ??
-          log.find(e => e.topic.toLowerCase().includes(wantedItem));
+        const item = findByName(String(input.item), log, shownTitle);
         if (!item) return `No practice item called "${input.item}".`;
         const tune = item.tune || (item.forTune && !/^(skill|goal):/.test(item.forTune) ? item.forTune : '');
         const concept = tune ? undefined : item.concepts?.find(c => getConcept(c));
         const { goal, title } = await setGoal({
           tuneId: tune || undefined,
           conceptId: concept,
-          label: tune ? undefined : input.label ?? item.topic,
+          label: tune ? undefined : input.label ?? shownTitle(item.topic),
           targetDate: input.target_date ?? null,
           fromItemId: item.id,
         });
-        return `${title} is ${goal.status === 'active' ? 'now an active goal' : 'in Up next (3 goals are already active)'}, with "${item.topic}" as its first practice item.`;
+        return `${title} is ${goal.status === 'active' ? 'now an active goal' : 'in Up next (3 goals are already active)'}, with "${shownTitle(item.topic)}" as its first practice item.`;
       }
       let tuneId: string | undefined;
       if (input.tune) {
@@ -267,7 +263,7 @@ export const POST = withPlayer(async (req: NextRequest) => {
     tunes.find(t => t.id === g.tuneId)?.title || g.label || (g.conceptId && getConcept(g.conceptId)?.name) || g.tuneId || 'A goal';
 
   const logSummary = log
-    .map(e => `- ${e.topic}: ${e.timesPracticed}x practiced, ${e.totalMinutes} min total, last practiced ${e.lastPracticed || 'unknown'}, rated ${e.selfRating}/5${e.notes ? ` (note: ${e.notes})` : ''}`)
+    .map(e => `- ${shownTitle(e.topic)}: ${e.timesPracticed}x practiced, ${e.totalMinutes} min total, last practiced ${e.lastPracticed || 'unknown'}, rated ${e.selfRating}/5${e.notes ? ` (note: ${e.notes})` : ''}`)
     .join('\n');
 
   const system = `You are a personal jazz saxophone practice coach. ${onScreen ? 'The user is in the middle of a practice session, horn in hand.' : 'The user is looking at the app, not in a session right now.'}
@@ -275,6 +271,8 @@ ${onScreen ? `
 On their screen now ("this", "it" and "here" mean this card unless they say otherwise):
 ${onScreen}
 ` : ''}
+Keys in item names are the ones they read and play (written for their horn): say them as they are.
+
 Their practice log (long-term inventory):
 ${logSummary}
 
@@ -369,7 +367,7 @@ For everything else: keep responses short and practical, in plain text without M
                   reason: input.reason,
                 };
                 // The card only offers what can be done, under the item's exact name
-                const checked = checkPlanChange(proposal, planTopics.map(topic => ({ topic })), log);
+                const checked = checkPlanChange(proposal, planTopics.map(topic => ({ topic })), log, shownTitle);
                 if ('error' in checked) refused.set(currentToolId, checked.error);
                 else {
                   carded = true;

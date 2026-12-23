@@ -1,5 +1,7 @@
 'use client';
 
+import { shownTitle } from '@/lib/notation';
+
 type RecentItem = {
   topic: string;
   minutesPracticed: number;
@@ -37,7 +39,7 @@ export default function RecentItems({
       {items.map((item, i) => (
         <li key={i} className="flex flex-col gap-0.5 border-b border-border pb-2 last:border-0 last:pb-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm text-foreground truncate">{item.topic}</span>
+            <span className="text-sm text-foreground truncate">{shownTitle(item.topic)}</span>
             <span className="shrink-0 text-xs text-muted-foreground">{item.minutesPracticed} min</span>
           </div>
           <div className="flex items-center justify-between gap-2">

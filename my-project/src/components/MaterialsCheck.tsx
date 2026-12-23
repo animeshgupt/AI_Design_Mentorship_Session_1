@@ -9,6 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { materialKey, type Material, type MaterialKind, type MissingMaterial } from '@/lib/materials';
 import { uploadSheetMusic } from '@/lib/sheetUpload';
+import { shownTitle } from '@/lib/notation';
 
 // The same icons as the session player's tabs
 const ICON: Record<MaterialKind, typeof Music> = { notation: Music, sheet: ImageIcon, video: Video };
@@ -86,7 +87,7 @@ export function MissingMaterials({
             <span className="flex min-w-0 items-start gap-2">
               <Icon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
               <span className="min-w-0">
-                <span className="font-medium">{m.topic}</span>
+                <span className="font-medium">{shownTitle(m.topic)}</span>
                 <span className="block text-muted-foreground">{m.message}</span>
                 {error?.id === m.notionId && (
                   <span className="block text-destructive" role="alert">

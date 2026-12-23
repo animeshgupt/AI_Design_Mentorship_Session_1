@@ -1,6 +1,7 @@
 // Quiz weak spots go into the next plan by themselves (Ani chose this over being asked): the
 // card missed most often, as a few minutes of practice on the horn in Technique. No I/O here.
 
+import type { NotationLine } from '@/lib/notation';
 import { routineId } from '@/lib/routine';
 
 export const QUIZ_WEAK_MINUTES = 3;
@@ -10,7 +11,7 @@ export const QUIZ_WEAK_MISSES = 2;
 export type WeakSpot = { topic: string; misses: number };
 
 /** The plan card for the most-missed quiz card, or null when nothing's been missed twice. */
-export function quizWeakCard(spot: WeakSpot | undefined) {
+export function quizWeakCard(spot: WeakSpot | undefined, notes: NotationLine[] | null = null) {
   if (!spot || spot.misses < QUIZ_WEAK_MISSES) return null;
   const slug = spot.topic
     .toLowerCase()
@@ -25,5 +26,6 @@ export function quizWeakCard(spot: WeakSpot | undefined) {
     isTechnique: true,
     routine: true,
     part: 'technique' as const,
+    ...(notes?.length ? { notes } : {}),
   };
 }

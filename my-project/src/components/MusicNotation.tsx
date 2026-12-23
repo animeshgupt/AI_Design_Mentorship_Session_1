@@ -1,22 +1,52 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { NotationData, NotationLine } from '@/lib/notation';
 
 const ACCIDENTAL_GLYPH: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 1: '#', 2: '##' };
 const LINE_HEIGHT = 150;
+// Narrower than this (a phone), a line of several bars is split into one staff per bar
+const SPLIT_BELOW = 420;
+
+function oneBarPerLine(line: NotationLine): NotationLine[] {
+  const size = line.barEvery;
+  if (!size || size < 4 || line.notes.length <= size) return [line];
+  return Array.from({ length: Math.ceil(line.notes.length / size) }, (_, i) => ({
+    ...line,
+    label: i ? undefined : line.label,
+    notes: line.notes.slice(i * size, (i + 1) * size),
+  }));
+}
 
 /**
  * `compact`: a short staff with no label below (quiz answer choices).
+ * `caption`: the line under the staff that names it; off where a title already does.
+ * `roomy`: up to two lines are drawn larger when the screen has the room, to read from the stand.
  * `scale`: draw everything larger (the quiz question staff), still fitting the width.
  */
-export default function MusicNotation({ data, compact = false, scale = 1 }: { data: NotationData; compact?: boolean; scale?: number }) {
+export default function MusicNotation({ data, compact = false, caption = !compact, roomy = false, scale: fixedScale = 1 }: { data: NotationData; compact?: boolean; caption?: boolean; roomy?: boolean; scale?: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState(0);
+
+  // The box gets narrower or wider when the Coach panel opens or an iPad is turned: draw it again to fit
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    let settle: ReturnType<typeof setTimeout>;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(settle);
+      settle = setTimeout(() => setBoxWidth(container.clientWidth), 100);
+    });
+    observer.observe(container);
+    return () => {
+      clearTimeout(settle);
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    container.innerHTML = '';
 
     let cancelled = false;
 
@@ -30,8 +60,14 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
 
     loadVexFlow().then(({ Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Annotation, BarNote }) => {
       if (cancelled || !container) return;
+      container.innerHTML = '';
 
       // Drawn at `width` and then scaled up, so the scaled staff fills the box without scrolling
+      const narrow = !compact && container.clientWidth < SPLIT_BELOW;
+      const lines = narrow ? data.lines.flatMap(oneBarPerLine) : data.lines;
+      const lineHeight = compact || (narrow && lines.length > 1) ? 120 : LINE_HEIGHT;
+      const hasRoom = data.lines.length <= 2 && container.clientWidth >= 900 && window.innerHeight >= 840;
+      const scale = roomy && hasRoom ? 1.3 : fixedScale;
       const fullWidth = Math.max(container.clientWidth - 16, compact ? 180 : 280);
       const width = Math.max(fullWidth / scale, compact ? 180 : 280);
 
@@ -42,6 +78,8 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
       function drawLine(line: NotationLine, top: number, context: ReturnType<InstanceType<typeof Renderer>['getContext']>) {
         const stave = new Stave(10, top + 20, width - 20);
         stave.addClef('treble');
+        // Ledger lines are grey by default, too faint in dark mode
+        stave.setDefaultLedgerLineStyle({ strokeStyle: 'var(--foreground)', lineWidth: 1.5 });
         if (line.keySignature) stave.addKeySignature(line.keySignature);
         stave.setContext(context).draw();
         // Stacked chords, one a bar (a progression's voicings)
@@ -81,8 +119,9 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
           const glyph = ACCIDENTAL_GLYPH[n.accidental];
           if (glyph) note.addModifier(new Accidental(glyph), 0);
           if (n.chordSymbol) {
+            // "b", as in the tune charts: the font has no ♭, and Safari's stand-in leaves gaps around it
             note.addModifier(
-              new Annotation(n.chordSymbol).setFont(textFont, 13, 600).setVerticalJustification(Annotation.VerticalJustify.TOP),
+              new Annotation(n.chordSymbol.replace(/♭/g, 'b')).setFont(textFont, 13, 600).setVerticalJustification(Annotation.VerticalJustify.TOP),
               0
             );
           }
@@ -105,7 +144,7 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
       }
 
       const renderer = new Renderer(container, Renderer.Backends.SVG);
-      const height = (compact ? 120 : LINE_HEIGHT) * data.lines.length;
+      const height = lineHeight * lines.length;
       renderer.resize(width * scale, height * scale);
       const context = renderer.getContext();
       if (scale !== 1) context.scale(scale, scale);
@@ -114,18 +153,21 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
       context.setFillStyle('var(--foreground)');
       context.setStrokeStyle('var(--foreground)');
 
-      data.lines.forEach((line, i) => drawLine(line, i * (compact ? 120 : LINE_HEIGHT), context));
+      lines.forEach((line, i) => drawLine(line, i * lineHeight, context));
     });
 
     return () => {
       cancelled = true;
     };
-  }, [data, compact, scale]);
+  }, [data, compact, roomy, fixedScale, boxWidth]);
 
   return (
     <div className="flex flex-col gap-2">
-      <div ref={containerRef} className="w-full overflow-x-auto rounded-inset border border-border bg-background p-2 [&_svg]:mx-auto" />
-      {!compact && data.writtenLabel && <p className="text-center text-xs text-muted-foreground">{data.writtenLabel}</p>}
+      <div
+        ref={containerRef}
+        // VexFlow draws stems black whatever the theme
+        className="w-full overflow-x-auto rounded-inset border border-border bg-background p-2 [&_.vf-stem]:stroke-foreground [&_svg]:mx-auto" />
+      {caption && data.writtenLabel && <p className="mx-auto text-center text-xs text-muted-foreground">{data.writtenLabel}</p>}
     </div>
   );
 }

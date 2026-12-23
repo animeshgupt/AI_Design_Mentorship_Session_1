@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { CARD_ROW, ROW_CARD } from '@/components/SessionTimeline';
 import { cn } from '@/lib/utils';
+import { shownTitle } from '@/lib/notation';
 
 type TodayItem = {
   topic: string;
@@ -41,7 +42,7 @@ export default function TodayRecap({
             key={i}
             className={cn(ROW_CARD, 'flex flex-col gap-2 rounded-inset border border-border bg-background/50 p-3')}
           >
-            <span className="text-sm font-medium text-foreground">{item.topic}</span>
+            <span className="text-sm font-medium text-foreground">{shownTitle(item.topic)}</span>
             <div className="mt-auto flex items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground tabular-nums">{item.minutesPracticed} min</span>
               <span className="flex gap-0.5" aria-label={`Rated ${item.selfRating} of 5`}>

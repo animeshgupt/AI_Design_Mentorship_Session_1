@@ -129,7 +129,7 @@ test('the video and its controls are left of the step and chart, and nothing cov
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-for (const [name, url] of [['with a sheet', sheetPage], ['with none yet', '']]) {
+for (const [name, url] of [['with a sheet', sheetPage], ['written by the app', '']]) {
   test(`switching to Sheet music, ${name}: nothing moves and the recording keeps playing @mobile`, async ({ page, api }) => {
     const controls = await openTune(page, api, url);
     await controls.getByRole('button', { name: 'Play loop' }).click();
@@ -162,7 +162,18 @@ for (const [name, url] of [['with a sheet', sheetPage], ['with none yet', '']]) 
       await page.getByRole('button', { name: 'Close' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
     } else {
-      await expect(sheet.getByRole('button', { name: 'Add sheet music' })).toBeVisible();
+      // The app writes one: the bar that's playing is marked, and your own page can replace it
+      await expect(sheet.getByRole('img', { name: `Guide-tone line and chords for ${tune.title} in F major` })).toBeVisible();
+      await expect(sheet.locator('[data-current-bar="2"]')).toBeVisible();
+      await expect(sheet.locator('svg text', { hasText: 'Dm7' }).first()).toBeVisible();
+      await expect(sheet.getByRole('link', { name: 'Buy the melody' })).toHaveAttribute('href', /sheetmusicdirect/);
+      await expect(sheet.getByRole('button', { name: 'Use my own' })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Enlarge the sheet music' }).click();
+      const large = page.getByRole('dialog').getByRole('img', { name: /^Guide-tone line/ });
+      await expect(large.locator('svg text', { hasText: 'Dm7' }).first()).toBeVisible();
+      expect((await large.boundingBox())!.width).toBeGreaterThan((page.viewportSize()?.width ?? 0) * 0.8);
+      await page.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
     }
 
     await page.getByRole('tab', { name: 'Play along' }).click();

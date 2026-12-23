@@ -8,7 +8,7 @@ import PracticeModule from '@/components/PracticeModule';
 
 const MIN_BPM = 40;
 const MAX_BPM = 240;
-const DEFAULT_BPM = 100;
+export const DEFAULT_BPM = 100;
 const SCHEDULE_AHEAD_SECONDS = 0.1;
 const LOOKAHEAD_MS = 25;
 const CLICK_DURATION = 0.05;
@@ -36,12 +36,14 @@ function beatsPerBar(timeSignature?: string): number {
 
 export default function Metronome({
   initialBpm,
+  sharedBpm,
   timeSignature,
   subdivision,
   onBpmChange,
   className,
 }: {
   initialBpm?: number | null;
+  sharedBpm?: number; // the drill on screen has a tempo: show and click that one (onBpmChange sets it)
   timeSignature?: string;
   subdivision?: string;
   onBpmChange?: (bpm: number) => void;
@@ -51,9 +53,10 @@ export default function Metronome({
   const clicksPerBeat = SUBDIVISION_CLICKS[subdivision ?? ''] ?? 1;
   const signatureLabel = timeSignature || '4/4';
 
-  const [bpm, setBpm] = useState(() =>
+  const [ownBpm, setBpm] = useState(() =>
     Math.min(MAX_BPM, Math.max(MIN_BPM, initialBpm || DEFAULT_BPM))
   );
+  const bpm = sharedBpm ?? ownBpm;
   const [running, setRunning] = useState(false);
   const [activeBeat, setActiveBeat] = useState(-1);
 
@@ -170,19 +173,19 @@ export default function Metronome({
       className={className}
     >
       {/* Tempo stepper — segmented control: wrapper shapes the corners, inner buttons stay square */}
-      <div className="flex w-fit items-center overflow-hidden rounded-control border border-input">
+      <div className="flex w-fit items-center overflow-hidden rounded-control sm:border sm:border-input">
         <Button
           variant="ghost"
           size="icon-xs"
           aria-label="Decrease tempo"
           disabled={bpm <= MIN_BPM}
           onClick={() => changeBpm(-4)}
-          className="rounded-none pointer-coarse:size-9"
+          className="rounded-none max-sm:h-11 pointer-coarse:w-9 sm:pointer-coarse:h-9"
         >
           <Minus />
         </Button>
-        <span className="w-24 text-center text-2xl font-semibold tabular-nums text-foreground">
-          {bpm} <span className="text-xs font-normal text-muted-foreground">BPM</span>
+        <span className="w-12 text-center text-xl leading-tight font-semibold tabular-nums text-foreground sm:w-24 sm:text-2xl">
+          {bpm} <span className="text-xs leading-tight font-normal text-muted-foreground max-sm:block">BPM</span>
         </span>
         <Button
           variant="ghost"
@@ -190,7 +193,7 @@ export default function Metronome({
           aria-label="Increase tempo"
           disabled={bpm >= MAX_BPM}
           onClick={() => changeBpm(4)}
-          className="rounded-none pointer-coarse:size-9"
+          className="rounded-none max-sm:h-11 pointer-coarse:w-9 sm:pointer-coarse:h-9"
         >
           <Plus />
         </Button>

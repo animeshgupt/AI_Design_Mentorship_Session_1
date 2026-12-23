@@ -2,6 +2,7 @@
 // whole screen, and an answer still arriving has to land in the same conversation. It's saved per
 // day and per person in this browser, so a refresh keeps it too; a new day starts a new one.
 
+import { shownTitle } from '@/lib/notation';
 import type { AssignmentDraft } from '@/lib/assignments';
 import { localDateKey } from '@/lib/dates';
 import { personStorage } from '@/lib/personStorage';
@@ -114,9 +115,9 @@ export function chatHistory(messages: ChatMessage[]): { role: 'user' | 'assistan
     const content = m.card
       ? `(Showed a breakdown card for "${m.card.draft.title}": ${m.card.saved ? 'they saved it' : 'not saved yet'}.)`
       : p
-        ? `(Suggested on a card: ${p.action} ${[p.targetTopic, p.newTopic].filter(Boolean).map(t => `"${t}"`).join(' → ')}${p.minutes ? `, ${p.minutes} min` : ''}; ${PROPOSAL_OUTCOME[m.proposalStatus ?? 'pending']}.)`
+        ? `(Suggested on a card: ${p.action} ${[p.targetTopic, p.newTopic].filter(Boolean).map(t => `"${shownTitle(t!)}"`).join(' → ')}${p.minutes ? `, ${p.minutes} min` : ''}; ${PROPOSAL_OUTCOME[m.proposalStatus ?? 'pending']}.)`
         : m.goalAsk
-          ? `(Asked on a card whether "${m.goalAsk.topic}" should also be a goal.)`
+          ? `(Asked on a card whether "${shownTitle(m.goalAsk.topic)}" should also be a goal.)`
           : m.content.trim();
     if (!content || (!out.length && m.role === 'assistant')) continue;
     const last = out.at(-1);

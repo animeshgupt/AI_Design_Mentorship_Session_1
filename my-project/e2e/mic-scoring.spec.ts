@@ -30,7 +30,7 @@ test("teacher's work: a clean run, then a miss, are scored by the mic", async ({
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   const coach = page.getByRole('region', { name: 'Play and score' });
-  const play = coach.getByRole('button', { name: 'Play' });
+  const play = coach.getByRole('button', { name: 'Score me' });
   await expect(play).toBeVisible();
 
   const midi = assignmentMidi(assignmentNotation('1 b3 5 6 b7', 'Eb', 'upDown')!);
@@ -78,11 +78,55 @@ test("teacher's work without a mic: says so, and you can mark it yourself", asyn
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   const coach = page.getByRole('region', { name: 'Play and score' });
-  await coach.getByRole('button', { name: 'Play' }).click();
+  await coach.getByRole('button', { name: 'Score me' }).click();
   await expect(coach.getByText('The mic is blocked for this site.')).toBeVisible();
   await coach.getByRole('button', { name: 'Stop' }).click();
   await coach.getByRole('button', { name: 'Clean' }).click();
   await expect(coach.getByText('One more clean run steps up')).toBeVisible();
+});
+
+test('pattern coach: one tempo with the metronome, one place to read the notes, and it fits the screen @mobile', async ({ page, api }) => {
+  const topic = 'G minor II–V–I – Autumn Leaves';
+  const entry = logEntry('p1', topic, { concepts: ['ii-v-i-minor'], pattern: 'chord-tones', source: 'Coach', forTune: 'autumn-leaves' });
+  api.log = [entry];
+  api.on('GET /api/generate-brief', brief({ notionId: 'p1', topic, minutes: 6, why: 'Runs through Autumn Leaves. Today: new keys C, G.', variation: 'Arpeggiate each chord in C, slowly.', isTechnique: true, part: 'technique' } as { topic: string }, [entry]));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  // The title is in the player's key: concert G minor, Bill Evans's key, is E minor on alto
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('E minor');
+  await expect(page.getByRole('list', { name: "Today's keys" }).getByRole('button').first()).toHaveText('E'); // the tune's key first
+  // Keys the plan's words named before are left out: the coach shows today's, live
+  await expect(page.getByText('Runs through Autumn Leaves.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Arpeggiate each chord, slowly.')).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(0); // no Notation or Sheet music beside it
+  const coach = page.getByRole('region', { name: 'Pattern coach' });
+  const metronome = page.getByRole('region', { name: 'Practice controls' });
+  await expect(coach.getByText('60', { exact: true })).toBeVisible();
+  await expect(metronome.getByText('60 BPM')).toBeVisible();
+  await metronome.getByRole('button', { name: 'Increase tempo' }).click();
+  await expect(coach.getByText('64', { exact: true })).toBeVisible();
+  await coach.getByRole('button', { name: 'Missed' }).click();
+  await expect(metronome.getByText('60 BPM')).toBeVisible();
+  for (const name of ['Score me', 'Hear it', 'Clean']) await coach.getByRole('button', { name }).click({ trial: true });
+  const { width } = page.viewportSize()!;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  if (width >= 640) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  // Two columns from tablet size: the controls left of the notes, the keys right above them; the stems in the text colour
+  const notes = (await coach.locator('svg:has(.vf-stave)').boundingBox())!;
+  for (const name of ['Score me', 'Hear it', 'Loop', 'Clean', 'Missed']) {
+    const b = (await coach.getByRole('button', { name }).boundingBox())!;
+    if (width >= 640) expect(b.x + b.width, name).toBeLessThanOrEqual(notes.x);
+  }
+  const next = (await coach.getByRole('button', { name: 'Next key: C' }).boundingBox())!;
+  expect(next.y + next.height).toBeLessThanOrEqual(notes.y);
+  expect(notes.y - next.y - next.height).toBeLessThan(40);
+  if (width >= 640) expect(next.x).toBeGreaterThanOrEqual(notes.x - 24);
+  expect(await coach.locator('.vf-stem path').first().evaluate(el => getComputedStyle(el).stroke === getComputedStyle(document.body).color)).toBe(true);
+  // On a laptop the Coach panel narrows the page: the notes are drawn again to fit
+  if (width < 1024) return;
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  const staff = coach.locator('svg:has(.vf-stave)').locator('..');
+  await expect.poll(() => staff.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('a tune: the roots are scored over the chart, and a clean run counts on the tempo ladder', async ({ page, api }) => {

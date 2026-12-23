@@ -72,4 +72,13 @@ export async function openAccount(page: Page) {
   }).toPass();
 }
 
+/** In a session: moves the clock on by two minutes, so Done logs the item instead of asking about it. */
+export async function practiseTwoMinutes(page: Page) {
+  const time = page.getByRole('progressbar', { name: 'Time on this item' });
+  const justStarted = /^[0-9]$/; // under 10% of the item's minutes
+  await expect(time).toHaveAttribute('aria-valuenow', justStarted);
+  await page.clock.setFixedTime((await page.evaluate(() => Date.now())) + 2 * 60_000);
+  await expect(time).not.toHaveAttribute('aria-valuenow', justStarted);
+}
+
 export { expect };

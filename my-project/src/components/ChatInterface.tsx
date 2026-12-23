@@ -11,6 +11,7 @@ import { chatHistory, chatStore, EMPTY_CHAT, newId, type ChatMessage, type GoalA
 import { usePracticeData } from '@/components/PracticeData';
 import { DraftCard } from '@/components/TeacherWork';
 import { localDateKey } from '@/lib/dates';
+import { shownTitle } from '@/lib/notation';
 
 /** After a practice item is added: it's in the next plan; should it also be a goal? */
 function GoalAskCard({ itemId, topic, answer, onAnswer }: { itemId: string; topic: string; answer?: GoalAnswer; onAnswer: (a: GoalAnswer) => void }) {
@@ -31,7 +32,7 @@ function GoalAskCard({ itemId, topic, answer, onAnswer }: { itemId: string; topi
   }
   return (
     <div className="max-w-[85%] min-w-0 rounded-2xl wrap-anywhere rounded-bl-md border border-border bg-card p-3 text-sm">
-      <p className="font-medium text-foreground">&ldquo;{topic}&rdquo; is in your next plan. Make it a goal too?</p>
+      <p className="font-medium text-foreground">&ldquo;{shownTitle(topic)}&rdquo; is in your next plan. Make it a goal too?</p>
       {answer === 'goal' ? (
         <p className="mt-2 text-xs font-medium text-primary">Set as a goal. See Goals for its slot.</p>
       ) : answer === 'no' ? (
@@ -81,13 +82,13 @@ function TypingDots() {
 function proposalSummary(p: PlanProposal): string {
   switch (p.action) {
     case 'add':
-      return `Add "${p.newTopic}"${p.minutes ? ` (${p.minutes} min)` : ''} to today's plan`;
+      return `Add "${shownTitle(p.newTopic ?? '')}"${p.minutes ? ` (${p.minutes} min)` : ''} to today's plan`;
     case 'remove':
-      return `Remove "${p.targetTopic}" from today's plan`;
+      return `Remove "${shownTitle(p.targetTopic ?? '')}" from today's plan`;
     case 'adjust_minutes':
-      return `Change "${p.targetTopic}" to ${p.minutes} min`;
+      return `Change "${shownTitle(p.targetTopic ?? '')}" to ${p.minutes} min`;
     case 'swap':
-      return `Swap "${p.targetTopic}" for "${p.newTopic}"${p.minutes ? ` (${p.minutes} min)` : ''}`;
+      return `Swap "${shownTitle(p.targetTopic ?? '')}" for "${shownTitle(p.newTopic ?? '')}"${p.minutes ? ` (${p.minutes} min)` : ''}`;
     default:
       return 'Proposed change';
   }

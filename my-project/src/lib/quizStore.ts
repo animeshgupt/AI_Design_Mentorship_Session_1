@@ -8,7 +8,8 @@ import { fetchPracticeLog } from './notion';
 import { fetchPatternProgress } from './patternProgress';
 import { fetchProgress } from './tuneProgress';
 import { findTune } from './tunesStore';
-import { addDays, afterAnswer, isRetired, streakOf, type Streak, buildCard, candidateKeys, dailyMix, missedMost, practiceMix, sectionOf, sectionStats, weakSpots, type QuizCard, type QuizRow, type QuizSection, type SectionStats, type TuneForQuiz } from './quiz';
+import type { NotationLine } from './notation';
+import { addDays, afterAnswer, isRetired, streakOf, type Streak, buildCard, cardNotes, candidateKeys, dailyMix, missedMost, practiceMix, sectionOf, sectionStats, weakSpots, type QuizCard, type QuizRow, type QuizSection, type SectionStats, type TuneForQuiz } from './quiz';
 
 const COLUMNS = 'card_key, kind, due_on, interval_days, ease, last_result, reps, lapses, introduced_on, last_seen_on';
 
@@ -157,12 +158,16 @@ async function addSavedTunes(rows: QuizRow[], tunes: Record<string, TuneForQuiz>
   Object.assign(tunes, await tunesFor(ids));
 }
 
-/** The weekly review's quiz weak spots (missed twice or more). Empty without the table. */
-export async function quizWeakSpots(): Promise<{ topic: string; misses: number }[]> {
+/** Cards missed twice or more, most-missed first, and the notes of the first one to play. Empty without the table. */
+export async function quizWeakPlan(): Promise<{ spots: { topic: string; misses: number }[]; notes: NotationLine[] | null }> {
   const { rows } = await fetchQuizRows().catch(() => ({ rows: [] as QuizRow[] }));
   const weak = rows.filter(r => r.lapses >= 2);
-  if (!weak.length) return [];
+  if (!weak.length) return { spots: [], notes: null };
   const tunes: Record<string, TuneForQuiz> = {};
   await addSavedTunes(weak, tunes);
-  return weakSpots(weak, tunes).slice(0, 8).map(({ topic, misses }) => ({ topic, misses }));
+  const found = weakSpots(weak, tunes).slice(0, 8);
+  return { spots: found.map(({ topic, misses }) => ({ topic, misses })), notes: cardNotes(found[0].key, tunes) };
 }
+
+/** The weekly review's quiz weak spots (missed twice or more). */
+export const quizWeakSpots = async () => (await quizWeakPlan()).spots;

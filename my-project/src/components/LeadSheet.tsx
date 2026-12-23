@@ -1,0 +1,239 @@
+'use client';
+
+// The sheet music the app writes for a tune (src/lib/leadSheet.ts): the melody or the guide-tone line
+// with the chords above, four bars a row (two on a phone). A tap enlarges it. The bar the recording is
+// on is tinted, as on the chart.
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ExternalLink } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { licensedSheetUrl, type LeadSheetData, type SheetBar, type SheetNote } from '@/lib/leadSheet';
+import type { FormPart } from '@/lib/tuneStage';
+import type { Tune } from '@/lib/tunes';
+import { cn } from '@/lib/utils';
+
+type Box = { bar: number; left: number; top: number; width: number; height: number };
+
+const ROW = 124; // one row of music, before scaling
+const STAVE_TOP = 28; // VexFlow leaves its own room above the staff, where the chords go
+const MARGIN = 4;
+
+function Staves({ sheet, parts, currentBar, label }: { sheet: LeadSheetData; parts: FormPart[]; currentBar: number | null; label: string }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const drawRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [boxes, setBoxes] = useState<Box[]>([]);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setWidth(Math.floor(el.clientWidth)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const host = drawRef.current;
+    if (!host || !width) return;
+    let cancelled = false;
+
+    (async () => {
+      const VF = await import('vexflow');
+      // VexFlow measures its music font, so it has to be there first (see MusicNotation)
+      await Promise.all(['Bravura', 'Academico'].map(f => document.fonts.load(`30px ${f}`))).catch(() => {});
+      if (cancelled) return;
+      const { Accidental, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveNote, StaveTie, Tuplet, Voice } = VF;
+      host.innerHTML = '';
+
+      const perRow = width >= 520 ? 4 : 2;
+      const scale = width >= 1000 ? 1.35 : width >= 760 ? 1.1 : perRow === 4 || sheet.kind === 'melody' ? 0.9 : 1;
+      const full = width / scale;
+      const rows = Array.from({ length: Math.ceil(sheet.bars.length / perRow) }, (_, r) => sheet.bars.slice(r * perRow, (r + 1) * perRow));
+      const renderer = new Renderer(host, Renderer.Backends.SVG);
+      renderer.resize(width, (rows.length * ROW + 8) * scale);
+      const context = renderer.getContext();
+      context.scale(scale, scale);
+      context.setFillStyle('var(--foreground)');
+      context.setStrokeStyle('var(--foreground)');
+      const font = getComputedStyle(host).fontFamily;
+      const placed: Box[] = [];
+
+      const make = (n: SheetNote) => {
+        const rest = !n.note;
+        const note = new StaveNote({
+          keys: [n.note?.key ?? (n.duration === 'w' ? 'd/5' : 'b/4')],
+          duration: `${n.duration}${rest ? 'r' : ''}`,
+          dots: n.dots,
+          clef: 'treble',
+          autoStem: !rest,
+        });
+        for (let i = 0; i < n.dots; i++) Dot.buildAndAttach([note], { all: true });
+        return note;
+      };
+      type Drawn = { note: InstanceType<typeof StaveNote>; from: SheetNote; row: number };
+      const drawn: Drawn[] = [];
+
+      rows.forEach((bars, r) => {
+        const top = r * ROW;
+        // The pickup sits in front of bar 1
+        const measures: SheetBar[] = r === 0 && sheet.pickup ? [sheet.pickup, ...bars] : bars;
+        const head = new Stave(MARGIN, top + STAVE_TOP, 200).addClef('treble').addKeySignature(sheet.keySignature);
+        const lead = head.getNoteStartX() - MARGIN;
+        // Busy bars get more room, but no bar less than a fair part of the row. A short last row keeps its
+        // bars' size. A note that needs an accidental takes half as much again.
+        const weight = (b: SheetBar) => {
+          const size = b.notes.reduce((n, x) => n + (x.note?.accidental ? 1.5 : 1), 0);
+          return b.bar === 0 ? 1 + size : Math.max(6, 2 + size);
+        };
+        const total = measures.reduce((n, b) => n + weight(b), 0) * (bars.length < perRow ? perRow / bars.length : 1);
+        const unit = (full - 2 * MARGIN - lead) / total;
+
+        let x = MARGIN;
+        measures.forEach((bar, i) => {
+          const w = weight(bar) * unit + (i === 0 ? lead : 0);
+          const stave = new Stave(x, top + STAVE_TOP, w);
+          stave.setDefaultLedgerLineStyle({ strokeStyle: 'var(--foreground)', lineWidth: 1.5 });
+          if (i === 0) stave.addClef('treble').addKeySignature(sheet.keySignature);
+          if (bar.bar === sheet.bars.length) stave.setEndBarType(VF.BarlineType.END);
+          stave.setContext(context).draw();
+
+          const notes = bar.notes.map(make);
+          const voice = new Voice({ numBeats: 4, beatValue: 4 }).setMode(Voice.Mode.SOFT).addTickables(notes);
+          // Tuplets come in threes here, and have to be set before the notes are spaced
+          const tuplets = [];
+          for (let k = 0; k + 2 < notes.length; k++) {
+            if (bar.notes[k].triplet) {
+              tuplets.push(new Tuplet(notes.slice(k, k + 3), { bracketed: bar.notes[k].duration !== '8' }));
+              k += 2;
+            }
+          }
+          const beams = Beam.generateBeams(notes, { groups: [new Fraction(1, 4)] });
+          Accidental.applyAccidentals([voice], sheet.keySignature);
+          new Formatter().joinVoices([voice]).format([voice], Math.max(20, stave.getNoteEndX() - stave.getNoteStartX() - 14));
+          voice.draw(context, stave);
+          beams.forEach(b => b.setContext(context).draw());
+          tuplets.forEach(t => t.setContext(context).draw());
+          notes.forEach((note, k) => drawn.push({ note, from: bar.notes[k], row: r }));
+
+          // Chords above, each over the beat it starts on
+          const start = stave.getNoteStartX();
+          const end = x + w;
+          let ticks = 0;
+          const all = notes.reduce((n, note) => n + note.getTicks().value(), 0);
+          const beats = notes.map(note => {
+            const at = ticks / all;
+            ticks += note.getTicks().value();
+            return { at, x: note.getAbsoluteX() };
+          });
+          const xAt = (at: number) => {
+            const k = beats.findLastIndex(b => b.at <= at + 0.001);
+            const a = beats[k] ?? { at: 0, x: start };
+            const b = beats[k + 1] ?? { at: 1, x: end };
+            return a.x + ((b.x - a.x) * Math.max(0, at - a.at)) / (b.at - a.at);
+          };
+          context.save();
+          context.setFont(font, 16, 600);
+          const GAP = 6;
+          const wide = bar.chords.map(c => context.measureText(c.symbol).width);
+          const from = xAt(0) - 4;
+          const size = Math.min(16, (16 * (end - from - GAP * bar.chords.length)) / Math.max(1, wide.reduce((n, w) => n + w, 0)));
+          context.setFont(font, size, 600);
+          const widths = wide.map(w => (w * size) / 16);
+          // Never over the one before, nor past the barline: move it over rather than shrink it
+          const lefts: number[] = [];
+          bar.chords.forEach((c, k) => lefts.push(Math.max(xAt(c.at) - 4, k ? lefts[k - 1] + widths[k - 1] + GAP : 0)));
+          for (let k = lefts.length - 1, limit = end; k >= 0; k--) {
+            lefts[k] = Math.min(lefts[k], limit - GAP - widths[k]);
+            limit = lefts[k];
+          }
+          bar.chords.forEach((c, k) => context.fillText(c.symbol, lefts[k], top + 24));
+          context.restore();
+          if (bar.bar > 0) placed.push({ bar: bar.bar, left: x * scale, top: (top + 6) * scale, width: w * scale, height: (ROW - 8) * scale });
+          x += w;
+        });
+
+        // The part's letter, else the bar number, over the clef
+        const first = bars[0].bar;
+        const part = parts.find(p => sheet.lined && p.startBar === first && /^[A-Z]$/.test(p.label));
+        context.save();
+        context.setFont(font, part ? 15 : 11, part ? 700 : 400);
+        context.fillText(part ? part.label : String(first), MARGIN, top + 24);
+        context.restore();
+      });
+
+      // Held notes, over the barline and from one row to the next
+      drawn.forEach(({ note, from, row }, i) => {
+        const next = drawn[i + 1];
+        if (!from.tied || !from.note || !next?.from.note) return;
+        const ends = next.row === row ? [{ firstNote: note, lastNote: next.note }] : [{ firstNote: note }, { lastNote: next.note }];
+        ends.forEach(e => new StaveTie({ ...e, firstIndexes: [0], lastIndexes: [0] }).setContext(context).draw());
+      });
+      setBoxes(placed);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sheet, parts, width]);
+
+  const here = currentBar === null ? undefined : boxes.find(b => b.bar === currentBar + sheet.offset);
+  return (
+    <div ref={boxRef} role="img" aria-label={label} className="relative w-full">
+      {here && <div aria-hidden data-current-bar={here.bar} className="absolute rounded-inset bg-primary/10" style={{ left: here.left, top: here.top, width: here.width, height: here.height }} />}
+      {/* VexFlow draws stems black whatever the theme */}
+      <div ref={drawRef} className="relative [&_.vf-stem]:stroke-foreground" />
+    </div>
+  );
+}
+
+export default function LeadSheet({
+  tune,
+  sheet,
+  parts,
+  currentBar,
+  action,
+}: {
+  tune: Pick<Tune, 'id' | 'title'>;
+  sheet: LeadSheetData;
+  parts: FormPart[];
+  currentBar: number | null; // the bar of the form the recording is on
+  action?: ReactNode;
+}) {
+  const melody = sheet.kind === 'melody';
+  const name = melody ? 'Melody' : 'Guide-tone line';
+  const staves = <Staves sheet={sheet} parts={parts} currentBar={currentBar} label={`${name} and chords for ${tune.title}${sheet.key ? ` in ${sheet.key}` : ''}`} />;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h3>
+          {name}
+          <small className="ml-3 font-normal tracking-normal text-muted-foreground">
+            {[sheet.key, melody && `${sheet.composer}, ${sheet.year}`].filter(Boolean).join(' · ')}
+          </small>
+        </h3>
+        <div className="flex flex-wrap items-center gap-1">
+          {!melody && (
+            <a href={licensedSheetUrl(tune)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}>
+              <ExternalLink aria-hidden />
+              Buy the melody
+            </a>
+          )}
+          {action}
+        </div>
+      </div>
+      <Dialog>
+        <DialogTrigger
+          aria-label="Enlarge the sheet music"
+          className="block w-full cursor-zoom-in rounded-inset border border-border bg-card p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {staves}
+        </DialogTrigger>
+        {/* As wide as the screen, to read from the stand */}
+        <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
+          <DialogTitle>{tune.title}</DialogTitle>
+          {staves}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

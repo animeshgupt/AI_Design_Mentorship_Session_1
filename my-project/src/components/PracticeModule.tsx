@@ -37,14 +37,15 @@ export default function PracticeModule({
   return (
     <div
       className={cn(
-        'relative flex h-20 items-center gap-3 overflow-hidden rounded-inset border bg-background pr-2 pl-3 transition-colors',
+        'relative flex h-14 items-center gap-1 overflow-hidden rounded-inset border bg-background pr-1.5 pl-2 sm:h-20 sm:gap-3 sm:pr-2 sm:pl-3 transition-colors',
         // Running state is shown by the border and the filled toggle, not colour alone (icon changes too)
         running ? 'border-primary/60' : 'border-border',
         className
       )}
     >
       <div className="flex min-w-0 flex-col justify-center gap-0.5">
-        <div className="flex items-center gap-2">
+        {/* On a phone the two tools share a row, so the readout speaks for itself */}
+        <div className="flex items-center gap-2 max-sm:sr-only">
           <span className="text-xs font-semibold text-muted-foreground">{label}</span>
           {aside}
         </div>

@@ -276,6 +276,62 @@ export function buildCard(key: string, tunes: Record<string, TuneForQuiz> = {}):
   return { key, kind: key.split(':')[0], section: sectionOf(key), ...body };
 }
 
+/**
+ * What a card asks about, as notes to play on the horn (written pitch): the right notes, whatever
+ * the question looked like. A long progression is its chord roots. Null when there's nothing to play.
+ */
+export function cardNotes(key: string, tunes: Record<string, TuneForQuiz> = {}): NotationLine[] | null {
+  const [kind, a, b, c, d] = key.split(':');
+  const run = (conceptId: string, root: string) => {
+    const s = spelled(conceptId, root);
+    return s && [line(s.notes)];
+  };
+  const progression = (chords: { symbol: string; notes: NotationNote[] }[]): NotationLine[] => {
+    const marked = (n: NotationNote[], symbol: string) => n.map((x, i) => (i ? x : { ...x, chordSymbol: symbol }));
+    if (chords.length > 4) {
+      const roots = chords.flatMap(x => marked([x.notes[0]], x.symbol));
+      return Array.from({ length: Math.ceil(roots.length / 6) }, (_, i) => line(roots.slice(i * 6, i * 6 + 6), { barEvery: 1 }));
+    }
+    const lines: NotationLine[] = [];
+    for (let i = 0; i < chords.length; i += 2) {
+      const two = chords.slice(i, i + 2);
+      const same = two.every(x => x.notes.length === two[0].notes.length);
+      lines.push(line(two.flatMap(x => marked(x.notes, x.symbol)), same ? { barEvery: two[0].notes.length } : {}));
+    }
+    return lines;
+  };
+
+  if (kind === 'note') return buildCard(key)?.staff ?? null;
+  if (kind === 'hear' && a === 'note') return buildCard(`note:${b}4`)?.staff ?? null;
+  if (kind === 'ivl') return run(b, a);
+  if (kind === 'keysig') return run('major', a);
+  if (kind === 'spell' || kind === 'name' || kind === 'wrong') return run(a, b);
+  if (kind === 'seqs') {
+    const seq = scaleSequence(b, c, d);
+    return seq && [line(seq.notes.slice(0, 8)), line(seq.notes.slice(8))].filter(l => l.notes.length);
+  }
+  if (kind === 'connect' && a === 'fit') return run(b, c);
+  if (kind === 'connect' && a === 'bar') {
+    const chord = tunes[b] && tuneChords(tunes[b]).find(x => x.bar === Number(c));
+    const root = chord && writtenChord(chord.harte)?.tones[0];
+    return root && CHORD_SCALE[chord.q] ? run(CHORD_SCALE[chord.q], root) : null;
+  }
+  if (kind === 'seqp' && a === 'tune') {
+    const found = tunes[b] && tuneCadences(tunes[b]).find(x => x.index === Number(c));
+    if (!found) return null;
+    const chords = tuneChords(tunes[b])
+      .slice(found.index, found.index + 3)
+      .map(x => {
+        const w = writtenChord(x.harte);
+        const s = w && spelled(x.q, w.tones[0]);
+        return s ? { symbol: w.symbol, notes: s.notes } : null;
+      });
+    return chords.every(x => x !== null) ? progression(chords) : null;
+  }
+  const prog = kind === 'seqp' || (kind === 'connect' && a === 'prog') ? progressionIn(b, c) : kind === 'hear' && a === 'cadence' ? progressionIn(b, 'C') : null;
+  return prog && progression(prog.chords);
+}
+
 type Body = Omit<QuizCard, 'key' | 'kind' | 'section'>;
 function buildBody(key: string, tunes: Record<string, TuneForQuiz>): Body | null {
   const [kind, a, b, c, d] = key.split(':');

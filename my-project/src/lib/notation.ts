@@ -33,6 +33,8 @@ type Quality =
   | 'dorian'
   | 'mixolydian'
   | 'locrian'
+  | 'phrygian'
+  | 'lydian'
   | 'halfDiminished7';
 
 // How to write the line out: up only, down only, or up and back down.
@@ -183,6 +185,17 @@ const DEGREE_PATTERNS: Record<Exclude<Quality, 'chromatic'>, { degree: number; a
     { degree: 7, alter: -1 },
     { degree: 8, alter: 0 },
   ],
+  phrygian: [
+    { degree: 1, alter: 0 },
+    { degree: 2, alter: -1 },
+    { degree: 3, alter: -1 },
+    { degree: 4, alter: 0 },
+    { degree: 5, alter: 0 },
+    { degree: 6, alter: -1 },
+    { degree: 7, alter: -1 },
+    { degree: 8, alter: 0 },
+  ],
+  lydian: [1, 2, 3, 4, 5, 6, 7, 8].map(degree => ({ degree, alter: degree === 4 ? 1 : 0 })),
   halfDiminished7: [
     { degree: 1, alter: 0 },
     { degree: 3, alter: -1 },
@@ -246,7 +259,7 @@ export function parseTechniqueItem(topic: string, fallbackKey?: string): ParsedI
   }
 
   const isArpeggio = /arpeggio|triad|chord/.test(lower);
-  const isScale = /scale|\b(dorian|mixolydian|locrian)\b/.test(lower);
+  const isScale = /scale|\b(dorian|phrygian|lydian|mixolydian|aeolian|locrian)\b/.test(lower);
   if (!isArpeggio && !isScale) return null;
 
   let quality: Quality | null = null;
@@ -279,7 +292,18 @@ export function parseTechniqueItem(topic: string, fallbackKey?: string): ParsedI
       qualityLabel = 'major arpeggio';
     }
   } else {
-    if (/\bdorian\b/.test(lower)) {
+    if (/\b(lydian|phrygian) dominant\b/.test(lower)) {
+      return null; // their own scales, which this can't write: nothing beats the wrong notes
+    } else if (/\baeolian\b/.test(lower)) {
+      quality = 'naturalMinor';
+      qualityLabel = 'aeolian scale';
+    } else if (/\bphrygian\b/.test(lower)) {
+      quality = 'phrygian';
+      qualityLabel = 'phrygian scale';
+    } else if (/\blydian\b/.test(lower)) {
+      quality = 'lydian';
+      qualityLabel = 'lydian scale';
+    } else if (/\bdorian\b/.test(lower)) {
       quality = 'dorian';
       qualityLabel = 'dorian scale';
     } else if (/\bmixolydian\b/.test(lower)) {
@@ -358,6 +382,7 @@ const MINOR_QUALITIES = new Set<ParsedItem['quality']>([
   'minor7',
   'diminished7',
   'dorian',
+  'phrygian',
   'locrian',
   'halfDiminished7',
 ]);
@@ -372,6 +397,42 @@ export function writtenKeyName(concertKey: string, minor = false): string | null
   const writtenPc = writtenPcFor(NATURAL_PC[concertKey[0]] + acc);
   return (minor ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
 }
+
+// The titles tunePrep.ts gives a tune's practice items name the CONCERT key, because the notation is
+// worked out from them: "E minor II–V–I – Autumn Leaves", "D mixolydian scale (then G7, C7) – …".
+const TUNE_ITEM_TITLE = /^([A-G][#b]?) ((?:major|minor) II[–-]V[–-]I|[a-z ]+ scale(?: \(then [^)]*\))?) – /;
+const MINOR_TITLE = /minor|dorian|phrygian|aeolian|locrian/;
+
+/** The concert key a tune's practice item names in its stored title, if it names one. */
+export const titleKey = (topic: string): string | undefined => TUNE_ITEM_TITLE.exec(topic)?.[1];
+
+// A title that is only a scale, arpeggio or II–V–I in a key ("Bb blues scale") gets its notes from that
+// key too, read as concert. Anything looser ("Blues licks in F") is left as you wrote it.
+const NOTES_TITLE =
+  /^([A-G][#b]?) ((?:[a-z0-9-]+ ){0,3}(?:scale|arpeggio|triad|dorian|phrygian|lydian|mixolydian|aeolian|locrian|II[–-]V[–-]I)(?:, (?:up|down|ascending|descending)[a-z ]*)?)$/i;
+
+const isMinorItem = (p: ParsedItem | null) =>
+  !!p && (p.quality === 'iiVI' ? !!p.modes && !p.modes.includes('major') : MINOR_QUALITIES.has(p.quality));
+
+function rekeyTitle(topic: string, rename: (root: string, minor: boolean) => string | null): string {
+  const plain = NOTES_TITLE.exec(topic);
+  const parsed = plain && parseTechniqueItem(topic);
+  if (parsed) return `${rename(plain[1], isMinorItem(parsed)) ?? plain[1]} ${plain[2]}`;
+  const m = TUNE_ITEM_TITLE.exec(topic);
+  if (!m) return topic;
+  const rest = m[2].replace(/([A-G][#b]?)7/g, (all, root) => `${rename(root, false) ?? all.slice(0, -1)}7`);
+  return `${rename(m[1], MINOR_TITLE.test(m[2])) ?? m[1]} ${rest} – ${topic.slice(m[0].length)}`;
+}
+
+/**
+ * A practice item's title as the player reads it: in the written key for their horn. For display
+ * only. Everything that reads a key out of a title (the notation, the coach, the plan) needs the
+ * stored title, so never pass this one on or save it.
+ */
+export const shownTitle = (topic: string): string => rekeyTitle(topic, writtenKeyName);
+
+/** Back from a title the player edited to the one to store. */
+export const storedTitle = (shown: string): string => rekeyTitle(shown, root => concertNameFor(root));
 
 // Lowest written note on a saxophone (Bb3) — keep generated lines at or above it.
 const LOWEST_WRITTEN = 3 * 12 + 10;
@@ -462,6 +523,8 @@ const QUALITY_LABEL: Record<Quality, string> = {
   dorian: 'dorian scale',
   mixolydian: 'mixolydian scale',
   locrian: 'locrian scale',
+  phrygian: 'phrygian scale',
+  lydian: 'lydian scale',
   halfDiminished7: 'half-diminished arpeggio',
 };
 
@@ -474,7 +537,7 @@ export function generateNotation(parsed: ParsedItem): NotationData {
   // Transpose for the horn, then spell the written key the way a player would read it: on alto,
   // concert F# gives written Eb, not D# (which needs double sharps).
   const writtenPc = writtenPcFor(rootConcertPc);
-  const preferred = (MINOR_QUALITIES.has(parsed.quality) ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
+  const preferred = (isMinorItem(parsed) ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
   const writtenLetterIndex = LETTERS.indexOf(preferred[0]);
   const writtenRoot = spellPitchClass(writtenLetterIndex, writtenPc);
 

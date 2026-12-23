@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
+import { shownTitle } from '@/lib/notation';
 
 type ItemState = {
   practiced: boolean;
@@ -131,7 +132,7 @@ export default function SessionFeedback({
         </div>
         {advanced.map(a => (
           <p key={a.topic} className="mt-1 text-muted-foreground">
-            Next time: {a.topic} moves to {a.to}
+            Next time: {shownTitle(a.topic)} moves to {a.to}
           </p>
         ))}
       </div>
@@ -166,7 +167,7 @@ export default function SessionFeedback({
                     />
                   </TableCell>
                 )}
-                <TableCell className="whitespace-normal">{entry.topic}</TableCell>
+                <TableCell className="whitespace-normal">{shownTitle(entry.topic)}</TableCell>
                 <TableCell>
                   <input
                     type="number"
@@ -179,7 +180,7 @@ export default function SessionFeedback({
                   />
                 </TableCell>
                 <TableCell>
-                  <div className="flex gap-1" role="group" aria-label={`Rate ${entry.topic}`}>
+                  <div className="flex gap-1" role="group" aria-label={`Rate ${shownTitle(entry.topic)}`}>
                     {[1, 2, 3, 4, 5].map(n => (
                       <button
                         key={n}
@@ -205,7 +206,7 @@ export default function SessionFeedback({
               {state.practiced && (
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={showCheckbox ? 4 : 3} className="whitespace-normal pt-0">
-                    <NoteField topic={entry.topic} value={state.note} onChange={note => update(entry.id, { note })} />
+                    <NoteField topic={shownTitle(entry.topic)} value={state.note} onChange={note => update(entry.id, { note })} />
                   </TableCell>
                 </TableRow>
               )}

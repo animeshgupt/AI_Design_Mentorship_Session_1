@@ -6,6 +6,7 @@ import { keyLabel } from '@/lib/assignments';
 import type { GoalProgress } from '@/lib/goals';
 import { horn } from '@/lib/player';
 import { rungOf } from '@/lib/tuneLadder';
+import { shownTitle } from '@/lib/notation';
 
 type OnScreen = {
   topic: string;
@@ -21,7 +22,7 @@ export function cardText(item: OnScreen, at: { index: number; of: number; second
   const step = item.tuneStep;
   const bars = step?.part?.startBar ? `, bars ${step.part.startBar} to ${step.part.endBar}` : '';
   return [
-    `Item ${at.index + 1} of ${at.of}: "${item.topic}", ${item.minutes} min planned, ${Math.floor(at.seconds / 60)} min in.`,
+    `Item ${at.index + 1} of ${at.of}: "${shownTitle(item.topic)}", ${item.minutes} min planned, ${Math.floor(at.seconds / 60)} min in.`,
     at.concertKey && `Key on screen: ${keyLabel(at.concertKey)} (written for ${horn().short}).`,
     step && `Step: ${rungOf(step.rung)?.name ?? step.rung}${bars}.`,
     item.assignment?.formula && `Notes: ${item.assignment.formula}.`,
