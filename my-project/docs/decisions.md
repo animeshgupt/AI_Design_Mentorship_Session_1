@@ -617,3 +617,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: some tunes looked broken. Browsers (Safari above all) can refuse sound that a page starts; the video then sat silent with no explanation
 - Implication: a line appears when YouTube reports the block, or 3 seconds after Play when the video is ready but neither playing nor loading. Errors outside the known list (e.g. 153) also move on to the next recording and are shown, no longer ignored
 - Checked 2026-12-23 in YouTube's player: 325 of 376 recordings play outside YouTube, 51 don't (error 150); only Manteca has none that does
+
+**Decision: Manteca plays RCA's own upload, without synced timings** (2026-12-23)
+- Alternative: keep the blocked upload the timings were made for, or shift its timings to fit
+- Reason: the blocked one was the tune's only recording, so nothing played. The new one is the same orchestra's RCA recording, but 3 seconds shorter, over the limit for trusting the old timings
+- Implication: Play along uses approximate timing for Manteca. The snippet starts at 35 s, an estimate from the old timings (`melodyAt`)

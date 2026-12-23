@@ -8684,44 +8684,14 @@
    ],
    "recordings": [
     {
-     "youtubeId": "s2Tt6W-TxXs",
+     "youtubeId": "otWtkxUPQz4",
      "artist": "Dizzy Gillespie and His Orchestra",
-     "album": null,
+     "album": "Jazz Roots: The Music of the Americas",
      "instrumentation": null,
      "bars": null,
-     "annotated": true,
-     "source": "jaah",
-     "jaahId": "manteca",
+     "annotated": false,
      "year": 1947,
-     "duration": 189.79,
-     "videoSeconds": 190,
-     "sections": [
-      {
-       "name": "Intro",
-       "start": 0.19,
-       "end": 38.22
-      },
-      {
-       "name": "Head - AABA",
-       "start": 38.22,
-       "end": 94.04
-      },
-      {
-       "name": "Interlude",
-       "start": 94.04,
-       "end": 108.07
-      },
-      {
-       "name": "Tenor Solo, Trumpet Solo, Ensemble - AABA",
-       "start": 108.07,
-       "end": 163.97
-      },
-      {
-       "name": "Outro",
-       "start": 163.97,
-       "end": 189.79
-      }
-     ]
+     "melodyAt": 35
     }
    ],
    "era": "bebop+",
@@ -8731,7 +8701,7 @@
     "artist": "Dizzy Gillespie and His Orchestra",
     "album": "Dizzy Gillespie and His Big Band in Concert",
     "source": "coverartarchive",
-    "recordingYoutubeId": "s2Tt6W-TxXs",
+    "recordingYoutubeId": "otWtkxUPQz4",
     "confidence": "override"
    }
   },

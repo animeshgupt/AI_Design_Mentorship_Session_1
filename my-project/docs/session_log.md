@@ -677,3 +677,10 @@
 
 **Next step:**
 - Ani tries both tunes on localhost
+
+## 2026-12-23 — Manteca plays
+
+- Its blocked recording is replaced with RCA's own upload; every tune with a recording now has one that plays
+
+**Next step:**
+- Ani listens to it on localhost
