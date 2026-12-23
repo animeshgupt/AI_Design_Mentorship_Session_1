@@ -3,7 +3,7 @@
 // decide what to show, so the check can't promise something the player doesn't have. No I/O here.
 
 import { assignmentNotation, type AssignmentCard } from '@/lib/assignments';
-import { generateNotation, parseTechniqueItem, type NotationData } from '@/lib/notation';
+import { generateNotation, parseTechniqueItem, type NotationData, type NotationLine } from '@/lib/notation';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { patternLine, type PatternCoachPlan } from '@/lib/patternCoach';
 import { currentPattern } from '@/lib/progression';
@@ -18,6 +18,7 @@ export type MaterialItem = {
   sheetMusicUrl?: string;
   coach?: PatternCoachPlan;
   assignment?: AssignmentCard;
+  notes?: NotationLine[]; // written out by the plan (a quiz weak spot)
 };
 
 /** What a tune has: sent with the plan, because tunes you added live on the server. */
@@ -67,6 +68,7 @@ export function itemNotation(item: MaterialItem, key: string | undefined = item.
     const { formula, shape } = item.assignment;
     return formula && key ? assignmentNotation(formula, key, shape) : null;
   }
+  if (item.notes?.length) return { lines: item.notes, concertLabel: '', writtenLabel: '' };
   if (!item.isTechnique) return null;
   const parsed = parseTechniqueItem(item.topic, item.key);
   return parsed ? generateNotation(parsed) : null;

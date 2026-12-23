@@ -89,12 +89,15 @@ test('pattern coach: one tempo with the metronome, one place to read the notes, 
   const topic = 'E minor II–V–I – Autumn Leaves';
   const entry = logEntry('p1', topic, { concepts: ['ii-v-i-minor'], pattern: 'chord-tones', source: 'Coach', forTune: 'autumn-leaves' });
   api.log = [entry];
-  api.on('GET /api/generate-brief', brief({ notionId: 'p1', topic, minutes: 6, why: 'Today', isTechnique: true, part: 'technique' } as { topic: string }, [entry]));
+  api.on('GET /api/generate-brief', brief({ notionId: 'p1', topic, minutes: 6, why: 'Runs through Autumn Leaves. Today: new keys C, G.', variation: 'Arpeggiate each chord in C, slowly.', isTechnique: true, part: 'technique' } as { topic: string }, [entry]));
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   // The title is in the player's key: concert E minor is C# minor on alto
   await expect(page.getByRole('heading', { level: 2 })).toContainText('C# minor');
   await expect(page.getByRole('list', { name: "Today's keys" }).getByRole('button').first()).toHaveText('C#'); // the tune's key first
+  // Keys the plan's words named before are left out: the coach shows today's, live
+  await expect(page.getByText('Runs through Autumn Leaves.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Arpeggiate each chord, slowly.')).toBeVisible();
   await expect(page.getByRole('tab')).toHaveCount(0); // no Notation or Sheet music beside it
   const coach = page.getByRole('region', { name: 'Pattern coach' });
   const metronome = page.getByRole('region', { name: 'Practice controls' });
@@ -108,6 +111,13 @@ test('pattern coach: one tempo with the metronome, one place to read the notes, 
   const { width } = page.viewportSize()!;
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   if (width >= 640) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  // Two columns from tablet size: every control left of the notes, and the stems in the text colour
+  const notes = (await coach.locator('svg:has(.vf-stave)').boundingBox())!;
+  for (const name of ['Score me', 'Hear it', 'Loop', 'Clean', 'Missed', 'Next key: C']) {
+    const b = (await coach.getByRole('button', { name }).boundingBox())!;
+    if (width >= 640) expect(b.x + b.width, name).toBeLessThanOrEqual(notes.x);
+  }
+  expect(await coach.locator('.vf-stem path').first().evaluate(el => getComputedStyle(el).stroke === getComputedStyle(document.body).color)).toBe(true);
   // On a laptop the Coach panel narrows the page: the notes are drawn again to fit
   if (width < 1024) return;
   await page.getByRole('button', { name: 'Coach', exact: true }).click();

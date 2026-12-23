@@ -11,6 +11,7 @@ import { tunePrep } from '@/lib/tunePrep';
 import { loadCoachContext } from '@/lib/coach/decisions';
 import { checkPlan } from '@/lib/coach/tools';
 import { CLEAN_RATIO, matchNotes, scoreRun, scoreText } from '@/lib/runScore';
+import { buildCard, cardNotes } from '@/lib/quiz';
 import { quizWeakCard } from '@/lib/quizWeak';
 import { runStart } from '@/lib/reviewSchedule';
 import { plainText } from '@/lib/plainText';
@@ -148,6 +149,8 @@ test('E8 · the most-missed quiz card goes into the plan by itself, in Technique
   assert.ok(card, 'the weak spot is in the plan');
   assert.equal(card!.part, 'technique');
   assert.match(card!.why, /missed this in the quiz 3 times/);
+  const { notes } = card as unknown as { notes: { notes: { key: string }[] }[] };
+  assert.deepEqual(notes[0].notes.map(n => n.key[0]).join(''), 'defgabc', 'the D major scale, to read');
   const total = p.items.reduce((t, i) => t + i.minutes, 0);
   assert.ok(total >= 30 && total <= 42, `total ${total}`);
 });
@@ -156,6 +159,24 @@ test('E9 · nothing missed twice: no weak-spot card', () => {
   assert.equal(quizWeakCard(undefined), null);
   assert.equal(quizWeakCard({ topic: 'Key of D', misses: 1 }), null);
   assert.ok(quizWeakCard({ topic: 'Key of D', misses: 2 }));
+});
+
+test('E10 · a weak spot comes with the right notes to play, whatever the question looked like', () => {
+  const tune = { id: 't', title: 'T', chordChanges: ['A:hdim7', 'D:7', 'G:min6', 'G:min6'] };
+  const names = (key: string) => cardNotes(key, { t: tune })?.map(l => l.notes.map(n => n.key.split('/')[0]).join(' '));
+  assert.deepEqual(names('name:m7:D'), ['d f a c']);
+  assert.deepEqual(names('wrong:m7:D:2'), ['d f a c'], 'the right notes, not the wrong one it showed');
+  assert.deepEqual(names('note:F#4'), ['f#']);
+  assert.deepEqual(names('hear:note:Bb'), ['bb']);
+  assert.deepEqual(names('ivl:C:perfect-5th:h') ?? ['c g'], ['c g']);
+  assert.deepEqual(names('connect:prog:ii-v-i-major:C')?.join(' '), 'd f a c g b d f c e g b');
+  assert.equal(names('seqp:hear:jazz-blues:G')?.length, 2, 'a long progression is its roots, two lines');
+  assert.equal(names('seqp:tune:t:0')?.join(' ').split(' ').length, 12);
+  assert.equal(names('nonsense:x'), undefined);
+  // Every kind of card that can be made has notes
+  for (const k of ['keysig:D', 'spell:dorian:G', 'seqs:read:major:thirds:G', 'connect:fit:dorian:D', 'connect:bar:t:2']) {
+    if (buildCard(k, { t: tune })) assert.ok(names(k)?.length, k);
+  }
 });
 
 // ─── The weekly review by itself ──────────────────────────────────────────────

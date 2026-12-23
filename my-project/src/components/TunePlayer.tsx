@@ -1152,9 +1152,9 @@ export default function TunePlayer({
       )}
 
         {/* 2. The video and its controls. They stay in view while a long chart scrolls. */}
-        <div className="flex min-w-0 flex-col gap-3 @2xl:sticky @2xl:top-4 @2xl:-m-1 @2xl:max-h-[calc(100dvh-var(--practice-bar-h,7rem)-2rem)] @2xl:self-start @2xl:overflow-y-auto @2xl:p-1 @2xl:[grid-area:player]">
+        <div className="flex min-w-0 flex-col gap-3 short:md:gap-2 @2xl:sticky @2xl:top-14 @2xl:-m-1 @2xl:max-h-[calc(100dvh-var(--practice-bar-h,7rem)-4rem)] @2xl:self-start @2xl:overflow-y-auto @2xl:p-1 @2xl:[grid-area:player]">
         <section aria-label="Video" className="flex min-w-0 shrink-0 flex-col gap-2">
-          <div ref={hostRef} className="aspect-video w-full shrink-0 overflow-hidden rounded-inset border border-border bg-muted" />
+          <div ref={hostRef} className="aspect-video w-full shrink-0 overflow-hidden rounded-inset border border-border bg-muted short:md:aspect-auto short:md:h-[200px]" />
         {skipNote && (
           <small className="text-muted-foreground">
             {skipNote}{' '}

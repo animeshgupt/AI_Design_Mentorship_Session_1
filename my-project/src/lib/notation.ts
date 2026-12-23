@@ -406,7 +406,18 @@ const MINOR_TITLE = /minor|dorian|phrygian|aeolian|locrian/;
 /** The concert key a tune's practice item names in its stored title, if it names one. */
 export const titleKey = (topic: string): string | undefined => TUNE_ITEM_TITLE.exec(topic)?.[1];
 
+// A title that is only a scale, arpeggio or II–V–I in a key ("Bb blues scale") gets its notes from that
+// key too, read as concert. Anything looser ("Blues licks in F") is left as you wrote it.
+const NOTES_TITLE =
+  /^([A-G][#b]?) ((?:[a-z0-9-]+ ){0,3}(?:scale|arpeggio|triad|dorian|phrygian|lydian|mixolydian|aeolian|locrian|II[–-]V[–-]I)(?:, (?:up|down|ascending|descending)[a-z ]*)?)$/i;
+
+const isMinorItem = (p: ParsedItem | null) =>
+  !!p && (p.quality === 'iiVI' ? !!p.modes && !p.modes.includes('major') : MINOR_QUALITIES.has(p.quality));
+
 function rekeyTitle(topic: string, rename: (root: string, minor: boolean) => string | null): string {
+  const plain = NOTES_TITLE.exec(topic);
+  const parsed = plain && parseTechniqueItem(topic);
+  if (parsed) return `${rename(plain[1], isMinorItem(parsed)) ?? plain[1]} ${plain[2]}`;
   const m = TUNE_ITEM_TITLE.exec(topic);
   if (!m) return topic;
   const rest = m[2].replace(/([A-G][#b]?)7/g, (all, root) => `${rename(root, false) ?? all.slice(0, -1)}7`);
@@ -526,8 +537,7 @@ export function generateNotation(parsed: ParsedItem): NotationData {
   // Transpose for the horn, then spell the written key the way a player would read it: on alto,
   // concert F# gives written Eb, not D# (which needs double sharps).
   const writtenPc = writtenPcFor(rootConcertPc);
-  const minorOnly = parsed.quality === 'iiVI' && !!parsed.modes && !parsed.modes.includes('major');
-  const preferred = (minorOnly || MINOR_QUALITIES.has(parsed.quality) ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
+  const preferred = (isMinorItem(parsed) ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
   const writtenLetterIndex = LETTERS.indexOf(preferred[0]);
   const writtenRoot = spellPitchClass(writtenLetterIndex, writtenPc);
 

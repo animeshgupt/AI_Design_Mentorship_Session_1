@@ -343,6 +343,9 @@ test('N1 · a tune item is titled in the written key, and an edited title goes b
     ['E minor II–V–I – Autumn Leaves', 'C# minor II–V–I – Autumn Leaves', 'F# minor II–V–I – Autumn Leaves'],
     ['G major II–V–I – Autumn Leaves', 'E major II–V–I – Autumn Leaves', 'A major II–V–I – Autumn Leaves'],
     ['E aeolian scale – Autumn Leaves', 'C# aeolian scale – Autumn Leaves', 'F# aeolian scale – Autumn Leaves'],
+    ['Bb blues scale', 'G blues scale', 'C blues scale'],
+    ['Gb major scale', 'Eb major scale', 'Ab major scale'],
+    ['E minor 7th arpeggio, up and down', 'C# minor 7th arpeggio, up and down', 'F# minor 7th arpeggio, up and down'],
     ['C dorian scale – Recordame', 'A dorian scale – Recordame', 'D dorian scale – Recordame'],
     ['D mixolydian scale (then G7, C7) – A Blues', 'B mixolydian scale (then E7, A7) – A Blues', 'E mixolydian scale (then A7, D7) – A Blues'],
   ];
@@ -355,7 +358,7 @@ test('N1 · a tune item is titled in the written key, and an edited title goes b
     }
   }
   // Anything else is left as you wrote it
-  for (const t of ['Blues licks in F', 'All major scales in 12 keys', 'C major scale', 'Guide tones (3rds and 7ths) through the changes – Autumn Leaves', 'Recap: Major, in 3rds, in D']) assert.equal(shownTitle(t), t);
+  for (const t of ['Blues licks in F', 'All major scales in 12 keys', 'Major · G', 'Guide tones (3rds and 7ths) through the changes – Autumn Leaves', 'Recap: Major, in 3rds, in D']) assert.equal(shownTitle(t), t);
 });
 
 test('N2 · aeolian, phrygian and lydian are written as themselves; a scale it does not know is not written', () => {
@@ -368,4 +371,17 @@ test('N2 · aeolian, phrygian and lydian are written as themselves; a scale it d
   assert.deepEqual(degrees('F lydian scale'), [0, 2, 4, 6, 7, 9, 11, 12]);
   assert.deepEqual(degrees('G mixolydian scale'), [0, 2, 4, 5, 7, 9, 10, 12]);
   assert.equal(parseTechniqueItem('F lydian dominant scale'), null);
+});
+
+test('N3 · a title that names only a scale agrees with the notes under it', () => {
+  for (const p of [ALTO, TENOR]) {
+    as(p, () => {
+      for (const root of CYCLE_4THS) {
+        for (const scale of ['blues scale', 'major scale', 'dorian scale', 'harmonic minor scale', 'lydian scale']) {
+          const written = generateNotation(parseTechniqueItem(`${root} ${scale}`)!).writtenLabel;
+          assert.equal(shownTitle(`${root} ${scale}`).split(' ')[0], written.split(' ')[0], `${root} ${scale}`);
+        }
+      }
+    });
+  }
 });

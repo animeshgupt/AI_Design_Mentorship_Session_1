@@ -1,6 +1,7 @@
 // FLOWS.md › 3. Practice session: start today's plan, go through each item, rate it and log it.
 
 import { test, expect, practiseTwoMinutes } from './support/test';
+import { logEntry } from './support/fixtures';
 import type { Page } from '@playwright/test';
 
 /** Go through every item, two minutes on each. */
@@ -180,3 +181,45 @@ test("a card holding several keys: step through them, and it's logged as one pla
 function sampleBriefWith(log: unknown[], item: object) {
   return { items: [item], totalMinutes: 6, weakestTopic: '', youtube: null, log, repeatWarning: false, coach: null, goalCheck: [] };
 }
+
+const sheetPage = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100"><rect width="800" height="1100" fill="white"/></svg>')}`;
+
+test('a quiz weak spot shows its notes, and an attached page fits the screen it is on @mobile', async ({ page, api }) => {
+  const teacher = logEntry('s1', 'Lesson etude', { source: 'Teacher', sheetMusicUrl: sheetPage });
+  api.on('GET /api/generate-brief', {
+    body: {
+      totalMinutes: 8, weakestTopic: '', youtube: null, repeatWarning: false, coach: null, goalCheck: [],
+      items: [
+        {
+          notionId: 'routine:quiz-weak:dm7', topic: 'Quiz weak spot: Name Dm7', minutes: 3, why: 'You missed this in the quiz 3 times.', isTechnique: true, routine: true, part: 'technique',
+          notes: [{ notes: ['d/4', 'f/4', 'a/4', 'c/5'].map(key => ({ key, accidental: 0 })) }],
+        },
+        { notionId: 's1', topic: 'Lesson etude', minutes: 5, why: 'From your lesson.', isTechnique: false, part: 'technique' },
+      ],
+      log: [teacher],
+    },
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.locator('.vf-stavenote')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Hear it' })).toBeVisible();
+
+  // The timer, the metronome and Done stay under a quarter of the screen
+  const { width, height } = page.viewportSize()!;
+  const bar = (await page.getByRole('region', { name: 'Practice controls' }).boundingBox())!;
+  expect(bar.height).toBeLessThan(height / 4);
+
+  await page.getByRole('button', { name: 'Done — Next item' }).click();
+  await page.getByRole('button', { name: 'Skip this item' }).click();
+  const box = (await page.getByRole('button', { name: 'Enlarge the sheet music' }).boundingBox())!;
+  if (width > height) {
+    await expect(page.getByAltText(/bottom half/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  } else {
+    const sheet = (await page.getByAltText('Sheet music excerpt for Lesson etude', { exact: true }).boundingBox())!;
+    expect(sheet.width).toBeGreaterThan(box.width - 4);
+    // Scrolled down the page, Coach and Exit session are still there
+    await page.evaluate(() => scrollTo(0, 100));
+    await expect(page.getByRole('button', { name: 'Exit session' })).toBeInViewport();
+  }
+});

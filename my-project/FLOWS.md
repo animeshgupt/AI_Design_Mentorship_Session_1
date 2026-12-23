@@ -124,8 +124,9 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Happy | Every item logged once to both places, with its rating | ✓ |
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
 | Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock", with two choices: skip, or keep practicing | ✓ |
-| Layout | Item number, Coach and Exit session on the top row, then the session strip. Wide: what to do and today's keys on the left, the notes with their controls on the right, on one screen. Narrow: stacked | ✓ |
-| Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows, on every card that opens the same tune | ✓ |
+| Layout | Item number, Coach and Exit session on the top row, then the session strip. Wide: what to do, today's keys and every control on the left, only the notes on the right, on one screen. The top row stays in view when a long item scrolls. On a phone they stack: the notes come before the explanation, and the timer and metronome share a row | ✓ |
+| Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows, on every card that opens the same tune. On a wide screen a tall page is two halves side by side, with nothing to scroll | ✓ |
+| Quiz weak spot | Shows the notes to play, with Hear it | ✓ |
 | Coach | Opens from the top of the session, beside Exit session; the bottom bar holds only practice controls | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
