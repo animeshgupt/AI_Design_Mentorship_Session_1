@@ -11,7 +11,7 @@ import AssignmentCoach from '@/components/AssignmentCoach';
 import MusicNotation from '@/components/MusicNotation';
 import Metronome from '@/components/Metronome';
 import PracticeModule, { PRACTICE_BAR_HEIGHT } from '@/components/PracticeModule';
-import ChatOverlay from '@/components/ChatOverlay';
+import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
@@ -254,15 +254,15 @@ export default function SessionPlayer({
     onComplete(nextActuals, changedTempos);
   }
 
-  /** Done: log this item's time and move on. `minutes` overrides the clock; null skips the item. */
-  function markDone(minutes?: number | null) {
-    if (minutes === undefined && elapsedSeconds < SHORT_SECONDS) {
+  /** Done: log this item's time and move on. Skipping moves on without logging it. */
+  function markDone({ skip = false } = {}) {
+    if (!skip && elapsedSeconds < SHORT_SECONDS) {
       pauseClock();
       setShortDone(true);
       return;
     }
-    if (minutes === null) delete actuals.current[current.notionId];
-    else actuals.current[current.notionId] = minutes ?? Math.max(1, Math.round(elapsedSeconds / 60));
+    if (skip) delete actuals.current[current.notionId];
+    else actuals.current[current.notionId] = Math.max(1, Math.round(elapsedSeconds / 60));
 
     if (currentIndex + 1 < sessionItems.length) {
       moveTo(currentIndex + 1);
@@ -318,7 +318,7 @@ export default function SessionPlayer({
   }
 
   // The practice bar's real height (it wraps to more rows on narrow phones) → a CSS variable used
-  // for the page's bottom padding and for lifting the Music Coach button above the bar on phones.
+  // for the page's bottom padding.
   const [minutes, seconds] = formatTimer(elapsedSeconds).split(':');
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -512,11 +512,12 @@ export default function SessionPlayer({
       </nav>
 
       <div className="min-w-0">
-        <div className="mb-4 flex items-center justify-between">
-          <Badge variant="outline">
+        <div className="mb-4 flex items-center gap-1">
+          <Badge variant="outline" className="mr-auto">
             Item {currentIndex + 1} of {sessionItems.length}
           </Badge>
-          <Button variant="ghost" size="sm" onClick={requestExit}>
+          <CoachToggle session />
+          <Button variant="ghost" onClick={requestExit} className="text-muted-foreground pointer-coarse:h-11">
             Exit session
           </Button>
         </div>
@@ -656,46 +657,37 @@ export default function SessionPlayer({
 
       {/* Practice bar — fixed to the bottom so the timer, metronome and Previous / Done are always in reach.
           Left: the two tools, each with its own play toggle. Right: navigation. Every piece is the same
-          height (PRACTICE_BAR_HEIGHT). Full width; the right padding leaves the
-          Music Coach button sitting inside the bar's right edge. */}
+          height (PRACTICE_BAR_HEIGHT). */}
       <div
         ref={barRef}
         role="region"
         aria-label="Practice controls"
         className="fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
       >
-        <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6 lg:pr-48">
+        <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6">
           {shortDone ? (
             // Done with almost nothing on the clock: the question takes the bar's place until it's
-            // answered. Keep practicing sits where Done was, so a double tap can't log anything.
+            // answered. Keep practicing sits where Done was, so a double tap can't skip anything.
             <>
               <div
                 ref={focusOnShow}
                 tabIndex={-1}
                 role="alert"
-                className="flex w-full items-center gap-3 outline-none md:min-h-20 md:pr-32 lg:w-auto lg:pr-0"
+                className="flex w-full items-center gap-3 outline-none md:w-auto"
               >
                 <TimerOff className="size-6 shrink-0 text-warning" aria-hidden />
-                <div>
-                  <p className="text-lg font-semibold">Only {formatTimer(elapsedSeconds)} on the clock</p>
-                  <p className="text-sm text-muted-foreground">Did the timer miss your practice?</p>
-                </div>
+                <p className="text-lg font-semibold">Only {formatTimer(elapsedSeconds)} on the clock</p>
               </div>
-              <div className="flex w-full flex-wrap gap-2 sm:flex-nowrap lg:ml-auto lg:w-auto">
-                <Button onClick={() => markDone(current.minutes)} className={cn(PRACTICE_BAR_HEIGHT, 'w-full sm:w-auto sm:flex-1 lg:flex-none')}>
-                  <Check aria-hidden />
-                  Log the planned {current.minutes} min
-                </Button>
-                <Button variant="outline" onClick={() => markDone(null)} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 lg:flex-none')}>
+              <div className="flex w-full gap-2 md:ml-auto md:w-auto">
+                <Button variant="outline" onClick={() => markDone({ skip: true })} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-5 md:flex-none')}>
                   Skip this item
                 </Button>
                 <Button
-                  variant="ghost"
                   onClick={() => {
                     setShortDone(false);
                     setRunStartedAt(Date.now());
                   }}
-                  className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 lg:flex-none')}
+                  className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-6 md:flex-none')}
                 >
                   Keep practicing
                 </Button>
@@ -783,7 +775,7 @@ export default function SessionPlayer({
         planTopics={sessionItems.map(i => i.topic)}
         onScreen={cardText(current, { index: currentIndex, of: sessionItems.length, seconds: elapsedSeconds, concertKey: playKey })}
         onApplyProposal={applyProposal}
-        aboveBar
+        inSession
       />
     </div>
   );

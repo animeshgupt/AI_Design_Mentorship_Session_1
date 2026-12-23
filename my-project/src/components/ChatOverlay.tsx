@@ -59,7 +59,7 @@ export function useCoachOpen(session = false): [boolean, (open: boolean | ((was:
   return [open, setOpen];
 }
 
-/** The Coach button for the top bar. */
+/** The Coach button for the top bar, and for the top of a session. */
 export function CoachToggle({ session = false, className }: { session?: boolean; className?: string }) {
   const [open, setOpen] = useCoachOpen(session);
   return (
@@ -85,7 +85,7 @@ export default function ChatOverlay({
   onScreen,
   onApplyProposal,
   title = 'Music Coach',
-  aboveBar = false,
+  inSession = false,
 }: {
   log: PracticeLogEntry[];
   plan: string;
@@ -93,15 +93,15 @@ export default function ChatOverlay({
   onScreen?: string;
   onApplyProposal?: (proposal: PlanProposal) => string | null;
   title?: string;
-  /** In a session: starts closed, and its launcher sits with the fixed practice bar. */
-  aboveBar?: boolean;
+  /** In a session: starts closed, and isn't remembered. Opened by <CoachToggle session />. */
+  inSession?: boolean;
 }) {
   // A session always starts with the coach closed
   useState(() => {
-    if (aboveBar) sessionOpen = false;
+    if (inSession) sessionOpen = false;
     return null;
   });
-  const [open, setOpen] = useCoachOpen(aboveBar);
+  const [open, setOpen] = useCoachOpen(inSession);
 
   // Make room for the panel on wide screens (main and fixed bars read --coach-w)
   useEffect(() => {
@@ -158,23 +158,9 @@ export default function ChatOverlay({
         </div>
         <div className="min-h-0 flex-1">
           {/* On the main screen only: the latest weekly review, above the first message */}
-          <ChatInterface log={log} plan={plan} planTopics={planTopics} onScreen={onScreen} onApplyProposal={onApplyProposal} intro={!aboveBar && <WeeklyReview />} />
+          <ChatInterface log={log} plan={plan} planTopics={planTopics} onScreen={onScreen} onApplyProposal={onApplyProposal} intro={!inSession && <WeeklyReview />} />
         </div>
       </aside>
-
-      {/* In a session there's no top bar: a small launcher opens it. Above the practice bar on phones;
-          from tablet size in the free space at the right of the bar's first row, off the music */}
-      {aboveBar && !open && (
-        <Button
-          onClick={() => setOpen(true)}
-          aria-expanded={false}
-          aria-controls="practice-chat"
-          className="fixed right-4 bottom-[calc(var(--practice-bar-h,11rem)+0.75rem)] z-40 h-11 gap-2 rounded-full px-4 shadow-lg md:bottom-[calc(var(--practice-bar-h,11rem)-4.625rem)] lg:right-6"
-        >
-          <MessageCircle className="size-4" aria-hidden />
-          Coach
-        </Button>
-      )}
     </>
   );
 }

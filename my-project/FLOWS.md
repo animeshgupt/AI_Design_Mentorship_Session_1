@@ -123,7 +123,8 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 |---|---|---|
 | Happy | Every item logged once to both places, with its rating | ✓ |
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
-| Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock": log the planned minutes, skip, or keep going | ✓ |
+| Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock", with two choices: skip, or keep practicing | ✓ |
+| Coach | Opens from the top of the session, beside Exit session; the bottom bar holds only practice controls | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
 | Refresh mid-session | Today offers "Resume · item 2 of 3", with Start over beside it | ✓ |

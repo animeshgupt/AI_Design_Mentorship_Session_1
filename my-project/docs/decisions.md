@@ -622,3 +622,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the blocked upload the timings were made for, or shift its timings to fit
 - Reason: the blocked one was the tune's only recording, so nothing played. The new one is the same orchestra's RCA recording, but 3 seconds shorter, over the limit for trusting the old timings
 - Implication: Play along uses approximate timing for Manteca. The snippet starts at 35 s, an estimate from the old timings (`melodyAt`)
+
+**Decision: The short-timer question offers only Skip and Keep practicing** (2026-12-23)
+- Alternative: keep "Log the planned N min" for a timer that missed your practice
+- Reason: Ani asked for just the two choices in the bottom bar
+- Implication: an item with under 30 seconds on the clock can't be logged; only time on the timer counts
+
+**Decision: In a session, Coach sits at the top beside Exit session** (2026-12-23)
+- Alternative: the floating button in the bottom bar
+- Reason: Ani asked for it. The bottom bar now holds only practice controls, and Coach is in the same corner as on the main screens
+- Implication: the button scrolls away with the top of the page on a long item, as Exit session does

@@ -684,3 +684,11 @@
 
 **Next step:**
 - Ani listens to it on localhost
+
+## 2026-12-23 — Simpler bottom bar in a session
+
+- Done with almost no time on the clock asks one thing: skip this item, or keep practicing
+- Coach moved from the bottom bar to the top of the session, beside Exit session
+
+**Next step:**
+- Ani tries it on localhost

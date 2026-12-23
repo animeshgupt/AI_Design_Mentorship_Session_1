@@ -1,14 +1,14 @@
 // FLOWS.md › 3. Practice session: start today's plan, go through each item, rate it and log it.
 
-import { test, expect } from './support/test';
+import { test, expect, practiseTwoMinutes } from './support/test';
 import type { Page } from '@playwright/test';
 
-/** Go through every item, logging the planned minutes (the timer only ran a second or two). */
+/** Go through every item, two minutes on each. */
 async function playThrough(page: Page, topics: string[]) {
   for (const [i, topic] of topics.entries()) {
     await expect(page.getByRole('heading', { name: topic, level: 2 })).toBeVisible();
+    await practiseTwoMinutes(page);
     await page.getByRole('button', { name: i === topics.length - 1 ? 'Done — Finish' : 'Done — Next' }).click();
-    await page.getByRole('button', { name: /Log the planned \d+ min/ }).click();
   }
 }
 
@@ -65,8 +65,8 @@ test('error: when saving fails you can retry, and only the failed part is sent a
 test('leaving mid-session asks before throwing work away', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
+  await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Next' }).click();
-  await page.getByRole('button', { name: /Log the planned \d+ min/ }).click();
   await page.getByRole('button', { name: 'Exit session' }).click();
   await expect(page.getByText(/You've practiced 1 of 3 items/)).toBeVisible();
 
@@ -83,10 +83,11 @@ test('Done with an empty clock: the question takes the place of the bottom bar @
   await page.getByRole('button', { name: 'Start session' }).click();
   const bar = page.getByRole('region', { name: 'Practice controls' });
   await bar.getByRole('button', { name: 'Done — Next' }).click();
-  await expect(bar.getByRole('alert')).toContainText('Did the timer miss your practice?');
+  await expect(bar.getByRole('alert')).toHaveText(/^Only 00:\d\d on the clock$/);
   await expect(bar.getByRole('button', { name: 'Done — Next' })).toHaveCount(0);
   await expect(bar.getByRole('button', { name: 'Start metronome' })).toHaveCount(0);
-  for (const name of [/Log the planned \d+ min/, 'Skip this item', 'Keep practicing']) {
+  await expect(bar.getByRole('button')).toHaveCount(2);
+  for (const name of ['Skip this item', 'Keep practicing']) {
     await bar.getByRole('button', { name }).click({ trial: true }); // on screen, nothing over it
   }
   // Keep practicing: the bar is back, on the same item
@@ -100,11 +101,27 @@ test('Done with an empty clock: the question takes the place of the bottom bar @
   await expect(bar.getByRole('button', { name: 'Done — Next' })).toBeVisible();
 });
 
+test('the coach opens from the top of the session, beside Exit session @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.getByText('Item 1 of 3')).toBeVisible();
+  const coach = page.getByRole('button', { name: 'Coach', exact: true });
+  await expect(coach).toHaveCount(1);
+  const [a, b] = [(await coach.boundingBox())!, (await page.getByRole('button', { name: 'Exit session' }).boundingBox())!];
+  expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(2);
+  expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+  await coach.click();
+  const panel = page.getByRole('complementary', { name: 'Music Coach' });
+  await expect(panel.getByRole('button', { name: 'Close the coach' })).toBeInViewport();
+  await panel.getByRole('button', { name: 'Close the coach' }).click();
+  await expect(coach).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('a refresh mid-session offers to resume where you were', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
+  await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Next' }).click();
-  await page.getByRole('button', { name: /Log the planned \d+ min/ }).click();
   await expect(page.getByText('Item 2 of 3')).toBeVisible();
   await page.reload();
   const resume = page.getByRole('button', { name: 'Resume · item 2 of 3' });
@@ -121,8 +138,7 @@ test('keyboard only: start and move through the session without a mouse', async 
   await expect(page.getByText('Item 1 of 3')).toBeVisible();
   await page.getByRole('button', { name: 'Done — Next' }).focus();
   await page.keyboard.press('Enter');
-  const logPlanned = page.getByRole('button', { name: /Log the planned \d+ min/ });
-  await logPlanned.focus();
+  await page.getByRole('button', { name: 'Skip this item' }).focus();
   await page.keyboard.press('Space');
   await expect(page.getByText('Item 2 of 3')).toBeVisible();
 });
@@ -146,8 +162,8 @@ test("a card holding several keys: step through them, and it's logged as one pla
   await expect(page.getByText('key 1 of 3')).toBeVisible();
   await page.getByRole('button', { name: 'Next key' }).click();
   await expect(page.getByText('key 2 of 3')).toBeVisible();
+  await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Finish' }).click();
-  await page.getByRole('button', { name: /Log the planned \d+ min/ }).click();
   await rateAll(page, [set.topic]);
   await page.getByRole('button', { name: 'Log session' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
