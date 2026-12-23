@@ -21,8 +21,9 @@ import type { Tune } from '@/lib/tunes';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionBar, { type SessionBarState } from '@/components/SessionBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import TimeBar from '@/components/TimeBar';
 import SessionTimeline, { CARD_ROW, ROW_CARD } from '@/components/SessionTimeline';
-import { groupByPart, PART_LABEL, partColor, type SessionPart } from '@/lib/sessionParts';
+import { type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
 import PlanLoader from '@/components/PlanLoader';
 import { CoachDecisions, WeeklyReviewToday, type CoachDecisionView } from '@/components/CoachNotes';
@@ -675,30 +676,7 @@ function PracticeAppInner({ person }: { person: Person }) {
             </div>
           </div>
 
-          {/* Time split by the session's four parts (warm-up, technique, new material, fun):
-              one segment per item, coloured by part. The names and minutes are on the cards below */}
-          <ol className="flex w-full gap-2" aria-label="Time by part">
-            {groupByPart(brief.items).map((g, gi) => {
-              const minutes = g.items.reduce((sum, { item }) => sum + item.minutes, 0);
-              return (
-                <li key={`${g.part}-${gi}`} className="flex min-w-0 flex-col gap-1.5" style={{ flexGrow: minutes, flexBasis: 0 }}>
-                  <span className="flex h-2 gap-0.5" aria-hidden>
-                    {g.items.map(({ item }) => (
-                      <span
-                        key={item.notionId}
-                        title={`${item.topic} · ${item.minutes} min`}
-                        className="h-full rounded-full"
-                        style={{ flexGrow: item.minutes, background: partColor(g.part) }}
-                      />
-                    ))}
-                  </span>
-                  <span className="sr-only">
-                    {PART_LABEL[g.part]} {minutes} min
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <TimeBar items={brief.items} />
 
           {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}
 
