@@ -58,7 +58,7 @@ test('tunes: the open tune stays in view while the grid scrolls', async ({ page,
 
 // A stand-in for YouTube's player script. window.__yt lists the players made; setting `time` moves
 // the playhead, and a video id in `blocked` refuses to play here (error 150), as some really do.
-async function fakeYouTube(page: Page, blocked: string[] | 'all' = []) {
+async function fakeYouTube(page: Page, blocked: string[] | 'all' = [], { code = 150, autoplay = true } = {}) {
   await page.route('https://www.youtube.com/iframe_api', route =>
     route.fulfill({
       contentType: 'text/javascript',
@@ -70,9 +70,9 @@ async function fakeYouTube(page: Page, blocked: string[] | 'all' = []) {
             this.id = opts.videoId; this.start = opts.playerVars.start; this.time = this.start; this.state = -1;
             window.__yt.push(this);
             const bad = blocked === 'all' || blocked.includes(this.id);
-            setTimeout(() => (bad ? opts.events.onError({ data: 150 }) : opts.events.onReady()), 0);
+            setTimeout(() => (bad ? opts.events.onError({ data: ${code} }) : opts.events.onReady()), 0);
           }
-          playVideo() { this.state = 1; }
+          playVideo() { if (${autoplay}) this.state = 1; }
           getPlayerState() { return this.state; }
           getCurrentTime() { return this.time; }
           destroy() { this.state = 'destroyed'; }
@@ -137,6 +137,29 @@ test('tunes: a recording that will not play here is skipped, and says so when no
   await expect(detailOf(page).getByRole('alert')).toContainText('only play on YouTube');
   expect((await players(page)).map(p => p.id).sort()).toEqual(airegin.recordings.map(r => r.youtubeId).sort());
   await expect(play).toBeVisible();
+});
+
+test('tunes: when the browser stops the video from starting, it says to press play on it', async ({ page, api }) => {
+  await fakeYouTube(page, [], { autoplay: false });
+  api.on(`GET /api/tunes/timings/${coverVideo}`, { body: timings });
+  await page.goto('/?view=tunes&tune=airegin');
+  await detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' }).click();
+  const hint = detailOf(page).getByText('Press play on the video');
+  await expect(hint).toBeVisible();
+  // Pressed on the video: it plays, and still ends by itself
+  await page.evaluate(() => ((window as unknown as { __yt: FakePlayer[] }).__yt[0].state = 1));
+  await expect(hint).toBeHidden();
+  await page.evaluate(() => ((window as unknown as { __yt: FakePlayer[] }).__yt[0].time = 35));
+  await expect(detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' })).toBeVisible();
+});
+
+test('tunes: any other YouTube error is shown, and the video is not remembered as failed', async ({ page, api }) => {
+  await fakeYouTube(page, 'all', { code: 153 });
+  for (const r of airegin.recordings) api.on(`GET /api/tunes/timings/${r.youtubeId}`, { body: timings });
+  await page.goto('/?view=tunes&tune=airegin');
+  await detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' }).click();
+  await expect(detailOf(page).getByRole('alert')).toContainText('error 153');
+  expect(await page.evaluate(() => localStorage.getItem('jazz-coach:unplayable-videos'))).toBeNull();
 });
 
 test('tunes: a tune with no recordings has no Play', async ({ page, api }) => {

@@ -11,14 +11,20 @@ import type { Tune } from '@/lib/tunes';
 import { loadYouTubeApi, markUnplayable, playableOrder, UNPLAYABLE_CODES, type YTPlayer } from '@/lib/youtubePlayer';
 
 const LOAD_TIMEOUT_MS = 12_000;
+// Ready but still silent after this long: the browser wants a press on the video itself
+const START_TIMEOUT_MS = 5_000;
 
 export default function TuneSnippet({ tune, children }: { tune: Tune; children: React.ReactNode }) {
   // The recordings to try, best first, and the one playing now; null while the cover shows
   const [run, setRun] = useState<{ order: number[]; pos: number } | null>(null);
   const [error, setError] = useState('');
+  const [blocked, setBlocked] = useState(false); // the video shows, but the browser didn't let it start
   const hostRef = useRef<HTMLDivElement>(null);
 
   const rec = run ? tune.recordings[run.order[run.pos]] : undefined;
+  // Not `rec` itself: the tunes can reload, and a new copy of the same recording would restart the video
+  const id = rec?.youtubeId;
+  const annotated = !!rec?.annotated;
 
   function play() {
     // The recording the cover belongs to first, so you hear the album you see
@@ -31,13 +37,13 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
   }
 
   useEffect(() => {
-    if (!rec || !hostRef.current) return;
-    const id = rec.youtubeId;
+    if (!id || !hostRef.current) return;
     let cancelled = false;
     let player: YTPlayer | null = null;
     let poll: ReturnType<typeof setInterval> | undefined;
     const mount = document.createElement('div');
     hostRef.current.replaceChildren(mount);
+    setBlocked(false);
 
     const giveUp = (message: string) => {
       setError(message);
@@ -46,7 +52,7 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
     const timeout = setTimeout(() => giveUp("YouTube didn't load. Check your connection and try again."), LOAD_TIMEOUT_MS);
 
     // A recording without timings, or timings that fail to load, plays from its start
-    const start = rec.annotated
+    const start = annotated
       ? fetch(`/api/tunes/timings/${id}`)
           .then(r => (r.ok ? r.json() : null))
           .then(snippetStart)
@@ -65,17 +71,30 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
             if (cancelled) return;
             clearTimeout(timeout);
             player?.playVideo();
+            const readyAt = Date.now();
+            let started = false;
             poll = setInterval(() => {
               const state = player?.getPlayerState();
+              if (state === 1 && !started) {
+                started = true;
+                setBlocked(false);
+              }
+              // Still silent, and not loading (3): the block wasn't reported
+              if (!started && state !== 3 && Date.now() - readyAt >= START_TIMEOUT_MS) setBlocked(true);
               if (state === 0 || (state === 1 && player!.getCurrentTime() >= from + SNIPPET_SECONDS)) setRun(null);
             }, 250);
           },
-          // Won't play on other sites (or is gone): try the next recording
+          onAutoplayBlocked: () => {
+            if (!cancelled) setBlocked(true);
+          },
+          // Try the next recording. Only a video that's gone or YouTube-only is remembered as failed
           onError: e => {
-            if (cancelled || !UNPLAYABLE_CODES.has(e.data)) return;
-            markUnplayable(id);
+            if (cancelled) return;
+            const unplayable = UNPLAYABLE_CODES.has(e.data);
+            if (unplayable) markUnplayable(id);
             if (run && run.pos + 1 < run.order.length) setRun({ ...run, pos: run.pos + 1 });
-            else giveUp("This tune's recordings only play on YouTube. Use the links under Recordings.");
+            else if (unplayable) giveUp("This tune's recordings only play on YouTube. Use the links under Recordings.");
+            else giveUp(`YouTube couldn't play this tune (error ${e.data}).`);
           },
         },
       });
@@ -86,7 +105,7 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
       clearInterval(poll);
       player?.destroy();
     };
-  }, [rec, run]);
+  }, [id, annotated, run]);
 
   return (
     // Phones: the cover fills the sheet, but never so tall that Play is off the screen
@@ -104,6 +123,11 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
           {rec ? <Square aria-hidden /> : <Play aria-hidden />}
           {rec ? 'Stop' : 'Play'}
         </Button>
+      )}
+      {rec && blocked && (
+        <p role="status" className="text-center text-sm text-muted-foreground">
+          Press play on the video to hear it.
+        </p>
       )}
       {error && (
         <p role="alert" className="text-center text-sm text-destructive">

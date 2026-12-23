@@ -649,3 +649,12 @@
 
 **Next step:**
 - Ani looks at it on localhost
+
+## 2026-12-23 — Snippets that don't start
+
+- All 376 recordings checked in YouTube's player; Manteca is the only tune with nothing playable
+- A snippet the browser won't start now says to press play on the video; other YouTube errors are shown
+- Not reproduced: Ani's failures on Autumn Leaves and Blues for Alice, whose videos play on Ani's Mac in the Claude app's browser
+
+**Next step:**
+- Ani tries both tunes on localhost

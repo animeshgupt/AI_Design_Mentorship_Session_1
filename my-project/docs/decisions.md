@@ -576,3 +576,9 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani asked for even padding and a subtle glow that bleeds out from the bar
 - Implication: colour alone marks the parts; the cards below still name them. 4px between segments, 20px around the bar. The glow is a blurred copy of the bar, so it takes each segment's own colour
 - Follow-up (2026-12-23): Ani asked for the glow to be very subtle, so it's at 25% in light mode and 35% in dark
+
+**Decision: A snippet that can't start by itself says to press play on the video** (2026-12-23)
+- Alternative: start it muted, or start another recording
+- Reason: some tunes looked broken. Browsers (Safari above all) can refuse sound that a page starts; the video then sat silent with no explanation
+- Implication: a line appears when YouTube reports the block, or 5 seconds after the video is ready but neither playing nor loading. Errors outside the known list (e.g. 153) also move on to the next recording and are shown, no longer ignored
+- Checked 2026-12-23 in YouTube's player: 325 of 376 recordings play outside YouTube, 51 don't (error 150); only Manteca has none that does

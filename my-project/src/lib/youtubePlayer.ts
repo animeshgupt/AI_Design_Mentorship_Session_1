@@ -20,7 +20,7 @@ type YTNamespace = {
       width?: string;
       height?: string;
       playerVars?: Record<string, number | string>;
-      events?: { onReady?: () => void; onError?: (e: { data: number }) => void };
+      events?: { onReady?: () => void; onError?: (e: { data: number }) => void; onAutoplayBlocked?: () => void };
     }
   ) => YTPlayer;
 };
