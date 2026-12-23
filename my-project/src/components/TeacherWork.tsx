@@ -226,6 +226,7 @@ export function DraftCard({
             key={label}
             aria-pressed={teacher === v}
             onClick={() => onChange({ ...card, teacher: v })}
+            className="shrink px-2.5 whitespace-normal" // the chat is narrow: wrap rather than run past the card
           >
             {label}
           </Segment>
@@ -358,7 +359,7 @@ function DraftReview({
                     minutesPerKey: v === 'all' ? Math.max(1, Math.min(draft.minutesPerKey, Math.floor(MAX_BLOCK_MINUTES / draft.keys.length))) : draft.minutesPerKey,
                   })
                 }
-              className="shrink py-1 whitespace-normal"
+                className="shrink px-2.5 py-1 whitespace-normal"
               >
                 {label}
               </Segment>
