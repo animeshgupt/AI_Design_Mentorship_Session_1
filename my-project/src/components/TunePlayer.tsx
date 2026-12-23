@@ -773,7 +773,7 @@ export default function TunePlayer({
 
   // The sheet the app writes: the whole form, in this recording's key and with its changes, and with
   // the melody once you've had it written out from your own file
-  const heard = useHeardMelody({ on: !!sheet && !ownSheet, youtubeId: recording?.youtubeId, timing: syncedTiming, from: chorusStart, formBars });
+  const heard = useHeardMelody({ on: !!sheet && !ownSheet, tuneId, youtubeId: recording?.youtubeId, timing: syncedTiming, from: chorusStart, formBars });
   const written = useMemo(() => {
     if (!tune) return null;
     if (!syncedTiming) return leadSheet(tune, null);
@@ -931,6 +931,7 @@ export default function TunePlayer({
           <>
             {heard.button}
             {addSheet}
+            {heard.problem}
           </>
         }
       />

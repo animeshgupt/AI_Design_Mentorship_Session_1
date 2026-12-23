@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ExternalLink, Plus, Trash2, Undo2 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import type { Fixing } from '@/components/useHeardMelody';
 import { licensedSheetUrl, type LeadSheetData, type SheetBar, type SheetNote } from '@/lib/leadSheet';
 import type { Fix } from '@/lib/heardMelody';
 import type { FormPart } from '@/lib/tuneStage';
@@ -225,6 +226,46 @@ const FIXES: { fix: Fix; name: string; icon: typeof ArrowUp }[] = [
   { fix: 'remove', name: 'Remove', icon: Trash2 },
 ];
 
+function DeleteMelody({ remove }: { remove: () => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={next => {
+        setOpen(next);
+        setState('idle');
+      }}
+    >
+      <DialogTrigger data-slot="button" className={cn(buttonVariants({ variant: 'outline' }), 'ml-auto')}>Delete melody</DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Delete this melody?</DialogTitle>
+          <DialogDescription>Your fixes go too. To get it back you&apos;d write it out again from the audio file.</DialogDescription>
+        </DialogHeader>
+        {state === 'failed' && (
+          <p role="alert" className="text-sm text-destructive">
+            Couldn&apos;t delete it. Try again.
+          </p>
+        )}
+        <DialogFooter>
+          <DialogClose data-slot="button" className={buttonVariants({ variant: 'ghost' })}>Cancel</DialogClose>
+          <Button
+            variant="destructive"
+            disabled={state === 'busy'}
+            onClick={async () => {
+              setState('busy');
+              if (!(await remove())) setState('failed'); // done: the sheet goes back, and this with it
+            }}
+          >
+            {state === 'busy' ? 'Deleting…' : 'Delete'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function LeadSheet({
   tune,
   sheet,
@@ -238,13 +279,13 @@ export default function LeadSheet({
   parts: FormPart[];
   currentBar: number | null; // the bar of the form the recording is on
   action?: ReactNode;
-  /** For notes heard on your recording: change one (the answer is the note to go on with), or undo. */
-  fixing?: { change: (of: number, fix: Fix) => number | null; undo?: () => void };
+  /** For notes heard on your recording. */
+  fixing?: Fixing;
 }) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const name = { melody: 'Melody', heard: 'Melody', guides: 'Guide-tone line' }[sheet.kind];
-  const about = { melody: `${sheet.composer}, ${sheet.year}`, heard: 'from your recording, not saved', guides: '' }[sheet.kind];
+  const about = { melody: `${sheet.composer}, ${sheet.year}`, heard: 'from your recording', guides: '' }[sheet.kind];
   const picking = fixing && open ? { picked, pick: setPicked } : undefined;
   const staves = (
     <Staves sheet={sheet} parts={parts} currentBar={currentBar} picking={picking} label={`${name} and chords for ${tune.title}${sheet.key ? ` in ${sheet.key}` : ''}`} />
@@ -301,6 +342,7 @@ export default function LeadSheet({
             <Undo2 aria-hidden />
           </Button>
           {picked === null && <span className="ml-2 text-sm text-muted-foreground">Tap a note</span>}
+          <DeleteMelody remove={fixing.remove} />
         </div>
       )}
       {picking ? (

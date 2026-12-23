@@ -155,6 +155,7 @@ test.describe('API without signing in', () => {
     ['GET', '/api/quiz'],
     ['GET', '/api/assignments'],
     ['GET', '/api/tunes'],
+    ['GET', '/api/tunes/melody'],
     ['GET', '/api/files/SheetMusic/someone/photo.png'],
     ['POST', '/api/session-log'],
     ['POST', '/api/inventory'],

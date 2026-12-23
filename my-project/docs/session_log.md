@@ -712,5 +712,10 @@
 - Every button uses the same four looks and three heights; picked keys, ratings, switches and steps share one "on" look
 - Tabs and switchers, and the plus/minus steppers, are each one shared component
 
+## 2026-12-23 — Written-out melodies are saved
+
+- Each melody and every fix is kept per recording and chorus; Delete melody goes back to the guide tones
+- New table `tune_melodies`, already in the live database and the test copy
+
 **Next step:**
 - Ani tries it on localhost

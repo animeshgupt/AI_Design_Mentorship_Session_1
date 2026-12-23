@@ -703,3 +703,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: fix the odd ones screen by screen
 - Reason: Ani asked for a consistent treatment. Second actions were grey in some places and outlined in others, and grey also meant "on". A picked key was black, blue, tinted or grey depending on the screen, and heights ran from 26 to 56 px
 - Implication: four looks (blue, outlined, quiet, red) in three heights, one blue tint for "on", a green check for "done". The grey `secondary` look and the `xs` size are gone. This replaces "a mode that is on is grey" and the solid blue for a learned part in the tune player. The rules are in `button.tsx`; `Segmented` and `Stepper` replace the hand-made copies
+
+**Decision: Melodies you write out are saved** (2026-12-23)
+- Alternative: keep them only until a refresh (the first version)
+- Reason: Ani said yes to storing them, since fixing the notes takes work
+- Implication: new table `tune_melodies` (`20261227_tune_melodies.sql`), one row per person, recording and chorus, visible only to that person. Notes only, never the audio. Every fix saves at once. A saved melody also shows, and can be fixed, on the live site and iPad, where writing one out isn't available
