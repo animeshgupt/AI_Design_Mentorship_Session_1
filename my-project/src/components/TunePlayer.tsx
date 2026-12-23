@@ -23,6 +23,7 @@ import { writtenChord } from '@/lib/chords';
 import { readableLabel, writtenKey, type Tune } from '@/lib/tunes';
 import { formParts, type FormPart } from '@/lib/tuneStage';
 import { writtenKeyName } from '@/lib/notation';
+import { leadSheet } from '@/lib/leadSheet';
 import {
   chordTools,
   chordsOfBars,
@@ -48,6 +49,7 @@ import {
 } from '@/lib/tuneLadder';
 import { usePracticeData } from '@/components/PracticeData';
 import { CoachSuggestion, useAfterRung } from '@/components/CoachNotes';
+import LeadSheet from '@/components/LeadSheet';
 import RunFeedback from '@/components/RunFeedback';
 import { usePatternAudio } from '@/components/usePatternAudio';
 import { useScoredRun } from '@/components/useScoredRun';
@@ -125,6 +127,8 @@ export default function TunePlayer({
   tuneId,
   startStep,
   sheet,
+  ownSheet = false,
+  addSheet,
 }: {
   tuneId: string;
   itemId?: string;
@@ -132,6 +136,10 @@ export default function TunePlayer({
   startStep?: { rung: string; part: Span | null };
   /** The sheet music, shown where the chart goes. Everything else stays put, and keeps playing. */
   sheet?: ReactNode;
+  /** `sheet` holds a page you attached. Without one the app writes the sheet, to match the recording. */
+  ownSheet?: boolean;
+  /** The button that attaches your own page instead. */
+  addSheet?: ReactNode;
 }) {
   const coachTip = useAfterRung();
   const [tune, setTune] = useState<Tune | null>(null);
@@ -760,6 +768,17 @@ export default function TunePlayer({
     return out;
   }, [tune, part, timing, recBarOf]);
 
+  // The sheet the app writes: the whole form, in this recording's key and with its changes
+  const written = useMemo(() => {
+    if (!tune) return null;
+    if (!syncedTiming) return leadSheet(tune, null);
+    const from = syncedTiming.sections[chorus]?.bar ?? 0;
+    const recorded = Array.from({ length: formBars }, (_, i) => syncedTiming.chords[from + i] ?? '');
+    // A chorus that opens on "the last chord carries on" needs that chord named
+    for (let i = from - 1; i >= 0 && !recorded[0]; i--) recorded[0] = syncedTiming.chords[i]?.split(' ').at(-1) ?? '';
+    return leadSheet(tune, recorded, syncedTiming.beatsPerBar);
+  }, [tune, syncedTiming, chorus, formBars]);
+
   // Roots, a guide-tone line and arpeggios for the chart's chords, in order
   const chartTools = useMemo(() => {
     const flat = chartBars.flatMap(b => (b.continued ? [] : b.chords));
@@ -893,7 +912,15 @@ export default function TunePlayer({
         {loadError && sheet}
       </div>
     );
-  if (!recording?.youtubeId) return <p className="text-sm text-muted-foreground">No recording for this tune yet.</p>;
+  const sheetShown =
+    sheet && written && !ownSheet ? <LeadSheet tune={tune} sheet={written} parts={parts} currentBar={currentFormBar} action={addSheet} /> : sheet;
+  if (!recording?.youtubeId)
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-muted-foreground">No recording for this tune yet.</p>
+        {sheetShown}
+      </div>
+    );
 
   const dragRange = drag && { startBar: Math.min(drag.from, drag.to), endBar: Math.max(drag.from, drag.to) };
   // The bars that play: what you're dragging, else the two bars picked on the chart, else the part
@@ -1448,7 +1475,7 @@ export default function TunePlayer({
         {sheet ? (
           // On a phone it comes first, right under the tab you tapped
           <section aria-label="Sheet music" className="order-first flex min-w-0 flex-col @2xl:order-none @2xl:[grid-area:chart]">
-            {sheet}
+            {sheetShown}
           </section>
         ) : !hasChart ? (
           <p className="text-sm text-muted-foreground @2xl:[grid-area:chart]">

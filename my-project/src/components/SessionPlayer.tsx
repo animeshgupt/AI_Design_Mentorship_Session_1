@@ -163,12 +163,14 @@ export default function SessionPlayer({
   }
   const currentEntry = log.find(e => e.id === current.notionId);
   // Items added from the chat don't carry their sheet, so look on the practice item too
-  const currentSheetUrl = sheetUrls[current.notionId] || currentEntry?.sheetMusicUrl;
+  const itemSheetUrl = sheetUrls[current.notionId] || currentEntry?.sheetMusicUrl;
   // Only a teacher's item or a song you added takes sheet music; one that's already there always shows
   const canAddSheet = canAttachSheet(library?.find(e => e.id === current.notionId) ?? currentEntry);
   // A tune item (added from Tunes, or the starter's suggested tune) gets the tune tools
   // A tune item, a starter tune, or another goal's recap card opens the tune player
   const currentTuneId = playerTuneId(current, currentEntry);
+  // A page you attached to a tune shows whichever card opens that tune
+  const currentSheetUrl = itemSheetUrl || (currentTuneId && (library ?? log).find(e => e.tune === currentTuneId && e.sheetMusicUrl)?.sheetMusicUrl) || undefined;
   // A tune's first look only asks you to listen: a recording, not the whole ladder
   const listenTuneId = listenTuneIdOf(current);
 
@@ -358,7 +360,8 @@ export default function SessionPlayer({
     // Not beside the pattern coach: it writes out the same item, with the sound and the scoring
     notationData && !coach && { value: 'notation', label: 'Notation', icon: <Music aria-hidden /> },
     embedUrl && { value: 'video', label: 'Video', icon: <Video aria-hidden /> },
-    (currentSheetUrl || canAddSheet) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
+    // A tune always has one: yours, or the one the app writes to match the recording
+    (currentTuneId || currentSheetUrl || canAddSheet) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
   ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
   const defaultTab = listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
@@ -379,19 +382,38 @@ export default function SessionPlayer({
       {uploading ? 'Uploading…' : 'Replace image'}
     </Button>
   );
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept="image/*"
+      className="hidden"
+      onChange={e => {
+        const file = e.target.files?.[0];
+        if (file) handleSheetMusicSelect(file);
+        e.target.value = '';
+      }}
+    />
+  );
+  const uploadFailed = uploadError && (
+    <p className="text-xs text-destructive" role="alert">
+      {uploadError}
+    </p>
+  );
+  // Beside the sheet the app writes: your own page takes its place
+  const addSheet = canAddSheet && (
+    <>
+      {fileInput}
+      <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+        <ImagePlus aria-hidden />
+        {uploading ? 'Uploading…' : 'Use my own'}
+      </Button>
+      {uploadFailed}
+    </>
+  );
   const sheetPanel = (
     <div className={cn('flex flex-col items-center gap-3', !onTune && AREA.music)}>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={e => {
-          const file = e.target.files?.[0];
-          if (file) handleSheetMusicSelect(file);
-          e.target.value = '';
-        }}
-      />
+      {fileInput}
       {onTune && (
         <div className="flex min-h-9 w-full items-center justify-between gap-3">
           <h3>Sheet music</h3>
@@ -421,6 +443,8 @@ export default function SessionPlayer({
           </Dialog>
           {!onTune && replaceSheet}
         </>
+      ) : !canAddSheet ? (
+        <p className="w-full text-sm text-muted-foreground">No sheet music for this one.</p>
       ) : (
         // Empty state: the one action says what goes here
         <div className={cn('flex w-full flex-col items-center justify-center gap-3 rounded-inset border border-dashed border-border px-4 py-8 text-center', onTune && 'min-h-52')}>
@@ -430,11 +454,7 @@ export default function SessionPlayer({
           </Button>
         </div>
       )}
-      {uploadError && (
-        <p className="text-xs text-destructive" role="alert">
-          {uploadError}
-        </p>
-      )}
+      {uploadFailed}
     </div>
   );
 
@@ -451,6 +471,8 @@ export default function SessionPlayer({
         itemId={current.notionId}
         startStep={current.tuneStep}
         sheet={sheetInTune ? sheetPanel : undefined}
+        ownSheet={!!currentSheetUrl}
+        addSheet={addSheet}
       />
     ),
     pattern: coach && (

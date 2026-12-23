@@ -662,3 +662,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the 12 keys easiest first for every item
 - Reason: the Autumn Leaves II–V–I started in C and G; the key the song uses (C# minor on alto) came near the end. Ani agreed
 - Implication: the tune's key leads until it's learned, then the others follow as before. Skill goals and other items are unchanged, and so is saved progress
+
+**Decision: Every tune gets sheet music written by the app, matched to the recording** (2026-12-23)
+- Alternative: fetch scans or fake-book pages from the web
+- Reason: Ani asked for the sheet closest to the recording. Most standards are still in copyright and friends will use the app, so only songs published in the US by 1930 show their melody (11 of 143, from OpenEWLD). The rest get the recording's chords with a guide-tone line, and a link to a licensed sheet
+- Implication: the sheet follows the chosen recording's key and chords. A page Ani attaches wins, on every card for that tune. Nothing new is stored: melodies live in `data/tunes/melodies.json`. Check a song's publication year before adding one

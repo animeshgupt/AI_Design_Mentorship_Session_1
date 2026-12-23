@@ -125,7 +125,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
 | Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock", with two choices: skip, or keep practicing | ✓ |
 | Layout | Item number, Coach and Exit session on the top row, then the session strip. Wide: what to do and today's keys on the left, the notes with their controls on the right, on one screen. Narrow: stacked | ✓ |
-| Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows | ✓ |
+| Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows, on every card that opens the same tune | ✓ |
 | Coach | Opens from the top of the session, beside Exit session; the bottom bar holds only practice controls | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
@@ -160,6 +160,7 @@ right, what you read: the step and the chart. On a phone they stack: step, video
 |---|---|---|
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Sheet music | Switching tabs moves nothing and the recording keeps playing; the sheet (or Add sheet music) takes the chart's place, and a tap enlarges it. Phone: the sheet comes right under the tabs | ✓ |
+| Sheet music, written by the app | A tune with no page attached opens a sheet in the recording's key, with its chords: the melody when the song is out of copyright, a guide-tone line and a Buy the melody link otherwise. The bar that's playing is marked; Use my own replaces it | ✓ |
 | Sizes | Every control is the same height, and no label is wider than its button | ✓ |
 | Larger video | The video grows, and stays larger after a refresh | ✓ |
 | Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
