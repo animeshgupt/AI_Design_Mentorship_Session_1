@@ -153,7 +153,8 @@ test('tunes: a recording that will not play here is skipped, and says so when no
   const play = detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' });
   await play.click();
   await expect(detailOf(page).getByRole('alert')).toContainText('only play on YouTube');
-  expect((await players(page)).map(p => p.id).sort()).toEqual(airegin.recordings.map(r => r.youtubeId).sort());
+  // Every recording was tried. Twice, if they had all failed before Play was pressed, because Play starts over
+  expect([...new Set((await players(page)).map(p => p.id))].sort()).toEqual(airegin.recordings.map(r => r.youtubeId).sort());
   await expect(play).toBeVisible();
 });
 
