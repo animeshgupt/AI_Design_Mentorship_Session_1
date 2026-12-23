@@ -5,7 +5,7 @@ type BarItem = { notionId: string; topic: string; minutes: number; isTechnique: 
 
 /** The session's time split: one segment per item, as wide as its minutes and coloured by part
  *  (warm-up, technique, new material, fun). Every gap is the same; colour alone marks the parts.
- *  A blurred copy underneath makes the soft glow, so each segment glows in its own colour. */
+ *  A blurred copy underneath makes a very faint glow, so each segment glows in its own colour. */
 export default function TimeBar({ items }: { items: BarItem[] }) {
   const segments = items.map(item => (
     <span
@@ -19,7 +19,7 @@ export default function TimeBar({ items }: { items: BarItem[] }) {
   return (
     // my-1 on top of the tile's own spacing: 20px above and below, the same as at the sides
     <div className="relative my-1">
-      <div className={cn(row, 'pointer-events-none absolute inset-0 opacity-60 blur-md dark:opacity-80')} aria-hidden>{segments}</div>
+      <div className={cn(row, 'pointer-events-none absolute inset-0 opacity-25 blur-md dark:opacity-35')} aria-hidden>{segments}</div>
       <div className={cn(row, 'relative')} aria-hidden>{segments}</div>
       <ol className="sr-only" aria-label="Time by part">
         {groupByPart(items).map((g, i) => (
