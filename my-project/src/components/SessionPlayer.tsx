@@ -17,7 +17,7 @@ import type { PlanProposal } from '@/lib/planProposal';
 import { applyPlanChange } from '@/lib/planChange';
 import { cardText } from '@/lib/chatContext';
 import { usePracticeData } from '@/components/PracticeData';
-import { AREA, ITEM_GRID, WIDE_GRID } from '@/components/itemLayout';
+import { AREA, ITEM_GRID, TABS_ROW, WIDE_GRID } from '@/components/itemLayout';
 import NotesToPlay from '@/components/NotesToPlay';
 import SheetPage from '@/components/SheetPage';
 import { shownTitle, type NotationLine } from '@/lib/notation';
@@ -378,9 +378,56 @@ export default function SessionPlayer({
   // The sheet music takes the chart's place inside the tune player, so the recording keeps playing
   const sheetInTune = onTune && activeTab === 'sheet';
 
+  // Notes sit beside the words from an upright iPad; a page or a video needs more width
+  const besideNotes = activeTab === 'pattern' || activeTab === 'notation';
   const drilling = activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment);
   // The warm-up and other cards with nothing to read or watch are just their words
   const hasMaterial = refTabs.length > 0;
+
+  // One card, many keys: step through them here instead of a card per key. They change the notes, so they sit right above them
+  const keyPicker = cardKeys.length > 1 && (
+    <div className={cn('flex gap-3', hasMaterial ? 'flex-wrap items-center gap-x-5' : 'flex-col items-center')}>
+      <div className="flex items-center gap-3">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Previous key"
+          disabled={keyIndex === 0}
+          onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
+          className="pointer-coarse:size-11">
+          <ChevronLeft aria-hidden />
+        </Button>
+        <p className="min-w-36 text-center text-lg" aria-live="polite">
+          <span className="font-semibold">{keyLabel(playKey ?? '')}</span>
+          <span className="text-muted-foreground"> · key {keyIndex + 1} of {cardKeys.length}</span>
+        </p>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Next key"
+          disabled={keyIndex >= cardKeys.length - 1}
+          onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
+          className="pointer-coarse:size-11">
+          <ChevronRight aria-hidden />
+        </Button>
+      </div>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Today's keys">
+        {cardKeys.map((k, i) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={i === keyIndex}
+            onClick={() => setKeyIndex(i)}
+            className={cn(
+              'min-w-9 rounded-control px-2 py-1 text-sm pointer-coarse:min-h-11',
+              i === keyIndex ? 'bg-foreground text-background' : i < keyIndex ? 'bg-secondary text-foreground' : 'text-muted-foreground'
+            )}>
+            {keyLabel(k)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   const replaceSheet = canAddSheet && (
     <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
@@ -390,7 +437,9 @@ export default function SessionPlayer({
   );
   const sheetPanel = (
     <>
-      <div className={cn('flex flex-col items-center gap-3', !onTune && AREA.wideMusic)}>
+      <div className={onTune ? 'flex flex-col items-center gap-3' : AREA.wideMusic}>
+        {!onTune && keyPicker}
+        {!onTune && currentSheetUrl && replaceSheet && <div className="-my-1 self-end">{replaceSheet}</div>}
         <input
           ref={fileInputRef}
           type="file"
@@ -445,7 +494,6 @@ export default function SessionPlayer({
           </p>
         )}
       </div>
-      {!onTune && currentSheetUrl && replaceSheet && <div className={cn(AREA.side, '-ml-2.5')}>{replaceSheet}</div>}
     </>
   );
 
@@ -479,14 +527,15 @@ export default function SessionPlayer({
     ),
     notation: notationData &&
       (current.assignment && playKey ? (
-        <AssignmentCoach key={`${current.notionId}:${playKey}`} card={current.assignment} concertKey={playKey} notation={notationData} bpm={drillBpm} setBpm={setDrillBpm} />
+        <AssignmentCoach key={current.notionId} keys={keyPicker} card={current.assignment} concertKey={playKey} notation={notationData} bpm={drillBpm} setBpm={setDrillBpm} />
       ) : (
-        <NotesToPlay key={current.notionId} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} />
+        <NotesToPlay key={current.notionId} keys={keyPicker} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} />
       )),
     video: embedUrl && (
-      <div className={cn('flex flex-col gap-2', AREA.wideMusic, VIDEO_FIT)}>
+      <div className={cn(AREA.wideMusic, VIDEO_FIT)}>
+        {keyPicker}
         {/* Guardrail (CLAUDE.md): the video is a candidate, not a confirmed match */}
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="self-center text-center text-xs text-muted-foreground">
           Suggested: check it matches <span className="font-medium">{shownTitle(current.topic)}</span>
         </p>
         <div className="aspect-video w-full overflow-hidden rounded-inset border border-border">
@@ -531,51 +580,6 @@ export default function SessionPlayer({
             {coach ? withoutKeys(current.variation) : current.variation}
           </p>
         )}
-      </div>
-    </div>
-  );
-
-  // One card, many keys: step through them here instead of a card per key
-  const keyPicker = cardKeys.length > 1 && (
-    <div className={cn('flex flex-col gap-3', hasMaterial ? AREA.keys : 'items-center')}>
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Previous key"
-          disabled={keyIndex === 0}
-          onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
-          className="pointer-coarse:size-11">
-          <ChevronLeft aria-hidden />
-        </Button>
-        <p className="min-w-36 text-center text-lg" aria-live="polite">
-          <span className="font-semibold">{keyLabel(playKey ?? '')}</span>
-          <span className="text-muted-foreground"> · key {keyIndex + 1} of {cardKeys.length}</span>
-        </p>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Next key"
-          disabled={keyIndex >= cardKeys.length - 1}
-          onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
-          className="pointer-coarse:size-11">
-          <ChevronRight aria-hidden />
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Today's keys">
-        {cardKeys.map((k, i) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={i === keyIndex}
-            onClick={() => setKeyIndex(i)}
-            className={cn(
-              'min-w-9 rounded-control px-2 py-1 text-sm pointer-coarse:min-h-11',
-              i === keyIndex ? 'bg-foreground text-background' : i < keyIndex ? 'bg-secondary text-foreground' : 'text-muted-foreground'
-            )}>
-            {keyLabel(k)}
-          </button>
-        ))}
       </div>
     </div>
   );
@@ -693,10 +697,9 @@ export default function SessionPlayer({
               key={current.notionId}
               value={activeTab ?? undefined}
               onValueChange={v => setOpenTab(String(v))}
-              className={activeTab === 'pattern' || activeTab === 'notation' ? ITEM_GRID : WIDE_GRID}>
+              className={cn(besideNotes ? ITEM_GRID : WIDE_GRID, refTabs.length > 1 ? TABS_ROW.shown : TABS_ROW.none)}>
               {header}
-              {refTabs.length > 1 && tabsList(cn(AREA.tabs, 'justify-self-start'))}
-              {keyPicker}
+              {refTabs.length > 1 && tabsList(besideNotes ? AREA.tabs : AREA.wideTabs)}
               {refTabs.map(t => (
                 <TabsContent key={t.value} value={t.value} className="contents">
                   {refPanels[t.value]}

@@ -163,6 +163,7 @@ test("a card holding several keys: step through them, and it's logged as one pla
   await expect(page.getByText('key 1 of 3')).toBeVisible();
   await page.getByRole('button', { name: 'Next key' }).click();
   await expect(page.getByText('key 2 of 3')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next key' })).toBeFocused(); // ready to step again
   await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Finish' }).click();
   await rateAll(page, [set.topic]);

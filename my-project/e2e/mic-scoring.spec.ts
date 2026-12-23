@@ -111,12 +111,16 @@ test('pattern coach: one tempo with the metronome, one place to read the notes, 
   const { width } = page.viewportSize()!;
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   if (width >= 640) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
-  // Two columns from tablet size: every control left of the notes, and the stems in the text colour
+  // Two columns from tablet size: the controls left of the notes, the keys right above them; the stems in the text colour
   const notes = (await coach.locator('svg:has(.vf-stave)').boundingBox())!;
-  for (const name of ['Score me', 'Hear it', 'Loop', 'Clean', 'Missed', 'Next key: C']) {
+  for (const name of ['Score me', 'Hear it', 'Loop', 'Clean', 'Missed']) {
     const b = (await coach.getByRole('button', { name }).boundingBox())!;
     if (width >= 640) expect(b.x + b.width, name).toBeLessThanOrEqual(notes.x);
   }
+  const next = (await coach.getByRole('button', { name: 'Next key: C' }).boundingBox())!;
+  expect(next.y + next.height).toBeLessThanOrEqual(notes.y);
+  expect(notes.y - next.y - next.height).toBeLessThan(40);
+  if (width >= 640) expect(next.x).toBeGreaterThanOrEqual(notes.x - 24);
   expect(await coach.locator('.vf-stem path').first().evaluate(el => getComputedStyle(el).stroke === getComputedStyle(document.body).color)).toBe(true);
   // On a laptop the Coach panel narrows the page: the notes are drawn again to fit
   if (width < 1024) return;

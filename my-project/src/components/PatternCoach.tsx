@@ -282,7 +282,7 @@ export default function PatternCoach({
 
   return (
     <section aria-label="Pattern coach" className="contents">
-      <div className={cn('flex flex-col gap-4 short:md:gap-2', AREA.keys)}>
+      <div className={cn('flex flex-col gap-4 short:md:gap-2', AREA.now)}>
         {finished && <GoalFinished finished={finished} onClose={() => setFinished(null)} />}
       {coachTip.suggestion && (
         <CoachSuggestion
@@ -295,7 +295,7 @@ export default function PatternCoach({
           onDismiss={coachTip.dismiss}
         />
       )}
-        {/* Where you are: recap or new key, the count, and today's keys */}
+        {/* Where you are: recap or new key, and the count */}
         <div className="flex flex-col gap-0.5">
           <h3>
             {pattern.name} <span className="font-normal text-muted-foreground">in {line.writtenKey}</span>
@@ -305,6 +305,10 @@ export default function PatternCoach({
             {!inDb && ' · saved on this device'}
           </small>
         </div>
+      </div>
+
+      <div className={AREA.music}>
+        {/* The keys change the notes, so they sit right above them */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <ol className="flex flex-wrap gap-1" aria-label="Today's keys">
             {keyNames.map((name, i) => (
@@ -361,9 +365,6 @@ export default function PatternCoach({
             </Button>
           )}
         </div>
-      </div>
-
-      <div className={AREA.music}>
         <MusicNotation data={line.notation} caption={false} roomy />
       </div>
 
