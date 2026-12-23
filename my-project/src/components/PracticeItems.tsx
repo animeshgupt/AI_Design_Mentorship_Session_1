@@ -85,7 +85,8 @@ function ItemForm({
     setError('');
     try {
       const fields = {
-        topic: storedTitle(form.topic),
+        // Only a title you changed is converted back; the rest is saved exactly as it was
+        topic: item && form.topic === shownTitle(item.topic) ? item.topic : storedTitle(form.topic),
         notes: form.notes,
         conceptId: form.conceptId || null,
         pattern: patterns.some(p => p.id === form.pattern) ? form.pattern : null,

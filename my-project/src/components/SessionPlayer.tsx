@@ -8,8 +8,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import AssignmentCoach from '@/components/AssignmentCoach';
-import MusicNotation from '@/components/MusicNotation';
-import Metronome from '@/components/Metronome';
+import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
 import PracticeModule, { PRACTICE_BAR_HEIGHT } from '@/components/PracticeModule';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
@@ -19,7 +18,9 @@ import { applyPlanChange } from '@/lib/planChange';
 import { cardText } from '@/lib/chatContext';
 import { usePracticeData } from '@/components/PracticeData';
 import { AREA, ITEM_GRID } from '@/components/itemLayout';
-import { shownTitle } from '@/lib/notation';
+import NotesToPlay from '@/components/NotesToPlay';
+import SheetPage from '@/components/SheetPage';
+import { shownTitle, type NotationLine } from '@/lib/notation';
 import TunePlayer from '@/components/TunePlayer';
 import TuneListen from '@/components/TuneListen';
 import PatternCoach from '@/components/PatternCoach';
@@ -53,6 +54,7 @@ type BriefItem = {
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
   drone?: string; // fun ending: a concert key to drone in while you improvise
   assignment?: AssignmentCard; // teacher's work: its notes in today's key
+  notes?: NotationLine[]; // a quiz weak spot: the notes to play, written pitch
 };
 
 function formatTimer(totalSeconds: number): string {
@@ -405,12 +407,12 @@ export default function SessionPlayer({
               aria-label="Enlarge the sheet music"
               className="block w-full cursor-zoom-in overflow-hidden rounded-inset border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={currentSheetUrl}
-                alt={`Sheet music excerpt for ${shownTitle(current.topic)}`}
-                className={cn('w-full', !onTune && 'max-h-[max(20rem,calc(100dvh-var(--practice-bar-h,7rem)-21rem))] object-contain @4xl:max-h-[max(20rem,calc(100dvh-var(--practice-bar-h,7rem)-17rem))]')}
-              />
+              {onTune ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={currentSheetUrl} alt={`Sheet music excerpt for ${shownTitle(current.topic)}`} className="w-full" />
+              ) : (
+                <SheetPage key={currentSheetUrl} src={currentSheetUrl} alt={`Sheet music excerpt for ${shownTitle(current.topic)}`} />
+              )}
             </DialogTrigger>
             {/* As wide as the screen, to read from the stand; a tall page scrolls */}
             <DialogContent className="max-h-dvh sm:max-h-[calc(100dvh-2rem)] sm:max-w-none">
@@ -470,9 +472,7 @@ export default function SessionPlayer({
       (current.assignment && playKey ? (
         <AssignmentCoach key={`${current.notionId}:${playKey}`} card={current.assignment} concertKey={playKey} notation={notationData} bpm={drillBpm} setBpm={setDrillBpm} />
       ) : (
-        <div className={AREA.music}>
-          <MusicNotation data={notationData} roomy />
-        </div>
+        <NotesToPlay key={current.notionId} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} />
       )),
     video: embedUrl && (
       <div className={cn('flex flex-col gap-2', AREA.music, VIDEO_FIT)}>
@@ -497,30 +497,32 @@ export default function SessionPlayer({
 
   // What to practice and why
   const header = (
-    <div className={cn('flex flex-col', onTune ? 'gap-0.5' : hasMaterial ? cn('gap-2', AREA.head) : 'mx-auto max-w-2xl items-center gap-2 py-4 text-center')}>
-      <h2 className={cn('text-2xl text-balance text-foreground', (onTune || !hasMaterial) && 'sm:text-4xl')}>
+    <div className={cn('flex flex-col', onTune ? 'gap-0.5 short:md:flex-row short:md:items-baseline short:md:gap-3' : hasMaterial ? 'contents' : 'mx-auto max-w-2xl items-center gap-2 py-4 text-center')}>
+      <h2 className={cn('text-2xl text-balance text-foreground', onTune ? 'sm:text-4xl short:md:text-2xl' : hasMaterial ? AREA.head : 'sm:text-4xl')}>
         {/* A II–V–I stays in one piece when the title wraps */}
         {shownTitle(current.topic).replace(/(?<=II)[–-]V[–-](?=I)/, m => `\u2060${m[0]}\u2060V\u2060${m[2]}\u2060`)}
       </h2>
-      <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
-      {!!current.assignment?.howTo.length && (
-        <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
-          {current.assignment.howTo.map((step, i) => (
-            <li key={i}>{step}</li>
-          ))}
-        </ol>
-      )}
-      {current.drone && (
-        <div className="mt-2">
-          <Drone key={current.notionId} concertKey={current.drone} />
-        </div>
-      )}
-      {current.isTechnique && current.variation && (
-        <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
-          <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {current.variation}
-        </p>
-      )}
+      <div className={cn('flex flex-col gap-2', !onTune && (hasMaterial ? AREA.text : 'items-center'))}>
+        <p className="max-w-xl text-base text-pretty text-foreground/80">{current.why}</p>
+        {!!current.assignment?.howTo.length && (
+          <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
+            {current.assignment.howTo.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ol>
+        )}
+        {current.drone && (
+          <div className="mt-2">
+            <Drone key={current.notionId} concertKey={current.drone} />
+          </div>
+        )}
+        {current.isTechnique && current.variation && (
+          <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
+            <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {current.variation}
+          </p>
+        )}
+      </div>
     </div>
   );
 
@@ -582,7 +584,7 @@ export default function SessionPlayer({
 
   return (
     // Bottom padding clears the fixed practice bar so no content is ever hidden behind it
-    <div className="flex flex-col gap-4 lg:-mt-4 lg:-mb-5 pb-[var(--practice-bar-h,13rem)]">
+    <div className="flex flex-col gap-4 short:md:gap-2 lg:-mt-4 lg:-mb-6 pb-[var(--practice-bar-h,13rem)]">
       <div className="-my-1 flex items-center gap-1">
         <Badge variant="outline" className="mr-auto">
           Item {currentIndex + 1} of {sessionItems.length}
@@ -650,7 +652,7 @@ export default function SessionPlayer({
           </div>
         )}
 
-        <div className={cn('@container rounded-surface border border-border bg-card px-4 py-5 sm:px-6', onTune && 'flex flex-col gap-5 sm:px-8')}>
+        <div className={cn('@container rounded-surface border border-border bg-card px-4 py-5 sm:px-6', onTune && 'flex flex-col gap-5 sm:px-8 short:md:gap-3 short:md:py-2')}>
           {onTune ? (
             <>
               {header}
@@ -659,8 +661,8 @@ export default function SessionPlayer({
                 key={current.notionId}
                 value={activeTab ?? undefined}
                 onValueChange={v => setOpenTab(String(v))}
-                className="flex w-full flex-col items-start gap-4">
-                {refTabs.length > 1 && tabsList('md:-mt-18 md:self-end')}
+                className="flex w-full flex-col items-start gap-4 short:md:gap-2">
+                {refTabs.length > 1 && tabsList('md:-mt-18 md:self-end short:md:-mt-13')}
                 {/* One panel for both tabs, so the player isn't restarted by switching */}
                 <TabsContent key="tune" value={sheetInTune ? 'sheet' : 'tune'} className="w-full">
                   {refPanels.tune}
@@ -709,7 +711,7 @@ export default function SessionPlayer({
         aria-label="Practice controls"
         className="fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
       >
-        <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6">
+        <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6">
           {shortDone ? (
             // Done with almost nothing on the clock: the question takes the bar's place until it's
             // answered. Keep practicing sits where Done was, so a double tap can't skip anything.
@@ -746,7 +748,7 @@ export default function SessionPlayer({
                 onToggle={toggleClock}
                 startLabel="Start timer"
                 stopLabel="Pause timer"
-                className="min-w-40 flex-1 sm:flex-none"
+                className="flex-auto sm:min-w-40 sm:flex-none"
                 footer={
                   // Progress along the bottom edge — fills toward this item's target time
                   <div
@@ -764,14 +766,14 @@ export default function SessionPlayer({
                   </div>
                 }
               >
-                <div className="flex items-baseline gap-1.5">
-                  <span className={cn('text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
+                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
+                  <span className={cn('text-xl leading-tight sm:text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
                     {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
                     {minutes}
                     <span className="normal-nums">:</span>
                     {seconds}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs whitespace-nowrap text-muted-foreground max-sm:leading-tight">
                     {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
                   </span>
                 </div>
@@ -782,7 +784,7 @@ export default function SessionPlayer({
                 key={current.notionId}
                 // Steps back (still usable) while a recording is the timekeeper
                 className={cn(
-                  'min-w-56 flex-1 sm:flex-none',
+                  'flex-auto sm:min-w-56 sm:flex-none',
                   (activeTab === 'tune' || sheetInTune) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
                 )}
                 initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}

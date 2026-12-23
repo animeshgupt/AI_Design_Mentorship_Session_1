@@ -690,6 +690,7 @@
 - Done with almost no time on the clock asks one thing: skip this item, or keep practicing
 - Coach moved from the bottom bar to the top of the session, beside Exit session
 - Every session item laid out left to right on one screen; clearer drill controls with one tempo
+- Five fixes from a critique of every practice screen: notes on quiz weak spots, alto keys in scale titles, larger sheet music, a one-row timer and metronome on phones, the tune player on a sideways iPad
 - No Notation tab beside the pattern coach; sheet music only on teacher's items and your songs
 - Titles in the written key; aeolian, phrygian and lydian written correctly; note stems visible in dark mode
 

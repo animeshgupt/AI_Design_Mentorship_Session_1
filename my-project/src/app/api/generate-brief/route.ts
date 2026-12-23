@@ -48,7 +48,7 @@ import { ladderState, stepText, type ProgressRow } from '@/lib/tuneLadder';
 import { buildCoachContext, preSession, recentDecisions, saveDecisions, type CoachPlan, type Decision } from '@/lib/coach/decisions';
 import { decided, decisionViews, drillItems, rungStep, rungText, withTimeout, PLAN_TIMEOUT_MS } from '@/lib/coach/apply';
 import type { CoachContext, PlanCandidate } from '@/lib/coach/tools';
-import { quizWeakSpots } from '@/lib/quizStore';
+import { quizWeakPlan } from '@/lib/quizStore';
 import { quizWeakCard, QUIZ_WEAK_MINUTES } from '@/lib/quizWeak';
 import { withPlayer } from '@/lib/playerServer';
 
@@ -340,8 +340,8 @@ export const GET = withPlayer(async (req: NextRequest) => {
     const teacherMinutes = teacherWork.reduce((t, c) => t + c.minutes, 0);
 
     // Quiz weak spots go into the plan by themselves: the most-missed card, a few minutes on the horn
-    const quizWeak = await quizWeakSpots().catch(() => [] as { topic: string; misses: number }[]);
-    const weakCard = quizWeakCard(quizWeak[0]);
+    const { spots: quizWeak, notes: weakNotes } = await quizWeakPlan().catch(() => ({ spots: [] as { topic: string; misses: number }[], notes: null }));
+    const weakCard = quizWeakCard(quizWeak[0], weakNotes);
     const weakMinutes = weakCard ? QUIZ_WEAK_MINUTES : 0;
 
     // Your items with what's in Supabase (last rating, times, minutes), for the coach's planning pass

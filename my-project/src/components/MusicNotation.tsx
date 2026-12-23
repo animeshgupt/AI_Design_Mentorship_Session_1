@@ -5,6 +5,18 @@ import type { NotationData, NotationLine } from '@/lib/notation';
 
 const ACCIDENTAL_GLYPH: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 1: '#', 2: '##' };
 const LINE_HEIGHT = 150;
+// Narrower than this (a phone), a line of several bars is split into one staff per bar
+const SPLIT_BELOW = 420;
+
+function oneBarPerLine(line: NotationLine): NotationLine[] {
+  const size = line.barEvery;
+  if (!size || size < 4 || line.notes.length <= size) return [line];
+  return Array.from({ length: Math.ceil(line.notes.length / size) }, (_, i) => ({
+    ...line,
+    label: i ? undefined : line.label,
+    notes: line.notes.slice(i * size, (i + 1) * size),
+  }));
+}
 
 /**
  * `compact`: a short staff with no label below (quiz answer choices).
@@ -51,6 +63,9 @@ export default function MusicNotation({ data, compact = false, caption = !compac
       container.innerHTML = '';
 
       // Drawn at `width` and then scaled up, so the scaled staff fills the box without scrolling
+      const narrow = !compact && container.clientWidth < SPLIT_BELOW;
+      const lines = narrow ? data.lines.flatMap(oneBarPerLine) : data.lines;
+      const lineHeight = compact || (narrow && lines.length > 1) ? 120 : LINE_HEIGHT;
       const hasRoom = data.lines.length <= 2 && container.clientWidth >= 900 && window.innerHeight >= 840;
       const scale = roomy && hasRoom ? 1.3 : fixedScale;
       const fullWidth = Math.max(container.clientWidth - 16, compact ? 180 : 280);
@@ -128,7 +143,7 @@ export default function MusicNotation({ data, compact = false, caption = !compac
       }
 
       const renderer = new Renderer(container, Renderer.Backends.SVG);
-      const height = (compact ? 120 : LINE_HEIGHT) * data.lines.length;
+      const height = lineHeight * lines.length;
       renderer.resize(width * scale, height * scale);
       const context = renderer.getContext();
       if (scale !== 1) context.scale(scale, scale);
@@ -137,7 +152,7 @@ export default function MusicNotation({ data, compact = false, caption = !compac
       context.setFillStyle('var(--foreground)');
       context.setStrokeStyle('var(--foreground)');
 
-      data.lines.forEach((line, i) => drawLine(line, i * (compact ? 120 : LINE_HEIGHT), context));
+      lines.forEach((line, i) => drawLine(line, i * lineHeight, context));
     });
 
     return () => {

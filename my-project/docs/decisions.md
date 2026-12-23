@@ -662,3 +662,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the 12 keys easiest first for every item
 - Reason: the Autumn Leaves II–V–I started in C and G; the key the song uses (C# minor on alto) came near the end. Ani agreed
 - Implication: the tune's key leads until it's learned, then the others follow as before. Skill goals and other items are unchanged, and so is saved progress
+
+**Decision: Five fixes from the practice-screen critique** (2026-12-23)
+- Alternative: leave them until after PR 46
+- Reason: a quiz weak spot asked for notes it didn't show; "Bb blues scale" sat over a G blues scale; an attached page filled a third of its box; a phone's bottom bar took 35% of the screen; a sideways iPad hid the tune's lower controls
+- Implication: the plan sends a weak spot's `notes`; `shownTitle()` also covers titles that are only a scale, arpeggio or II–V–I in a key; `SheetPage` shows a tall page as two halves on a wide screen; the `short:` variant is for wide, low screens

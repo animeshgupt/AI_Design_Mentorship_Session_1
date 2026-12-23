@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* A wide but short screen, like an iPad on its side in Safari */
+@custom-variant short (@media (max-height: 800px));
 
 @theme inline {
   --color-background: var(--background);
