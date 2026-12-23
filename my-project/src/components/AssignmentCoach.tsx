@@ -5,7 +5,7 @@
 // held is clean; two clean runs in a row step up 4 BPM, a miss steps down 4; clean at the
 // target on two different days makes the key done.
 
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import MusicNotation from '@/components/MusicNotation';
 import DrillControls from '@/components/DrillControls';
 import { AREA } from '@/components/itemLayout';
@@ -45,13 +45,14 @@ async function saveRow(row: PatternKeyRow): Promise<boolean> {
 }
 const startBpm = (row?: PatternKeyRow) => Math.max(START_BPM, (row?.bestBpm ?? 0) - 2 * TEMPO_STEP);
 
-/** Mount with a `key` per assignment and key, so each key starts at its own tempo. */
+/** Mount with a `key` per assignment. Each of its keys starts afresh, at its own tempo. */
 export default function AssignmentCoach({
   card,
   concertKey,
   notation,
   bpm,
   setBpm,
+  keys,
 }: {
   card: AssignmentCard;
   concertKey: string;
@@ -59,6 +60,7 @@ export default function AssignmentCoach({
   // The tempo you're at, shared with the session's metronome
   bpm: number;
   setBpm: Dispatch<SetStateAction<number>>;
+  keys?: ReactNode; // the key switcher, right above the notes it changes
 }) {
   const writtenKey = storedKey(concertKey);
   const [row, setRow] = useState<PatternKeyRow>();
@@ -69,6 +71,20 @@ export default function AssignmentCoach({
   const audio = usePatternAudio();
   const run = useScoredRun(audio);
   const midi = useMemo(() => assignmentMidi(notation), [notation]);
+  // Another key: its own progress and score. The switcher stays mounted, so it keeps the focus
+  const [forKey, setForKey] = useState(writtenKey);
+  if (forKey !== writtenKey) {
+    setForKey(writtenKey);
+    setRow(undefined);
+    setLoaded(false);
+    setStreak(0);
+    setScore(null);
+  }
+  const stop = useRef(run.stop);
+  useEffect(() => {
+    stop.current = run.stop;
+  });
+  useEffect(() => () => stop.current(), [writtenKey]);
   const status = keyStatus(row, ASSIGNMENT_TARGET_BPM);
 
   // Where this key got to, so it starts a little under its best
@@ -138,6 +154,7 @@ export default function AssignmentCoach({
   return (
     <section aria-label="Play and score" className="contents">
       <div className={AREA.music}>
+        {keys}
         <MusicNotation data={notation} roomy />
       </div>
       <div className={AREA.side}>

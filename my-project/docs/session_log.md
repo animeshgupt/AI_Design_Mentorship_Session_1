@@ -694,6 +694,7 @@
 - No Notation tab beside the pattern coach; sheet music only on teacher's items and your songs
 - Titles in the written key; aeolian, phrygian and lydian written correctly; note stems visible in dark mode
 - Seven tunes moved to the key of their default recording, so titles, drills and notes match what you play along with
+- The key switcher, tabs and Replace image moved right above the notes
 
 **Next step:**
 - Ani tries it on localhost

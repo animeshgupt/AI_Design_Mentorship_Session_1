@@ -682,3 +682,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the lead-sheet keys and shift every title, drill and label by a stored amount
 - Reason: Autumn Leaves drills showed C# minor on alto (corrects the "tune's own key" entry above), but Bill Evans plays it in E minor on alto. Seven tunes differed: Autumn Leaves, Bye Bye Blackbird, Don't Get Around Much Anymore, Grandpa's Spells, Lullaby of Birdland, On Green Dolphin Street, Summertime
 - Implication: `matchRecording()` in `recordingKey.ts` is the one place that reads a recording's key; `tests/recordingKey.test.ts` fails if a tune drifts from its recording. Six tunes match too poorly to tell and are listed there. The four Autumn Leaves items made in the old key are read in the new one in `notion.ts`; their rows aren't changed
+
+**Decision: Whatever changes the notes sits right above them** (2026-12-23)
+- Alternative: every control on the left (the version before)
+- Reason: Ani asked for it, with the 12-key switcher as the example
+- Implication: the key switcher, Next key, the Notation/Sheet music tabs and Replace image are at the top of the right column; tempo, Score me, Hear it, loop and Mark it yourself stay left. The tune player keeps the layout Ani chose. `AssignmentCoach` stays mounted from key to key, so the switcher keeps the focus
