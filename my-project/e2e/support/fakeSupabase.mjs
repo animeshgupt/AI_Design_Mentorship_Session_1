@@ -14,6 +14,13 @@ const PEOPLE = [
   { id: '00000000-0000-4000-8000-00000000000a', email: 'test@example.com', name: 'Test Player', is_owner: true },
   { id: '00000000-0000-4000-8000-00000000000b', email: 'friend@example.com', name: 'Friend Player', is_owner: false },
 ];
+const PROFILE = { instrument: 'alto', lesson_day: 4, lesson_time: '17:00:00', time_zone: 'America/Chicago' };
+PEOPLE.forEach(p => Object.assign(p, PROFILE));
+// Signed in for the first time: no profile yet. Saving one lasts until this server stops, so each
+// test that needs a newcomer uses its own
+for (const n of [1, 2, 3, 4]) {
+  PEOPLE.push({ id: `00000000-0000-4000-8000-0000000000f${n}`, email: `new${n}@example.com`, name: 'New Player', is_owner: false, instrument: null, lesson_day: null, lesson_time: null, time_zone: null });
+}
 const GOALS = [
   { id: 'g-a', owner: PEOPLE[0].id, title: '', topic_ids: [], target_date: null, created_at: '2026-01-01T00:00:00Z', kind: 'tune', tune_id: 'autumn-leaves', label: 'Only for Test Player', status: 'active', position: 0 },
 ];
@@ -49,7 +56,7 @@ createServer(async (req, res) => {
     const link = (label, params) => `<p><a href="${back}?${new URLSearchParams(params)}">${label}</a></p>`;
     return res.writeHead(200, { 'Content-Type': 'text/html' }).end(
       `<title>Choose an account</title><h1>Choose an account</h1>` +
-        PEOPLE.map(p => link(p.email, { code: p.email })).join('') +
+        PEOPLE.slice(0, 2).map(p => link(p.email, { code: p.email })).join('') +
         link('stranger@example.com', { error: 'server_error', error_code: 'unexpected_failure', error_description: 'Database error saving new user' }) +
         link('Cancel', { error: 'access_denied', error_description: 'The user denied the request' })
     );
@@ -69,7 +76,14 @@ createServer(async (req, res) => {
   if (url.pathname.startsWith('/rest/v1/')) {
     if (!me) return json(401, { code: '42501', message: 'permission denied' });
     const table = url.pathname.slice('/rest/v1/'.length);
-    if (table === 'people') return json(200, PEOPLE.filter(p => p.id === me).map(({ id, name, is_owner }) => ({ id, name, is_owner })));
+    if (table === 'people') {
+      const mine = PEOPLE.filter(p => p.id === me);
+      if (req.method === 'PATCH') {
+        mine.forEach(p => Object.assign(p, body));
+        return res.writeHead(204).end();
+      }
+      return json(200, mine.map(({ email, ...row }) => row));
+    }
     if (table === 'goals') return json(200, GOALS.filter(g => g.owner === me));
     return json(200, []);
   }

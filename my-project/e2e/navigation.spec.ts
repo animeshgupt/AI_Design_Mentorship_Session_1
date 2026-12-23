@@ -1,6 +1,6 @@
 // FLOWS.md › 11. Getting around: the tabs, the URL, Back and Forward, keyboard and phone.
 
-import { test, expect } from './support/test';
+import { test, expect, openAccount } from './support/test';
 
 const main = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Main' });
 
@@ -49,12 +49,25 @@ test('keyboard only: Tab reaches the tabs and Enter switches screens', async ({ 
   await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible();
 });
 
-test('theme toggle switches dark mode', async ({ page }) => {
+test('dark mode, from the account menu', async ({ page }) => {
   await page.goto('/');
+  await openAccount(page);
   const html = page.locator('html');
-  const toggle = page.getByRole('button', { name: 'Toggle theme' });
-  await toggle.locator('svg').waitFor(); // its icon appears once the button is live
-  const before = await html.getAttribute('class');
-  await toggle.click();
-  await expect.poll(() => html.getAttribute('class')).not.toBe(before);
+  const dark = page.getByRole('switch', { name: 'Dark mode' });
+  await expect(dark).not.toBeChecked();
+  await dark.click();
+  await expect(html).toHaveClass(/dark/);
+  await page.reload();
+  await expect(html).toHaveClass(/dark/); // remembered
+});
+
+test('practice days, from the account menu, change the week on Today and stay', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('/6 days')).toBeVisible();
+  await openAccount(page);
+  await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0); // nothing to save
+  await page.getByLabel('Practice days a week').selectOption('4');
+  await expect(page.getByText('/4 days')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('/4 days')).toBeVisible();
 });

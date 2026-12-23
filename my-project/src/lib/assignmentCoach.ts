@@ -2,8 +2,10 @@
 // understood, the notes as degrees, the keys, the split over the days to the lesson, and the
 // small steps. Server-only. normalizeDraft (assignments.ts) checks everything it says.
 
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
 import { COACH_MODEL } from './coach/agent';
+import { horn, player } from './player';
+import { askClaude, CapReachedError } from './spend';
 import { MAX_BLOCK_MINUTES, MAX_STEPS, nextLesson, normalizeDraft, type AssignmentDraft } from './assignments';
 
 /** The part of the SDK client used here (tests pass a fake). */
@@ -18,14 +20,14 @@ export function setAssignmentClient(c: AssignmentClient | null) {
 const TOOL = {
   name: 'record_assignment',
   strict: true,
-  description: "Record what the teacher's assignment asks Ani to practise, and how to fit it into his sessions.",
+  description: "Record what the teacher's assignment asks the player to practise, and how to fit it into their sessions.",
   input_schema: {
     type: 'object',
     properties: {
       title: { type: 'string', description: 'Short name for the session cards, under 40 characters, e.g. "1 3 b5 6 b7".' },
       understood: {
         type: 'string',
-        description: "One or two plain sentences: what you understood he's asked to do. Written (alto) pitch only.",
+        description: "One or two plain sentences: what you understood they're asked to do. Written pitch only.",
       },
       formula: {
         type: 'string',
@@ -40,7 +42,7 @@ const TOOL = {
       keys: {
         type: 'array',
         items: { type: 'string' },
-        description: 'When not all 12: the written (alto) keys named, e.g. ["C", "F", "Bb"]. Empty when keys do not apply.',
+        description: 'When not all 12: the written keys named, e.g. ["C", "F", "Bb"]. Empty when keys do not apply.',
       },
       split: {
         type: 'string',
@@ -66,20 +68,19 @@ const TOOL = {
   },
 };
 
-const system = (today: string) => `You read a jazz teacher's weekly assignment for Ani, who plays alto saxophone, and turn it into practice. Always answer by calling record_assignment, never in plain text.
-- Today is ${today}. His next lesson is ${nextLesson(today)}. Sessions are 30–40 minutes, about one a day; teacher's work gets at most ${MAX_BLOCK_MINUTES} minutes of a session.
-- Keys are written (alto) pitch. Never concert pitch.
-- Work out what he's really asked to do. "In all scales" or "in all keys" for a set of degrees usually means the same degrees from all 12 roots; if it could mean something else, take the likely reading and ask in "question".
-- Degrees: "flat 5" or "5b" is b5, "sharp 9" is #9, "7b" is b7. Keep his order. A sequence he lists in a set order (e.g. "1 b3 5 b7 6 and b7 5 b3 1 6") is a line: shape asWritten, the whole line as one formula, and a note that falls below the root after coming down (the last 6 there) is "-6".
+const system = (today: string) => `You read a jazz teacher's weekly assignment for ${player().name}, who plays ${horn().short} saxophone, and turn it into practice. Always answer by calling record_assignment, never in plain text.
+- Today is ${today}. ${player().lessonDay === null ? `They have no fixed lesson: aim for ${nextLesson(today)}.` : `Their next lesson is ${nextLesson(today)}.`} Sessions are 30–40 minutes, about one a day; teacher's work gets at most ${MAX_BLOCK_MINUTES} minutes of a session.
+- Keys are written (${horn().short}) pitch. Never concert pitch.
+- Work out what they're really asked to do. "In all scales" or "in all keys" for a set of degrees usually means the same degrees from all 12 roots; if it could mean something else, take the likely reading and ask in "question".
+- Degrees: "flat 5" or "5b" is b5, "sharp 9" is #9, "7b" is b7. Keep their order. A sequence they list in a set order (e.g. "1 b3 5 b7 6 and b7 5 b3 1 6") is a line: shape asWritten, the whole line as one formula, and a note that falls below the root after coming down (the last 6 there) is "-6".
 - Choose the split: spread keys over the days left for anything that needs real time per key; every key every session only when each key takes a minute or two.
-- Whenever it can be written as notes, give the formula so he gets notation in every key: a set of tones, or a line or lick as degrees in order.
+- Whenever it can be written as notes, give the formula so they get notation in every key: a set of tones, or a line or lick as degrees in order.
 - Break it into small steps that build up, so each key's time has a clear shape.
 - Always answer with the record_assignment tool.`;
 
 export async function interpretAssignment(raw: string, today: string): Promise<AssignmentDraft> {
   const said = raw.trim();
   if (!said) throw new Error('Type what your teacher assigned first.');
-  const client: AssignmentClient = testClient ?? new Anthropic();
   // Opus 5.5 refuses a forced tool_choice (400), so the tool is offered with `auto` and the
   // prompt asks for it; `strict` keeps its input to the schema. `fallbacks` is newer than this
   // SDK's types: sent as is.
@@ -96,14 +97,15 @@ export async function interpretAssignment(raw: string, today: string): Promise<A
     messages: [
       {
         role: 'user',
-        content: `The assignment, as Ani typed it:\n\n${said.slice(0, 600)}\n\nAnswer by calling ${TOOL.name} once.`,
+        content: `The assignment, as ${player().name} typed it:\n\n${said.slice(0, 600)}\n\nAnswer by calling ${TOOL.name} once.`,
       },
     ],
   } as unknown as Anthropic.Beta.MessageCreateParamsNonStreaming;
   let res: Anthropic.Beta.BetaMessage;
   try {
-    res = await client.beta.messages.create(params);
+    res = await askClaude('assignment', client => ((testClient ?? client) as AssignmentClient).beta.messages.create(params));
   } catch (err) {
+    if (err instanceof CapReachedError) throw err;
     console.error('[assignmentCoach] request failed', err);
     throw new Error("The coach couldn't be reached. Try again in a moment.");
   }

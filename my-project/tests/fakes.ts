@@ -77,6 +77,16 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
     columns: ['id', 'created_at', 'source', 'summary', 'proposals'],
     defaults: () => ({ id: uuid(), created_at: new Date().toISOString(), source: 'auto', summary: '', proposals: [] }),
   },
+  people: {
+    pk: ['id'],
+    columns: ['id', 'name', 'is_owner', 'instrument', 'lesson_day', 'lesson_time', 'time_zone'],
+    defaults: () => ({}),
+  },
+  coach_usage: {
+    pk: ['id'],
+    columns: ['id', 'created_at', 'purpose', 'model', 'input_tokens', 'output_tokens', 'cost_usd'],
+    defaults: () => ({ id: uuid(), created_at: new Date().toISOString() }),
+  },
   coach_decisions: {
     pk: ['id'],
     columns: ['id', 'created_at', 'point', 'goal_id', 'kind', 'payload', 'reason', 'status'],
@@ -94,6 +104,13 @@ export function resetDb(opts: { missing?: string[]; dropColumns?: Record<string,
     const drop = new Set(opts.dropColumns?.[name] ?? []);
     db[name] = { rows: [], pk: t.pk, columns: new Set(t.columns.filter(c => !drop.has(c))), defaults: t.defaults };
   }
+  signIn();
+}
+
+/** Who the app's routes see as signed in. By default the owner, on alto, with a Thursday lesson. */
+export function signIn(over: Row = {}) {
+  if (!db.people) return;
+  db.people.rows = [{ id: 'me', name: 'Test Player', is_owner: true, instrument: 'alto', lesson_day: 4, lesson_time: '17:00:00', time_zone: 'America/Chicago', ...over }];
 }
 
 export function rows(table: string): Row[] {
@@ -108,6 +125,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown }> {
   private filters: ((r: Row) => boolean)[] = [];
   private orders: [string, boolean][] = [];
   private limitN: number | null = null;
+  private rangeOf: [number, number] | null = null;
   private payload: Row[] | Row | null = null;
   private returning = false;
   private one = false;
@@ -164,9 +182,16 @@ class Query implements PromiseLike<{ data: unknown; error: unknown }> {
     this.limitN = n;
     return this;
   }
+  range(from: number, to: number) {
+    this.rangeOf = [from, to];
+    return this;
+  }
   single() {
     this.one = true;
     return this;
+  }
+  maybeSingle() {
+    return this.single();
   }
 
   private run(): { data: unknown; error: unknown } {
@@ -203,6 +228,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown }> {
       for (const [c, asc] of [...this.orders].reverse()) {
         out.sort((a, b) => (String(a[c] ?? '') < String(b[c] ?? '') ? -1 : String(a[c] ?? '') > String(b[c] ?? '') ? 1 : 0) * (asc ? 1 : -1));
       }
+      if (this.rangeOf) out = out.slice(this.rangeOf[0], this.rangeOf[1] + 1);
       if (this.limitN !== null) out = out.slice(0, this.limitN);
     }
     const data = this.op === 'select' || this.returning ? out.map(r => ({ ...r })) : null;
@@ -291,8 +317,8 @@ export async function globalFetch(input: string | URL | Request, init?: RequestI
     });
   }
   if (url.startsWith('https://www.googleapis.com/youtube/')) return json({ items: [] });
-  // Scheduled work asks who has an account; the tests' database holds one person
-  if (url === 'http://supabase.test/rest/v1/people?select=id') return json([{ id: '00000000-0000-4000-8000-00000000000a' }]);
+  // Scheduled work asks who has an account, with a client of its own
+  if (url.startsWith('http://supabase.test/rest/v1/people?select=')) return json(rows('people'));
   throw new Error(`Unexpected network call in a test: ${url}`);
 }
 

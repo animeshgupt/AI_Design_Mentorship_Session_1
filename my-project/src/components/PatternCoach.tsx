@@ -1,7 +1,7 @@
 'use client';
 
 // Pattern coach: today's pattern for a practice item, key by key.
-// - The staff shows today's key in WRITTEN pitch (Eb alto); "Hear it" plays it at CONCERT
+// - The staff shows today's key in WRITTEN pitch; "Hear it" plays it at CONCERT
 //   pitch (written minus a major 6th), so it sounds in tune with the horn, with a soft click.
 // - Tempo ladder: two clean runs in a row step up 4 BPM, a miss steps down 4. A key is learned
 //   when it's played clean at the pattern's target tempo.

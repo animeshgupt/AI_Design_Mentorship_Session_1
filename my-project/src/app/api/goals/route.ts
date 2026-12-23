@@ -97,6 +97,7 @@ async function nextSteps(goals: GoalProgress[], log: PracticeLogEntry[], day: Us
   return out;
 }
 import { fetchPracticeLog } from '@/lib/notion';
+import { withPlayer } from '@/lib/playerServer';
 
 // Goals: GET all (with derived progress, and focusId: the one today's session is built around);
 // POST { tuneId, items? } or { conceptId, label? } (+ targetDate?, replaceId?, fromItemId? to make
@@ -112,7 +113,7 @@ function fail(err: unknown) {
   return NextResponse.json({ error: (err as Error).message }, { status: 500 });
 }
 
-export async function GET(req: NextRequest) {
+export const GET = withPlayer(async (req: NextRequest) => {
   try {
     const { configured, migrated, goals } = await fetchGoals();
     if (!configured) return NextResponse.json({ configured: false, migrated: false, goals: [] });
@@ -130,9 +131,9 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   const body: {
     tuneId?: string;
     conceptId?: string;
@@ -152,9 +153,9 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function PATCH(req: NextRequest) {
+export const PATCH = withPlayer(async (req: NextRequest) => {
   const { id, targetDate, label, finishPattern, action, addItems, moveItem, order, replaceId }: {
     id?: string;
     order?: string[]; // priority: every goal's id, in order (no id needed)
@@ -193,9 +194,9 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});
 
-export async function DELETE(req: NextRequest) {
+export const DELETE = withPlayer(async (req: NextRequest) => {
   const { id }: { id?: string } = await req.json();
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
   try {
@@ -204,4 +205,4 @@ export async function DELETE(req: NextRequest) {
   } catch (err) {
     return fail(err);
   }
-}
+});

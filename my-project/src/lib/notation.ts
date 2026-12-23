@@ -1,12 +1,14 @@
-// Generates written-pitch music notation for Eb alto saxophone from a
+// Generates written-pitch music notation for the player's saxophone (see player.ts) from a
 // freeform practice-item topic string (e.g. "Major scale – C", "Dominant 7th arpeggio – Bb").
 //
 // Approach: parse a root note + scale/arpeggio quality out of the topic (assumed to be
 // given in concert pitch, since that's how players usually think/talk about keys), then
-// transpose the root up a major 6th (the standard Eb alto sax transposition) and spell
+// transpose the root for the horn (up a major 6th on alto, a major 9th on tenor) and spell
 // every scale degree from that written root using a scale-degree formula relative to the
 // major scale — this keeps accidental spelling musically sensible instead of naive
 // chromatic pitch-class math.
+
+import { concertPc, horn, writtenPc as writtenPcFor } from './player';
 
 const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const NATURAL_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -361,17 +363,17 @@ const MINOR_QUALITIES = new Set<ParsedItem['quality']>([
 ]);
 
 /**
- * Concert key → the alto's written key name, spelled readably (concert F → "D", F# → "Eb").
+ * Concert key → the player's written key name, spelled readably (on alto, concert F → "D", F# → "Eb").
  * The single source for key names shown to the player, so text and notation can't disagree.
  */
 export function writtenKeyName(concertKey: string, minor = false): string | null {
   if (!KEY_PATTERN.test(concertKey)) return null;
   const acc = concertKey[1] === '#' ? 1 : concertKey[1] === 'b' ? -1 : 0;
-  const writtenPc = (((NATURAL_PC[concertKey[0]] + acc + 9) % 12) + 12) % 12;
+  const writtenPc = writtenPcFor(NATURAL_PC[concertKey[0]] + acc);
   return (minor ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
 }
 
-// Lowest written note on alto sax (Bb3) — keep generated lines at or above it.
+// Lowest written note on a saxophone (Bb3) — keep generated lines at or above it.
 const LOWEST_WRITTEN = 3 * 12 + 10;
 
 function spellNote(letterIndex: number, absolute: number): NotationNote {
@@ -467,16 +469,16 @@ export function generateNotation(parsed: ParsedItem): NotationData {
   const rootLetterChar = parsed.concertRoot[0];
   const rootAccidentalChar = parsed.concertRoot.slice(1);
   const concertAccidental = rootAccidentalChar === '#' ? 1 : rootAccidentalChar === 'b' ? -1 : 0;
-  const concertPc = (((NATURAL_PC[rootLetterChar] + concertAccidental) % 12) + 12) % 12;
+  const rootConcertPc = NATURAL_PC[rootLetterChar] + concertAccidental;
 
-  // Transpose up a major 6th (9 semitones) for Eb alto sax, then spell the written key the way
-  // a player would read it — e.g. concert F# gives written Eb, not D# (which needs double sharps).
-  const writtenPc = (concertPc + 9) % 12;
+  // Transpose for the horn, then spell the written key the way a player would read it: on alto,
+  // concert F# gives written Eb, not D# (which needs double sharps).
+  const writtenPc = writtenPcFor(rootConcertPc);
   const preferred = (MINOR_QUALITIES.has(parsed.quality) ? READABLE_MINOR_KEYS : READABLE_MAJOR_KEYS)[writtenPc];
   const writtenLetterIndex = LETTERS.indexOf(preferred[0]);
   const writtenRoot = spellPitchClass(writtenLetterIndex, writtenPc);
 
-  // Written root in octave 4 (alto's comfortable middle register); a scale or arpeggio then
+  // Written root in octave 4 (the horn's comfortable middle register); a scale or arpeggio then
   // spans at most up to the octave above, well inside the horn's range.
   const baseOctave = 4;
   const rootAbsolute = baseOctave * 12 + writtenPc;
@@ -531,7 +533,7 @@ export function generateNotation(parsed: ParsedItem): NotationData {
 
 // ---------------------------------------------------------------------------
 // Foundations: spell any degree formula ("1 2 b3 4 5 6 b7", "1 3 5 b7 b9") from a
-// concert root, in written alto pitch. Additive helpers used by FoundationsView;
+// concert root, in written pitch. Additive helpers used by FoundationsView;
 // nothing above depends on them.
 
 /** The 12 concert keys offered in the Foundations key picker. */
@@ -569,14 +571,14 @@ function nameOf(letterIndex: number, pc: number): string {
 }
 
 export type SpelledFormula = {
-  writtenRoot: string; // e.g. "A" for concert C
+  writtenRoot: string; // e.g. "A" for concert C on alto
   names: string[]; // written note names in formula order, e.g. ["A", "B", "C", ...]
   notes: NotationNote[]; // the same notes for the staff, root in octave 4
   semitones: number[]; // each note's distance above the root, for sorting chord tones
 };
 
 /**
- * Spell a degree formula from a concert root, in written (Eb alto) pitch.
+ * Spell a degree formula from a concert root, in the player's written pitch.
  * The written root's spelling (A# vs Bb) is whichever needs the fewest accidentals
  * across the whole formula, avoiding double sharps/flats where another spelling can;
  * ties go to the readable key spelling used everywhere else.
@@ -602,7 +604,7 @@ export function spellFormula(concertRoot: string, formula: string, prefer?: Acci
   const root = parseNoteName(concertRoot);
   const steps = parseFormula(formula);
   if (!root || steps.length === 0) return null;
-  const writtenPc = (root.pc + 9) % 12;
+  const writtenPc = writtenPcFor(root.pc);
   const readable = READABLE_MAJOR_KEYS[writtenPc];
 
   let best: { score: number; letterIndex: number } | null = null;
@@ -635,13 +637,12 @@ export function spellFormula(concertRoot: string, formula: string, prefer?: Acci
 export function concertNameFor(writtenRoot: string): string | null {
   const w = parseNoteName(writtenRoot);
   if (!w) return null;
-  // Written is a major 6th above concert: concert letter is 5 letters up (= 2 down), pc 9 down.
-  return nameOf(w.letterIndex + 2, w.pc + 3);
+  return nameOf(w.letterIndex + 7 - horn().letters, concertPc(w.pc));
 }
 
 /**
  * For a mode on `degree` of a parent scale: the parent scale's root, written and concert.
- * E.g. concert C Dorian (written A Dorian), degree 2 of major → { written: "G", concert: "Bb" }.
+ * E.g. on alto, concert C Dorian (written A Dorian), degree 2 of major → { written: "G", concert: "Bb" }.
  */
 export function modeParentRoot(
   writtenModeRoot: string,

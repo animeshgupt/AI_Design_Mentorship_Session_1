@@ -642,6 +642,14 @@
 **Next step:**
 - Ani looks at it on localhost
 
+## 2026-12-22 — Tune covers and artist names
+
+- Covers in the Tunes library now show the first album on which the artist released the tune, looked up on MusicBrainz
+- The line under each title is always the artist; search also finds artists
+
+**Next step:**
+- Ani looks at it on localhost
+
 ## 2026-12-22 — Sheet music keeps the tune layout
 
 - Switching between Play along and Sheet music moves nothing: the sheet replaces the changes on the right, and the recording keeps playing
@@ -649,3 +657,23 @@
 
 **Next step:**
 - Ani looks at it on localhost
+
+## 2026-12-22 — Profiles, tenor, the monthly cap and the account menu
+
+- First sign-in asks for name, saxophone and lesson; the account menu changes them, with practice days, dark mode and Log out
+- Tenor: written keys, chords, sounds, mic and the coach's wording follow the person's saxophone
+- $5 a month of Claude per friend; a weekly review before each person's own lesson
+- `20261226_profiles_and_coach_usage.sql` is on the test copy and, after a backup, on the live database
+
+**Next step:**
+- Ani tries it on localhost. PR 39 also holds PRs 41 (album covers), 43 (snippets) and 44 (package security fixes)
+
+## 2026-12-23 — Snippets that don't start
+
+- All 376 recordings checked in YouTube's player; Manteca is the only tune with nothing playable
+- A tune's video is ready before Play is pressed, so Safari lets the click start it
+- A snippet the browser won't start now says to press play on the video; other YouTube errors are shown
+- Not reproduced: Ani's failures on Autumn Leaves and Blues for Alice, whose videos play on Ani's Mac in the Claude app's browser
+
+**Next step:**
+- Ani tries both tunes on localhost

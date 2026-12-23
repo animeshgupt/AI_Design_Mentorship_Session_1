@@ -10,7 +10,7 @@ import { plan } from './helpers';
 import * as route from '@/app/api/assignments/route';
 import { setAssignmentClient } from '@/lib/assignmentCoach';
 import {
-  ALL_KEYS,
+  allKeys,
   assignmentCardId,
   assignmentNotation,
   cleanFormula,
@@ -24,6 +24,8 @@ import {
   type AssignmentDraft,
 } from '@/lib/assignments';
 import { notePosition } from '@/lib/notation';
+
+const ALL_KEYS = allKeys();
 
 beforeEach(() => resetAll());
 after(() => setAssignmentClient(null));

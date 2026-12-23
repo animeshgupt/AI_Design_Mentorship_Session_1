@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { askClaude } from '@/lib/spend';
 import { badBars, barToHarte, type ChordSheet } from '@/lib/chordEntry';
 import { CHORD_NOTE, findTune, readAdded, writeAdded } from '@/lib/tunesStore';
 import { tunes as catalogTunes } from '@/lib/tunes';
+import { player } from '@/lib/player';
+import { withPlayer } from '@/lib/playerServer';
 
 // Chords for a tune that has none (e.g. one added from YouTube).
 // - { action: 'draft', tuneId }: the coach drafts the commonly played changes (concert) as a
@@ -12,7 +14,9 @@ import { tunes as catalogTunes } from '@/lib/tunes';
 
 const beatsOf = (ts?: string | null) => Number((ts ?? '4/4').split('/')[0]) || 4;
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
+  // Tunes are shared by everyone, so only the app's owner adds to them
+  if (!player().isOwner) return NextResponse.json({ error: 'Only the owner can change the tunes.' }, { status: 403 });
   const body: { action?: string; tuneId?: string; sheet?: ChordSheet; source?: 'coach' | 'me' } = await req.json();
   const tune = body.tuneId ? await findTune(body.tuneId) : undefined;
   if (!tune) return NextResponse.json({ error: 'Unknown tune' }, { status: 404 });
@@ -23,8 +27,7 @@ export async function POST(req: NextRequest) {
 
   if (body.action === 'draft') {
     try {
-      const client = new Anthropic();
-      const message = await client.messages.create({
+      const message = await askClaude('chords', client => client.messages.create({
         // Sonnet, not Haiku: in testing Haiku refused Blue Monk and invented changes for Recordame
         model: 'claude-sonnet-5-5',
         max_tokens: 1500,
@@ -38,7 +41,7 @@ Output ONLY JSON, no prose: {"sections":[{"label":"A","bars":["Cm7","Cm7","Fm7 B
 - If you don't know this tune's changes, output {"unknown":true}.`,
           },
         ],
-      });
+      }));
       const raw = message.content.map(b => (b.type === 'text' ? b.text : '')).join('');
       const json = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
       if (json.unknown || !Array.isArray(json.sections)) {
@@ -83,4 +86,4 @@ Output ONLY JSON, no prose: {"sections":[{"label":"A","bars":["Cm7","Cm7","Fm7 B
   }
 
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
-}
+});

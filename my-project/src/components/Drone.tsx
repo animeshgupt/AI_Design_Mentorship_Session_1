@@ -1,7 +1,7 @@
 'use client';
 
 // A drone to improvise over: the key's root and fifth, soft and steady, at CONCERT pitch (so it
-// matches the alto when you play in the written key the card names).
+// matches your horn when you play in the written key the card names).
 
 import { useEffect, useRef, useState } from 'react';
 import { AudioLines, Square } from 'lucide-react';

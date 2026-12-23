@@ -1,7 +1,7 @@
 'use client';
 
 // Teacher's work on Today: type what your teacher assigned, see what the coach understood
-// (notes on the staff in written Eb, keys, how it's spread to the lesson, the small steps),
+// (notes on the staff in written pitch, keys, how it's spread to the lesson, the small steps),
 // change anything, then save. Saved work shows up in each session's Technique part.
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -13,7 +13,7 @@ import { Widget } from '@/components/HomeWidgets';
 import MusicNotation from '@/components/MusicNotation';
 import { usePracticeData } from '@/components/PracticeData';
 import {
-  ALL_KEYS,
+  allKeys,
   assignmentNotation,
   keyLabel,
   MAX_BLOCK_MINUTES,
@@ -286,7 +286,7 @@ function DraftReview({
   const notation = draft.formula && firstKey ? assignmentNotation(draft.formula, firstKey, draft.shape) : null;
   const keyBased = draft.keys.length > 0;
   const toggleKey = (k: string) => {
-    const keys = draft.keys.includes(k) ? draft.keys.filter(x => x !== k) : ALL_KEYS.filter(x => x === k || draft.keys.includes(x));
+    const keys = draft.keys.includes(k) ? draft.keys.filter(x => x !== k) : allKeys().filter(x => x === k || draft.keys.includes(x));
     // Keep at least one key: an empty list would turn it into "not key-based"
     if (keys.length) set({ keys, split: keys.length > 1 ? draft.split : 'spread' });
   };
@@ -321,7 +321,7 @@ function DraftReview({
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">Keys</legend>
           <div className="flex flex-wrap gap-1.5">
-            {ALL_KEYS.map(k => {
+            {allKeys().map(k => {
               const on = draft.keys.includes(k);
               return (
                 <button

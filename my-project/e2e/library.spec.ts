@@ -58,7 +58,7 @@ test('tunes: the open tune stays in view while the grid scrolls', async ({ page,
 
 // A stand-in for YouTube's player script. window.__yt lists the players made; setting `time` moves
 // the playhead, and a video id in `blocked` refuses to play here (error 150), as some really do.
-async function fakeYouTube(page: Page, blocked: string[] | 'all' = []) {
+async function fakeYouTube(page: Page, blocked: string[] | 'all' = [], { code = 150, autoplay = true } = {}) {
   await page.route('https://www.youtube.com/iframe_api', route =>
     route.fulfill({
       contentType: 'text/javascript',
@@ -70,11 +70,12 @@ async function fakeYouTube(page: Page, blocked: string[] | 'all' = []) {
             this.id = opts.videoId; this.start = opts.playerVars.start; this.time = this.start; this.state = -1;
             window.__yt.push(this);
             const bad = blocked === 'all' || blocked.includes(this.id);
-            setTimeout(() => (bad ? opts.events.onError({ data: 150 }) : opts.events.onReady()), 0);
+            setTimeout(() => (bad ? opts.events.onError({ data: ${code} }) : opts.events.onReady()), 0);
           }
-          playVideo() { this.state = 1; }
+          playVideo() { this.inClick = !!window.event?.isTrusted; if (${autoplay}) this.state = 1; }
           getPlayerState() { return this.state; }
           getCurrentTime() { return this.time; }
+          cueVideoById(v) { if (this.state === 'destroyed') throw new Error('YouTube player used after destroy'); this.time = v.startSeconds; this.state = 5; }
           destroy() { this.state = 'destroyed'; }
         } };
         window.onYouTubeIframeAPIReady();`,
@@ -103,16 +104,33 @@ test('tunes: Play below the cover plays a snippet from the melody', async ({ pag
   const cover = (await detailOf(page).getByRole('img').first().boundingBox())!;
   const button = (await play.boundingBox())!;
   expect(button.y).toBeGreaterThanOrEqual(cover.y + cover.height);
+  // The video is ready before Play, silent, and the click itself starts it (Safari allows nothing later)
+  await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: -1 }]);
   await play.click();
   await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: 1 }]);
+  expect(await page.evaluate(() => (window as unknown as { __yt: { inClick: boolean }[] }).__yt[0].inClick)).toBe(true);
   // Stop takes Play's place, without moving
   await expect(play).toBeHidden();
   expect((await detailOf(page).getByRole('button', { name: 'Stop' }).boundingBox())!.y).toBeCloseTo(button.y, 0);
   // 30 seconds in, the snippet is over and the cover is back
   await page.evaluate(() => ((window as unknown as { __yt: FakePlayer[] }).__yt[0].time = 35));
   await expect(play).toBeVisible();
-  expect((await players(page))[0].state).toBe('destroyed');
+  // The same video is ready again
+  await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: 5 }]);
+  await play.click();
+  await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: 1 }]);
   await expect(page.getByRole('button', { name: 'Open player' })).toHaveCount(0);
+});
+
+test('tunes: opening another tune while a snippet plays stops it', async ({ page }) => {
+  await fakeYouTube(page);
+  await page.goto('/?view=tunes&tune=airegin');
+  await detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' }).click();
+  await expect.poll(async () => (await players(page)).map(p => p.state)).toEqual([1]);
+  const other = sampleTunes().find(t => t.id !== 'airegin' && t.recordings.length > 0)!;
+  await page.getByRole('button', { name: new RegExp(other.title) }).first().click();
+  await expect(detailOf(page).getByRole('button', { name: `Play a snippet of ${other.title}` })).toBeVisible();
+  await expect.poll(async () => (await players(page)).map(p => p.state)).toEqual(['destroyed', -1]);
 });
 
 test('tunes: play and stop the snippet with the keyboard', async ({ page, api }) => {
@@ -135,8 +153,32 @@ test('tunes: a recording that will not play here is skipped, and says so when no
   const play = detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' });
   await play.click();
   await expect(detailOf(page).getByRole('alert')).toContainText('only play on YouTube');
-  expect((await players(page)).map(p => p.id).sort()).toEqual(airegin.recordings.map(r => r.youtubeId).sort());
+  // Every recording was tried. Twice, if they had all failed before Play was pressed, because Play starts over
+  expect([...new Set((await players(page)).map(p => p.id))].sort()).toEqual(airegin.recordings.map(r => r.youtubeId).sort());
   await expect(play).toBeVisible();
+});
+
+test('tunes: when the browser stops the video from starting, it says to press play on it', async ({ page, api }) => {
+  await fakeYouTube(page, [], { autoplay: false });
+  api.on(`GET /api/tunes/timings/${coverVideo}`, { body: timings });
+  await page.goto('/?view=tunes&tune=airegin');
+  await detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' }).click();
+  const hint = detailOf(page).getByText('Press play on the video');
+  await expect(hint).toBeVisible();
+  // Pressed on the video: it plays, and still ends by itself
+  await page.evaluate(() => ((window as unknown as { __yt: FakePlayer[] }).__yt[0].state = 1));
+  await expect(hint).toBeHidden();
+  await page.evaluate(() => ((window as unknown as { __yt: FakePlayer[] }).__yt[0].time = 35));
+  await expect(detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' })).toBeVisible();
+});
+
+test('tunes: any other YouTube error is shown, and the video is not remembered as failed', async ({ page, api }) => {
+  await fakeYouTube(page, 'all', { code: 153 });
+  for (const r of airegin.recordings) api.on(`GET /api/tunes/timings/${r.youtubeId}`, { body: timings });
+  await page.goto('/?view=tunes&tune=airegin');
+  await detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' }).click();
+  await expect(detailOf(page).getByRole('alert')).toContainText('error 153');
+  expect(await page.evaluate(() => localStorage.getItem('jazz-coach:unplayable-videos'))).toBeNull();
 });
 
 test('tunes: a tune with no recordings has no Play', async ({ page, api }) => {
@@ -209,4 +251,11 @@ test('foundations: on a laptop the menu sits beside the concept', async ({ page 
   await expect(page.locator('[data-slot=card-title]')).toHaveText('Lydian');
   await page.getByRole('searchbox', { name: 'Search foundations' }).fill('zzzz');
   await expect(page.getByText('Nothing matches.')).toBeVisible();
+});
+
+test('tunes: every tile shows the artist under the title, and search finds artists', async ({ page }) => {
+  await page.goto('/?view=tunes');
+  await expect(page.getByRole('button', { name: `Airegin ${airegin.albumArt!.artist}` })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search tunes' }).fill(airegin.albumArt!.artist);
+  await expect(page.getByRole('button', { name: `Airegin ${airegin.albumArt!.artist}` })).toBeVisible();
 });

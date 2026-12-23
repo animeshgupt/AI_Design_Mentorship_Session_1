@@ -174,6 +174,14 @@ test('dragging a card to the edge scrolls the row to its end, not past it @mobil
   await expect(row.getByRole('listitem').last().getByRole('heading')).toHaveText('Long tones 1');
 });
 
+test("the month's coach is used up: a plain plan, and when the coach is back", async ({ page, api }) => {
+  const paused = "You've used this month's coach. It's back on January 1. Everything else still works.";
+  api.on('GET /api/generate-brief', { body: { ...sampleBrief(api.log), coachPaused: paused } });
+  await page.goto('/');
+  await expect(session(page).getByText(paused)).toBeVisible();
+  await expect(session(page).getByText('3 items')).toBeVisible();
+});
+
 test('the time bar has even gaps and even space around it @mobile', async ({ page, api }) => {
   const brief = sampleBrief(sampleLog());
   // Items with nothing missing, so no notice sits between the bar and the cards

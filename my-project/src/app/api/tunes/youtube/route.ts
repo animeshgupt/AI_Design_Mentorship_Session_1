@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { askClaude } from '@/lib/spend';
 import { allTunes, normalizeTitle, readAdded, writeAdded } from '@/lib/tunesStore';
 import type { Recording, Tune } from '@/lib/tunes';
 import { findStudioVersion, isTopicChannel, looksLive } from '@/lib/studioRecording';
+import { player } from '@/lib/player';
+import { withPlayer } from '@/lib/playerServer';
 
 // "Add from YouTube" in the Tunes tab.
 //   POST { action: 'lookup', url, asNew? } → the video's title/channel, and either the catalog
@@ -59,8 +61,7 @@ function matchTune(video: Video, tunes: Tune[]): Tune | undefined {
 const KEY_RE = /^[A-G][#b]? (major|minor)$/;
 
 async function guessTune(video: Video): Promise<TuneGuess> {
-  const client = new Anthropic();
-  const message = await client.messages.create({
+  const message = await askClaude('youtube', client => client.messages.create({
     model: 'claude-haiku-4-5-20251001',
     max_tokens: 300,
     messages: [
@@ -78,7 +79,7 @@ Rules:
 - These are guesses the player will check, so leave a field "" rather than invent it.`,
       },
     ],
-  });
+  }));
   const raw = message.content[0]?.type === 'text' ? message.content[0].text : '{}';
   const j = JSON.parse(raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim());
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -126,7 +127,9 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
+  // Tunes are shared by everyone, so only the app's owner adds to them
+  if (!player().isOwner) return NextResponse.json({ error: 'Only the owner can change the tunes.' }, { status: 403 });
   try {
     const body = await req.json();
 
@@ -219,4 +222,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

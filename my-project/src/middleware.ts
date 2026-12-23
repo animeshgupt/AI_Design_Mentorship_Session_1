@@ -10,7 +10,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // Vercel's cron (the Thursday weekly review) has no session: it sends CRON_SECRET instead
+  // Vercel's cron (the weekly reviews) has no session: it sends CRON_SECRET instead
   const secret = process.env.CRON_SECRET;
   if (pathname.startsWith('/api/cron/') && secret && safeEqual(req.headers.get('authorization') ?? '', `Bearer ${secret}`)) {
     return NextResponse.next();

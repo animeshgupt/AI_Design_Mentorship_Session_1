@@ -1,7 +1,7 @@
 // The adaptive coach's three decision points (server-only), and where its decisions are kept.
 // - preSession: before the plan is built. Accepted proposals are applied on top of the usual plan.
 // - afterRung: after a low rating or a finished step. At most one change for the rest of today.
-// - weekly: by itself before Thursday's lesson. A list of suggestions to apply or skip.
+// - weekly: by itself before the lesson. A list of suggestions to apply or skip.
 // Decisions are saved in coach_decisions when that table exists; without it the coach still works.
 
 import { supabase } from '@/lib/supabase';
@@ -12,6 +12,7 @@ import { fetchPatternProgress } from '@/lib/patternProgress';
 import { fetchProgress } from '@/lib/tuneProgress';
 import { currentPattern } from '@/lib/progression';
 import { userDay, type UserDay } from '@/lib/dates';
+import { player } from '@/lib/player';
 import { isMinor, patternLine, patternSession, patternTarget, recapDays, type PatternKeyRow } from '@/lib/patternCoach';
 import { getConcept, getPattern } from '@/lib/library';
 import { findTune } from '@/lib/tunesStore';
@@ -118,7 +119,7 @@ export async function loadCoachContext(skip: string[] = [], day: UserDay = userD
   return buildCoachContext({ goals, log, patternRows: patterns.rows, ladderRows: ladder.rows, sessions, ...day, skip, decisions, quizWeak });
 }
 
-/** A decision without its bookkeeping: the proposal to save when Ani accepts it. */
+/** A decision without its bookkeeping: the proposal to save when the player accepts it. */
 export function proposalOf(d: Decision): Proposal {
   const p: Partial<Decision> = { ...d };
   delete p.id;
@@ -211,11 +212,11 @@ export async function afterRung(ctx: CoachContext, r: { goalId: string; rating: 
   const run = await runCoach({
     ctx,
     effort: 'low',
-    task: `Ani just ${r.rating <= 2 ? `rated ${r.rating}/5` : 'finished'} a step on the goal "${goal.name}" (id ${goal.id})${r.notes ? `: "${r.notes}"` : ''}. Propose at most one change for the rest of today: a slower starting tempo (propose_tempo) or, for a tune, repeat, repeat_slower or step_back (propose_rung). Propose nothing if carrying on is right.`,
+    task: `${player().name} just ${r.rating <= 2 ? `rated ${r.rating}/5` : 'finished'} a step on the goal "${goal.name}" (id ${goal.id})${r.notes ? `: "${r.notes}"` : ''}. Propose at most one change for the rest of today: a slower starting tempo (propose_tempo) or, for a tune, repeat, repeat_slower or step_back (propose_rung). Propose nothing if carrying on is right.`,
   });
   if (!run) return null;
   const p = run.proposals.find(p => p.kind === 'tempo' || p.kind === 'rung');
-  // Saved once Ani accepts it, not before
+  // Saved once the player accepts it, not before
   return { decision: p ? { ...p, id: crypto.randomUUID(), point: 'after-rung', createdAt: new Date().toISOString(), status: 'applied' } : null, summary: run.summary };
 }
 
@@ -223,7 +224,7 @@ export async function weekly(ctx: CoachContext): Promise<{ proposals: Decision[]
   const run = await runCoach({
     ctx,
     effort: 'medium',
-    task: `Weekly review (${ctx.today}). Look at the last 7 to 14 days against each goal and its date. Read Ani's session notes and the daily quiz's weak spots (get_quiz_weak_spots) too. Propose what should change this coming week: when to look back at a goal (propose_review), which goal to focus on, new keys, or a drill (a weak quiz spot can become a 2-minute drill on the goal it belongs to). At most four proposals; Ani applies or skips each. End with a summary for Ani of at most three short sentences: how the week went, then any quiz weak spots. Each proposal is shown as its own card under the summary, so don't list or repeat them. Plain text only: no Markdown, bold, lists or headings.`,
+    task: `Weekly review (${ctx.today}). Look at the last 7 to 14 days against each goal and its date. Read the session notes and the daily quiz's weak spots (get_quiz_weak_spots) too. Propose what should change this coming week: when to look back at a goal (propose_review), which goal to focus on, new keys, or a drill (a weak quiz spot can become a 2-minute drill on the goal it belongs to). At most four proposals; ${player().name} applies or skips each. End with a summary for ${player().name} of at most three short sentences: how the week went, then any quiz weak spots. Each proposal is shown as its own card under the summary, so don't list or repeat them. Plain text only: no Markdown, bold, lists or headings.`,
   });
   if (!run) return null;
   const now = new Date().toISOString();

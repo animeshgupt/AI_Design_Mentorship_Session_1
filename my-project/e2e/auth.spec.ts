@@ -2,9 +2,9 @@
 // account needs the fake Supabase (a local run); on a deployment those tests are skipped, because
 // a test can't sign in to Google. Nothing here writes data.
 
-import { test, expect, ON_FAKE_SUPABASE, sessionCookies } from './support/test';
+import { test, expect, ON_FAKE_SUPABASE, openAccount, sessionCookies } from './support/test';
 
-const google = (page: import('@playwright/test').Page) => page.getByRole('link', { name: 'Continue with Google' });
+const google = (page: import('@playwright/test').Page) => page.getByRole('link', { name: 'Sign in with Google' });
 
 test.describe('signed out', () => {
   test.use({ signedIn: false });
@@ -25,6 +25,27 @@ test.describe('signed out', () => {
     await context.addCookies([{ name: 'blue-bridge-session', value: 'made-up', url: baseURL! }]);
     await page.goto('/');
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test('the failed copy of a doubled Google reply: you still get in, without an error', async ({ page, context, baseURL }) => {
+    await page.goto('/login?error=failed&next=%2F%3Fview%3Dtunes');
+    await expect(page.getByRole('status')).toHaveText('Signing in…');
+    // The copy that worked sets the session a moment later
+    await context.addCookies((await sessionCookies(process.env.E2E_EMAIL ?? 'test@example.com', process.env.E2E_PASSWORD ?? 'e2e-password')).map(c => ({ ...c, url: baseURL! })));
+    await expect(page).toHaveURL(/\/\?view=tunes/);
+  });
+
+  test('a sign-in that really failed says so', async ({ page }) => {
+    await page.goto('/login?error=failed');
+    await expect(page.getByText("Couldn't sign you in. Try again.")).toBeVisible();
+    await expect(google(page)).toBeVisible();
+  });
+
+  test("Google's button shows Google's own, current logo", async ({ page }) => {
+    test.skip(ON_FAKE_SUPABASE, 'loads the logo from Google, so it needs the network');
+    await page.route('https://www.gstatic.com/images/branding/**', r => r.continue());
+    await page.goto('/login');
+    await expect.poll(() => google(page).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   });
 
   test("a session signed by someone else's key counts as signed out", async ({ page, context, baseURL }) => {
@@ -99,9 +120,9 @@ test.describe('signed out', () => {
       expect(await goals()).toContain('autumn-leaves');
       await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some(k => k.includes('jazz-coach:brief:')))).toBe(true);
 
-      await page.getByRole('button', { name: 'Account' }).click();
-      await expect(page.getByRole('heading', { name: 'Test Player' })).toBeVisible();
-      await page.getByRole('button', { name: 'Sign out' }).click();
+      await openAccount(page);
+      await expect(page.getByLabel('Name')).toHaveValue('Test Player');
+      await page.getByRole('button', { name: 'Log out' }).click();
       await expect(page).toHaveURL(/\/login/);
       await page.goto('/');
       await expect(page).toHaveURL(/\/login/);

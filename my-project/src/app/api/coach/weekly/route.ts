@@ -3,23 +3,24 @@ import { saveDecisions } from '@/lib/coach/decisions';
 import { latestWeeklyReview, runWeeklyReview } from '@/lib/coach/weeklyStore';
 import { userDay } from '@/lib/dates';
 import type { Proposal } from '@/lib/coach/tools';
+import { withPlayer } from '@/lib/playerServer';
 
 export const maxDuration = 60;
 
-// The latest weekly review (the Thursday run, or one you asked for), from the last 7 days.
+// The latest weekly review (the one before your lesson, or one you asked for), from the last 7 days.
 //   → { review: { id, createdAt, source, summary, proposals } | null }
-export async function GET() {
+export const GET = withPlayer(async () => {
   try {
     return NextResponse.json({ review: await latestWeeklyReview(7) });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
-}
+});
 
-// Apply a suggestion, or run a review now (no button does that any more; Thursday's run is the usual one).
+// Apply a suggestion, or run a review now (no button does that any more; the one before your lesson is the usual one).
 //   {}                → { proposals: [{ id, label, reason, proposal }], summary } (kept for Today; nothing applied)
 //   { apply: proposal } → saved as an applied decision; the coach reads it before later sessions
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   try {
     const body = await req.json().catch(() => ({}));
     if (body.apply) {
@@ -32,4 +33,4 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
-}
+});

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
+import { askClaude, CapReachedError, streamClaude } from '@/lib/spend';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { updateTopicFields } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
@@ -15,6 +16,7 @@ import { getConcept, library } from '@/lib/library';
 import { interpretAssignment } from '@/lib/assignmentCoach';
 import { looksLikePracticeWork, type AssignmentDraft } from '@/lib/assignments';
 import { parseDateKey, userDay } from '@/lib/dates';
+import { withPlayer } from '@/lib/playerServer';
 
 const CHAT_MODEL = 'claude-haiku-4-5-20251001';
 
@@ -107,9 +109,9 @@ const optionsTool: Anthropic.Tool = {
   },
 };
 
-async function answersFor(client: Anthropic, messages: Message[], reply: string): Promise<string[]> {
+async function answersFor(messages: Message[], reply: string): Promise<string[]> {
   try {
-    const res = await client.messages.create({
+    const res = await askClaude('chat', client => client.messages.create({
       model: CHAT_MODEL,
       max_tokens: 200,
       system: 'You write the answer buttons under a jazz saxophone practice coach\'s question.',
@@ -121,7 +123,7 @@ async function answersFor(client: Anthropic, messages: Message[], reply: string)
       ],
       tools: [optionsTool],
       tool_choice: { type: 'tool', name: optionsTool.name },
-    });
+    }));
     const use = res.content.find(b => b.type === 'tool_use');
     return use?.type === 'tool_use' ? cleanOptions((use.input as { options?: unknown }).options) : [];
   } catch (err) {
@@ -220,7 +222,7 @@ async function executeInventoryTool(
   return 'Unknown tool.';
 }
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   const {
     messages,
     log,
@@ -263,8 +265,6 @@ export async function POST(req: NextRequest) {
   ]);
   const goalTitle = (g: ChatGoal) =>
     tunes.find(t => t.id === g.tuneId)?.title || g.label || (g.conceptId && getConcept(g.conceptId)?.name) || g.tuneId || 'A goal';
-
-  const client = new Anthropic();
 
   const logSummary = log
     .map(e => `- ${e.topic}: ${e.timesPracticed}x practiced, ${e.totalMinutes} min total, last practiced ${e.lastPracticed || 'unknown'}, rated ${e.selfRating}/5${e.notes ? ` (note: ${e.notes})` : ''}`)
@@ -313,7 +313,7 @@ For everything else: keep responses short and practical, in plain text without M
         // Something to practise (degrees, a teacher's assignment): always the breakdown card. Left to
         // itself the chat model often just replied in text, so nothing was offered to save.
         const lastUser = [...messages].reverse().find(m => m.role === 'user')?.content ?? '';
-        const stream = client.messages.stream({
+        const stream = streamClaude('chat', {
           model: CHAT_MODEL,
           max_tokens: 512,
           system,
@@ -418,7 +418,7 @@ For everything else: keep responses short and practical, in plain text without M
           }
 
           said = '';
-          const followUp = client.messages.stream({
+          const followUp = streamClaude('chat', {
             model: CHAT_MODEL,
             max_tokens: 256,
             system,
@@ -440,13 +440,13 @@ For everything else: keep responses short and practical, in plain text without M
         }
 
         if (!carded && endsWithQuestion(said)) {
-          const options = await answersFor(client, messages, said);
+          const options = await answersFor(messages, said);
           if (options.length) controller.enqueue(encode({ type: 'options', options }));
         }
 
         controller.close();
       } catch (err: any) {
-        controller.enqueue(encode({ type: 'text', text: `Error: ${err.message}` }));
+        controller.enqueue(encode({ type: 'text', text: err instanceof CapReachedError ? err.message : `Error: ${err.message}` }));
         controller.close();
       }
     },
@@ -455,4 +455,4 @@ For everything else: keep responses short and practical, in plain text without M
   return new Response(readable, {
     headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' },
   });
-}
+});

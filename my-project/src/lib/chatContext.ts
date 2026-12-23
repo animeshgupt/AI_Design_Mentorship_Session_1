@@ -4,6 +4,7 @@
 import type { AssignmentCard } from '@/lib/assignments';
 import { keyLabel } from '@/lib/assignments';
 import type { GoalProgress } from '@/lib/goals';
+import { horn } from '@/lib/player';
 import { rungOf } from '@/lib/tuneLadder';
 
 type OnScreen = {
@@ -15,13 +16,13 @@ type OnScreen = {
   assignment?: AssignmentCard;
 };
 
-/** The card on screen during a session, in words. Keys are the written (alto) ones. */
+/** The card on screen during a session, in words. Keys are written for the player's horn. */
 export function cardText(item: OnScreen, at: { index: number; of: number; seconds: number; concertKey?: string }): string {
   const step = item.tuneStep;
   const bars = step?.part?.startBar ? `, bars ${step.part.startBar} to ${step.part.endBar}` : '';
   return [
     `Item ${at.index + 1} of ${at.of}: "${item.topic}", ${item.minutes} min planned, ${Math.floor(at.seconds / 60)} min in.`,
-    at.concertKey && `Key on screen: ${keyLabel(at.concertKey)} (written for alto).`,
+    at.concertKey && `Key on screen: ${keyLabel(at.concertKey)} (written for ${horn().short}).`,
     step && `Step: ${rungOf(step.rung)?.name ?? step.rung}${bars}.`,
     item.assignment?.formula && `Notes: ${item.assignment.formula}.`,
     item.assignment?.howTo.length && `Steps for each key: ${item.assignment.howTo.join('; ')}.`,

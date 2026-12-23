@@ -1,0 +1,6 @@
+tenor saxophone samples, one file per concert MIDI note (41.mp3 = F2 ... 81.mp3 = A5).
+
+From the Musyng Kite soundfont as rendered by gleitz/midi-js-soundfonts
+(https://github.com/gleitz/midi-js-soundfonts, MusyngKite/tenor_sax-mp3), renamed by MIDI number.
+Musyng Kite soundfont: released under the Creative Commons Attribution Share-Alike 3.0 license
+(https://creativecommons.org/licenses/by-sa/3.0/).

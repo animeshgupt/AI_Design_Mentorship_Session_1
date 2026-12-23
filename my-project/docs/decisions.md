@@ -566,13 +566,54 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani said the button sizes looked weird. There were five heights (25 to 40 px), edges that didn't line up, and buttons with no outline that read as plain text
 - Implication: 40 px high (44 on touch), in halves; the form's parts are equal quarters, so their width no longer shows their length (the bar marks under them do). Play is the only filled button, a mode that is on is grey, and the part you're on is tinted. "Call and response" is shortened to "Call & response" to fit half a phone
 
+**Decision: A tune's cover is the first album on which its artist released it, and its tile names the artist** (2026-12-22)
+- Alternative: the album the app's recording comes from, often a later compilation (before); the composer or key under the title (before)
+- Reason: Ani asked for the debut album, and for the artist's name every time instead of sometimes the scale
+- Implication: covers in `tunes.json` can be older than the recording that plays (Watermelon Man shows Takin' Off, 1962, and plays the 1973 take). Tunes first out on a 78 show the first album with a cover image, or the 78's label. Composer and key stay in the tune's details. Search finds artists too
+
 **Decision: On a tune, Sheet music takes the chart's place and nothing else moves** (2026-12-22)
 - Alternative: a separate, centred view for the sheet, as other items have
 - Reason: Ani asked for the same layout when moving between Play along and Sheet music
 - Implication: both tabs share one player, so the recording keeps playing while you read. The sheet is as wide as the right column, and a tap opens it as wide as the screen (on every item). On a phone the sheet comes first, so the tab you tapped shows something
+
+**Decision: The sign-in page uses Google's own button design** (2026-12-22)
+- Alternative: the app's blue button; Google's ready-made script button
+- Reason: Ani asked for the approved button. Google's script signs people in another way (a token in the page), which would need more setup and replace the working sign-in
+- Implication: `src/app/login/page.tsx` follows Google's branding rules for a custom button instead of the app's style. The logo is loaded from Google, so it stays the current one
+
+**Decision: Each person has one saxophone, and the code asks for it instead of being passed it** (2026-12-22)
+- Alternative: hand the instrument to every function that names a key; a second copy of the tenor data
+- Reason: the app stores concert keys and shows written ones, so only the shift, the sounds and the mic's lowest note differ. Dozens of functions name keys, and one forgotten argument would show alto notes to a tenor player
+- Implication: `src/lib/player.ts` holds who is playing. The browser sets it once; on the server a route that names keys must be wrapped in `withPlayer` (`playerServer.ts`), and a test fails if one isn't. Written fingerings, ranges and key order are the same on both
+
+**Decision: Each friend's use of Claude stops at $5 a calendar month** (2026-12-22)
+- Alternative: daily counts (3 plans, 40 chats), planned earlier
+- Reason: Ani asked for a $5 cap. Counts don't bound the cost, because a chat can cost ten times another
+- Implication: every Claude call goes through `src/lib/spend.ts`, which records its cost in `coach_usage`. At the cap the chat and coach stop with the date they're back, and the plan is built without Claude. Ani's account is recorded, not capped. The record can be added to but not changed or deleted by the person
+
+**Decision: The weekly review is written before each person's own lesson** (2026-12-22)
+- Alternative: one job at a fixed hour, or a paid Vercel plan with hourly jobs
+- Reason: Vercel's free plan runs a job once a day, some time within its hour
+- Implication: two daily jobs (10:00 and 15:00 UTC). Each writes the review for people whose lesson comes before the next job, so it is always ready, at most about 20 hours early. No lessons: Monday morning
+
+**Decision: Settings live in one account menu** (2026-12-22)
+- Alternative: a settings page; dark mode staying in the header
+- Reason: Ani asked for one menu with log out, dark mode, instrument, lesson day and time, and anything else that affects how the app is used
+- Implication: it also has the name and practice days a week. That number was 6 on Today and 5 in goal plans; it is now one number, 6 until changed. Instrument and lesson wait for Save, because a new instrument means a new plan
 
 **Decision: The session's time bar has one gap size and a faint glow** (2026-12-23)
 - Alternative: wider gaps between the four parts than between items in a part (as before)
 - Reason: Ani asked for even padding and a subtle glow that bleeds out from the bar
 - Implication: colour alone marks the parts; the cards below still name them. 4px between segments, 20px around the bar. The glow is a blurred copy of the bar, so it takes each segment's own colour
 - Follow-up (2026-12-23): Ani asked for the glow to be very subtle, so it's at 25% in light mode and 35% in dark
+
+**Decision: A tune's video is made ready when the tune opens, not when Play is pressed** (2026-12-23)
+- Alternative: load it on the click, as before; or start it muted
+- Reason: Ani heard nothing on some tunes. Ani uses Safari (the likely cause, not confirmed), which only lets a page start sound from inside the click, and loading took longer than that
+- Implication: opening a tune loads YouTube's player under the cover, even if you never press Play. Recordings that only play on YouTube are skipped before the click. Stop makes the same video ready again
+
+**Decision: A snippet that can't start by itself says to press play on the video** (2026-12-23)
+- Alternative: start it muted, or start another recording
+- Reason: some tunes looked broken. Browsers (Safari above all) can refuse sound that a page starts; the video then sat silent with no explanation
+- Implication: a line appears when YouTube reports the block, or 3 seconds after Play when the video is ready but neither playing nor loading. Errors outside the known list (e.g. 153) also move on to the next recording and are shown, no longer ignored
+- Checked 2026-12-23 in YouTube's player: 325 of 376 recordings play outside YouTube, 51 don't (error 150); only Manteca has none that does

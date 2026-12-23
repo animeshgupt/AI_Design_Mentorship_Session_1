@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { askClaude, CapReachedError } from '@/lib/spend';
 import { fetchPracticeLog } from '@/lib/notion';
 import { fetchPracticeItemStates } from '@/lib/practiceItems';
 import { buildBriefPrompt, libraryFields } from '@/lib/prompt';
@@ -49,6 +49,7 @@ import { decided, decisionViews, drillItems, rungStep, rungText, withTimeout, PL
 import type { CoachContext, PlanCandidate } from '@/lib/coach/tools';
 import { quizWeakSpots } from '@/lib/quizStore';
 import { quizWeakCard, QUIZ_WEAK_MINUTES } from '@/lib/quizWeak';
+import { withPlayer } from '@/lib/playerServer';
 
 // One Opus pass can take 10 to 20 seconds (the Today screen shows a loader)
 export const maxDuration = 60;
@@ -276,8 +277,24 @@ function briefFromPlan(plan: CoachPlan, log: PracticeLogEntry[]) {
   return { items, totalMinutes: items.reduce((t, i) => t + i.minutes, 0), weakestTopic: plan.weakest || undefined };
 }
 
+/** Today's items without a model: lowest rated first, then longest unplayed; technique before tunes. */
+function plainBrief(log: PracticeLogEntry[]) {
+  const chosen = [...log]
+    .sort((a, b) => a.selfRating - b.selfRating || (a.lastPracticed || '').localeCompare(b.lastPracticed || '') || a.timesPracticed - b.timesPracticed)
+    .slice(0, 4)
+    .sort((a, b) => Number(!!a.tune) - Number(!!b.tune));
+  const items = chosen.map(e => ({
+    notionId: e.id,
+    topic: e.topic,
+    minutes: 8,
+    why: e.lastPracticed ? 'One of your lowest rated or longest unplayed.' : "You haven't played this one yet.",
+    isTechnique: !e.tune,
+  }));
+  return { items, totalMinutes: items.reduce((t, i) => t + i.minutes, 0), weakestTopic: chosen[0]?.topic };
+}
+
 // ?goal=<id>: build today's session around that active goal (the play button on a goal card)
-export async function GET(req: NextRequest) {
+export const GET = withPlayer(async (req: NextRequest) => {
   try {
     const notionLog = await fetchPracticeLog();
     // Starting blank: with no Notion items, plan from starter items (core Foundations concepts
@@ -676,8 +693,7 @@ export async function GET(req: NextRequest) {
     // The coach already picked today's items in its pass: no second model call. Without it (coach
     // off, too slow or no plan), Haiku plans as before.
     const haikuBrief = async () => {
-      const client = new Anthropic();
-      const message = await client.messages.create({
+      const message = await askClaude('plan', async client => client.messages.create({
         model: 'claude-haiku-4-5-20251001',
         max_tokens: 1024,
         messages: [
@@ -704,14 +720,23 @@ export async function GET(req: NextRequest) {
             }),
           },
         ],
-      });
+      }));
 
       const raw = message.content[0].type === 'text' ? message.content[0].text : '';
       // Strip markdown code fences if Claude wraps the JSON
       const jsonStr = raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
       return JSON.parse(jsonStr);
     };
-    const brief = usePlan && coachPlan ? briefFromPlan(coachPlan, log) : await haikuBrief();
+    // At the month's cap there's no model: a plain plan by the same priorities, so there's always one
+    let coachPaused: string | undefined;
+    const brief =
+      usePlan && coachPlan
+        ? briefFromPlan(coachPlan, log)
+        : await haikuBrief().catch(err => {
+            if (!(err instanceof CapReachedError)) throw err;
+            coachPaused = err.message;
+            return plainBrief(planLog);
+          });
 
     // The app owns the warm-up and there's no cool-down: drop any warm-up/warm-down/cool-down
     // item the model picked anyway (the old Notion items still exist until they're archived),
@@ -769,7 +794,7 @@ export async function GET(req: NextRequest) {
       const key: string | undefined =
         coachKey ?? (typeof item.key === 'string' && /^[A-G](#|b)?$/.test(item.key.trim()) ? item.key.trim() : undefined);
 
-      // The model writes {key} instead of naming keys (prompt rule 3). Fill it with the alto's
+      // The model writes {key} instead of naming keys (prompt rule 3). Fill it with the player's
       // written key — the same name the notation uses — so the text can never contradict the staff.
       const fillKey = (text?: string) =>
         text?.replace(/\{key\}(\s+minor)?/gi, (_match: string, minor?: string) => {
@@ -865,9 +890,10 @@ export async function GET(req: NextRequest) {
       coach: coachOut,
       goalCheck: goalCheck.stale,
       tunes: tuneFacts(await allTunes()),
-      planner: usePlan ? 'coach' : 'haiku',
+      planner: usePlan ? 'coach' : coachPaused ? 'plain' : 'haiku',
+      coachPaused,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
-}
+});

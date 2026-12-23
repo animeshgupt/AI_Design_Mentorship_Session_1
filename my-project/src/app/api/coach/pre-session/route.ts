@@ -2,10 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { loadCoachContext, preSession } from '@/lib/coach/decisions';
 import { userDay } from '@/lib/dates';
 import { decisionViews, withTimeout } from '@/lib/coach/apply';
+import { withPlayer } from '@/lib/playerServer';
 
 // The coach's pre-session proposals on their own (the plan route runs the same and applies
 // them). Body: { skip?: ["kind:goalId", …] }. Nothing is saved here.
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   try {
     const { skip = [] } = (await req.json().catch(() => ({}))) as { skip?: string[] };
     const ctx = await loadCoachContext(skip, userDay(req));
@@ -19,4 +20,4 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
-}
+});

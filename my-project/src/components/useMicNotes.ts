@@ -1,7 +1,7 @@
 'use client';
 
 // Listening to the horn through the mic (iPhone, iPad or Mac): each steady note you play is
-// reported once, as a concert MIDI number. The quiz turns it into the alto's written note.
+// reported once, as a concert MIDI number. The quiz turns it into the player's written note.
 // Paused while the app itself is making sound, so it never answers with its own playback.
 
 import { useCallback, useEffect, useRef, useState } from 'react';

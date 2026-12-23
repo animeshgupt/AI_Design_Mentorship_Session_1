@@ -1,8 +1,9 @@
 // Chord symbols for the tune tools: concert Harte shorthand from the datasets ("Bb:min7",
-// "F:7(b9)", "Db:maj7/3") → a readable written-pitch symbol for Eb alto ("Gm7"), plus the
+// "F:7(b9)", "Db:maj7/3") → a readable written-pitch symbol for the player's horn ("Gm7" on alto), plus the
 // chord tones and guide tones (3rd and 7th) spelled in written pitch. Client-safe.
 
 import { spellFormula, type Accidentals } from './notation';
+import { player } from './player';
 
 type Shape = { suffix: string; formula: string };
 
@@ -62,7 +63,7 @@ const cache = new Map<string, WrittenChord | null>();
 
 /** One concert Harte chord → written symbol and tones. Null if it can't be read. */
 export function writtenChord(harte: string, prefer?: Accidentals): WrittenChord | null {
-  const key = `${harte}|${prefer ?? ''}`;
+  const key = `${player().instrument}|${harte}|${prefer ?? ''}`;
   if (cache.has(key)) return cache.get(key)!;
   const result = parse(harte, prefer);
   cache.set(key, result);

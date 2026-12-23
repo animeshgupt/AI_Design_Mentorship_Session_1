@@ -46,8 +46,10 @@ session in progress, listens) is kept per person too.
 
 ## 1. Sign in and out · `e2e/auth.spec.ts`
 
-Open the app → sign-in page → Continue with Google → choose an account → the page you were going to.
-Account (top right) → Sign out.
+Open the app → sign-in page → Sign in with Google → choose an account → the page you were going to.
+The first time: Welcome asks for your name, saxophone (alto or tenor) and lesson day and time.
+Account menu (top right) → change any of those and Save, practice days a week, dark mode, Log out.
+Profile tests are in `e2e/profile.spec.ts`; the menu's own settings are in `e2e/navigation.spec.ts`.
 
 A test can't sign in to Google, so tests marked "local" use a stand-in (`e2e/support/fakeSupabase.mjs`)
 and are skipped on a deployment.
@@ -57,13 +59,19 @@ and are skipped on a deployment.
 | Happy | `/?view=tunes` while signed out → sign-in → back on Tunes, not Today | ✓ local |
 | Not invited | "That Google account isn't on the invite list", and no data | ✓ local |
 | Cancelled at Google | Back on sign-in with a message, still going to the same page after | ✓ local |
-| Two people, one device | After Sign out, the next person gets their own plan and only their own data | ✓ local |
+| First sign-in | Name, saxophone and lesson, then the app in that saxophone's written keys. No lessons is fine; no saxophone chosen is stopped | ✓ local |
+| Changing your profile | Save appears once something changed. A new saxophone drops today's plan. Friends don't get Add from YouTube | ✓ local |
+| Saving fails | The form keeps what you typed and says so | ✓ local |
+| Practice days a week | Changes the week on Today at once and is remembered | ✓ |
+| Two people, one device | After Log out, the next person gets their own plan and only their own data | ✓ local |
 | Session about to run out | Renewed without signing in again | ✓ local |
 | Before accounts | The owner's saved plan and settings in this browser carry over | ✓ local |
 | Logged out / forged | A made-up session, or one signed with another key, counts as signed out | ✓ |
 | Logged out: API | Every data API answers 401 without a session (reads and writes) | ✓ (11 routes) |
 | Safety | `?next=https://other.site` or `//other.site` never sends you off the site after signing in | ✓ |
-| Keyboard | Tab reaches Continue with Google | ✓ |
+| Google's reply arrives twice (Safari) | If one copy signed you in, you get in; no error is shown | ✓ |
+| Google's button | Follows Google's branding rules, with the logo loaded from Google | ✓ deployment |
+| Keyboard | Tab reaches Sign in with Google | ✓ |
 
 ## 2. Today's plan · `e2e/today-plan.spec.ts`
 
@@ -73,6 +81,7 @@ kept for the rest of the day, also after a refresh.
 | State | Expected | Test |
 |---|---|---|
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
+| Coach used up for the month | A friend past $5 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
@@ -231,8 +240,11 @@ invisible layer over the page that blocked every click.
 | Snippet: touch | Play and Stop work by tap on iPad and phone, and are 44 px tall | ✓ |
 | Phone | Two large covers a row, nearly the full width of the page; in an opened tune the cover fills the sheet with Play still on screen | ✓ |
 | Snippet: keyboard | Enter plays, Enter again stops; the focus stays on the button | ✓ |
-| Snippet: error | A recording that won't play here is skipped for the next one; when none will, it says so | ✓ |
+| Snippet: error | A recording that won't play here is skipped for the next one; when none will, it says so. Any other YouTube error shows its number | ✓ |
+| Snippet: Safari | The video is ready, silent, under the cover before Play, and the click itself starts it | ✓ |
+| Snippet: blocked | When the browser won't let the video start by itself, a line says to press play on it; it still ends by itself | ✓ |
 | No recordings | No Play button | ✓ |
+| Artist | Every tile shows the artist under the title; search finds artists too | ✓ |
 | Empty search | "No tunes match." | ✓ |
 | Error | The built-in catalog still shows | ✓ |
 
@@ -277,7 +289,7 @@ Fixed while writing these: a server error from the chat left an empty bubble wit
 | Unknown screen | `?view=nope` falls back to Today | ✓ |
 | Dead link | An unknown page answers 404 | ✓ |
 | Keyboard | Tab reaches the tabs; Enter switches | ✓ |
-| Theme | The theme toggle switches dark mode | ✓ |
+| Dark mode | The switch in the account menu changes it, and it stays after a refresh | ✓ |
 
 ## 12. Phone and iPad · `e2e/mobile.spec.ts` (tagged `@mobile`)
 

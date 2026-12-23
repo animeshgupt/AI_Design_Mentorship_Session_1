@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 
-import Anthropic from '@anthropic-ai/sdk';
+import { askClaude } from '@/lib/spend';
 import { fetchPracticeLog } from '@/lib/notion';
 import { buildCoachPrompt } from '@/lib/prompt';
 import SessionFeedback from '@/components/SessionFeedback';
@@ -11,12 +11,11 @@ export default async function SpikePage() {
   const log = await fetchPracticeLog();
   const prompt = buildCoachPrompt(log);
 
-  const client = new Anthropic();
-  const message = await client.messages.create({
+  const message = await askClaude('test-plan', client => client.messages.create({
     model: 'claude-haiku-4-5-20251001',
     max_tokens: 1024,
     messages: [{ role: 'user', content: prompt }],
-  });
+  }));
 
   const plan = message.content[0].type === 'text' ? message.content[0].text : '';
 

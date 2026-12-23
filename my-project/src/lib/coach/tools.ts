@@ -6,7 +6,7 @@
 
 import type Anthropic from '@anthropic-ai/sdk';
 import {
-  KEY_ORDER,
+  keyOrder,
   NEW_KEYS_MAX,
   NEW_KEYS_PER_DAY,
   NEW_KEYS_START,
@@ -106,7 +106,7 @@ export const MAX_DRILLS = 2;
 const REASON_MAX = 120;
 
 const str = (description: string, extra: object = {}) => ({ type: 'string', description, ...extra });
-const reason = str(`One plain-language line Ani will see, under ${REASON_MAX} characters.`);
+const reason = str(`One plain-language line the player will see, under ${REASON_MAX} characters.`);
 const goalId = str('The goal id from get_goals.');
 
 const tool = (name: string, description: string, properties: Record<string, object>): Anthropic.Beta.BetaTool => ({
@@ -123,10 +123,10 @@ export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
     "One goal's ladder. Skill: each key in written pitch (learned / almost / started / new, best tempo), the key ramp and today's usual new keys. Tune: steps done, today's usual new step, the last step and the one before.",
     { goal_id: goalId }
   ),
-  tool('get_recent_sessions', "Logged practice: date, item, minutes, rating 1–5 (optional, often not rated), key (written), pattern, and Ani's own one-line note when he wrote one.", {
+  tool('get_recent_sessions', "Logged practice: date, item, minutes, rating 1–5 (optional, often not rated), key (written), pattern, and the player's own one-line note when they wrote one.", {
     days: { type: 'integer', description: 'How many days back, 1–60.' },
   }),
-  tool('get_quiz_weak_spots', 'Daily-quiz cards Ani has missed twice or more (theory and ear), most-missed first.', {}),
+  tool('get_quiz_weak_spots', 'Daily-quiz cards the player has missed twice or more (theory and ear), most-missed first.', {}),
   tool('propose_focus', "Make a goal today's focus instead of the usual rotation.", {
     goal_id: goalId,
     part: str('What to work on within it, e.g. "B section" or "keys Eb and E".'),
@@ -198,14 +198,14 @@ const RANK: Record<KeyStatus, number> = { almost: 0, started: 1, new: 2, learned
 export function keyCandidates(s: SkillLadder): string[] {
   const byKey = new Map(s.rows.map(r => [r.writtenKey, r]));
   const status = (k: string) => keyStatus(byKey.get(storedKey(k)), s.targetBpm);
-  return KEY_ORDER.filter(k => status(k) !== 'learned').sort((a, b) => RANK[status(a)] - RANK[status(b)]);
+  return keyOrder().filter(k => status(k) !== 'learned').sort((a, b) => RANK[status(a)] - RANK[status(b)]);
 }
 
 /** Written name → concert key, for this goal's spelling (minor keys spell differently). */
 function concertOf(written: string, minor: boolean): string | null {
-  const names = writtenNames(KEY_ORDER, minor);
+  const names = writtenNames(keyOrder(), minor);
   const i = names.findIndex(n => n.toLowerCase() === written.trim().toLowerCase());
-  return i >= 0 ? KEY_ORDER[i] : null;
+  return i >= 0 ? keyOrder()[i] : null;
 }
 
 /** The tempo the pattern coach would start at today: the best on today's first key, or 60. */
@@ -225,7 +225,7 @@ export function check(p: Proposal, ctx: CoachContext, accepted: Proposal[]): { o
   if (p.kind === 'new_items') {
     if (!p.reason?.trim()) return fail('Give a reason.');
     if (p.reason.length > REASON_MAX) return fail(`Keep the reason under ${REASON_MAX} characters.`);
-    if (ctx.skip.has('new_items:')) return fail('Ani chose the usual way for this today. Leave it.');
+    if (ctx.skip.has('new_items:')) return fail('The player chose the usual way for this today. Leave it.');
     const waiting = ctx.newItems?.length ?? 0;
     if (!Number.isInteger(p.count) || p.count < 0 || p.count > Math.min(NEW_ITEMS_MAX, waiting))
       return fail(`Pick 0 to ${Math.min(NEW_ITEMS_MAX, waiting)}: ${waiting} new item${waiting === 1 ? ' is' : 's are'} waiting, at most ${NEW_ITEMS_MAX} a session.`);
@@ -235,7 +235,7 @@ export function check(p: Proposal, ctx: CoachContext, accepted: Proposal[]): { o
   if (!goal) return fail(`No goal with id ${p.goalId}. Use an id from get_goals.`);
   if (!p.reason?.trim()) return fail('Give a reason.');
   if (p.reason.length > REASON_MAX) return fail(`Keep the reason under ${REASON_MAX} characters.`);
-  if (ctx.skip.has(`${p.kind}:${p.goalId}`)) return fail('Ani chose the usual way for this today. Leave it.');
+  if (ctx.skip.has(`${p.kind}:${p.goalId}`)) return fail('The player chose the usual way for this today. Leave it.');
   if (p.kind !== 'review' && goal.status !== 'active') return fail('Only active goals can be changed today.');
 
   switch (p.kind) {
@@ -268,7 +268,7 @@ export function check(p: Proposal, ctx: CoachContext, accepted: Proposal[]): { o
       const keys: string[] = [];
       for (const w of p.keys) {
         const k = concertOf(w, s.minor);
-        if (!k) return fail(`"${w}" isn't a written key name. Use ${writtenNames(KEY_ORDER, s.minor).join(', ')}.`);
+        if (!k) return fail(`"${w}" isn't a written key name. Use ${writtenNames(keyOrder(), s.minor).join(', ')}.`);
         if (!candidates.includes(k)) return fail(`${w} is already learned (clean on two days). It comes back as a recap.`);
         if (!window.includes(k)) return fail(`${w} is too far ahead. Pick from ${writtenNames(window, s.minor).join(', ')} (unfinished first, then easy to hard).`);
         if (keys.includes(k)) return fail(`${w} is listed twice.`);
@@ -317,7 +317,7 @@ export function checkPlan(p: Extract<Proposal, { kind: 'plan' }>, ctx: CoachCont
     const key = i.key.trim();
     if (key && !CONCERT_KEYS.includes(key)) return fail(`"${key}" isn't a concert key. Use one of ${CONCERT_KEYS.join(', ')}, or leave it empty.`);
     if (/\b[A-G](#|b)?\s+(major|minor|dorian|mixolydian|blues)\b/.test(`${i.why} ${i.variation}`))
-      return fail(`${c.topic}: don't name keys in why or variation. Write {key} instead, since Ani reads written pitch.`);
+      return fail(`${c.topic}: don't name keys in why or variation. Write {key} instead, since the player reads written pitch.`);
     items.push({ id: i.id, minutes: i.minutes, why: i.why.trim(), variation: c.technique ? i.variation.trim() : '', key: c.technique ? key : '' });
   }
   const total = items.reduce((t, i) => t + i.minutes, 0);
@@ -378,7 +378,7 @@ function readLadder(ctx: CoachContext, id: string) {
       kind: 'skill',
       pattern: s.patternName,
       target_bpm: s.targetBpm,
-      keys: KEY_ORDER.map((k, i) => {
+      keys: keyOrder().map((k, i) => {
         const row = byKey.get(storedKey(k));
         return { key: writtenNames([k], s.minor)[0], difficulty: i + 1, status: keyStatus(row, s.targetBpm), best_bpm: row?.bestBpm ?? 0, last: row?.updatedAt.slice(0, 10) ?? null };
       }),

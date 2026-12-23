@@ -1,4 +1,4 @@
-// The weekly review, kept so Today can show it: the Thursday run writes one before the lesson
+// The weekly review, kept so Today can show it: the daily job writes one before each person's lesson
 // (src/app/api/cron/weekly-review), and a review run through /api/coach/weekly is kept too.
 // Without the table the review still runs; it just isn't kept.
 

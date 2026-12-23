@@ -26,6 +26,7 @@ import { Meter } from '@/components/HomeWidgets';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PrepPicker, type PrepResponse } from '@/components/TunePrep';
 import { MIGRATION_NOTE, usePracticeData } from '@/components/PracticeData';
+import { usePracticeDays } from '@/components/usePracticeDays';
 import { personStorage } from '@/lib/personStorage';
 
 const MAX_ACTIVE = 3;
@@ -56,22 +57,6 @@ function useLadderRows(): ProgressRow[] {
     };
   }, [goals]);
   return rows;
-}
-
-const DAYS_KEY = 'practice-days-per-week';
-function usePracticeDays(): [number, (n: number) => void] {
-  const [days, setDays] = useState(() => {
-    const n = typeof window === 'undefined' ? NaN : Number(personStorage.getItem(DAYS_KEY));
-    return n >= 1 && n <= 7 ? n : 5;
-  });
-  return [
-    days,
-    (n: number) => {
-      const v = Math.min(7, Math.max(1, Math.round(n) || 5));
-      personStorage.setItem(DAYS_KEY, String(v));
-      setDays(v);
-    },
-  ];
 }
 
 /** Listening, between sessions: 3 listens on 2+ recordings, counted on this device. */

@@ -11,7 +11,7 @@
 //   E2E_EMAIL, E2E_PASSWORD   a test account there (on the invite list with provider 'email')
 //   VERCEL_AUTOMATION_BYPASS_SECRET  lets the tests through Vercel's deployment protection
 
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import { authClient } from '../../src/lib/session';
 import { MockApi } from './mockApi';
 
@@ -62,5 +62,14 @@ export const test = base.extend<Fixtures>({
     }
   }, { auto: true }],
 });
+
+/** Opens the account menu. Right after a page load the button may be on screen before it works. */
+export async function openAccount(page: Page) {
+  const menu = page.getByRole('dialog', { name: 'Account' });
+  await expect(async () => {
+    if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Account' }).click();
+    await expect(menu).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+}
 
 export { expect };
