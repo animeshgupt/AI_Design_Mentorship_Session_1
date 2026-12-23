@@ -6,6 +6,7 @@
 import { useMemo } from 'react';
 import { Check, Ear, Flame, GraduationCap, ListOrdered, Mic, MicOff, Music2, Play, Shuffle, Snail, Target, Timer, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Segment, Segmented } from '@/components/ui/segmented';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import MusicNotation from '@/components/MusicNotation';
@@ -92,25 +93,20 @@ function Meter({ value }: { value: number | null }) {
   );
 }
 
-function Segmented<T extends string | number>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+function Choice<T extends string | number>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex items-center gap-0.5 rounded-control bg-secondary p-0.5">
+    <Segmented role="radiogroup" aria-label={label}>
       {options.map(o => (
-        <button
+        <Segment
           key={String(o.value)}
-          type="button"
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn(
-            'rounded-[calc(var(--radius-control)-2px)] px-3.5 py-1.5 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11',
-            value === o.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-          )}
         >
           {o.label}
-        </button>
+        </Segment>
       ))}
-    </div>
+    </Segmented>
   );
 }
 
@@ -131,7 +127,7 @@ export function MicToggle({ on, status, level, onChange }: { on: boolean; status
             : null;
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <Button variant={on ? 'secondary' : 'ghost'} size="sm" aria-pressed={on} className="gap-1.5 pointer-coarse:h-11" onClick={() => onChange(!on)}>
+      <Button variant="outline" size="sm" aria-pressed={on} onClick={() => onChange(!on)}>
         {on ? <Mic aria-hidden /> : <MicOff aria-hidden />} Play to answer
       </Button>
       {on && note && (
@@ -263,11 +259,11 @@ export function QuizHome({
         </div>
         {overview &&
           (overview.done ? (
-            <Button variant="outline" size="lg" className="h-12 px-5" onClick={() => onStartDaily(1)}>
+            <Button variant="outline" size="lg" onClick={() => onStartDaily(1)}>
               One more round
             </Button>
           ) : (
-            <Button size="lg" className="h-12 min-w-32 px-6 text-base" onClick={() => onStartDaily(0)}>
+            <Button size="lg" onClick={() => onStartDaily(0)}>
               {answered ? 'Continue' : 'Start'}
             </Button>
           ))}
@@ -328,7 +324,7 @@ export function QuizHome({
                 </button>
                 {on && (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
-                    <Segmented
+                    <Choice
                       label="Round length"
                       value={count}
                       onChange={onCount}
@@ -337,7 +333,7 @@ export function QuizHome({
                         { value: 10, label: '10 cards' },
                       ]}
                     />
-                    <Button className="h-10 px-5" onClick={() => onPractise(t.id)}>
+                    <Button onClick={() => onPractise(t.id)}>
                       Start
                     </Button>
                   </div>
@@ -353,7 +349,7 @@ export function QuizHome({
         <section aria-labelledby="weak" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="weak">Weak spots</h2>
-            <Button variant="outline" className="h-10 gap-1.5" onClick={onPractiseWeak}>
+            <Button variant="outline" onClick={onPractiseWeak}>
               <Target aria-hidden /> Practise these
             </Button>
           </div>
@@ -392,7 +388,7 @@ function DrillTile({ icon: Icon, title, blurb, detail, onStart }: { icon: typeof
         <small>{blurb}</small>
         {detail && <small className="font-medium text-foreground tabular-nums">{detail}</small>}
       </span>
-      <Button className="h-10 shrink-0 px-5" onClick={onStart}>
+      <Button className="shrink-0" onClick={onStart}>
         Start
       </Button>
     </Card>
@@ -456,7 +452,7 @@ export function QuestionView({
           >
             {playing ? <Wave on /> : <Play className="size-10 translate-x-0.5 fill-current" aria-hidden />}
           </button>
-          <Button variant="outline" className="h-10 gap-1.5" onClick={() => onPlay(true)}>
+          <Button variant="outline" onClick={() => onPlay(true)}>
             <Snail aria-hidden /> Slower
           </Button>
         </div>
@@ -596,7 +592,7 @@ export function ResultsView({
                   <small>Answer: {card.options[card.answer]}</small>
                 </div>
                 {card.audio && (
-                  <Button variant="ghost" size="sm" className="shrink-0 gap-1 pointer-coarse:h-11" onClick={() => onReplay(card)}>
+                  <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onReplay(card)}>
                     <Play aria-hidden /> Hear it
                   </Button>
                 )}
@@ -608,14 +604,14 @@ export function ResultsView({
 
       <div className="flex flex-wrap justify-end gap-2">
         {misses.length > 0 && (
-          <Button variant="outline" className="h-11 px-5" onClick={onReview}>
+          <Button variant="outline" onClick={onReview}>
             Review misses
           </Button>
         )}
-        <Button variant="outline" className="h-11 px-5" onClick={onAgain}>
+        <Button variant="outline" onClick={onAgain}>
           {practice ? 'Another round' : 'One more round'}
         </Button>
-        <Button className="h-11 px-6" onClick={onDone}>
+        <Button onClick={onDone}>
           Done
         </Button>
       </div>

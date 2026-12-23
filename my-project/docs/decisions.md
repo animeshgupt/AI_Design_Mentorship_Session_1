@@ -692,3 +692,14 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: give it the stored concert titles and ask it to convert
 - Reason: the chat, the daily plan and the weekly review were given "G minor II–V–I" for an item an alto player sees as E minor, so the Coach could say the wrong key
 - Implication: everything sent to them goes through `shownTitle()`; names it sends back are matched the same way (`findByName(…, shownTitle)`), and cards still carry the stored title. `get_practice_items` adds `concert_key`, since `propose_plan` takes concert keys
+
+**Decision: The melody can be written out from an audio file you own** (2026-12-23)
+- Alternative: import parts made in JamReady, or take the sound from the YouTube video (its rules forbid that)
+- Reason: 132 of 143 tunes only had a guide-tone line. Ani chose our own transcriber, from files Ani owns. Two open models (MIT) find the saxophone and its notes; the bar times and chords the app already has put them on the page
+- Implication: the models need Python and PyTorch (6 GB installed on Linux, not measured on a Mac), so they run beside the app (`transcriber/`) and `TRANSCRIBER_URL` turns the button on; the live site doesn't have it. The file is read in the browser and only the chosen chorus is sent. Works best where a saxophone plays the melody. Results are a draft to fix, not a finished sheet
+- Not saved: a refresh clears it. Keeping melodies would be new stored data, so Ani decides first
+
+**Decision: One set of buttons for the whole app** (2026-12-23)
+- Alternative: fix the odd ones screen by screen
+- Reason: Ani asked for a consistent treatment. Second actions were grey in some places and outlined in others, and grey also meant "on". A picked key was black, blue, tinted or grey depending on the screen, and heights ran from 26 to 56 px
+- Implication: four looks (blue, outlined, quiet, red) in three heights, one blue tint for "on", a green check for "done". The grey `secondary` look and the `xs` size are gone. This replaces "a mode that is on is grey" and the solid blue for a learned part in the tune player. The rules are in `button.tsx`; `Segmented` and `Stepper` replace the hand-made copies

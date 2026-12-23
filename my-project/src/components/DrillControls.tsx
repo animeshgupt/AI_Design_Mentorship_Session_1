@@ -11,7 +11,6 @@ import RunFeedback from '@/components/RunFeedback';
 import type { MicStatus } from '@/components/useMicNotes';
 import { Button } from '@/components/ui/button';
 import { scoreText, type RunScore } from '@/lib/runScore';
-import { cn } from '@/lib/utils';
 
 export default function DrillControls({
   bpm,
@@ -67,36 +66,35 @@ export default function DrillControls({
         </div>
         <div className="flex gap-2">
           {run.running ? (
-            <Button size="lg" onClick={run.stop} className="grow px-3">
+            <Button onClick={run.stop} className="grow">
               <Square aria-hidden />
               Stop
             </Button>
           ) : (
-            <Button size="lg" onClick={onScore} disabled={disabled} className="grow px-3">
+            <Button onClick={onScore} disabled={disabled} className="grow">
               <Mic aria-hidden />
               Score me
             </Button>
           )}
           {hearing ? (
-            <Button variant="secondary" size="lg" onClick={run.stop} className="grow px-3">
+            <Button variant="outline" onClick={run.stop} className="grow">
               <Square aria-hidden />
               Stop
             </Button>
           ) : (
-            <Button variant="secondary" size="lg" onClick={onHear} disabled={run.running} className="grow px-3">
+            <Button variant="outline" onClick={onHear} disabled={run.running} className="grow">
               <Headphones aria-hidden />
               Hear it
             </Button>
           )}
           {onLoop && (
             <Button
-              variant={loop ? 'secondary' : 'ghost'}
-              size="icon-lg"
+              variant="outline"
+              size="icon"
               aria-label="Loop"
               title="Loop"
               aria-pressed={loop}
               onClick={onLoop}
-              className={cn(!loop && 'text-muted-foreground')}
             >
               <Repeat aria-hidden />
             </Button>
@@ -117,11 +115,11 @@ export default function DrillControls({
           <small className="mr-auto" aria-hidden>
             Mark it yourself
           </small>
-          <Button variant="ghost" size="sm" onClick={onClean} disabled={disabled || run.running} aria-keyshortcuts="Space" className="px-2 pointer-coarse:h-11">
+          <Button variant="ghost" size="sm" onClick={onClean} disabled={disabled || run.running} aria-keyshortcuts="Space">
             <Check aria-hidden />
             Clean
           </Button>
-          <Button variant="ghost" size="sm" onClick={onMissed} disabled={disabled || run.running} className="px-2 pointer-coarse:h-11">
+          <Button variant="ghost" size="sm" onClick={onMissed} disabled={disabled || run.running}>
             <X aria-hidden />
             Missed
           </Button>

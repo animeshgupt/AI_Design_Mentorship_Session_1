@@ -14,7 +14,7 @@
 // Space = Clean, Enter = Next key (when no button or field has focus).
 
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { ChevronRight, PartyPopper, Plus } from 'lucide-react';
+import { Check, ChevronRight, CircleDashed, PartyPopper, Plus } from 'lucide-react';
 import DrillControls from '@/components/DrillControls';
 import { AREA } from '@/components/itemLayout';
 import { usePatternAudio } from '@/components/usePatternAudio';
@@ -200,6 +200,7 @@ export default function PatternCoach({
   }
 
   const status = keyStatus(keyRow, target.bpm);
+  const statusOf = (key: string) => keyStatus(mine.find(r => r.writtenKey === storedKey(key)), target.bpm);
   const reached = status === 'learned';
   const clean = useCallback(() => {
     const best = Math.max(bestToday ?? 0, bpm);
@@ -313,22 +314,18 @@ export default function PatternCoach({
           <ol className="flex flex-wrap gap-1" aria-label="Today's keys">
             {keyNames.map((name, i) => (
               <li key={`${name}-${i}`}>
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="outline"
                   onClick={() => goToKey(i)}
                   aria-current={i === index ? 'step' : undefined}
-                  className={cn(
-                    'min-w-9 rounded-control px-2 py-1 text-sm tabular-nums outline-none transition focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11',
-                    i === index ? 'bg-foreground text-background' : 'bg-secondary text-secondary-foreground hover:bg-muted',
-                    i !== index && keyStatus(mine.find(r => r.writtenKey === storedKey(keys[i])), target.bpm) === 'learned' && 'text-success',
-                    // Almost (clean once): half filled
-                    i !== index &&
-                      keyStatus(mine.find(r => r.writtenKey === storedKey(keys[i])), target.bpm) === 'almost' &&
-                      'bg-linear-to-r from-success/35 from-50% to-secondary to-50%'
-                  )}
+                  className={cn('tabular-nums', i !== index && statusOf(keys[i]) === 'learned' && 'text-success')}
                 >
                   {name}
-                </button>
+                  {statusOf(keys[i]) === 'learned' && <Check aria-label="learned" />}
+                  {/* Almost: clean once, one more to go */}
+                  {statusOf(keys[i]) === 'almost' && <CircleDashed className="text-success" aria-label="clean once" />}
+                </Button>
               </li>
             ))}
           </ol>
@@ -340,7 +337,7 @@ export default function PatternCoach({
             ) : capped ? (
               <>
                 <small>{NEW_KEYS_PER_DAY} new keys today.</small>
-                <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setOverride(true)}>
+                <Button size="sm" variant="ghost" onClick={() => setOverride(true)}>
                   One more key anyway
                 </Button>
               </>
@@ -359,7 +356,7 @@ export default function PatternCoach({
               </Button>
             )
           ) : (
-            <Button variant="outline" onClick={nextKey} aria-keyshortcuts="Enter" className="pointer-coarse:h-11">
+            <Button variant="outline" onClick={nextKey} aria-keyshortcuts="Enter">
               Next key: {keyNames[index + 1]}
               <ChevronRight aria-hidden />
             </Button>
@@ -431,7 +428,7 @@ function GoalFinished({ finished, onClose }: { finished: Finished; onClose: () =
             <Plus aria-hidden />
             Add as a goal
           </Button>
-          <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={onClose}>
+          <Button size="sm" variant="ghost" onClick={onClose}>
             Not now
           </Button>
         </div>

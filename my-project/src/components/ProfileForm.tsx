@@ -77,8 +77,8 @@ export function ProfileForm({ person, start = false }: { person: Person; start?:
             <label
               key={id}
               className={cn(
-                'flex h-9 cursor-pointer items-center justify-center rounded-control border border-input text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring pointer-coarse:h-11',
-                instrument === id && 'border-primary bg-secondary font-medium'
+                'flex h-10 cursor-pointer items-center justify-center rounded-control border border-input bg-card text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring pointer-coarse:h-11',
+                instrument === id && 'border-primary bg-primary/10 text-primary'
               )}
             >
               <input type="radio" name="instrument" className="sr-only" checked={instrument === id} onChange={() => setInstrument(id)} />
@@ -115,7 +115,7 @@ export function ProfileForm({ person, start = false }: { person: Person; start?:
       )}
       {newHorn && <p className="text-sm text-muted-foreground">Saving makes a new plan for today.</p>}
       {(start || changed) && (
-        <Button type="submit" size="lg" disabled={busy} className="w-full pointer-coarse:h-11">
+        <Button type="submit" size="lg" disabled={busy} className="w-full">
           {busy ? 'Saving…' : start ? 'Start' : 'Save'}
         </Button>
       )}

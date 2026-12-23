@@ -315,7 +315,7 @@ export function LibraryWidget({
       label="Practice items"
       className={className}
       action={
-        <Button variant="ghost" size="xs" onClick={onOpenLibrary} className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4">
+        <Button variant="ghost" size="sm" onClick={onOpenLibrary} className="-my-1.5 -mr-3 pointer-coarse:-my-2.5">
           Open <ArrowRight aria-hidden />
         </Button>
       }

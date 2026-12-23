@@ -1,0 +1,7 @@
+# Python 3.10 or newer
+torch>=2.6
+numpy
+soxr
+audioread
+demucs==4.1.0
+piano-transcription-inference==0.0.6

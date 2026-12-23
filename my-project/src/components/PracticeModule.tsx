@@ -8,11 +8,8 @@ import { cn } from '@/lib/utils';
 /**
  * One tool in the session player's practice bar (timer, metronome): a caption, a live readout,
  * and the play/pause toggle for *that* tool — so every control sits inside what it controls.
- * Both tools share one height, tall enough for a readout you can read from the music stand; the bar's
- * action buttons use PRACTICE_BAR_HEIGHT.
+ * Both tools share one height, tall enough for a readout you can read from the music stand.
  */
-export const PRACTICE_BAR_HEIGHT = 'h-14';
-
 export default function PracticeModule({
   label,
   aside,

@@ -39,14 +39,14 @@ export function GoalCheckNotice({ stale }: { stale: StaleGoal[] }) {
           </span>
           <span className="flex gap-1">
             {s.canRestore && (
-              <Button size="xs" disabled={!!busy} onClick={() => act(s, 'restore')} className="pointer-coarse:h-11">
+              <Button size="sm" disabled={!!busy} onClick={() => act(s, 'restore')}>
                 Put item back
               </Button>
             )}
-            <Button size="xs" variant={s.canRestore ? 'ghost' : 'default'} disabled={!!busy} onClick={() => act(s, 'remove')} className="pointer-coarse:h-11">
+            <Button size="sm" variant={s.canRestore ? 'ghost' : 'outline'} disabled={!!busy} onClick={() => act(s, 'remove')}>
               Remove goal
             </Button>
-            <Button size="xs" variant="ghost" disabled={!!busy} onClick={() => setHidden(h => [...h, s.id])} className="pointer-coarse:h-11">
+            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setHidden(h => [...h, s.id])}>
               Not now
             </Button>
           </span>

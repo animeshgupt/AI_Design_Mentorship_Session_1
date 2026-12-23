@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import AssignmentCoach from '@/components/AssignmentCoach';
 import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
-import PracticeModule, { PRACTICE_BAR_HEIGHT } from '@/components/PracticeModule';
+import PracticeModule from '@/components/PracticeModule';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -397,7 +397,7 @@ export default function SessionPlayer({
           aria-label="Previous key"
           disabled={keyIndex === 0}
           onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
-          className="pointer-coarse:size-11">
+        >
           <ChevronLeft aria-hidden />
         </Button>
         <p className="min-w-36 text-center text-lg" aria-live="polite">
@@ -410,23 +410,20 @@ export default function SessionPlayer({
           aria-label="Next key"
           disabled={keyIndex >= cardKeys.length - 1}
           onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
-          className="pointer-coarse:size-11">
+        >
           <ChevronRight aria-hidden />
         </Button>
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Today's keys">
         {cardKeys.map((k, i) => (
-          <button
+          <Button
             key={k}
-            type="button"
+            size="sm"
+            variant="outline"
             aria-pressed={i === keyIndex}
-            onClick={() => setKeyIndex(i)}
-            className={cn(
-              'min-w-9 rounded-control px-2 py-1 text-sm pointer-coarse:min-h-11',
-              i === keyIndex ? 'bg-foreground text-background' : i < keyIndex ? 'bg-secondary text-foreground' : 'text-muted-foreground'
-            )}>
+            onClick={() => setKeyIndex(i)}>
             {keyLabel(k)}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -626,7 +623,7 @@ export default function SessionPlayer({
           Item {currentIndex + 1} of {sessionItems.length}
         </Badge>
         <CoachToggle session />
-        <Button variant="ghost" onClick={requestExit} className="text-muted-foreground pointer-coarse:h-11">
+        <Button variant="ghost" onClick={requestExit}>
           Exit session
         </Button>
       </div>
@@ -675,13 +672,13 @@ export default function SessionPlayer({
               {currentCounts ? ', counting the one you\'re on' : ''}.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={logSoFar} className="pointer-coarse:h-11">
+              <Button size="sm" onClick={logSoFar}>
                 Log what I&apos;ve done
               </Button>
-              <Button size="sm" variant="outline" onClick={discard} className="pointer-coarse:h-11">
+              <Button size="sm" variant="destructive" onClick={discard}>
                 Discard entirely
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setShowExitConfirm(false)} className="pointer-coarse:h-11">
+              <Button size="sm" variant="ghost" onClick={() => setShowExitConfirm(false)}>
                 Keep practicing
               </Button>
             </div>
@@ -761,7 +758,7 @@ export default function SessionPlayer({
                 <p className="text-lg font-semibold">Only {formatTimer(elapsedSeconds)} on the clock</p>
               </div>
               <div className="flex w-full gap-2 md:ml-auto md:w-auto">
-                <Button variant="outline" onClick={() => markDone({ skip: true })} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-5 md:flex-none')}>
+                <Button variant="outline" onClick={() => markDone({ skip: true })} size="lg" className="flex-1 md:flex-none">
                   Skip this item
                 </Button>
                 <Button
@@ -769,7 +766,7 @@ export default function SessionPlayer({
                     setShortDone(false);
                     setRunStartedAt(Date.now());
                   }}
-                  className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-6 md:flex-none')}
+                  size="lg" className="flex-1 md:flex-none"
                 >
                   Keep practicing
                 </Button>
@@ -800,7 +797,7 @@ export default function SessionPlayer({
                     />
                   </div>
                 }
-              >
+                    >
                 <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
                   <span className={cn('text-xl leading-tight sm:text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
                     {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
@@ -839,12 +836,12 @@ export default function SessionPlayer({
                   variant="outline"
                   onClick={goBack}
                   disabled={currentIndex === 0}
-                  className={cn(PRACTICE_BAR_HEIGHT, 'px-5')}
+                  size="lg"
                 >
                   <ArrowLeft />
                   Previous
                 </Button>
-                <Button onClick={() => markDone()} className={cn(PRACTICE_BAR_HEIGHT, 'flex-1 px-6 lg:flex-none')}>
+                <Button onClick={() => markDone()} size="lg" className="flex-1 lg:flex-none">
                   <Check />
                   {isLast ? 'Done — Finish' : 'Done — Next item'}
                 </Button>

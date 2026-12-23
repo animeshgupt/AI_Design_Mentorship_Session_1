@@ -31,7 +31,7 @@ export default function TodayRecap({
             {items.length} item{items.length === 1 ? '' : 's'} · {totalMinutes} min
           </p>
         </div>
-        <Button size="lg" variant="secondary" onClick={onGenerateAnother} className="w-fit shrink-0 px-5 pointer-coarse:h-12">
+        <Button size="lg" variant="outline" onClick={onGenerateAnother} className="w-fit shrink-0">
           Start a new session
         </Button>
       </div>

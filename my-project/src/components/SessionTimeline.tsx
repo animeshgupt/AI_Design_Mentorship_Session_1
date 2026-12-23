@@ -1,4 +1,4 @@
-import { CornerDownRight, Minus, PlayCircle, Plus, X } from 'lucide-react';
+import { CornerDownRight, PlayCircle, X } from 'lucide-react';
 import {
   DndContext,
   KeyboardSensor,
@@ -17,6 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Button } from '@/components/ui/button';
+import { Stepper } from '@/components/ui/stepper';
 import { RatingPips } from '@/components/HomeWidgets';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { cn } from '@/lib/utils';
@@ -77,37 +78,23 @@ function ItemControls({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="flex items-center overflow-hidden rounded-control border border-input">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Decrease minutes"
-          disabled={item.minutes <= 1}
-          onClick={() => onAdjustMinutes(item.notionId, -1)}
-          className="rounded-none pointer-coarse:size-11"
-        >
-          <Minus />
-        </Button>
+      <Stepper
+        less="Decrease minutes"
+        more="Increase minutes"
+        lessDisabled={item.minutes <= 1}
+        onLess={() => onAdjustMinutes(item.notionId, -1)}
+        onMore={() => onAdjustMinutes(item.notionId, 1)}
+      >
         <span className="w-14 text-center text-xs font-medium tabular-nums text-foreground">
           {item.minutes} min
         </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Increase minutes"
-          onClick={() => onAdjustMinutes(item.notionId, 1)}
-          className="rounded-none pointer-coarse:size-11"
-        >
-          <Plus />
-        </Button>
-      </div>
+      </Stepper>
       <Button
-        variant="outline"
+        variant="ghost"
         size="icon-sm"
         aria-label={`Remove ${shownTitle(item.topic)}`}
         disabled={!canRemove}
         onClick={() => onRemove(item.notionId)}
-        className="rounded-control pointer-coarse:size-11 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
       >
         <X />
       </Button>
@@ -272,11 +259,11 @@ function HorizontalCard({
         {editable && (
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label={`Remove ${shownTitle(item.topic)}`}
             disabled={itemCount <= 1}
             onClick={() => onRemove!(item.notionId)}
-            className="-mr-1.5 ml-auto text-muted-foreground hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-11"
+            className="-mr-1.5 ml-auto"
           >
             <X />
           </Button>
@@ -299,30 +286,17 @@ function HorizontalCard({
       {/* Footer — compact minutes, pinned to the bottom so it lines up across cards */}
       <div className="mt-auto flex items-center border-t border-border pt-3">
         {editable ? (
-          <div className="flex items-center overflow-hidden rounded-control bg-background ring-1 ring-input">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Decrease minutes for ${shownTitle(item.topic)}`}
-              disabled={item.minutes <= 1}
-              onClick={() => onAdjustMinutes!(item.notionId, -1)}
-              className="rounded-none pointer-coarse:size-11"
-            >
-              <Minus />
-            </Button>
+          <Stepper
+            less={`Decrease minutes for ${shownTitle(item.topic)}`}
+            more={`Increase minutes for ${shownTitle(item.topic)}`}
+            lessDisabled={item.minutes <= 1}
+            onLess={() => onAdjustMinutes!(item.notionId, -1)}
+            onMore={() => onAdjustMinutes!(item.notionId, 1)}
+          >
             <span className="min-w-16 text-center text-sm font-semibold whitespace-nowrap tabular-nums" aria-live="polite">
               {item.minutes} <span className="font-normal text-muted-foreground">min</span>
             </span>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Increase minutes for ${shownTitle(item.topic)}`}
-              onClick={() => onAdjustMinutes!(item.notionId, 1)}
-              className="rounded-none pointer-coarse:size-11"
-            >
-              <Plus />
-            </Button>
-          </div>
+          </Stepper>
         ) : (
           <span className="text-sm font-semibold tabular-nums">{item.minutes} min</span>
         )}

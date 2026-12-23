@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Target, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, textLink } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getConcept } from '@/lib/library';
 import { ERA_LABEL, readableLabel, thumbnailUrl, tuneCatalog, tunes as catalogTunes, tuneArtist, writtenKey, type Era, type Tune } from '@/lib/tunes';
@@ -246,7 +246,7 @@ export default function TunesView({
                     {selected.concepts.map(id => {
                       const name = getConcept(id)?.name ?? id;
                       return onOpenConcept ? (
-                        <Button key={id} size="xs" variant="outline" onClick={() => onOpenConcept(id)}>
+                        <Button key={id} size="sm" variant="outline" onClick={() => onOpenConcept(id)}>
                           {name}
                         </Button>
                       ) : (
@@ -271,7 +271,7 @@ export default function TunesView({
                           href={`https://www.youtube.com/watch?v=${rec.youtubeId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-foreground underline underline-offset-4 hover:text-foreground/70"
+                          className={cn('inline-flex items-center gap-1', textLink)}
                         >
                           {rec.artist}
                           <ExternalLink className="size-3" aria-hidden />
@@ -315,8 +315,8 @@ export default function TunesView({
                 {ERAS.map(e => (
                   <Button
                     key={e.value}
-                    size="xs"
-                    variant={era === e.value ? 'secondary' : 'ghost'}
+                    size="sm"
+                    variant="outline"
                     aria-pressed={era === e.value}
                     onClick={() => setEra(e.value)}
                   >

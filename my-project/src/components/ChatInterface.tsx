@@ -398,8 +398,8 @@ export default function ChatInterface({
           rows={1}
           className="max-h-40 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <Button size="icon-lg" onClick={sendTyped} disabled={!input.trim() || streaming} aria-label="Send" className="rounded-full">
-          <ArrowUp className="size-5" aria-hidden />
+        <Button size="icon" onClick={sendTyped} disabled={!input.trim() || streaming} aria-label="Send" className="rounded-full">
+          <ArrowUp aria-hidden />
         </Button>
       </div>
     </div>

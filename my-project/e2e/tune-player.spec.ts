@@ -182,3 +182,92 @@ for (const [name, url] of [['with a sheet', sheetPage], ['written by the app', '
     expect(await yt(page)).toMatchObject({ time: 12, state: 1 });
   });
 }
+
+/** An audio file that plays the recording's chords, 3 seconds later than the video does. */
+function recordingFile(chords: string[]) {
+  const rate = 8000;
+  const data = Buffer.alloc(44 + (timings.end + 5) * rate * 2);
+  data.write('RIFF');
+  data.writeUInt32LE(data.length - 8, 4);
+  data.write('WAVEfmt ', 8);
+  data.writeUInt32LE(16, 16);
+  data.writeUInt16LE(1, 20);
+  data.writeUInt16LE(1, 22);
+  data.writeUInt32LE(rate, 24);
+  data.writeUInt32LE(rate * 2, 28);
+  data.writeUInt16LE(2, 32);
+  data.writeUInt16LE(16, 34);
+  data.write('data', 36);
+  data.writeUInt32LE(data.length - 44, 40);
+  const ROOTS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  let tones: number[] = [];
+  bars.forEach((start, i) => {
+    const names = (chords[i] ?? '').split(' ').filter(c => /^[A-G]/.test(c));
+    for (let n = 0; n < 2 * rate; n++) {
+      const name = names[Math.floor((n / (2 * rate)) * names.length)];
+      if (name) {
+        const root = ROOTS[name[0]] + (name[1] === 'b' ? -1 : name[1] === '#' ? 1 : 0);
+        tones = [0, /min|dim/.test(name) ? 3 : 4, 7].map(x => 261.63 * 2 ** ((root + x) / 12));
+      }
+      const at = (start + 3) * rate + n;
+      data.writeInt16LE(Math.round(tones.reduce((s, hz) => s + Math.sin((2 * Math.PI * hz * at) / rate), 0) * 5000), 44 + at * 2);
+    }
+  });
+  return { name: 'airegin.wav', mimeType: 'audio/wav', buffer: data };
+}
+
+test('the melody is written out from your own file, and its notes can be fixed', async ({ page, api }) => {
+  api.on('GET /api/tunes/transcribe', { body: { available: true } });
+  // The transcriber gets the chorus with a bar and a half second in front: bar 1 is at 2.5 s.
+  // F Ab C Eb (concert) in quarters, then Db held through bar 2
+  const heard = [65, 68, 72, 75].map((midi, i) => ({ start: 2.5 + i / 2, end: 2.95 + i / 2, midi }));
+  api.on('POST /api/tunes/transcribe', { body: { notes: [...heard, { start: 4.5, end: 6.4, midi: 73 }] } });
+  await openTune(page, api);
+  await page.getByRole('tab', { name: 'Sheet music' }).click();
+  const sheet = page.getByRole('region', { name: 'Sheet music' });
+  const file = sheet.getByLabel('Your audio file of this recording');
+
+  // Another recording: says so, and keeps the sheet there was
+  await file.setInputFiles(recordingFile(timings.chords.map(() => 'F#:maj')));
+  await expect(sheet.getByRole('alert')).toHaveText(/doesn't sound like the recording/);
+  expect(api.callsTo('POST /api/tunes/transcribe')).toHaveLength(0);
+  await expect(sheet.getByRole('heading', { name: /^Guide-tone line/ })).toBeVisible();
+
+  await file.setInputFiles(recordingFile(timings.chords));
+  await expect(sheet.getByRole('heading', { name: /^Melody.*not saved/ })).toBeVisible();
+  await expect(sheet.getByRole('alert')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Enlarge the sheet music' })).toBeVisible();
+
+  // Alto reads concert F as D
+  await sheet.getByRole('button', { name: 'Fix notes' }).click();
+  const bar = (n: number) => sheet.getByRole('button', { name: new RegExp(`, bar ${n}$`) });
+  await expect(bar(1)).toHaveCount(4);
+  await expect(bar(2)).toHaveCount(1);
+  const up = sheet.getByRole('button', { name: 'Half step up' });
+  await expect(up).toBeDisabled();
+  await sheet.getByRole('button', { name: 'D, bar 1' }).click();
+  await up.click();
+  await up.click();
+  await expect(sheet.getByRole('button', { name: 'E, bar 1' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: 'Remove' }).click();
+  await expect(bar(1)).toHaveCount(3);
+  for (let i = 0; i < 3; i++) await sheet.getByRole('button', { name: 'Undo' }).click();
+  await expect(sheet.getByRole('button', { name: 'D, bar 1' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Undo' })).toBeDisabled();
+
+  // It's still there after a look at the chart
+  await page.getByRole('tab', { name: 'Play along' }).click();
+  await page.getByRole('tab', { name: 'Sheet music' }).click();
+  await expect(sheet.getByRole('heading', { name: /^Melody.*not saved/ })).toBeVisible();
+});
+
+test('a transcriber that is not running says so', async ({ page, api }) => {
+  api.on('GET /api/tunes/transcribe', { body: { available: true } });
+  api.on('POST /api/tunes/transcribe', { status: 502, body: { error: "The transcriber isn't running" } });
+  await openTune(page, api);
+  await page.getByRole('tab', { name: 'Sheet music' }).click();
+  const sheet = page.getByRole('region', { name: 'Sheet music' });
+  await sheet.getByLabel('Your audio file of this recording').setInputFiles(recordingFile(timings.chords));
+  await expect(sheet.getByRole('alert')).toHaveText("The transcriber isn't running");
+  await expect(sheet.getByRole('button', { name: 'Write out the melody' })).toBeEnabled();
+});

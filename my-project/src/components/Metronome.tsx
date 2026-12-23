@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Stepper } from '@/components/ui/stepper';
 import { cn } from '@/lib/utils';
 import PracticeModule from '@/components/PracticeModule';
 
@@ -171,33 +170,21 @@ export default function Metronome({
       startLabel="Start metronome"
       stopLabel="Stop metronome"
       className={className}
-    >
+            >
       {/* Tempo stepper — segmented control: wrapper shapes the corners, inner buttons stay square */}
-      <div className="flex w-fit items-center overflow-hidden rounded-control sm:border sm:border-input">
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Decrease tempo"
-          disabled={bpm <= MIN_BPM}
-          onClick={() => changeBpm(-4)}
-          className="rounded-none max-sm:h-11 pointer-coarse:w-9 sm:pointer-coarse:h-9"
-        >
-          <Minus />
-        </Button>
+      <Stepper
+        less="Decrease tempo"
+        more="Increase tempo"
+        lessDisabled={bpm <= MIN_BPM}
+        moreDisabled={bpm >= MAX_BPM}
+        onLess={() => changeBpm(-4)}
+        onMore={() => changeBpm(4)}
+        className="max-sm:border-0 max-sm:bg-transparent"
+      >
         <span className="w-12 text-center text-xl leading-tight font-semibold tabular-nums text-foreground sm:w-24 sm:text-2xl">
           {bpm} <span className="text-xs leading-tight font-normal text-muted-foreground max-sm:block">BPM</span>
         </span>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Increase tempo"
-          disabled={bpm >= MAX_BPM}
-          onClick={() => changeBpm(4)}
-          className="rounded-none max-sm:h-11 pointer-coarse:w-9 sm:pointer-coarse:h-9"
-        >
-          <Plus />
-        </Button>
-      </div>
+      </Stepper>
     </PracticeModule>
   );
 }

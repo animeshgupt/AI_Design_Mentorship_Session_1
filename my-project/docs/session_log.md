@@ -698,3 +698,19 @@
 
 **Next step:**
 - Ani tries it on localhost
+
+## 2026-12-23 — Melody written out from your own recording
+
+- Write out the melody, beside Use my own on the sheet the app writes: pick your audio file, see the chorus as notes, fix the wrong ones
+- Runs on localhost only, with the transcriber beside the app (`transcriber/README.md`)
+
+**Next step:**
+- Ani tries it with a file where a saxophone plays the melody, then decides whether melodies are kept
+
+## 2026-12-23 — Consistent buttons
+
+- Every button uses the same four looks and three heights; picked keys, ratings, switches and steps share one "on" look
+- Tabs and switchers, and the plus/minus steppers, are each one shared component
+
+**Next step:**
+- Ani tries it on localhost

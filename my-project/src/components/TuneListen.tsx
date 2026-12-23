@@ -1,5 +1,7 @@
 'use client';
 
+import { textLink } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { Tune } from '@/lib/tunes';
@@ -90,7 +92,7 @@ export default function TuneListen({ tuneId }: { tuneId: string }) {
     return (
       <div className="flex flex-col items-center gap-2 rounded-inset border border-border p-6 text-center">
         <p className="text-sm">None of the {tune.title} recordings will play inside the app.</p>
-        <a href={youtubeUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-4">
+        <a href={youtubeUrl} target="_blank" rel="noreferrer" className={cn('inline-flex items-center gap-1', textLink)}>
           Listen on YouTube ({rec.artist})
           <ExternalLink className="size-4" aria-hidden />
         </a>
@@ -121,7 +123,7 @@ export default function TuneListen({ tuneId }: { tuneId: string }) {
           href={youtubeUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+          className={cn('inline-flex items-center gap-1 text-sm', textLink)}>
           Open on YouTube
           <ExternalLink className="size-3.5" aria-hidden />
         </a>

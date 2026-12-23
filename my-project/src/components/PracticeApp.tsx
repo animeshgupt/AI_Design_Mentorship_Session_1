@@ -4,6 +4,7 @@ import { shownTitle } from '@/lib/notation';
 import type { AssignmentCard } from '@/lib/assignments';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
+import { Segment, Segmented } from '@/components/ui/segmented';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpen, Disc3, GraduationCap, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -582,7 +583,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             <h2>{error ? "Couldn't build today's plan" : 'Ready when you are'}</h2>
             {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
           </div>
-          <Button size="lg" onClick={() => generateBrief()} className="shrink-0 pointer-coarse:h-11">
+          <Button size="lg" onClick={() => generateBrief()} className="shrink-0">
             {error ? 'Try again' : 'Build today\'s plan'}
           </Button>
         </div>
@@ -609,10 +610,10 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             Rebuild today&apos;s plan around this goal? {savedSession ? 'Your session in progress' : 'Your edits'} will be lost.
           </span>
           <span className="flex gap-1">
-            <Button size="xs" onClick={() => generateBrief(pendingGoal)} className="pointer-coarse:h-11">
+            <Button size="sm" onClick={() => generateBrief(pendingGoal)}>
               Replace plan
             </Button>
-            <Button size="xs" variant="ghost" onClick={() => setPendingGoal(null)} className="pointer-coarse:h-11">
+            <Button size="sm" variant="ghost" onClick={() => setPendingGoal(null)}>
               Keep this plan
             </Button>
           </span>
@@ -622,8 +623,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-inset bg-muted px-3 py-2 text-sm">
           <span>Your goals changed. Rebuild today&apos;s plan? Your edits will be lost.</span>
           <span className="flex gap-1">
-            <Button size="xs" onClick={() => generateBrief()}>Rebuild plan</Button>
-            <Button size="xs" variant="ghost" onClick={() => setGoalsChanged(false)}>Keep this plan</Button>
+            <Button size="sm" onClick={() => generateBrief()}>Rebuild plan</Button>
+            <Button size="sm" variant="ghost" onClick={() => setGoalsChanged(false)}>Keep this plan</Button>
           </span>
         </div>
       )}
@@ -647,7 +648,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
                   size="lg"
                   variant="ghost"
                   disabled={loading}
-                  className="order-last w-full px-5 text-muted-foreground sm:order-none sm:w-auto pointer-coarse:h-12"
+                  className="order-last w-full sm:order-none sm:w-auto"
                   onClick={() => {
                     clearSession();
                     setSavedSession(null);
@@ -659,10 +660,10 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
               {/* On a phone Regenerate is just its icon, so both fit on one line */}
               <Button
                 size="lg"
-                variant="secondary"
+                variant="outline"
                 onClick={() => generateBrief()}
                 disabled={loading}
-                className="w-12 px-0 sm:w-auto sm:px-5 pointer-coarse:h-12"
+                className="w-12 sm:w-auto"
               >
                 <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden />
                 <span className="sr-only sm:not-sr-only">{loading ? 'Regenerating…' : 'Regenerate'}</span>
@@ -671,9 +672,9 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
                 size="lg"
                 onClick={startSession}
                 disabled={loading}
-                className="flex-1 px-6 font-semibold sm:flex-none pointer-coarse:h-12"
+                className="flex-1 sm:flex-none"
               >
-                <Play className="size-4 fill-current" aria-hidden />
+                <Play className="fill-current" aria-hidden />
                 {savedSession ? `Resume · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
               </Button>
             </div>
@@ -752,26 +753,21 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
           {condensed ? pageTitle : 'Blue Bridge'}
         </span>
         <div className="flex min-w-0 flex-1 justify-center max-sm:hidden">
-          <nav aria-label="Main" className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-control bg-secondary p-0.5">
+          <Segmented role="navigation" aria-label="Main">
             {TABS.map(({ tab, label, icon: Icon }) => {
               const active = tabOf(view) === tab;
               return (
-                <button
+                <Segment
                   key={tab}
-                  type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setView(tab === 'library' ? lastLibrary : tab)}
-                  className={cn(
-                    'flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-4 py-1.5 text-sm font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] pointer-coarse:min-h-11',
-                    active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  )}
                 >
-                  <Icon className="size-4" aria-hidden />
+                  <Icon aria-hidden />
                   {label}
-                </button>
+                </Segment>
               );
             })}
-          </nav>
+          </Segmented>
         </div>
         <CoachToggle />
         <AccountButton person={person} />
@@ -820,23 +816,18 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
           <div className="mb-5 flex flex-col gap-3 pt-2">
             <h1 ref={titleRef}>Library</h1>
             {/* Segmented control */}
-            <nav aria-label="Library" className="inline-flex items-center gap-0.5 rounded-control bg-secondary p-0.5 self-start max-w-full overflow-x-auto">
+            <Segmented role="navigation" aria-label="Library" className="self-start">
               {LIBRARY_TABS.map(({ view: v, label, icon: Icon }) => (
-                <button
+                <Segment
                   key={v}
-                  type="button"
                   aria-current={view === v ? 'page' : undefined}
                   onClick={() => setView(v)}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-sm font-medium outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] pointer-coarse:min-h-11 shrink-0',
-                    view === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  )}
                 >
-                  <Icon className="hidden size-4 sm:block" aria-hidden />
+                  <Icon className="hidden sm:block" aria-hidden />
                   {label}
-                </button>
+                </Segment>
               ))}
-            </nav>
+            </Segmented>
           </div>
         )}
         {view === 'items' && (

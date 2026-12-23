@@ -125,7 +125,7 @@ export function ReadingDrill({ record, onExit }: { record: ReadingRecord | null;
                 {record.best?.median_ms != null && ` · best ${seconds(record.best.median_ms)}`}
               </small>
             )}
-            <Button size="lg" className="h-12 min-w-32 px-6 text-base" onClick={start}>
+            <Button size="lg" onClick={start}>
               Start
             </Button>
           </div>
@@ -216,10 +216,10 @@ function Results({ answers, record, onAgain, onDone }: { answers: Answer[]; reco
         </div>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" className="h-11 px-5" onClick={onAgain}>
+        <Button variant="outline" onClick={onAgain}>
           Again
         </Button>
-        <Button className="h-11 px-6" onClick={onDone}>
+        <Button onClick={onDone}>
           Done
         </Button>
       </div>

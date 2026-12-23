@@ -6,7 +6,6 @@
 import { useRef, useState } from 'react';
 import { ExternalLink, Image as ImageIcon, ImagePlus, Music, Video } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { materialKey, type Material, type MaterialKind, type MissingMaterial } from '@/lib/materials';
 import { uploadSheetMusic } from '@/lib/sheetUpload';
 import { shownTitle } from '@/lib/notation';
@@ -99,10 +98,9 @@ export function MissingMaterials({
             <span className="flex gap-1">
               {fix?.type === 'upload' && (
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   disabled={!!busy}
-                  className="pointer-coarse:h-11"
                   onClick={() => {
                     target.current = m.notionId;
                     fileInput.current?.click();
@@ -113,17 +111,17 @@ export function MissingMaterials({
                 </Button>
               )}
               {fix?.type === 'tune' && (
-                <Button size="xs" variant="outline" className="pointer-coarse:h-11" onClick={() => onOpenTune(fix.tuneId)}>
+                <Button size="sm" variant="outline" onClick={() => onOpenTune(fix.tuneId)}>
                   Open tune
                 </Button>
               )}
               {fix?.type === 'search' && (
-                <a href={fix.url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ size: 'xs', variant: 'outline' }), 'pointer-coarse:h-11')}>
+                <a href={fix.url} target="_blank" rel="noopener noreferrer" data-slot="button" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
                   Find a video
                   <ExternalLink aria-hidden />
                 </a>
               )}
-              <Button size="xs" variant="ghost" disabled={busy === m.notionId} className="pointer-coarse:h-11" onClick={() => onNotNeeded(m)}>
+              <Button size="sm" variant="ghost" disabled={busy === m.notionId} onClick={() => onNotNeeded(m)}>
                 {fix ? 'Not needed' : 'Got it'}
               </Button>
             </span>

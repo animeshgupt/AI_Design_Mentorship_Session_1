@@ -64,15 +64,15 @@ export function CoachToggle({ session = false, className }: { session?: boolean;
   const [open, setOpen] = useCoachOpen(session);
   return (
     <Button
-      variant={open ? 'secondary' : 'ghost'}
+      variant="ghost"
       onClick={() => setOpen(o => !o)}
       aria-expanded={open}
       aria-controls="practice-chat"
       // The word is hidden on a phone, so the label keeps a name for screen readers
       aria-label="Coach"
-      className={cn('gap-2 pointer-coarse:h-11', !open && 'text-muted-foreground', className)}
+      className={className}
     >
-      <MessageCircle className="size-4" aria-hidden />
+      <MessageCircle aria-hidden />
       <span className="hidden sm:inline">Coach</span>
     </Button>
   );

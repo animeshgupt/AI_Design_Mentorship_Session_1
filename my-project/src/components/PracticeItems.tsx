@@ -254,7 +254,7 @@ export function PracticeItemsPage({
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {onPickTune && (
-                  <Button onClick={onPickTune} className="pointer-coarse:h-11">
+                  <Button onClick={onPickTune}>
                     <Disc3 aria-hidden />
                     Pick a tune
                   </Button>
@@ -269,10 +269,10 @@ export function PracticeItemsPage({
               highlightId={highlightId}
               rowActions={item => (
                 <div className="flex gap-1">
-                  <Button size="icon-xs" variant="ghost" aria-label={`Edit ${shownTitle(item.topic)}`} onClick={() => setEditing(item)}>
+                  <Button size="icon-sm" variant="ghost" aria-label={`Edit ${shownTitle(item.topic)}`} onClick={() => setEditing(item)}>
                     <Pencil aria-hidden />
                   </Button>
-                  <Button size="icon-xs" variant="ghost" aria-label={`Delete ${shownTitle(item.topic)}`} onClick={() => setDeleting(item)}>
+                  <Button size="icon-sm" variant="ghost" aria-label={`Delete ${shownTitle(item.topic)}`} onClick={() => setDeleting(item)}>
                     <Trash2 aria-hidden />
                   </Button>
                 </div>

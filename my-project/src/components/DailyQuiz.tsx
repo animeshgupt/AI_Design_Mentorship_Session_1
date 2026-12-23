@@ -77,7 +77,7 @@ export function DailyQuizTile({ className }: { className?: string }) {
       label="Quiz"
       className={className}
       action={
-        <Button variant="ghost" size="xs" onClick={() => openDailyQuiz()} className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4">
+        <Button variant="ghost" size="sm" onClick={() => openDailyQuiz()} className="-my-1.5 -mr-3 pointer-coarse:-my-2.5">
           Open <ArrowRight aria-hidden />
         </Button>
       }
@@ -106,7 +106,7 @@ export function DailyQuizTile({ className }: { className?: string }) {
             </div>
           )}
           {!today.done && (
-            <Button size="sm" className="w-fit pointer-coarse:h-11" onClick={() => openDailyQuiz({ start: true })}>
+            <Button size="sm" className="w-fit" onClick={() => openDailyQuiz({ start: true })}>
               Start
             </Button>
           )}
@@ -443,7 +443,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
       {state === 'ready' && card && !finished && picked !== null && (
         <div className="pointer-events-none sticky bottom-0 -mt-20 flex justify-end pb-[max(1rem,env(safe-area-inset-bottom))] pr-4 max-sm:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-sm:pb-4 sm:pr-8">
           <div className="flex justify-end">
-            <Button autoFocus className="pointer-events-auto h-12 min-w-36 px-6 text-base shadow-lg" onClick={next}>
+            <Button autoFocus className="pointer-events-auto shadow-lg" onClick={next}>
               {index + 1 >= queue.length ? 'See results' : 'Next'}
               <kbd className="ml-1 hidden rounded bg-primary-foreground/20 px-1.5 text-xs font-normal sm:inline">↵</kbd>
             </Button>

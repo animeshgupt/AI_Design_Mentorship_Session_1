@@ -162,6 +162,8 @@ right, what you read: the step and the chart. On a phone they stack: step, video
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Sheet music | Switching tabs moves nothing and the recording keeps playing; the sheet (or Add sheet music) takes the chart's place, and a tap enlarges it. Phone: the sheet comes right under the tabs | ✓ |
 | Sheet music, written by the app | A tune with no page attached opens a sheet in the recording's key, with its chords: the melody when the song is out of copyright, a guide-tone line and a Buy the melody link otherwise. The bar that's playing is marked; Use my own replaces it | ✓ |
+| Melody from your own file | Where the transcriber runs (`transcriber/`, not the live site) and the recording's bars are known: Write out the melody takes your audio file and shows the chorus as notes. Fix notes: tap one, then a half step up or down, earlier, later, add, remove, undo. Nothing is saved; a refresh clears it | ✓ |
+| Error: writing out | Another recording's file is refused before anything is sent; a transcriber that isn't running says so. The sheet stays as it was | ✓ |
 | Sizes | Every control is the same height, and no label is wider than its button | ✓ |
 | Larger video | The video grows, and stays larger after a refresh | ✓ |
 | Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |

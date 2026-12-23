@@ -70,7 +70,7 @@ export default function Drone({ concertKey }: { concertKey: string }) {
   );
 
   return on ? (
-    <Button variant="secondary" onClick={stop}>
+    <Button variant="outline" onClick={stop}>
       <Square aria-hidden />
       Stop drone
     </Button>

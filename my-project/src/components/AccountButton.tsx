@@ -21,7 +21,7 @@ export function AccountButton({ person }: { person: Person }) {
         <ProfileForm person={person} />
         <Settings />
         <form action="/auth/signout" method="post" className="border-t border-border pt-4">
-          <Button type="submit" variant="outline" size="lg" className="w-full pointer-coarse:h-11">
+          <Button type="submit" variant="outline" size="lg" className="w-full">
             Log out
           </Button>
         </form>

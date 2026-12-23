@@ -80,13 +80,13 @@ export default function SessionBar({
           )}
         </span>
         {state.kind === 'ready' && (
-          <Button size="icon-lg" onClick={onStart} aria-label={state.resume ? 'Resume session' : 'Start session'} className="relative rounded-full">
-            <Play className="size-5 translate-x-px fill-current" aria-hidden />
+          <Button size="icon" onClick={onStart} aria-label={state.resume ? 'Resume session' : 'Start session'} className="relative rounded-full">
+            <Play className="translate-x-px fill-current" aria-hidden />
           </Button>
         )}
         {state.kind === 'failed' && (
-          <Button size="icon-lg" onClick={onBuild} aria-label={state.error ? 'Try again' : 'Build plan'} className="relative rounded-full">
-            <RotateCcw className="size-5" aria-hidden />
+          <Button size="icon" onClick={onBuild} aria-label={state.error ? 'Try again' : 'Build plan'} className="relative rounded-full">
+            <RotateCcw aria-hidden />
           </Button>
         )}
       </div>
