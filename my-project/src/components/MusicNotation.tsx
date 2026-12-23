@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { NotationData, NotationLine } from '@/lib/notation';
 
 const ACCIDENTAL_GLYPH: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 1: '#', 2: '##' };
@@ -14,11 +14,27 @@ const LINE_HEIGHT = 150;
  */
 export default function MusicNotation({ data, compact = false, caption = !compact, roomy = false, scale: fixedScale = 1 }: { data: NotationData; compact?: boolean; caption?: boolean; roomy?: boolean; scale?: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState(0);
+
+  // The box gets narrower or wider when the Coach panel opens or an iPad is turned: draw it again to fit
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    let settle: ReturnType<typeof setTimeout>;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(settle);
+      settle = setTimeout(() => setBoxWidth(container.clientWidth), 100);
+    });
+    observer.observe(container);
+    return () => {
+      clearTimeout(settle);
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    container.innerHTML = '';
 
     let cancelled = false;
 
@@ -32,6 +48,7 @@ export default function MusicNotation({ data, compact = false, caption = !compac
 
     loadVexFlow().then(({ Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Annotation, BarNote }) => {
       if (cancelled || !container) return;
+      container.innerHTML = '';
 
       // Drawn at `width` and then scaled up, so the scaled staff fills the box without scrolling
       const hasRoom = data.lines.length <= 2 && container.clientWidth >= 900 && window.innerHeight >= 840;
@@ -126,7 +143,7 @@ export default function MusicNotation({ data, compact = false, caption = !compac
     return () => {
       cancelled = true;
     };
-  }, [data, compact, roomy, fixedScale]);
+  }, [data, compact, roomy, fixedScale, boxWidth]);
 
   return (
     <div className="flex flex-col gap-2">

@@ -108,6 +108,11 @@ test('pattern coach: one tempo with the metronome, one place to read the notes, 
   const { width } = page.viewportSize()!;
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   if (width >= 640) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  // On a laptop the Coach panel narrows the page: the notes are drawn again to fit
+  if (width < 1024) return;
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  const staff = coach.locator('svg:has(.vf-stave)').locator('..');
+  await expect.poll(() => staff.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('a tune: the roots are scored over the chart, and a clean run counts on the tempo ladder', async ({ page, api }) => {
