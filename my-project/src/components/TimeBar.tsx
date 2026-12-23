@@ -1,5 +1,6 @@
 import { PART_LABEL, groupByPart, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 import { cn } from '@/lib/utils';
+import { shownTitle } from '@/lib/notation';
 
 type BarItem = { notionId: string; topic: string; minutes: number; isTechnique: boolean; part?: SessionPart };
 
@@ -10,7 +11,7 @@ export default function TimeBar({ items }: { items: BarItem[] }) {
   const segments = items.map(item => (
     <span
       key={item.notionId}
-      title={`${item.topic} · ${item.minutes} min`}
+      title={`${shownTitle(item.topic)} · ${item.minutes} min`}
       className="h-full min-w-0 rounded-full"
       style={{ flex: `${item.minutes} 1 0`, background: partColor(partOf(item)) }}
     />

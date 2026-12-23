@@ -8,9 +8,11 @@ const LINE_HEIGHT = 150;
 
 /**
  * `compact`: a short staff with no label below (quiz answer choices).
+ * `caption`: the line under the staff that names it; off where a title already does.
+ * `roomy`: up to two lines are drawn larger when the screen has the room, to read from the stand.
  * `scale`: draw everything larger (the quiz question staff), still fitting the width.
  */
-export default function MusicNotation({ data, compact = false, scale = 1 }: { data: NotationData; compact?: boolean; scale?: number }) {
+export default function MusicNotation({ data, compact = false, caption = !compact, roomy = false, scale: fixedScale = 1 }: { data: NotationData; compact?: boolean; caption?: boolean; roomy?: boolean; scale?: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,6 +34,8 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
       if (cancelled || !container) return;
 
       // Drawn at `width` and then scaled up, so the scaled staff fills the box without scrolling
+      const hasRoom = data.lines.length <= 2 && container.clientWidth >= 900 && window.innerHeight >= 840;
+      const scale = roomy && hasRoom ? 1.3 : fixedScale;
       const fullWidth = Math.max(container.clientWidth - 16, compact ? 180 : 280);
       const width = Math.max(fullWidth / scale, compact ? 180 : 280);
 
@@ -42,6 +46,8 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
       function drawLine(line: NotationLine, top: number, context: ReturnType<InstanceType<typeof Renderer>['getContext']>) {
         const stave = new Stave(10, top + 20, width - 20);
         stave.addClef('treble');
+        // Ledger lines are grey by default, too faint in dark mode
+        stave.setDefaultLedgerLineStyle({ strokeStyle: 'var(--foreground)', lineWidth: 1.5 });
         if (line.keySignature) stave.addKeySignature(line.keySignature);
         stave.setContext(context).draw();
         // Stacked chords, one a bar (a progression's voicings)
@@ -120,12 +126,15 @@ export default function MusicNotation({ data, compact = false, scale = 1 }: { da
     return () => {
       cancelled = true;
     };
-  }, [data, compact, scale]);
+  }, [data, compact, roomy, fixedScale]);
 
   return (
     <div className="flex flex-col gap-2">
-      <div ref={containerRef} className="w-full overflow-x-auto rounded-inset border border-border bg-background p-2 [&_svg]:mx-auto" />
-      {!compact && data.writtenLabel && <p className="text-center text-xs text-muted-foreground">{data.writtenLabel}</p>}
+      <div
+        ref={containerRef}
+        // VexFlow draws stems black whatever the theme
+        className="w-full overflow-x-auto rounded-inset border border-border bg-background p-2 [&_.vf-stem]:stroke-foreground [&_svg]:mx-auto" />
+      {caption && data.writtenLabel && <p className="mx-auto text-center text-xs text-muted-foreground">{data.writtenLabel}</p>}
     </div>
   );
 }

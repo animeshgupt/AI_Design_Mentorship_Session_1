@@ -30,7 +30,7 @@ test("teacher's work: a clean run, then a miss, are scored by the mic", async ({
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   const coach = page.getByRole('region', { name: 'Play and score' });
-  const play = coach.getByRole('button', { name: 'Play' });
+  const play = coach.getByRole('button', { name: 'Score me' });
   await expect(play).toBeVisible();
 
   const midi = assignmentMidi(assignmentNotation('1 b3 5 6 b7', 'Eb', 'upDown')!);
@@ -78,11 +78,35 @@ test("teacher's work without a mic: says so, and you can mark it yourself", asyn
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   const coach = page.getByRole('region', { name: 'Play and score' });
-  await coach.getByRole('button', { name: 'Play' }).click();
+  await coach.getByRole('button', { name: 'Score me' }).click();
   await expect(coach.getByText('The mic is blocked for this site.')).toBeVisible();
   await coach.getByRole('button', { name: 'Stop' }).click();
   await coach.getByRole('button', { name: 'Clean' }).click();
   await expect(coach.getByText('One more clean run steps up')).toBeVisible();
+});
+
+test('pattern coach: one tempo with the metronome, one place to read the notes, and it fits the screen @mobile', async ({ page, api }) => {
+  const topic = 'E minor II–V–I – Autumn Leaves';
+  const entry = logEntry('p1', topic, { concepts: ['ii-v-i-minor'], pattern: 'chord-tones', source: 'Coach', forTune: 'autumn-leaves' });
+  api.log = [entry];
+  api.on('GET /api/generate-brief', brief({ notionId: 'p1', topic, minutes: 6, why: 'Today', isTechnique: true, part: 'technique' } as { topic: string }, [entry]));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  // The title is in the player's key: concert E minor is C# minor on alto
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('C# minor');
+  await expect(page.getByRole('tab')).toHaveCount(0); // no Notation or Sheet music beside it
+  const coach = page.getByRole('region', { name: 'Pattern coach' });
+  const metronome = page.getByRole('region', { name: 'Practice controls' });
+  await expect(coach.getByText('60', { exact: true })).toBeVisible();
+  await expect(metronome.getByText('60 BPM')).toBeVisible();
+  await metronome.getByRole('button', { name: 'Increase tempo' }).click();
+  await expect(coach.getByText('64', { exact: true })).toBeVisible();
+  await coach.getByRole('button', { name: 'Missed' }).click();
+  await expect(metronome.getByText('60 BPM')).toBeVisible();
+  for (const name of ['Score me', 'Hear it', 'Clean']) await coach.getByRole('button', { name }).click({ trial: true });
+  const { width } = page.viewportSize()!;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  if (width >= 640) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 });
 
 test('a tune: the roots are scored over the chart, and a clean run counts on the tempo ladder', async ({ page, api }) => {

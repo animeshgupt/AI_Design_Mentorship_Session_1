@@ -14,6 +14,7 @@ import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import TuneSnippet from '@/components/TuneSnippet';
+import { shownTitle } from '@/lib/notation';
 
 // True at laptop width and up (Tailwind's lg): the tune detail sits beside the grid there,
 // and opens as a sheet over it on tablets and phones (below the grid it was out of sight).
@@ -231,7 +232,7 @@ export default function TunesView({
                       .filter(e => e.forTune === selected.id)
                       .map(e => (
                         <li key={e.id} className="rounded-inset border border-border px-3 py-1.5 text-sm">
-                          {e.topic}
+                          {shownTitle(e.topic)}
                         </li>
                       ))}
                   </ul>

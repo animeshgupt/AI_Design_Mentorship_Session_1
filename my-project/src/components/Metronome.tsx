@@ -36,12 +36,14 @@ function beatsPerBar(timeSignature?: string): number {
 
 export default function Metronome({
   initialBpm,
+  sharedBpm,
   timeSignature,
   subdivision,
   onBpmChange,
   className,
 }: {
   initialBpm?: number | null;
+  sharedBpm?: number; // the drill on screen has a tempo: show and click that one (onBpmChange sets it)
   timeSignature?: string;
   subdivision?: string;
   onBpmChange?: (bpm: number) => void;
@@ -51,9 +53,10 @@ export default function Metronome({
   const clicksPerBeat = SUBDIVISION_CLICKS[subdivision ?? ''] ?? 1;
   const signatureLabel = timeSignature || '4/4';
 
-  const [bpm, setBpm] = useState(() =>
+  const [ownBpm, setBpm] = useState(() =>
     Math.min(MAX_BPM, Math.max(MIN_BPM, initialBpm || DEFAULT_BPM))
   );
+  const bpm = sharedBpm ?? ownBpm;
   const [running, setRunning] = useState(false);
   const [activeBeat, setActiveBeat] = useState(-1);
 

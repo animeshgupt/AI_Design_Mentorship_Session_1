@@ -16,7 +16,7 @@ import { interpretAssignment, setAssignmentClient, type AssignmentClient } from 
 import { assignmentMidi, assignmentNotation, concertFromWritten, nextLesson } from '@/lib/assignments';
 import { writtenChord } from '@/lib/chords';
 import { chordTargets, scoreChordRun } from '@/lib/chordRun';
-import { concertNameFor, generateNotation, notePosition, parseTechniqueItem, writtenKeyName } from '@/lib/notation';
+import { concertNameFor, generateNotation, notePosition, parseTechniqueItem, shownTitle, storedTitle, writtenKeyName } from '@/lib/notation';
 import { CYCLE_4THS, keyOrder, patternLine, writtenNames } from '@/lib/patternCoach';
 import { detectPitch, hzToMidi, writtenPcOf } from '@/lib/pitch';
 import { horn, player, setPlayer, soundingMidi, type Player } from '@/lib/player';
@@ -334,4 +334,38 @@ test('B7 · the chat adds up its cost too, and says so at the cap', async () => 
   assert.equal(rows('coach_usage').at(-1)!.cost_usd, 0.0025);
   spent(MONTHLY_CAP_USD);
   assert.match(await chat(), /^You've used this month's coach\./);
+});
+
+// ─── Titles ───────────────────────────────────────────────────────────────────
+
+test('N1 · a tune item is titled in the written key, and an edited title goes back to the stored one', () => {
+  const titles: [string, string, string][] = [
+    ['E minor II–V–I – Autumn Leaves', 'C# minor II–V–I – Autumn Leaves', 'F# minor II–V–I – Autumn Leaves'],
+    ['G major II–V–I – Autumn Leaves', 'E major II–V–I – Autumn Leaves', 'A major II–V–I – Autumn Leaves'],
+    ['E aeolian scale – Autumn Leaves', 'C# aeolian scale – Autumn Leaves', 'F# aeolian scale – Autumn Leaves'],
+    ['C dorian scale – Recordame', 'A dorian scale – Recordame', 'D dorian scale – Recordame'],
+    ['D mixolydian scale (then G7, C7) – A Blues', 'B mixolydian scale (then E7, A7) – A Blues', 'E mixolydian scale (then A7, D7) – A Blues'],
+  ];
+  for (const [stored, alto, tenor] of titles) {
+    for (const [p, shown] of [[ALTO, alto], [TENOR, tenor]] as const) {
+      as(p, () => {
+        assert.equal(shownTitle(stored), shown);
+        assert.equal(storedTitle(shown), stored);
+      });
+    }
+  }
+  // Anything else is left as you wrote it
+  for (const t of ['Blues licks in F', 'All major scales in 12 keys', 'C major scale', 'Guide tones (3rds and 7ths) through the changes – Autumn Leaves', 'Recap: Major, in 3rds, in D']) assert.equal(shownTitle(t), t);
+});
+
+test('N2 · aeolian, phrygian and lydian are written as themselves; a scale it does not know is not written', () => {
+  const degrees = (topic: string) => {
+    const notes = generateNotation(parseTechniqueItem(topic)!).lines[0].notes.map(n => notePosition(n).absolute);
+    return notes.map(n => n - notes[0]);
+  };
+  assert.deepEqual(degrees('E aeolian scale – Autumn Leaves'), [0, 2, 3, 5, 7, 8, 10, 12]);
+  assert.deepEqual(degrees('E phrygian scale'), [0, 1, 3, 5, 7, 8, 10, 12]);
+  assert.deepEqual(degrees('F lydian scale'), [0, 2, 4, 6, 7, 9, 11, 12]);
+  assert.deepEqual(degrees('G mixolydian scale'), [0, 2, 4, 5, 7, 9, 10, 12]);
+  assert.equal(parseTechniqueItem('F lydian dominant scale'), null);
 });

@@ -15,6 +15,7 @@ import type { PracticeLogEntry } from '@/lib/notion';
 import { cn } from '@/lib/utils';
 import { getConcept, getPattern } from '@/lib/library';
 import { currentPattern } from '@/lib/progression';
+import { shownTitle } from '@/lib/notation';
 
 // The table of practice items on the Practice items page: history, rating and notes are
 // display only; rowActions adds the page's Edit / Delete.
@@ -67,7 +68,7 @@ export function ItemsTable({
               >
                 <TableCell className="max-w-[18rem] min-w-[12rem] whitespace-normal">
                   <div className="flex flex-col gap-1.5">
-                    <span className="font-medium">{item.topic}</span>
+                    <span className="font-medium">{shownTitle(item.topic)}</span>
                     {(shownSource(item) || item.concepts?.length > 0) && (
                       <div className="flex flex-wrap items-center gap-1">
                         {shownSource(item) && (

@@ -632,3 +632,28 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the floating button in the bottom bar
 - Reason: Ani asked for it. The bottom bar now holds only practice controls, and Coach is in the same corner as on the main screens
 - Implication: the button scrolls away with the top of the page on a long item, as Exit session does
+
+**Decision: A session item reads left to right, on one screen** (2026-12-23)
+- Alternative: the centred column, with title, tabs and headings above the notes
+- Reason: Ani: "feels unoptimized", "I don't have to scroll too much". The item number, Coach and Exit session move above the session strip
+- Implication: `itemLayout.ts` holds the grid; what to do and the keys go left, the notes and their controls right. A phone still scrolls
+
+**Decision: The drill's controls say who plays, and there is one tempo** (2026-12-23)
+- Alternative: Play, Clean, Missed and Hear it in one row, with a second tempo on the metronome
+- Reason: Ani found them confusing. "Score me" is you playing, "Hear it" is the app; Clean and Missed sit under "Mark it yourself". The metronome shows and clicks the drill's tempo
+- Implication: changing the metronome changes the tempo you're scored at. How a run is scored is unchanged
+
+**Decision: No Notation tab beside the pattern coach** (2026-12-23)
+- Alternative: keep both
+- Reason: the same item twice, and the tab had no sound or scoring. Ani agreed
+- Implication: items with only notation, and teacher's work, keep theirs
+
+**Decision: Sheet music only on a teacher's item or a song you added** (2026-12-23)
+- Alternative: on every item
+- Reason: Ani asked. The app writes out the rest
+- Implication: attached sheets still show everywhere; the pre-session check stops asking for sheets elsewhere
+
+**Decision: Titles show the written key, stored titles stay concert** (2026-12-23)
+- Alternative: rewrite the stored titles
+- Reason: only the player's key is shown, but the notation and the coach read the stored one
+- Implication: use `shownTitle()` wherever a practice item's title is displayed, never on one that is saved or parsed

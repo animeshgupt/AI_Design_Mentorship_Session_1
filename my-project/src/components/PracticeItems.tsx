@@ -15,6 +15,7 @@ import { ItemsTable } from '@/components/InventoryTable';
 import { usePracticeData } from '@/components/PracticeData';
 import { getConcept, library } from '@/lib/library';
 import type { PracticeLogEntry } from '@/lib/notion';
+import { shownTitle, storedTitle } from '@/lib/notation';
 
 const inputClass =
   'rounded-control border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
@@ -29,7 +30,7 @@ const empty: Form = { topic: '', conceptId: '', pattern: '', source: 'Me', tempo
 
 function formOf(item: PracticeLogEntry): Form {
   return {
-    topic: item.topic,
+    topic: shownTitle(item.topic),
     conceptId: item.concepts?.find(c => getConcept(c)) ?? '',
     pattern: item.pattern ?? '',
     source: item.source ?? '',
@@ -84,7 +85,7 @@ function ItemForm({
     setError('');
     try {
       const fields = {
-        topic: form.topic,
+        topic: storedTitle(form.topic),
         notes: form.notes,
         conceptId: form.conceptId || null,
         pattern: patterns.some(p => p.id === form.pattern) ? form.pattern : null,
@@ -105,7 +106,7 @@ function ItemForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[85vh] flex-col gap-4 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{item ? `Edit: ${item.topic}` : 'Add a practice item'}</DialogTitle>
+          <DialogTitle>{item ? `Edit: ${shownTitle(item.topic)}` : 'Add a practice item'}</DialogTitle>
         </DialogHeader>
         <div className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1">
           <label className="flex flex-col gap-1 text-sm">
@@ -198,7 +199,7 @@ function DeleteDialog({ item, onClose }: { item: PracticeLogEntry | null; onClos
     <Dialog open={!!item} onOpenChange={o => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete {item?.topic}?</DialogTitle>
+          <DialogTitle>Delete {shownTitle(item?.topic ?? '')}?</DialogTitle>
           <DialogDescription>
             It’s archived, not erased, so it can be brought back.
           </DialogDescription>
@@ -267,10 +268,10 @@ export function PracticeItemsPage({
               highlightId={highlightId}
               rowActions={item => (
                 <div className="flex gap-1">
-                  <Button size="icon-xs" variant="ghost" aria-label={`Edit ${item.topic}`} onClick={() => setEditing(item)}>
+                  <Button size="icon-xs" variant="ghost" aria-label={`Edit ${shownTitle(item.topic)}`} onClick={() => setEditing(item)}>
                     <Pencil aria-hidden />
                   </Button>
-                  <Button size="icon-xs" variant="ghost" aria-label={`Delete ${item.topic}`} onClick={() => setDeleting(item)}>
+                  <Button size="icon-xs" variant="ghost" aria-label={`Delete ${shownTitle(item.topic)}`} onClick={() => setDeleting(item)}>
                     <Trash2 aria-hidden />
                   </Button>
                 </div>

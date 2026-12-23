@@ -10,12 +10,12 @@ const isPhone = (page: Page) => page.viewportSize()!.width < 640;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const SHEET = `data:image/png;base64,${PNG.toString('base64')}`;
 
-/** A scale the app writes out, a tune with everything, and licks with no page to read from. */
+/** A scale the app writes out, a tune with everything, and a teacher's licks with no page to read from. */
 function setPlan(api: MockApi) {
   api.log = [
     logEntry('scale', 'C dorian scale', { concepts: ['dorian'], pattern: 'straight' }),
     logEntry('tune', 'Airegin', { tune: 'airegin' }),
-    logEntry('licks', 'Blues licks in F'),
+    logEntry('licks', 'Blues licks in F', { source: 'Teacher' }),
   ];
   const item = (notionId: string, topic: string, isTechnique: boolean, part: 'technique' | 'new' | 'fun') => ({ notionId, topic, minutes: 10, why: 'Today', isTechnique, part });
   api.on('GET /api/generate-brief', {

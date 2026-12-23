@@ -124,6 +124,8 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Happy | Every item logged once to both places, with its rating | ✓ |
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
 | Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock", with two choices: skip, or keep practicing | ✓ |
+| Layout | Item number, Coach and Exit session on the top row, then the session strip. Wide: what to do and today's keys on the left, the notes with their controls on the right, on one screen. Narrow: stacked | ✓ |
+| Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows | ✓ |
 | Coach | Opens from the top of the session, beside Exit session; the bottom bar holds only practice controls | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
@@ -134,7 +136,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 
 ### 3b. Scored runs in a session · `e2e/mic-scoring.spec.ts`
 
-Play → a bar of count-in → the click carries on while you play → the mic scores the run. 9 of 10 notes in
+Score me → a bar of count-in → the click carries on while you play → the mic scores the run. 9 of 10 notes in
 time is clean. Teacher's work (and your own breakdowns) is scored key by key, like the pattern coach. In a
 tune, Roots, Guide tones, Arpeggios and Other keys are scored; the recording is paused during a run, because the mic can't
 tell it from your horn. Sing, Melody by ear, Over the recording, Improv and Review aren't scored: the app
@@ -147,6 +149,7 @@ doesn't have those notes.
 | Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
 | Error | A save that fails is kept on the device, and says so | ✓ |
 | No mic | Says so; Clean and Missed work by hand | ✓ |
+| One tempo | The metronome shows and clicks the drill's tempo; changing either changes both. No Notation tab beside the pattern coach | ✓ |
 
 ### 3c. The tune player in a session · `e2e/tune-player.spec.ts`
 
@@ -308,7 +311,7 @@ is hidden at that size).
 
 - Goals: dragging to reorder, and saving a new goal from the picker (flow 4).
 - Tune player: real YouTube playback (the tests use a stand-in), call and response, and rating a step.
-- Pattern coach Play and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
+- Pattern coach Score me and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
   `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
 - Weekly review: the Thursday morning cron is unit-tested only; how it shows on Today and in
   the Coach panel is in `e2e/weekly-review.spec.ts`.

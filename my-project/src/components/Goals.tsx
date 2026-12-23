@@ -28,6 +28,7 @@ import { PrepPicker, type PrepResponse } from '@/components/TunePrep';
 import { MIGRATION_NOTE, usePracticeData } from '@/components/PracticeData';
 import { usePracticeDays } from '@/components/usePracticeDays';
 import { personStorage } from '@/lib/personStorage';
+import { shownTitle } from '@/lib/notation';
 
 const MAX_ACTIVE = 3;
 const PRETICK = 3; // a new tune goal starts with the coach's top 3 ticked
@@ -317,7 +318,7 @@ export function targetFromItem(item: PracticeLogEntry): GoalTarget {
   const tune = item.tune || (item.forTune && !/^(skill|goal):/.test(item.forTune) ? item.forTune : '');
   if (tune) return { tuneId: tune, fromItemId: item.id };
   const concept = item.concepts?.find(c => getConcept(c));
-  return concept ? { conceptId: concept, fromItemId: item.id, label: item.topic } : { itemId: item.id, label: item.topic };
+  return concept ? { conceptId: concept, fromItemId: item.id, label: shownTitle(item.topic) } : { itemId: item.id, label: shownTitle(item.topic) };
 }
 
 // ─── The goal sheet ───────────────────────────────────────────────────────────
@@ -1243,8 +1244,8 @@ function GoalPicker({
   } else if (kind === 'item') {
     const inGoals = new Set(current.flatMap(g => itemsForGoal(g, log ?? []).map(e => e.id)));
     rows = (log ?? [])
-      .filter(e => !inGoals.has(e.id) && match(e.topic))
-      .map(e => ({ key: e.id, label: e.topic, detail: e.source || undefined, target: targetFromItem(e) }));
+      .filter(e => !inGoals.has(e.id) && match(shownTitle(e.topic)))
+      .map(e => ({ key: e.id, label: shownTitle(e.topic), detail: e.source || undefined, target: targetFromItem(e) }));
   }
 
 

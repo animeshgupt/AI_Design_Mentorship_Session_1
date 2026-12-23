@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resetAll } from './fakes';
 import { goals, plan } from './helpers';
-import { checkPlan, materialKey, materialsFor, tuneFacts, type MaterialItem, type TuneFacts } from '@/lib/materials';
+import { canAttachSheet, checkPlan, materialKey, materialsFor, tuneFacts, type MaterialItem, type TuneFacts } from '@/lib/materials';
 import { routineLogEntry } from '@/lib/routine';
 import type { PracticeLogEntry } from '@/lib/notion';
 
@@ -23,9 +23,10 @@ test('M1 · the app writes the notes: a concept item, a named scale, a teacher c
   assert.deepEqual(show(item('Etude', { notionId: 'routine:assignment:a:C', key: 'C', assignment: { ...card, formula: null } })), ['Notation: no']);
 });
 
-test('M2 · sheet music: missing until one is attached', () => {
-  assert.deepEqual(show(item('Blues licks in F')), ['Sheet music: no']);
-  assert.deepEqual(show(item('Guide tone exercise 4')), ['Sheet music: no']);
+test("M2 · sheet music: asked for on a teacher's item only, and shown wherever there is one", () => {
+  assert.deepEqual(show(item('Blues licks in F'), entry('Blues licks in F', { source: 'Teacher' })), ['Sheet music: no']);
+  assert.deepEqual(show(item('Blues licks in F'), entry('Blues licks in F', { source: 'Me' })), []);
+  assert.deepEqual(show(item('Guide tone exercise 4')), []);
   assert.deepEqual(show(item('Blues licks in F', { sheetMusicUrl: 'https://x/a.png' })), ['Sheet music: yes']);
   assert.deepEqual(show(item('Blues licks in F'), entry('Blues licks in F', { sheetMusicUrl: 'https://x/a.png' })), ['Sheet music: yes']);
 });
@@ -50,7 +51,7 @@ test('M4 · tunes need a recording and chords; an old plan without the facts say
 test('M5 · each missing thing has its fix, and Not needed clears it', () => {
   const p = {
     items: [item('Blues licks', { notionId: 'a' }), item('Vibrato', { notionId: 'b' }), item('Airegin', { notionId: 'c' })],
-    log: [entry('Airegin', { id: 'c', tune: 'airegin' })],
+    log: [entry('Blues licks', { id: 'a', source: 'Teacher' }), entry('Airegin', { id: 'c', tune: 'airegin' })],
     tunes: { airegin: { recording: false, chords: true } },
   };
   const { missing } = checkPlan(p);
@@ -71,4 +72,14 @@ test('M7 · real plans carry the tune facts, and an app-built skill session has 
   const p = (await plan()) as unknown as Parameters<typeof checkPlan>[0] & { error?: string };
   assert.ok(p.tunes?.airegin.recording, p.error);
   assert.deepEqual(checkPlan(p).missing, []);
+});
+
+test('M8 · sheet music goes on a teacher\'s item or a song you added, nothing else', () => {
+  const can = (extra: Partial<PracticeLogEntry>) => canAttachSheet(entry('x', extra));
+  assert.equal(can({ source: 'Teacher' }), true);
+  assert.equal(can({ source: 'Me', tune: 'airegin' }), true);
+  assert.equal(can({ source: 'Me' }), false);
+  assert.equal(can({ source: 'Coach', forTune: 'airegin' }), false);
+  assert.equal(can({ id: 'starter:tune:airegin', source: 'Coach', tune: 'airegin' }), false);
+  assert.equal(canAttachSheet(undefined), false);
 });

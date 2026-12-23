@@ -77,6 +77,11 @@ const NEEDS_VIDEO = /\b(vibrato|altissimo|growl\w*|multiphonics?|slap tongu\w*|f
 // Sound, breath and free playing: nothing to read or watch
 const NEEDS_NOTHING = /\b(long tones?|overtones?|subtones?|breath\w*|intonation|tuner|articulation|tongu\w+|improvis\w*|free play\w*|warm[- ]?up)\b/i;
 
+/** Sheet music can be attached to a teacher's item, or to a song you added; the app writes the rest. */
+export function canAttachSheet(entry?: Pick<PracticeLogEntry, 'id' | 'source' | 'tune'>): boolean {
+  return !!entry && !isVirtualId(entry.id) && (entry.source === 'Teacher' || (!!entry.tune && entry.source !== 'Coach'));
+}
+
 type Context = { tunes?: TuneFacts; video?: boolean }; // video: the plan found one for this item
 
 /** What an item needs, and whether it's there. Empty when there's nothing to read or watch. */
@@ -99,7 +104,7 @@ export function materialsFor(item: MaterialItem, entry?: PracticeLogEntry, ctx: 
   if (sheet.length || video.length) return [...sheet, ...video];
   if (NEEDS_VIDEO.test(item.topic)) return [{ kind: 'video', label: 'Video', ready: false }];
   if (NEEDS_NOTHING.test(item.topic)) return [];
-  return [{ kind: 'sheet', label: 'Sheet music', ready: false }];
+  return canAttachSheet(entry) ? [{ kind: 'sheet', label: 'Sheet music', ready: false }] : [];
 }
 
 export type CheckedPlan = { byItem: Record<string, Material[]>; missing: MissingMaterial[] };
@@ -131,7 +136,7 @@ export function checkPlan(
           ? { type: 'tune', tuneId }
           : m.kind === 'video'
             ? { type: 'search', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${item.topic} saxophone`)}` }
-            : m.kind === 'sheet' && !isVirtualId(item.notionId)
+            : m.kind === 'sheet'
               ? { type: 'upload' }
               : null,
       });

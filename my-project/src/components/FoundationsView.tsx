@@ -19,8 +19,7 @@ import {
   progressionRoots,
   spellFormula,
   type NotationData,
-  type NotationNote,
-} from '@/lib/notation';
+  type NotationNote, shownTitle } from '@/lib/notation';
 
 const TYPES: { type: ConceptType; label: string }[] = [
   { type: 'scale', label: 'Scales' },
@@ -326,10 +325,10 @@ export default function FoundationsView({
                               onClick={() => onOpenItem(item.id)}
                               className="text-foreground underline underline-offset-4 hover:text-foreground/70"
                             >
-                              {item.topic}
+                              {shownTitle(item.topic)}
                             </button>
                           ) : (
-                            <span className="text-foreground">{item.topic}</span>
+                            <span className="text-foreground">{shownTitle(item.topic)}</span>
                           )}
                           <span className="text-muted-foreground">
                             {pattern && ` · ${pattern}`}
