@@ -698,3 +698,11 @@
 
 **Next step:**
 - Ani tries it on localhost
+
+## 2026-12-23 — Consistent buttons
+
+- Every button uses the same four looks and three heights; picked keys, ratings, switches and steps share one "on" look
+- Tabs and switchers, and the plus/minus steppers, are each one shared component
+
+**Next step:**
+- Ani tries it on localhost

@@ -16,8 +16,10 @@
 // with a manual A–B loop.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Minus, Pause, Play, Plus, Repeat, RotateCcw, Square, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Check, ChevronDown, CircleDashed, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Pause, Play, Repeat, RotateCcw, Square, X } from 'lucide-react';
+import { Button, textLink } from '@/components/ui/button';
+import { Segment, Segmented } from '@/components/ui/segmented';
+import { Stepper } from '@/components/ui/stepper';
 import { cn } from '@/lib/utils';
 import { writtenChord } from '@/lib/chords';
 import { readableLabel, writtenKey, type Tune } from '@/lib/tunes';
@@ -970,11 +972,10 @@ export default function TunePlayer({
                   <span className="font-normal text-muted-foreground"> · {rungScope === 'tune' ? 'whole tune' : partLabel(stepPart)}</span>
                 </h3>
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="ghost"
                   aria-expanded={showSteps}
                   onClick={() => setShowSteps(v => !v)}
-                  className="text-muted-foreground"
                 >
                   Step {rungId === 'review' ? RUNGS.length + 1 : RUNGS.findIndex(r => r.id === rungId) + 1} of {RUNGS.length + 1}
                   <ChevronDown className={cn('transition-transform', showSteps && 'rotate-180')} aria-hidden />
@@ -1021,21 +1022,21 @@ export default function TunePlayer({
               ) : lastRating !== null && lastRating >= 4 && ladder.newToday < NEW_STEPS_PER_DAY ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <p>Good run. Keep going with {stepText(ladder.next)}?</p>
-                  <Button size="xs" onClick={keepGoing}>
+                  <Button size="sm" onClick={keepGoing}>
                     Keep going
                   </Button>
                 </div>
               ) : (
                 <p>That&apos;s today&apos;s step. Next time: {stepText(ladder.next)}.</p>
               )}
-              <Button size="xs" variant="ghost" className="self-start text-muted-foreground" onClick={() => setFlow('new')}>
+              <Button size="sm" variant="ghost" className="self-start" onClick={() => setFlow('new')}>
                 Back to the ladder
               </Button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               {stepDone && rungId !== 'review' ? (
-                <Button variant="secondary" disabled={saving} onClick={undoStep}>
+                <Button variant="outline" disabled={saving} onClick={undoStep}>
                   <Check aria-hidden />
                   Done · undo
                 </Button>
@@ -1045,7 +1046,7 @@ export default function TunePlayer({
                     Come back tomorrow
                   </Button>
                   <small className="text-muted-foreground">Two new steps today.</small>
-                  <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={() => setOverride(true)}>
+                  <Button size="sm" variant="ghost" onClick={() => setOverride(true)}>
                     Do one more anyway
                   </Button>
                 </>
@@ -1075,8 +1076,9 @@ export default function TunePlayer({
                 const isNow = r.id === rungId;
                 return (
                   <li key={r.id}>
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
+                      variant="outline"
                       onClick={() => {
                         const firstUndone = lparts.find(p => !doneKeys.has(progressKey(r.id, p))) ?? lparts[0] ?? null;
                         goTo(r.id, r.scope === 'part' ? firstUndone : null);
@@ -1085,41 +1087,30 @@ export default function TunePlayer({
                       aria-current={isNow ? 'step' : undefined}
                       aria-label={`Step ${n + 1} of ${RUNGS.length + 1}: ${r.name}${status === 'done' ? ', done' : status === 'partial' ? ', some parts done' : ''}`}
                       title={`${n + 1}. ${r.name}${status === 'done' ? ' · done' : status === 'partial' ? ' · some parts done' : ''}`}
-                      className={cn(
-                        'flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center',
-                        status === 'done'
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : status === 'partial'
-                            ? 'border-primary/50 bg-primary/10 text-foreground'
-                            : 'border-border text-muted-foreground',
-                        isNow && 'ring-2 ring-ring'
-                      )}
                     >
                       <span className="tabular-nums">{n + 1}</span>
                       <span>{r.name}</span>
-                      {status === 'done' && <Check className="size-3" aria-hidden />}
-                    </button>
+                      {status === 'done' && <Check className="text-success" aria-hidden />}
+                      {status === 'partial' && <CircleDashed className="text-success" aria-hidden />}
+                    </Button>
                   </li>
                 );
               })}
               <li>
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="outline"
                   onClick={() => {
                     goTo('review', null);
                     setShowSteps(false);
                   }}
                   aria-current={rungId === 'review' ? 'step' : undefined}
                   aria-label={`Step ${RUNGS.length + 1} of ${RUNGS.length + 1}: ${REVIEW_NAME}`}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center',
-                    ladder.reviewsDone >= REVIEW_DAYS.length ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground',
-                    rungId === 'review' && 'ring-2 ring-ring'
-                  )}
                 >
                   <span className="tabular-nums">{RUNGS.length + 1}</span>
                   <span>{REVIEW_NAME}</span>
-                </button>
+                  {ladder.reviewsDone >= REVIEW_DAYS.length && <Check className="text-success" aria-hidden />}
+                </Button>
               </li>
             </ol>
                 <small className="text-muted-foreground">
@@ -1133,7 +1124,7 @@ export default function TunePlayer({
                 <span className={listenedEnough ? 'text-primary' : 'text-muted-foreground'}>
                   {listens.length} of {LISTENS_NEEDED} listens · {listenRecordings} of {RECORDINGS_NEEDED} recordings
                 </span>
-                <Button size="xs" variant="outline" disabled={!videoId} onClick={() => videoId && addListen(videoId)}>
+                <Button size="sm" variant="outline" disabled={!videoId} onClick={() => videoId && addListen(videoId)}>
                   <Check aria-hidden />
                   Listened to this one
                 </Button>
@@ -1159,7 +1150,7 @@ export default function TunePlayer({
           <small className="text-muted-foreground">
             {skipNote}{' '}
             {recording?.youtubeId && (
-              <a href={`https://www.youtube.com/watch?v=${recording.youtubeId}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+              <a href={`https://www.youtube.com/watch?v=${recording.youtubeId}`} target="_blank" rel="noreferrer" className={textLink}>
                 Open on YouTube
               </a>
             )}
@@ -1207,7 +1198,7 @@ export default function TunePlayer({
               {hasChart && chartShown && (
                 <Button
                   size="icon"
-                  variant={largeVideo ? 'secondary' : 'outline'}
+                  variant="outline"
                   aria-pressed={largeVideo}
                   aria-label="Larger video"
                   title="Larger video"
@@ -1224,7 +1215,7 @@ export default function TunePlayer({
                 href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${tune.title} backing track play along` })}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 self-start text-sm text-foreground underline underline-offset-4 hover:text-foreground/70"
+                className={cn('inline-flex items-center gap-1 self-start text-sm', textLink)}
               >
                 Find a play-along for {tune.title}
                 <ExternalLink className="size-3" aria-hidden />
@@ -1289,35 +1280,38 @@ export default function TunePlayer({
             <div className={halves}>
               <Button
                 variant="outline"
-                className="bg-background"
                 disabled={!ready}
                 onClick={() => saveApprox({ ...approx, start: playerRef.current?.getCurrentTime() ?? 0 })}
               >
                 Bar 1 is here
               </Button>
-              <Button variant="outline" className="bg-background" onClick={e => tapTempo(e.timeStamp)}>
+              <Button variant="outline" onClick={e => tapTempo(e.timeStamp)}>
                 Tap tempo
               </Button>
             </div>
             {approx.start !== null && (
               <div className="flex items-center gap-2 text-sm">
-                <span className="mr-auto">Bar 1 at {approx.start.toFixed(1)} s</span>
-                <Button size="icon" variant="outline" className="bg-background" aria-label="Start earlier" onClick={() => saveApprox({ ...approx, start: approx.start! - 0.1 })}>
-                  <Minus aria-hidden />
-                </Button>
-                <Button size="icon" variant="outline" className="bg-background" aria-label="Start later" onClick={() => saveApprox({ ...approx, start: approx.start! + 0.1 })}>
-                  <Plus aria-hidden />
-                </Button>
+                <span className="mr-auto">Bar 1 at</span>
+                <Stepper
+                  less="Start earlier"
+                  more="Start later"
+                  onLess={() => saveApprox({ ...approx, start: approx.start! - 0.1 })}
+                  onMore={() => saveApprox({ ...approx, start: approx.start! + 0.1 })}
+                >
+                  <span className="min-w-20 text-center">{approx.start.toFixed(1)} s</span>
+                </Stepper>
               </div>
             )}
             <div className="flex items-center gap-2 text-sm">
-              <span className="mr-auto tabular-nums">{approx.bpm} BPM</span>
-              <Button size="icon" variant="outline" className="bg-background" aria-label="Slower" onClick={() => saveApprox({ ...approx, bpm: approx.bpm - 1 })}>
-                <Minus aria-hidden />
-              </Button>
-              <Button size="icon" variant="outline" className="bg-background" aria-label="Faster" onClick={() => saveApprox({ ...approx, bpm: approx.bpm + 1 })}>
-                <Plus aria-hidden />
-              </Button>
+              <span className="mr-auto">Tempo</span>
+              <Stepper
+                less="Slower"
+                more="Faster"
+                onLess={() => saveApprox({ ...approx, bpm: approx.bpm - 1 })}
+                onMore={() => saveApprox({ ...approx, bpm: approx.bpm + 1 })}
+              >
+                <span className="min-w-20 text-center tabular-nums">{approx.bpm} BPM</span>
+              </Stepper>
             </div>
           </div>
         )}
@@ -1347,8 +1341,8 @@ export default function TunePlayer({
                   key={partKey(p)}
                   className={cn('flex min-w-0 flex-col', parts.length > 3 && p.endBar - p.startBar + 1 > 12 && 'col-span-2')}
                 >
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
                     onClick={() => {
                       // Work on this part at the current rung (or its first one not done)
                       const lp = learningPartOf(p);
@@ -1356,25 +1350,16 @@ export default function TunePlayer({
                       else if (lp) goTo(PART_RUNGS.find(r => !doneKeys.has(progressKey(r.id, lp)))?.id ?? 'sing', lp);
                       else choosePart(p);
                     }}
-                    className={cn(
-                      'h-10 truncate rounded-control border px-2 text-sm font-medium transition-colors pointer-coarse:h-11',
-                      isLearned
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : part && partKey(part) === partKey(p)
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border text-foreground hover:bg-muted',
-                      isLearned && part && partKey(part) === partKey(p) && 'ring-2 ring-ring'
-                    )}
                     aria-pressed={!!part && partKey(part) === partKey(p)}
                     title={`${doneHere} of ${PART_RUNGS.length} part steps done`}
                   >
                     {p.label}
                     {isLearned ? (
-                      <Check className="ml-1 inline size-3" aria-label="all part steps done" />
+                      <Check className="text-success" aria-label="all part steps done" />
                     ) : (
-                      doneHere > 0 && <span className="ml-1 text-muted-foreground tabular-nums">{doneHere}/{PART_RUNGS.length}</span>
+                      doneHere > 0 && <span className="font-normal text-muted-foreground tabular-nums">{doneHere}/{PART_RUNGS.length}</span>
                     )}
-                  </button>
+                  </Button>
                   <div className="flex gap-px overflow-hidden px-1">
                     {Array.from({ length: p.endBar - p.startBar + 1 }, (_, i) => p.startBar + i).map(bar => {
                       const inPart = !!shownLoop && bar >= shownLoop.startBar && bar <= shownLoop.endBar;
@@ -1410,22 +1395,20 @@ export default function TunePlayer({
           </div>
           {/* Speed, how clean this part is at it, and a scored run at it */}
           <div className={halves}>
-            <div className={cn('flex h-10 rounded-control bg-muted p-[3px] pointer-coarse:h-11', part && tempo && 'col-span-2')} role="group" aria-label="Speed">
+            <Segmented className={cn(part && tempo && 'col-span-2')} role="group" aria-label="Speed">
               {LADDER.map((r, i) => (
-                <Button
+                <Segment
                   key={r}
-                  size="xs"
-                  variant="ghost"
                   aria-pressed={rate === r}
                   onClick={() => setRate(r)}
-                  className={cn('h-full min-w-0 flex-1 px-1! text-sm pointer-coarse:min-h-0 pointer-coarse:min-w-0', rate === r ? 'bg-background shadow-sm hover:bg-background' : 'text-muted-foreground')}
+                  className="min-w-0 flex-1 px-1 pointer-coarse:min-h-10"
                   title={part && tempo && tempo.rung > i ? `Clean at ${r}×` : undefined}
                 >
                   {r}×
-                  {part && tempo && tempo.rung > i && <Check className="size-3" aria-label="clean" />}
-                </Button>
+                  {part && tempo && tempo.rung > i && <Check aria-label="clean" />}
+                </Segment>
               ))}
-            </div>
+            </Segmented>
             {part &&
               (tempo ? (
                 <>
@@ -1454,7 +1437,7 @@ export default function TunePlayer({
           <div className={cn(halves, 'empty:hidden')}>
             {timing && loop && (
               <Button
-                variant={callResponse ? 'secondary' : 'outline'}
+                variant="outline"
                 aria-pressed={callResponse}
                 onClick={() => {
                   setCallResponse(c => !c);
@@ -1514,7 +1497,7 @@ export default function TunePlayer({
                 </small>
               </h3>
               {(!chartShown || peek) && (
-                <Button size="xs" variant="ghost" onClick={() => setPeek(!peek)}>
+                <Button size="sm" variant="ghost" onClick={() => setPeek(!peek)}>
                   {peek ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
                   {peek ? 'Hide' : 'Peek'}
                 </Button>

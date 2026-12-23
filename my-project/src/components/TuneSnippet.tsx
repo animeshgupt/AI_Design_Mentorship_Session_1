@@ -153,7 +153,6 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
           variant="outline"
           onClick={playing ? () => setPlaying(false) : play}
           aria-label={playing ? 'Stop' : `Play a snippet of ${tune.title}`}
-          className="pointer-coarse:h-11"
         >
           {playing ? <Square aria-hidden /> : <Play aria-hidden />}
           {playing ? 'Stop' : 'Play'}

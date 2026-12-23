@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, textLink } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { GoalButton } from '@/components/Goals';
 import { usePracticeData } from '@/components/PracticeData';
@@ -189,8 +189,8 @@ export default function FoundationsView({
           {TYPES.map(t => (
             <Button
               key={t.type}
-              size="xs"
-              variant={type === t.type ? 'secondary' : 'ghost'}
+              size="sm"
+              variant="outline"
               aria-pressed={type === t.type}
               onClick={() => setType(t.type)}
             >
@@ -216,7 +216,7 @@ export default function FoundationsView({
                     aria-current={c.id === selectedId ? 'true' : undefined}
                     className={cn(
                       'w-full rounded-control px-2 py-1 text-left text-sm hover:bg-muted max-lg:pointer-coarse:min-h-11',
-                      c.id === selectedId ? 'bg-secondary text-secondary-foreground' : 'text-foreground',
+                      c.id === selectedId ? 'bg-primary/10 font-medium text-primary hover:bg-primary/15' : 'text-foreground',
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">
@@ -286,8 +286,8 @@ export default function FoundationsView({
                     {WRITTEN_KEYS.map(k => (
                       <Button
                         key={k}
-                        size="xs"
-                        variant={writtenKey === k ? 'secondary' : 'ghost'}
+                        size="sm"
+                        variant="outline"
                         aria-pressed={writtenKey === k}
                         onClick={() => setWrittenKey(k)}
                       >
@@ -323,7 +323,7 @@ export default function FoundationsView({
                             <button
                               type="button"
                               onClick={() => onOpenItem(item.id)}
-                              className="text-foreground underline underline-offset-4 hover:text-foreground/70"
+                              className={textLink}
                             >
                               {shownTitle(item.topic)}
                             </button>
@@ -377,7 +377,7 @@ export default function FoundationsView({
                             setType(l.concept.type);
                             setSelectedId(l.concept.id);
                           }}
-                          className="text-foreground underline underline-offset-4 hover:text-foreground/70"
+                          className={textLink}
                         >
                           {l.concept.name}
                         </button>

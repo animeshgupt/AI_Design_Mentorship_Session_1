@@ -125,7 +125,7 @@ export default function SessionFeedback({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p role="status">Session saved.</p>
           {onLogged && (
-            <Button size="sm" variant="outline" onClick={onLogged} className="pointer-coarse:h-11">
+            <Button size="sm" variant="outline" onClick={onLogged}>
               Done
             </Button>
           )}
@@ -182,22 +182,18 @@ export default function SessionFeedback({
                 <TableCell>
                   <div className="flex gap-1" role="group" aria-label={`Rate ${shownTitle(entry.topic)}`}>
                     {[1, 2, 3, 4, 5].map(n => (
-                      <button
+                      <Button
                         key={n}
-                        type="button"
+                        size="sm"
+                        variant="outline"
                         disabled={!state.practiced}
                         // Tap the same number again to take the rating off
                         onClick={() => update(entry.id, { selfRating: state.selfRating === n ? 0 : n })}
                         aria-pressed={state.selfRating === n}
                         aria-label={`${n} of 5`}
-                        className={`min-h-9 min-w-9 rounded-control px-2 py-1 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
-                          state.selfRating === n
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted text-foreground'
-                        } ${state.practiced ? 'cursor-pointer' : 'cursor-default'}`}
                       >
                         {n}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </TableCell>
@@ -220,7 +216,7 @@ export default function SessionFeedback({
         <Button
           onClick={submit}
           disabled={!anyPracticed || status === 'submitting'}
-          className="w-fit pointer-coarse:h-11"
+          className="w-fit"
         >
           {status === 'submitting' ? 'Saving…' : status === 'error' ? 'Retry' : 'Log session'}
         </Button>
@@ -247,17 +243,14 @@ function NoteField({ topic, value, onChange }: { topic: string; value: string; o
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Quick notes for ${topic}`}>
         {NOTE_CHIPS.map(chip => (
-          <button
+          <Button
             key={chip}
-            type="button"
+            size="sm"
+            variant="outline"
             aria-pressed={parts.includes(chip)}
-            onClick={() => toggle(chip)}
-            className={cn(
-              'rounded-control px-2.5 py-1 text-xs pointer-coarse:min-h-9',
-              parts.includes(chip) ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
-            )}>
+            onClick={() => toggle(chip)}>
             {chip}
-          </button>
+          </Button>
         ))}
       </div>
       <input

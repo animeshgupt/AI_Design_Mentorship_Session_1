@@ -169,7 +169,7 @@ export default function AddFromYouTube({ onAdded }: { onAdded: (tuneId: string) 
                 </p>
                 {lookup.studio && (
                   <div>
-                    <Button size="xs" variant="outline" onClick={() => switchToStudio(lookup.studio!)} disabled={busy !== ''}>
+                    <Button size="sm" variant="outline" onClick={() => switchToStudio(lookup.studio!)} disabled={busy !== ''}>
                       Use the studio recording
                     </Button>
                   </div>
@@ -192,7 +192,7 @@ export default function AddFromYouTube({ onAdded }: { onAdded: (tuneId: string) 
                   )}
                 </p>
                 <div>
-                  <Button size="xs" variant="ghost" onClick={() => find(true)} disabled={busy !== ''}>
+                  <Button size="sm" variant="ghost" onClick={() => find(true)} disabled={busy !== ''}>
                     No, it&apos;s a different tune
                   </Button>
                 </div>

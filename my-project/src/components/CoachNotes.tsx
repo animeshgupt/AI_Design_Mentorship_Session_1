@@ -40,7 +40,7 @@ export function CoachDecisions({ decisions, onUsualWay }: { decisions: CoachDeci
             <span className="text-xs text-muted-foreground">{d.reason}</span>
           </span>
           <Button
-            size="xs"
+            size="sm"
             variant="ghost"
             disabled={busy === d.id}
             onClick={() => {
@@ -64,10 +64,10 @@ export function CoachSuggestion({ label, reason, onAccept, onDismiss }: { label:
         <span className="text-xs text-muted-foreground">{reason}</span>
       </span>
       <span className="flex gap-1">
-        <Button size="xs" onClick={onAccept}>
+        <Button size="sm" onClick={onAccept}>
           Accept
         </Button>
-        <Button size="xs" variant="ghost" onClick={onDismiss}>
+        <Button size="sm" variant="ghost" onClick={onDismiss}>
           Keep going
         </Button>
       </span>
@@ -121,10 +121,10 @@ function WeeklyList({ summary, items }: { summary: string; items: WeeklyItem[] }
               <small className="text-muted-foreground">{handled[item.id] === 'applied' ? 'Applied' : 'Skipped'}</small>
             ) : (
               <span className="flex gap-1">
-                <Button size="xs" onClick={() => apply(item)}>
+                <Button size="sm" onClick={() => apply(item)}>
                   Apply
                 </Button>
-                <Button size="xs" variant="ghost" onClick={() => setHandled(h => ({ ...h, [item.id]: 'skipped' }))}>
+                <Button size="sm" variant="ghost" onClick={() => setHandled(h => ({ ...h, [item.id]: 'skipped' }))}>
                   Skip
                 </Button>
               </span>

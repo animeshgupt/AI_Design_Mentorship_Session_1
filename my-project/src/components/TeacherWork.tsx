@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Check, Loader2, NotebookPen, Trash2 } from 'lucide-react';
 import AnswerButtons from '@/components/AnswerButtons';
 import { Button } from '@/components/ui/button';
+import { Segment, Segmented } from '@/components/ui/segmented';
 import type { DraftState } from '@/lib/chatStore';
 import { Widget } from '@/components/HomeWidgets';
 import MusicNotation from '@/components/MusicNotation';
@@ -143,7 +144,7 @@ function AssignmentRow({ a, onChange }: { a: Listed; onChange: () => void }) {
         {error && <small className="text-destructive">{error}</small>}
       </div>
       <div className="flex shrink-0 gap-1.5 sm:flex-col">
-        <Button variant="secondary" size="sm" disabled={busy} onClick={() => act('PATCH', { id: a.id, status: 'done' })}>
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => act('PATCH', { id: a.id, status: 'done' })}>
           <Check aria-hidden /> Done
         </Button>
         {confirmRemove ? (
@@ -214,24 +215,22 @@ export function DraftCard({
   };
   return (
     <div className="flex w-full flex-col items-start gap-3 rounded-inset border border-border bg-card p-3 wrap-anywhere">
-      <div className="inline-flex rounded-control bg-secondary p-0.5" role="group" aria-label="Whose practice is it?">
+      <Segmented role="group" aria-label="Whose practice is it?">
         {(
           [
             [false, 'My own practice'],
             [true, 'From my teacher'],
           ] as [boolean, string][]
         ).map(([v, label]) => (
-          <button
+          <Segment
             key={label}
-            type="button"
             aria-pressed={teacher === v}
             onClick={() => onChange({ ...card, teacher: v })}
-            className={cn('rounded-control px-3 py-1.5 text-sm', teacher === v ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             {label}
-          </button>
+          </Segment>
         ))}
-      </div>
+      </Segmented>
       <DraftReview
         draft={draft}
         today={today}
@@ -324,18 +323,16 @@ function DraftReview({
             {allKeys().map(k => {
               const on = draft.keys.includes(k);
               return (
-                <button
+                <Button
                   key={k}
-                  type="button"
+                  size="sm"
+                  variant="outline"
                   aria-pressed={on}
                   onClick={() => toggleKey(k)}
-                  className={cn(
-                    'h-9 min-w-11 rounded-control border px-2 text-sm font-medium',
-                    on ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-muted'
-                  )}
+                  className="min-w-11"
                 >
                   {keyLabel(k, draft.formula)}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -345,16 +342,15 @@ function DraftReview({
       {!ownPractice && keyBased && draft.keys.length > 1 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">How to fit it in</span>
-          <div className="inline-flex self-start rounded-control bg-secondary p-0.5">
+          <Segmented role="group" aria-label="How to fit it in" className="self-start">
             {(
               [
                 ['spread', 'A few keys a day until the lesson'],
                 ['all', 'Every key, every session'],
               ] as [Split, string][]
             ).map(([v, label]) => (
-              <button
+              <Segment
                 key={v}
-                type="button"
                 aria-pressed={draft.split === v}
                 onClick={() =>
                   set({
@@ -362,15 +358,12 @@ function DraftReview({
                     minutesPerKey: v === 'all' ? Math.max(1, Math.min(draft.minutesPerKey, Math.floor(MAX_BLOCK_MINUTES / draft.keys.length))) : draft.minutesPerKey,
                   })
                 }
-                className={cn(
-                  'rounded-control px-3 py-1.5 text-sm',
-                  draft.split === v ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground'
-                )}
+              className="shrink py-1 whitespace-normal"
               >
                 {label}
-              </button>
+              </Segment>
             ))}
-          </div>
+          </Segmented>
         </div>
       )}
 

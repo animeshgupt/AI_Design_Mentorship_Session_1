@@ -79,7 +79,7 @@ export function ItemsTable({
                         {item.concepts?.map(id => {
                           const name = getConcept(id)?.name.split(' (')[0] ?? id;
                           return onOpenConcept ? (
-                            <Button key={id} size="xs" variant="outline" onClick={() => onOpenConcept(id)}>
+                            <Button key={id} size="sm" variant="outline" onClick={() => onOpenConcept(id)}>
                               {name}
                             </Button>
                           ) : (

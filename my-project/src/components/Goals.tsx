@@ -15,7 +15,7 @@ import type { Tune } from '@/lib/tunes';
 import { dayKey, ladderState, pacePlan, slotShare, type PacePlan, type ProgressRow } from '@/lib/tuneLadder';
 import { CLEAN_DAYS, KEYS_TOTAL, NEW_KEYS_MAX } from '@/lib/patternCoach';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button, textLink } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getConcept, getPattern, ladderFor, library } from '@/lib/library';
@@ -102,21 +102,21 @@ function ListenTask({ tune, rows, compact = false }: { tune: Tune; rows: Progres
         target="_blank"
         rel="noopener noreferrer"
         onClick={e => e.stopPropagation()}
-        className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary"
+        className={cn('inline-flex items-center gap-1', textLink)}
       >
         {nextRec.artist || 'Open a recording'}
         <ExternalLink className="size-3" aria-hidden />
       </a>
-      <button
-        type="button"
+      <Button
+        size="sm"
+        variant="outline"
         onClick={e => {
           e.stopPropagation();
           void listened();
         }}
-        className="rounded-control px-1.5 py-0.5 font-medium text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
       >
         I listened
-      </button>
+      </Button>
     </div>
   );
 }
@@ -239,7 +239,7 @@ function PlanOutline({
         ))}
       </ol>
       {plan.weeks.length > 4 && (
-        <Button size="xs" variant="ghost" className="self-start text-muted-foreground" onClick={() => setAll(a => !a)}>
+        <Button size="sm" variant="ghost" className="self-start" onClick={() => setAll(a => !a)}>
           {all ? 'Show less' : `Show all ${plan.weeks.length} weeks`}
         </Button>
       )}
@@ -938,7 +938,7 @@ function GoalListsDrawer({
                     {g.targetDate && <small className="ml-2 text-muted-foreground">by {shortDate(g.targetDate)}</small>}
                   </span>
                   {onPractice && (
-                    <Button size="xs" variant="ghost" onClick={() => onPractice(g.id)}>
+                    <Button size="sm" variant="ghost" onClick={() => onPractice(g.id)}>
                       <Play aria-hidden />
                       Start now
                     </Button>
@@ -964,7 +964,7 @@ function GoalListsDrawer({
                   <span className="min-w-0 flex-1 truncate">{goalTitle(g, tunes)}</span>
                   {g.finishedAt && <small className="text-muted-foreground">finished {finishedText(g.finishedAt)}</small>}
                   <Button
-                    size="xs"
+                    size="sm"
                     variant="ghost"
                     disabled={busy || slots.length >= MAX_ACTIVE}
                     title={slots.length >= MAX_ACTIVE ? 'All three slots are full' : undefined}
@@ -972,7 +972,7 @@ function GoalListsDrawer({
                   >
                     Work on it again
                   </Button>
-                  <Button size="xs" variant="ghost" className="text-muted-foreground" disabled={busy} onClick={() => board.askRemove(g)}>
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => board.askRemove(g)}>
                     Remove
                   </Button>
                 </li>
@@ -1086,7 +1086,7 @@ export function GoalsWidget({ onPractice, className }: { onPractice?: (goalId: s
               )}
               {done.length > 0 && (
                 <li>
-                  <Button variant="ghost" size="xs" onClick={() => setLists(true)} className="text-muted-foreground pointer-coarse:h-11 pointer-coarse:px-4">
+                  <Button variant="ghost" size="sm" onClick={() => setLists(true)}>
                     Done ({done.length})
                   </Button>
                 </li>
@@ -1165,7 +1165,6 @@ function GoalMenu({ name, items }: { name: string; items: MenuItem[] }) {
       <Button
         size="icon-sm"
         variant="ghost"
-        className="text-muted-foreground pointer-coarse:size-11"
         aria-label={`Options for ${name}`}
         aria-haspopup="menu"
         aria-expanded={open}

@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { licensedSheetUrl, type LeadSheetData, type SheetBar, type SheetNote } from '@/lib/leadSheet';
 import type { FormPart } from '@/lib/tuneStage';
 import type { Tune } from '@/lib/tunes';
-import { cn } from '@/lib/utils';
 
 type Box = { bar: number; left: number; top: number; width: number; height: number };
 
@@ -213,7 +212,7 @@ export default function LeadSheet({
         </h3>
         <div className="flex flex-wrap items-center gap-1">
           {!melody && (
-            <a href={licensedSheetUrl(tune)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}>
+            <a href={licensedSheetUrl(tune)} target="_blank" rel="noreferrer" data-slot="button" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
               <ExternalLink aria-hidden />
               Buy the melody
             </a>
