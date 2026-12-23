@@ -714,3 +714,10 @@
 
 **Next step:**
 - Ani tries it on localhost
+
+## 2026-12-23 — The log screen fits a phone
+
+- Each item stacks on a phone, so the whole 1 to 5 rating is on screen
+
+**Next step:**
+- Ani looks at it on localhost
