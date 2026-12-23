@@ -17,6 +17,7 @@ export type Recording = {
   // Has beat/section timings that line up with this video (JSIR; JAAH when the video's
   // length matches the annotated audio). False for a video whose timing may be off.
   annotated: boolean;
+  melodyAt?: number; // roughly where the melody starts, in seconds, for a recording without timings
   source?: 'jsir' | 'jaah' | 'user';
   year?: number | null;
   sections?: { name: string; start: number; end: number }[]; // seconds, JAAH only

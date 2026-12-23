@@ -38,7 +38,9 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
   const liveRef = useRef<YTPlayer | null>(null); // the player on the page: YouTube's throws if used once it's destroyed
 
   const id = queue.ids[queue.pos];
-  const annotated = !!tune.recordings.find(r => r.youtubeId === id)?.annotated;
+  const recording = tune.recordings.find(r => r.youtubeId === id);
+  const annotated = !!recording?.annotated;
+  const melodyAt = recording?.melodyAt ?? 0;
 
   const fail = useCallback((message: string) => {
     setFailure(message);
@@ -53,13 +55,13 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
     const mount = document.createElement('div');
     hostRef.current.replaceChildren(mount);
 
-    // A recording without timings, or timings that fail to load, plays from its start
+    // Without timings, or when they fail to load: from roughly the melody if that's known, else the start
     const start = annotated
       ? fetch(`/api/tunes/timings/${id}`)
           .then(r => (r.ok ? r.json() : null))
           .then(snippetStart)
-          .catch(() => 0)
-      : Promise.resolve(0);
+          .catch(() => melodyAt)
+      : Promise.resolve(melodyAt);
 
     Promise.all([loadYouTubeApi(), start]).then(([YT, from]) => {
       if (cancelled) return;
@@ -95,7 +97,7 @@ export default function TuneSnippet({ tune, children }: { tune: Tune; children: 
       setReady(null);
       player?.destroy();
     };
-  }, [id, annotated, queue, fail]);
+  }, [id, annotated, melodyAt, queue, fail]);
 
   // While it plays: end it on time, and notice when it can't load or start
   useEffect(() => {
