@@ -653,6 +653,7 @@
 ## 2026-12-23 — Snippets that don't start
 
 - All 376 recordings checked in YouTube's player; Manteca is the only tune with nothing playable
+- A tune's video is ready before Play is pressed, so Safari lets the click start it
 - A snippet the browser won't start now says to press play on the video; other YouTube errors are shown
 - Not reproduced: Ani's failures on Autumn Leaves and Blues for Alice, whose videos play on Ani's Mac in the Claude app's browser
 

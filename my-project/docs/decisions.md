@@ -577,8 +577,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Implication: colour alone marks the parts; the cards below still name them. 4px between segments, 20px around the bar. The glow is a blurred copy of the bar, so it takes each segment's own colour
 - Follow-up (2026-12-23): Ani asked for the glow to be very subtle, so it's at 25% in light mode and 35% in dark
 
+**Decision: A tune's video is made ready when the tune opens, not when Play is pressed** (2026-12-23)
+- Alternative: load it on the click, as before; or start it muted
+- Reason: Ani heard nothing on some tunes. Ani uses Safari (the likely cause, not confirmed), which only lets a page start sound from inside the click, and loading took longer than that
+- Implication: opening a tune loads YouTube's player under the cover, even if you never press Play. Recordings that only play on YouTube are skipped before the click. Stop makes the same video ready again
+
 **Decision: A snippet that can't start by itself says to press play on the video** (2026-12-23)
 - Alternative: start it muted, or start another recording
 - Reason: some tunes looked broken. Browsers (Safari above all) can refuse sound that a page starts; the video then sat silent with no explanation
-- Implication: a line appears when YouTube reports the block, or 5 seconds after the video is ready but neither playing nor loading. Errors outside the known list (e.g. 153) also move on to the next recording and are shown, no longer ignored
+- Implication: a line appears when YouTube reports the block, or 3 seconds after Play when the video is ready but neither playing nor loading. Errors outside the known list (e.g. 153) also move on to the next recording and are shown, no longer ignored
 - Checked 2026-12-23 in YouTube's player: 325 of 376 recordings play outside YouTube, 51 don't (error 150); only Manteca has none that does

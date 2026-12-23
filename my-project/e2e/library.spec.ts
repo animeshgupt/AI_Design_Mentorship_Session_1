@@ -72,9 +72,10 @@ async function fakeYouTube(page: Page, blocked: string[] | 'all' = [], { code = 
             const bad = blocked === 'all' || blocked.includes(this.id);
             setTimeout(() => (bad ? opts.events.onError({ data: ${code} }) : opts.events.onReady()), 0);
           }
-          playVideo() { if (${autoplay}) this.state = 1; }
+          playVideo() { this.inClick = !!window.event?.isTrusted; if (${autoplay}) this.state = 1; }
           getPlayerState() { return this.state; }
           getCurrentTime() { return this.time; }
+          cueVideoById(v) { if (this.state === 'destroyed') throw new Error('YouTube player used after destroy'); this.time = v.startSeconds; this.state = 5; }
           destroy() { this.state = 'destroyed'; }
         } };
         window.onYouTubeIframeAPIReady();`,
@@ -103,16 +104,33 @@ test('tunes: Play below the cover plays a snippet from the melody', async ({ pag
   const cover = (await detailOf(page).getByRole('img').first().boundingBox())!;
   const button = (await play.boundingBox())!;
   expect(button.y).toBeGreaterThanOrEqual(cover.y + cover.height);
+  // The video is ready before Play, silent, and the click itself starts it (Safari allows nothing later)
+  await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: -1 }]);
   await play.click();
   await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: 1 }]);
+  expect(await page.evaluate(() => (window as unknown as { __yt: { inClick: boolean }[] }).__yt[0].inClick)).toBe(true);
   // Stop takes Play's place, without moving
   await expect(play).toBeHidden();
   expect((await detailOf(page).getByRole('button', { name: 'Stop' }).boundingBox())!.y).toBeCloseTo(button.y, 0);
   // 30 seconds in, the snippet is over and the cover is back
   await page.evaluate(() => ((window as unknown as { __yt: FakePlayer[] }).__yt[0].time = 35));
   await expect(play).toBeVisible();
-  expect((await players(page))[0].state).toBe('destroyed');
+  // The same video is ready again
+  await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: 5 }]);
+  await play.click();
+  await expect.poll(() => players(page)).toEqual([{ id: coverVideo, start: 5, state: 1 }]);
   await expect(page.getByRole('button', { name: 'Open player' })).toHaveCount(0);
+});
+
+test('tunes: opening another tune while a snippet plays stops it', async ({ page }) => {
+  await fakeYouTube(page);
+  await page.goto('/?view=tunes&tune=airegin');
+  await detailOf(page).getByRole('button', { name: 'Play a snippet of Airegin' }).click();
+  await expect.poll(async () => (await players(page)).map(p => p.state)).toEqual([1]);
+  const other = sampleTunes().find(t => t.id !== 'airegin' && t.recordings.length > 0)!;
+  await page.getByRole('button', { name: new RegExp(other.title) }).first().click();
+  await expect(detailOf(page).getByRole('button', { name: `Play a snippet of ${other.title}` })).toBeVisible();
+  await expect.poll(async () => (await players(page)).map(p => p.state)).toEqual(['destroyed', -1]);
 });
 
 test('tunes: play and stop the snippet with the keyboard', async ({ page, api }) => {
