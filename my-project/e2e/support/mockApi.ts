@@ -65,7 +65,7 @@ export class MockApi {
     }
     const key = `${req.method()} ${url.pathname}`;
     this.calls.push({ method: req.method(), path: url.pathname, search: url.search, body });
-    const handler = this.overrides.get(key) ?? this.defaults[key];
+    const handler = this.overrides.get(key) ?? this.defaults[key.replace(/(\/timings)\/[\w-]+$/, '$1')];
     if (!handler) {
       this.unknown.push(key);
       return route.fulfill({ status: 501, json: { error: `No mock for ${key}` } });
@@ -116,6 +116,8 @@ export class MockApi {
       this.log = this.log.filter(e => e.id !== body.id);
       return { body: { success: true } };
     },
+    // Asked for by every tune that's opened; none unless a test gives some
+    'GET /api/tunes/timings': () => ({ status: 404, body: { error: 'No timings for this recording' } }),
     'GET /api/goals': () => ({ body: { configured: true, migrated: true, goals: this.goals, focusId: this.goals.find(g => g.status === 'active')?.id ?? null } }),
     'POST /api/goals': () => ({ body: { success: true } }),
     'PATCH /api/goals': () => ({ body: { success: true } }),

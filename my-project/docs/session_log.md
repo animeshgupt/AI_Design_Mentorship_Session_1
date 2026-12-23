@@ -666,4 +666,14 @@
 - `20261226_profiles_and_coach_usage.sql` is on the test copy and, after a backup, on the live database
 
 **Next step:**
-- Ani tries it on localhost. PR 39 also holds PR 41 (album covers)
+- Ani tries it on localhost. PR 39 also holds PRs 41 (album covers), 43 (snippets) and 44 (package security fixes)
+
+## 2026-12-23 — Snippets that don't start
+
+- All 376 recordings checked in YouTube's player; Manteca is the only tune with nothing playable
+- A tune's video is ready before Play is pressed, so Safari lets the click start it
+- A snippet the browser won't start now says to press play on the video; other YouTube errors are shown
+- Not reproduced: Ani's failures on Autumn Leaves and Blues for Alice, whose videos play on Ani's Mac in the Claude app's browser
+
+**Next step:**
+- Ani tries both tunes on localhost

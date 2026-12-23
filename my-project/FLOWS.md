@@ -240,7 +240,9 @@ invisible layer over the page that blocked every click.
 | Snippet: touch | Play and Stop work by tap on iPad and phone, and are 44 px tall | ✓ |
 | Phone | Two large covers a row, nearly the full width of the page; in an opened tune the cover fills the sheet with Play still on screen | ✓ |
 | Snippet: keyboard | Enter plays, Enter again stops; the focus stays on the button | ✓ |
-| Snippet: error | A recording that won't play here is skipped for the next one; when none will, it says so | ✓ |
+| Snippet: error | A recording that won't play here is skipped for the next one; when none will, it says so. Any other YouTube error shows its number | ✓ |
+| Snippet: Safari | The video is ready, silent, under the cover before Play, and the click itself starts it | ✓ |
+| Snippet: blocked | When the browser won't let the video start by itself, a line says to press play on it; it still ends by itself | ✓ |
 | No recordings | No Play button | ✓ |
 | Artist | Every tile shows the artist under the title; search finds artists too | ✓ |
 | Empty search | "No tunes match." | ✓ |

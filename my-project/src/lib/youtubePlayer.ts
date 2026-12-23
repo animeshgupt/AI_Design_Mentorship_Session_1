@@ -5,6 +5,7 @@
 export type YTPlayer = {
   playVideo(): void;
   pauseVideo(): void;
+  cueVideoById(video: { videoId: string; startSeconds: number }): void; // ready to play, silent
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
   getPlayerState(): number; // 1 playing, 2 paused
@@ -20,7 +21,7 @@ type YTNamespace = {
       width?: string;
       height?: string;
       playerVars?: Record<string, number | string>;
-      events?: { onReady?: () => void; onError?: (e: { data: number }) => void };
+      events?: { onReady?: () => void; onError?: (e: { data: number }) => void; onAutoplayBlocked?: () => void };
     }
   ) => YTPlayer;
 };
@@ -41,6 +42,11 @@ export function loadYouTubeApi(): Promise<YTNamespace> {
     };
     const script = document.createElement('script');
     script.src = 'https://www.youtube.com/iframe_api';
+    // Offline: forget it, so the next tune tries again
+    script.onerror = () => {
+      ytApi = null;
+      script.remove();
+    };
     document.head.appendChild(script);
   });
   return ytApi;
