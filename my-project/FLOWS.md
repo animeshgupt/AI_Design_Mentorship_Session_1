@@ -131,7 +131,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Quiz weak spot | Shows the notes to play, with Hear it | ✓ |
 | Coach | Opens from the top of the session, beside Exit session; the bottom bar holds only practice controls | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
-| Leaving mid-session | A pop-up asks: log what you've done, discard, or keep practising. The clock waits while it's open, and closing it keeps you in the session. With nothing practised yet, it just exits | ✓ |
+| Leaving mid-session | A pop-up asks: log what you've done, or discard. The clock waits while it's open, and closing it keeps you in the session. With nothing practised yet, it just exits | ✓ |
 | Refresh mid-session | Today offers "Resume · item 2 of 3", with Start over beside it | ✓ |
 | A card holding several keys | Step through the keys on one card (Next key, or tap a key); logged as one play per key | ✓ |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
@@ -337,7 +337,7 @@ tonight, click through on the laptop and on the iPad (or the phone):
 1. **Sign in** in a private window with Google, then sign out.
 2. **Today**: does the plan make sense? Change a minute, remove an item, refresh.
 3. **Session**: start it, play one item with the metronome and notation, exit halfway and pick
-   "Log what I've done". Can you read it from 2–3 ft with the horn in hand?
+   "Log 1 practiced item". Can you read it from 2–3 ft with the horn in hand?
 4. **Quiz**: do today's set with the keyboard only, then with touch on the iPad.
 5. **Library**: open a tune, a Foundations concept and Practice items.
 6. **Coach**: ask one real question, and add one thing to practise (save it, then delete it from Practice items).

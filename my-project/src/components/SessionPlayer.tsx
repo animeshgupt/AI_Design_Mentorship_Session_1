@@ -126,6 +126,7 @@ export default function SessionPlayer({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const logButton = useRef<HTMLButtonElement>(null);
   const resumeAfterExit = useRef(false); // was the clock running when Exit was tapped?
   // Done pressed with under SHORT_SECONDS on the clock: ask before logging (usually a missed timer tap)
   const [shortDone, setShortDone] = useState(false);
@@ -651,22 +652,22 @@ export default function SessionPlayer({
 
       {/* Closing it any way (Escape, a tap outside, the X) keeps practicing: nothing is lost by accident */}
       <Dialog open={showExitConfirm} onOpenChange={open => !open && keepPracticing()}>
-        <DialogContent>
+        {/* Focus starts on Log, so a second Enter can't discard the session */}
+        <DialogContent initialFocus={logButton}>
           <DialogHeader>
             <DialogTitle>Exit this session?</DialogTitle>
             <DialogDescription>
               You&apos;ve practiced {doneSoFar} of {sessionItems.length} items
-              {currentCounts ? ', counting the one you\'re on' : ''}.
+              {currentCounts ? ', counting the one you\'re on' : ''}. If you discard the session, nothing is logged.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={keepPracticing}>
-              Keep practicing
-            </Button>
             <Button variant="destructive" onClick={discard}>
-              Discard
+              Discard entire session
             </Button>
-            <Button onClick={logSoFar}>Log what I&apos;ve done</Button>
+            <Button ref={logButton} onClick={logSoFar}>
+              Log {doneSoFar} practiced {doneSoFar === 1 ? 'item' : 'items'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

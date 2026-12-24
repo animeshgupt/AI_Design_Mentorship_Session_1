@@ -742,7 +742,7 @@
 
 ## 2026-12-24 — Exit options in a pop-up
 
-- Exit session opens a pop-up: Log what I've done, Discard, Keep practicing. On a phone it slides up from the bottom
+- Exit session opens a pop-up: Log 2 practiced items or Discard entire session; closing it keeps practicing. On a phone it slides up from the bottom
 
 **Next step:**
 - Ani tries it on localhost, together with the drill panel and the timer and metronome

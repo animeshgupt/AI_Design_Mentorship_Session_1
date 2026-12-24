@@ -73,15 +73,17 @@ test('leaving mid-session asks in a pop-up before throwing work away @mobile', a
   const item = page.getByRole('heading', { name: 'Major scales – all 12 keys', level: 2 });
   await exit.click();
   await expect(popup.getByText(/You've practiced 1 of 3 items/)).toBeVisible();
-  for (const name of ['Keep practicing', 'Discard', "Log what I've done"]) {
+  for (const name of ['Close', 'Discard entire session', 'Log 1 practiced item']) {
     await popup.getByRole('button', { name }).click({ trial: true }); // on screen, nothing over it
   }
 
-  // All three fit: none is cut off at the pop-up's edge
+  // They fit: none is cut off at the pop-up's edge
   expect(await popup.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 
-  // Keep practicing, or just closing it: same item, and the clock runs again
-  await popup.getByRole('button', { name: 'Keep practicing' }).click();
+  await expect(popup.getByRole('button', { name: 'Log 1 practiced item' })).toBeFocused(); // not Discard
+
+  // Closing it, with the X or Escape: same item, and the clock runs again
+  await popup.getByRole('button', { name: 'Close' }).click();
   await expect(popup).toBeHidden();
   await expect(item).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pause timer' })).toBeVisible();
@@ -93,12 +95,12 @@ test('leaving mid-session asks in a pop-up before throwing work away @mobile', a
   // A clock you paused yourself stays paused
   await page.getByRole('button', { name: 'Pause timer' }).click();
   await exit.click();
-  await popup.getByRole('button', { name: 'Keep practicing' }).click();
+  await popup.getByRole('button', { name: 'Close' }).click();
   await expect(popup).toBeHidden();
   await expect(page.getByRole('button', { name: 'Pause timer' })).toHaveCount(0);
 
   await exit.click();
-  await popup.getByRole('button', { name: "Log what I've done" }).click();
+  await popup.getByRole('button', { name: 'Log 1 practiced item' }).click();
   await expect(page.getByText("Log today's session")).toBeVisible();
 });
 
@@ -107,7 +109,7 @@ test('leaving mid-session: Discard goes back to Today without logging', async ({
   await page.getByRole('button', { name: 'Start session' }).click();
   await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Exit session' }).click();
-  await page.getByRole('dialog', { name: 'Exit this session?' }).getByRole('button', { name: 'Discard' }).click();
+  await page.getByRole('dialog', { name: 'Exit this session?' }).getByRole('button', { name: 'Discard entire session' }).click();
   await expect(page.getByRole('button', { name: 'Start session' })).toBeVisible();
   expect(api.callsTo('POST /api/log-session')).toHaveLength(0);
 });

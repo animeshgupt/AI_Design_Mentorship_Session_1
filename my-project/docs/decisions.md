@@ -719,7 +719,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 **Decision: Exit session asks in a pop-up** (2026-12-24)
 - Alternative: the amber notice at the top of the page (the version before)
 - Reason: Ani asked for it
-- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing. With under 30 seconds practised there is nothing to log, so Exit still leaves at once
+- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (Ani). Buttons say what they act on: "Discard entire session", "Log 2 practiced items". With under 30 seconds practised there is nothing to log, so Exit still leaves at once
+
 **Decision: The weekly review shows only in the Coach panel** (2026-12-24)
 - Alternative: keep it on Today for two days before the lesson, as built on 2026-12-22
 - Reason: Ani saw the first automatic one and asked for it off the homepage
