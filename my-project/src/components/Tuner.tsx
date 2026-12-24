@@ -52,7 +52,7 @@ export default function Tuner() {
   const good = !!shown && isInTune(shown);
 
   return (
-    <section aria-label="Tuner" className="mx-auto flex w-full max-w-[min(40rem,max(17rem,calc((100dvh-var(--practice-bar-h,7rem)-22rem)*1.7)))] flex-col items-center gap-2">
+    <section aria-label="Tuner" className="mx-auto flex w-full max-w-60 flex-col items-center gap-2 sm:max-w-sm">
       <div className="relative w-full">
         <svg
           viewBox="0 0 400 236"
@@ -71,7 +71,8 @@ export default function Tuner() {
           {TICKS.map(c => (
             <path key={c} d={`M ${point(c, R - 12)} L ${point(c, R - (c === 0 ? 24 : 18))}`} strokeWidth={2} className="stroke-muted-foreground/50" />
           ))}
-          <g className="fill-muted-foreground" fontSize={17} fontWeight={500} textAnchor="middle">
+          {/* In dial units: the dial is smaller on a phone, so its labels are drawn larger to stay 14px */}
+          <g className="fill-muted-foreground text-[24px] sm:text-[17px]" fontWeight={500} textAnchor="middle">
             <text x={48} y={158}>Flat</text>
             <text x={352} y={158}>Sharp</text>
           </g>
