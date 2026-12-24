@@ -1,14 +1,16 @@
-// Flow 3d: the tuner on long tones. It names the written note you hold and shows how flat or sharp it is.
+// Flow 3d: the tuner on warm-ups. It names the written note you hold and shows how flat or sharp it is.
 
 import { test, expect } from './support/test';
 import { installHorn } from './support/horn';
+import { sampleBrief } from './support/fixtures';
+import { routine, routineId } from '@/lib/routine';
 import type { Page } from '@playwright/test';
 
 /** Holds a concert pitch (fractions are cents) for `length` seconds. */
 const hold = (page: Page, midi: number, length: number) =>
   page.evaluate(n => (window as unknown as { horn: (n: unknown[]) => void }).horn([n]), { midi, at: 0, length });
 
-async function startLongTones(page: Page) {
+async function startWarmup(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   return page.getByRole('region', { name: 'Tuner' });
@@ -16,7 +18,7 @@ async function startLongTones(page: Page) {
 
 test('names the written note and says flat, sharp or in tune @mobile', async ({ page }) => {
   await installHorn(page);
-  const tuner = await startLongTones(page);
+  const tuner = await startWarmup(page);
   const dial = tuner.getByRole('meter');
   await tuner.getByRole('button', { name: 'Start tuner' }).click();
   await expect(tuner.getByText('Play a note')).toBeVisible();
@@ -41,15 +43,28 @@ test('names the written note and says flat, sharp or in tune @mobile', async ({ 
   await expect(tuner.getByRole('button', { name: 'Start tuner' })).toBeVisible();
 });
 
-test('only on long tones, and it says when the mic is blocked', async ({ page }) => {
+test('only on warm-ups, and it says when the mic is blocked', async ({ page }) => {
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('denied'));
   });
-  const tuner = await startLongTones(page);
+  const tuner = await startWarmup(page);
   await tuner.getByRole('button', { name: 'Start tuner' }).click();
   await expect(tuner.getByText('The mic is blocked for this site.')).toBeVisible();
   await page.getByRole('button', { name: /^Done/ }).click();
   await page.getByRole('button', { name: 'Skip this item' }).click();
   await expect(page.getByRole('heading', { level: 2, name: /scales/ })).toBeVisible();
   await expect(tuner).toHaveCount(0);
+});
+
+test('every warm-up has it', async ({ page, api }) => {
+  const items = routine.warmup.pool.map(ex => ({ notionId: routineId(ex.id), topic: ex.name, minutes: 5, why: ex.description, isTechnique: false, part: 'warmup' as const }));
+  api.on('GET /api/generate-brief', { body: { ...sampleBrief([]), items } });
+  const tuner = await startWarmup(page);
+  for (const [i, item] of items.entries()) {
+    await expect(page.getByRole('heading', { level: 2, name: item.topic })).toBeVisible();
+    await expect(tuner.getByRole('button', { name: 'Start tuner' })).toBeVisible();
+    if (i === items.length - 1) break;
+    await page.getByRole('button', { name: /^Done/ }).click();
+    await page.getByRole('button', { name: 'Skip this item' }).click();
+  }
 });

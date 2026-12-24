@@ -723,9 +723,9 @@
 **Next step:**
 - Ani looks at it on localhost
 
-## 2026-12-24 — A tuner on long tones
+## 2026-12-24 — A tuner on every warm-up
 
-- Long tones listen through the mic: the written note you hold, large, with a dial for flat and sharp
+- Warm-ups (and long tones you add) listen through the mic: the written note you hold, large, with a dial for flat and sharp
 
 **Next step:**
 - Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far

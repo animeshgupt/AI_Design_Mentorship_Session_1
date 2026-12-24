@@ -1,11 +1,12 @@
-// The long tones tuner: which written note you're holding, and how many cents flat or sharp it is.
+// The warm-up's tuner: which written note you're holding, and how many cents flat or sharp it is.
 // No audio here, so it can be tested without a mic.
 
 import { hzToMidi, nameOfPc } from './pitch';
 import { writtenPc } from './player';
+import { partOf } from './sessionParts';
 
-/** Long tones get a tuner, whether they're the warm-up or an item of your own. */
-export const hasTuner = (topic: string) => /\blong[- ]?tones?\b/i.test(topic);
+/** Every warm-up gets a tuner, and so do long tones you added yourself. */
+export const hasTuner = (item: Parameters<typeof partOf>[0]) => partOf(item) === 'warmup' || /\blong[- ]?tones?\b/i.test(item.topic);
 
 /** Within this many cents counts as in tune (A = 440). */
 export const IN_TUNE = 5;
