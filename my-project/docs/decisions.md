@@ -708,3 +708,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the reason, the pattern's name, keys learned, best tempos and Clean / Missed always on screen
 - Reason: Ani asked how to cut the content after a design review. Two headings named one drill, "in E" read as E major, and the blue instruction looked like a link
 - Implication: `DrillHead` holds the title in the key you're on (`drillTitle`), the tune, and one plain line to play. The why and the keys learned are behind its info button; "New best" shows only after a run that beats it; Clean and Missed open from Mark it yourself, or by themselves without a mic. "Eighths" stays, because the staff draws every note as a quarter. Teacher's work uses the same panel. The planner is asked for instructions of 12 words at most
+
+**Decision: Score me shows what the mic hears; you mark a run only when the mic got it wrong** (2026-12-24)
+- Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
+- Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
+- Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above

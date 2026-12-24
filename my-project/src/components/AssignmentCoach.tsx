@@ -7,12 +7,12 @@
 
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import MusicNotation from '@/components/MusicNotation';
-import DrillControls from '@/components/DrillControls';
+import DrillControls, { HearIt, type Marked } from '@/components/DrillControls';
 import { AREA } from '@/components/itemLayout';
 import { usePatternAudio } from '@/components/usePatternAudio';
 import { useScoredRun } from '@/components/useScoredRun';
 import { ASSIGNMENT_PATTERN, ASSIGNMENT_TARGET_BPM, assignmentMidi, type AssignmentCard } from '@/lib/assignments';
-import type { NotationData } from '@/lib/notation';
+import { noteName, type NotationData } from '@/lib/notation';
 import { afterCleanRun, keyStatus, START_BPM, storedKey, TEMPO_STEP, type PatternKeyRow } from '@/lib/patternCoach';
 import { scoreRun, type RunScore } from '@/lib/runScore';
 import { personStorage } from '@/lib/personStorage';
@@ -69,9 +69,13 @@ export default function AssignmentCoach({
   const [streak, setStreak] = useState(0);
   const [newBest, setNewBest] = useState<number | null>(null);
   const [score, setScore] = useState<RunScore | null>(null);
+  const [marked, setMarked] = useState<Marked>(null);
+  // The run being scored: its tempo and the streak before it, so a wrong miss can be undone
+  const [before, setBefore] = useState({ bpm, streak: 0 });
   const audio = usePatternAudio();
   const run = useScoredRun(audio);
   const midi = useMemo(() => assignmentMidi(notation), [notation]);
+  const line = useMemo(() => ({ midi, names: notation.lines.flatMap(l => l.notes.map(noteName)), perBeat: 2 }), [midi, notation]);
   // Another key: its own progress and score. The switcher stays mounted, so it keeps the focus
   const [forKey, setForKey] = useState(writtenKey);
   if (forKey !== writtenKey) {
@@ -119,7 +123,7 @@ export default function AssignmentCoach({
     };
   }, [card.id, writtenKey, setBpm]);
 
-  function clean(at = bpm) {
+  function clean(at = bpm, from = streak) {
     setNewBest(row?.bestBpm && at > row.bestBpm ? at : null); // a key's first clean run has nothing to beat
     const next = afterCleanRun(row, { itemId: card.id, pattern: ASSIGNMENT_PATTERN, writtenKey, bpm: at, targetBpm: ASSIGNMENT_TARGET_BPM });
     if (next) {
@@ -129,10 +133,13 @@ export default function AssignmentCoach({
         writeLocal(card.id, writtenKey, ok ? null : next);
       });
     }
-    if (streak + 1 >= 2) {
+    if (from + 1 >= 2) {
       setStreak(0);
       setBpm(Math.min(ASSIGNMENT_TARGET_BPM + 40, at + TEMPO_STEP));
-    } else setStreak(streak + 1);
+    } else {
+      setStreak(from + 1);
+      setBpm(at);
+    }
   }
   function missed(at = bpm) {
     setNewBest(null);
@@ -140,7 +147,16 @@ export default function AssignmentCoach({
     setBpm(Math.max(40, at - TEMPO_STEP));
   }
 
+  /** Your own word on the last run. One the mic called a miss is taken back first. */
+  function mark(isClean: boolean) {
+    setMarked(isClean ? 'clean' : 'missed');
+    if (isClean) clean(before.bpm, before.streak);
+    else missed();
+  }
+
   function play() {
+    setMarked(null);
+    setBefore({ bpm, streak });
     setScore(null);
     setNewBest(null);
     run.start({
@@ -159,7 +175,10 @@ export default function AssignmentCoach({
   return (
     <section aria-label="Play and score" className="contents">
       <div className={AREA.music}>
-        {keys}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {keys}
+          <HearIt hearing={audio.playing && !run.running} onHear={() => audio.play(midi, bpm, 'eighths', false)} onStop={run.stop} disabled={run.running} />
+        </div>
         <MusicNotation data={notation} roomy />
       </div>
       <div className={AREA.side}>
@@ -174,10 +193,10 @@ export default function AssignmentCoach({
           run={run}
           score={score}
           onScore={play}
-          onHear={() => audio.play(midi, bpm, 'eighths', false)}
-          hearing={audio.playing && !run.running}
-          onClean={() => clean()}
-          onMissed={() => missed()}
+          line={line}
+          scoredBpm={before.bpm}
+          marked={marked}
+          onMark={mark}
           disabled={!loaded}
         />
       </div>

@@ -47,6 +47,17 @@ export function matchNotes(expected: number[], heard: number[]): [number, number
   return pairs;
 }
 
+/** Which of the pattern's notes (by index) were heard, in order. */
+export function rightNotes(expected: number[], heard: number[]): Set<number> {
+  return withRepeats(expected, matchNotes(expected, heard));
+}
+function withRepeats(expected: number[], pairs: [number, number][]): Set<number> {
+  // A repeated note is reported by the mic once if it's tongued without a gap: count the repeat too
+  const got = new Set(pairs.map(([i]) => i));
+  for (let i = 1; i < expected.length; i++) if (expected[i] === expected[i - 1] && got.has(i - 1)) got.add(i);
+  return got;
+}
+
 /** Score one run. `notesPerBeat`: 2 for eighths, 1 for quarters. */
 export function scoreRun(expected: number[], heard: HeardNote[], bpm: number, notesPerBeat: number): RunScore {
   const total = expected.length;
@@ -54,10 +65,7 @@ export function scoreRun(expected: number[], heard: HeardNote[], bpm: number, no
     expected,
     heard.map(h => h.midi)
   );
-  // A repeated note is reported by the mic once if it's tongued without a gap: count the repeat too
-  const got = new Set(pairs.map(([i]) => i));
-  for (let i = 1; i < total; i++) if (expected[i] === expected[i - 1] && got.has(i - 1)) got.add(i);
-  const right = got.size;
+  const right = withRepeats(expected, pairs).size;
   const ratio = total ? right / total : 0;
   const played = heard.length >= Math.ceil(total * MIN_PLAYED_RATIO);
 

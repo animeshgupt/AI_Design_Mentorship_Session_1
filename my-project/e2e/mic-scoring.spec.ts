@@ -37,7 +37,14 @@ test("teacher's work: a clean run, then a miss, are scored by the mic", async ({
   const line = midi.map((m, i) => ({ midi: m, beat: i / 2, beats: 0.5 }));
   await playAlong(play, 60, line);
   await expect(coach.getByText('Listening…')).toBeVisible();
+  // Each note turns green as the mic hears it, with its written name beside the sound
+  const view = coach.getByTestId('run-view');
+  await expect(view.locator('[data-note]')).toHaveCount(9);
+  await expect(view.getByText('Eb', { exact: true })).toBeVisible({ timeout: 10_000 });
+  expect(await view.locator('[data-note=to-play]').count()).toBeGreaterThan(0);
   await expect(coach.getByText('9 of 9 notes · tempo held · clean')).toBeVisible({ timeout: 15_000 });
+  await expect(view.locator('[data-note=right]')).toHaveCount(9);
+  await expect(coach.getByText('Mic got it wrong?')).toHaveCount(0); // nothing to put right
   await expect(coach.getByText('One more clean run steps up')).toBeVisible();
   await expect(coach.getByText(/New best/)).toHaveCount(0); // a first run has nothing to beat
   expect(api.callsTo('POST /api/patterns/progress').map(c => c.body)).toMatchObject([
@@ -48,9 +55,14 @@ test("teacher's work: a clean run, then a miss, are scored by the mic", async ({
   await playAlong(play, 60, line.map((n, i) => (i < 4 ? n : { ...n, midi: n.midi + 1 })));
   await expect(coach.getByText(/counted as a miss/)).toBeVisible({ timeout: 15_000 });
   await expect(coach.getByText('56', { exact: true })).toBeVisible();
+  await expect(view.locator('[data-note=missed]').first()).toBeVisible();
+  // The mic got it wrong: the miss is taken back, and with the clean run before it the tempo steps up
+  await coach.getByRole('button', { name: 'Count as clean' }).click();
+  await expect(coach.getByText('64', { exact: true })).toBeVisible();
+  await expect(coach.getByText(/ · counted as clean$/)).toBeVisible();
 
   // The next key starts at its own tempo, with no score
-  await page.getByRole('button', { name: 'Next key' }).click();
+  await page.getByRole('group', { name: "Today's keys" }).getByRole('button', { name: 'F', exact: true }).click();
   await expect(coach.getByText('60', { exact: true })).toBeVisible();
   await expect(coach.getByText(/of 9 notes/)).toHaveCount(0);
 });
@@ -64,10 +76,10 @@ test("teacher's work: a key clean once before is done after a clean run today; a
   await page.getByRole('button', { name: 'Start session' }).click();
   const coach = page.getByRole('region', { name: 'Play and score' });
   await expect(coach.getByText('almost: clean again another day')).toBeVisible();
-  await coach.getByRole('button', { name: 'Mark it yourself' }).click();
   await expect(coach.getByText('100', { exact: true }).first()).toBeVisible();
-  await coach.getByRole('button', { name: 'Clean' }).click();
-  await expect(coach.getByText('· done')).toBeVisible();
+  const line = assignmentMidi(assignmentNotation('1 b3 5 6 b7', 'Eb', 'upDown')!).map((midi, i) => ({ midi, beat: i / 2, beats: 0.5 }));
+  await playAlong(coach.getByRole('button', { name: 'Score me' }), 100, line);
+  await expect(coach.getByText('· done')).toBeVisible({ timeout: 15_000 });
   await expect(coach.getByText('saved on this device')).toBeVisible();
 });
 
@@ -81,8 +93,9 @@ test("teacher's work without a mic: says so, and you can mark it yourself", asyn
   const coach = page.getByRole('region', { name: 'Play and score' });
   await coach.getByRole('button', { name: 'Score me' }).click();
   await expect(coach.getByText('The mic is blocked for this site.')).toBeVisible();
-  await coach.getByRole('button', { name: 'Stop' }).click();
-  await coach.getByRole('button', { name: 'Clean' }).click();
+  await expect(coach.getByText('How did it go?')).toHaveCount(0); // only after the run
+  await coach.getByRole('button', { name: 'Clean' }).click({ timeout: 15_000 });
+  await expect(coach.getByText('How did it go?')).toHaveCount(0);
   await expect(coach.getByText('One more clean run steps up')).toBeVisible();
 });
 
@@ -111,28 +124,27 @@ test('pattern coach: one tempo with the metronome, one place to read the notes, 
   await expect(metronome.getByText('60 BPM')).toBeVisible();
   await metronome.getByRole('button', { name: 'Increase tempo' }).click();
   await expect(coach.getByText('64', { exact: true })).toBeVisible();
-  await expect(coach.getByRole('button', { name: 'Clean' })).toHaveCount(0);
-  await coach.getByRole('button', { name: 'Mark it yourself' }).click();
-  await expect(coach.getByRole('button', { name: 'Clean' })).toBeFocused();
-  await coach.getByRole('button', { name: 'Missed' }).click();
-  await expect(metronome.getByText('60 BPM')).toBeVisible();
-  for (const name of ['Score me', 'Hear it', 'Clean']) await coach.getByRole('button', { name }).click({ trial: true });
+  await expect(coach.getByRole('button', { name: /clean|missed/i })).toHaveCount(0); // only after a run
+  for (const name of ['Score me', 'Hear it', 'Loop']) await coach.getByRole('button', { name }).click({ trial: true });
   const { width } = page.viewportSize()!;
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   if (width >= 640) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   // Two columns from tablet size: the controls left of the notes, the keys right above them; the stems in the text colour
   const notes = (await coach.locator('svg:has(.vf-stave)').boundingBox())!;
-  for (const name of ['Score me', 'Hear it', 'Loop', 'Clean', 'Missed']) {
-    const b = (await coach.getByRole('button', { name }).boundingBox())!;
-    if (width >= 640) expect(b.x + b.width, name).toBeLessThan(notes.x - 8);
+  const score = (await coach.getByRole('button', { name: 'Score me' }).boundingBox())!;
+  if (width >= 640) expect(score.x + score.width).toBeLessThan(notes.x - 8);
+  // The keys and Hear it share the row right above the notes, Loop at its right end
+  const loop = (await coach.getByRole('button', { name: 'Loop' }).boundingBox())!;
+  const key = (await coach.getByRole('button', { name: 'C', exact: true }).boundingBox())!;
+  for (const b of [loop, key]) {
+    expect(b.y + b.height).toBeLessThanOrEqual(notes.y);
+    expect(notes.y - b.y - b.height).toBeLessThan(40);
   }
-  const next = (await coach.getByRole('button', { name: 'Next key: C' }).boundingBox())!;
-  expect(next.y + next.height).toBeLessThanOrEqual(notes.y);
-  expect(notes.y - next.y - next.height).toBeLessThan(40);
-  if (width >= 640) expect(next.x).toBeGreaterThanOrEqual(notes.x - 24);
+  expect(loop.x).toBeGreaterThan(notes.x + notes.width / 2);
+  await expect(coach.getByRole('button', { name: /Next key/ })).toHaveCount(0);
   expect(await coach.locator('.vf-stem path').first().evaluate(el => getComputedStyle(el).stroke === getComputedStyle(document.body).color)).toBe(true);
   // The title follows the key you're on
-  await coach.getByRole('button', { name: 'Next key: C' }).click();
+  await coach.getByRole('button', { name: 'C', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(/ in C minor$/);
   // On a laptop the Coach panel narrows the page: the notes are drawn again to fit
   if (width < 1024) return;
