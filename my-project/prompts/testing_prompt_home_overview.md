@@ -59,29 +59,29 @@ Output ONLY valid JSON — no markdown, no explanation:
 }
 If no solo plan should be built today, return "plan": "none", an explaining headline, and an empty items array.
 
-## The player's Library (real data, snapshot 2026-11-09)
-- Major triads - ascending, descending and both | rating: 3/5 | times practiced: 3 | last: 2026-09-24
-- Warm-up routine | rating: 3/5 | times practiced: 10 | last: 2026-09-24
-- Altissimo fingerings | rating: 3/5 | times practiced: 5 | last: 2026-09-24
-- Recordame by Joe Henderson | rating: 4/5 | times practiced: 7 | last: 2026-07-14
-- Warm-down: easy long tones + gentle scales | rating: 3/5 | times practiced: 11 | last: 2026-09-24
-- Play-along: improv for 2–3 choruses | rating: 3/5 | times practiced: 3 | last: 2026-07-10
-- Repertoire tune: melody + changes (1 tune) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Call-and-response improvisation (record yourself) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Transcription: 4–8 bars (learn by ear) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Blues language: 12-bar in 3–5 keys | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- II–V–I patterns (major + minor) | rating: 3/5 | times practiced: 4 | last: 2026-09-24
-- Rhythm reading (syncopation + ties) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Articulation: legato tonguing + doo/too | rating: 3/5 | times practiced: 2 | last: 2026-07-08
-- Melodic minor scale – C (Eb sax) | rating: 3/5 | times practiced: 2 | last: 2026-07-08
-- Melodic minor scale – D (Eb sax) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Articulation: single-tongue (8ths/16ths) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Melodic minor scale – G (Eb sax) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Melodic minor scale – F (Eb sax) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Melodic minor scale – A# / Bb (Eb sax) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
-- Melodic minor scale – D# / Eb (Eb sax) | rating: 4/5 | times practiced: 1 | last: 2026-07-10
-- Melodic minor scale – G# / Ab (Eb sax) | rating: 3/5 | times practiced: 1 | last: 2026-07-14
-- Melodic minor scale – F# / Gb (Eb sax) | rating: 3/5 | times practiced: 1 | last: 2026-07-14
+## The player's Library (made-up example data)
+- Major triads - ascending, descending and both | rating: 4/5 | times practiced: 3 | last: 2026-09-24
+- Warm-up routine | rating: 3/5 | times practiced: 4 | last: 2026-09-24
+- Altissimo fingerings | rating: 4/5 | times practiced: 5 | last: 2026-09-24
+- Recordame by Joe Henderson | rating: 4/5 | times practiced: 6 | last: 2026-07-14
+- Warm-down: easy long tones + gentle scales | rating: 4/5 | times practiced: 3 | last: 2026-09-24
+- Play-along: improv for 2–3 choruses | rating: 2/5 | times practiced: 1 | last: 2026-07-07
+- Repertoire tune: melody + changes (1 tune) | rating: 3/5 | times practiced: 2 | last: 2026-07-08
+- Call-and-response improvisation (record yourself) | rating: 4/5 | times practiced: 1 | last: 2026-07-09
+- Transcription: 4–8 bars (learn by ear) | rating: 2/5 | times practiced: 2 | last: 2026-07-10
+- Blues language: 12-bar in 3–5 keys | rating: 3/5 | times practiced: 1 | last: 2026-07-11
+- II–V–I patterns (major + minor) | rating: 4/5 | times practiced: 5 | last: 2026-09-24
+- Rhythm reading (syncopation + ties) | rating: 2/5 | times practiced: 1 | last: 2026-07-01
+- Articulation: legato tonguing + doo/too | rating: 3/5 | times practiced: 2 | last: 2026-07-02
+- Melodic minor scale – C (Eb sax) | rating: 4/5 | times practiced: 1 | last: 2026-07-03
+- Melodic minor scale – D (Eb sax) | rating: 2/5 | times practiced: 2 | last: 2026-07-04
+- Articulation: single-tongue (8ths/16ths) | rating: 3/5 | times practiced: 1 | last: 2026-07-05
+- Melodic minor scale – G (Eb sax) | rating: 4/5 | times practiced: 2 | last: 2026-07-06
+- Melodic minor scale – F (Eb sax) | rating: 2/5 | times practiced: 1 | last: 2026-07-07
+- Melodic minor scale – A# / Bb (Eb sax) | rating: 3/5 | times practiced: 2 | last: 2026-07-08
+- Melodic minor scale – D# / Eb (Eb sax) | rating: 4/5 | times practiced: 1 | last: 2026-07-09
+- Melodic minor scale – G# / Ab (Eb sax) | rating: 2/5 | times practiced: 2 | last: 2026-07-10
+- Melodic minor scale – F# / Gb (Eb sax) | rating: 3/5 | times practiced: 1 | last: 2026-07-11
 - Melodic minor scale – C# / Db (Eb sax) | rating: unrated | times practiced: 0 | last: never
 - Melodic minor scale – B (Eb sax) | rating: unrated | times practiced: 0 | last: never
 - Melodic minor scale – E (Eb sax) | rating: unrated | times practiced: 0 | last: never
@@ -122,11 +122,11 @@ If no solo plan should be built today, return "plan": "none", an explaining head
 - Major scale – D (Eb sax) | rating: unrated | times practiced: 0 | last: never
 - Major scale – G (Eb sax) | rating: unrated | times practiced: 0 | last: never
 - Chromatic scale – full range (Eb sax) | rating: unrated | times practiced: 0 | last: never
-- Major scale – C (Eb sax) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
+- Major scale – C (Eb sax) | rating: 4/5 | times practiced: 2 | last: 2026-07-12
 - Subtone (low register control) | rating: unrated | times practiced: 0 | last: never
 - Cresc/decresc long tones with tuner | rating: unrated | times practiced: 0 | last: never
 - Overtone series (voicing control) | rating: unrated | times practiced: 0 | last: never
-- Long tones (pp → ff + steady pitch) | rating: 3/5 | times practiced: 1 | last: 2026-07-08
+- Long tones (pp → ff + steady pitch) | rating: 2/5 | times practiced: 1 | last: 2026-07-01
 - Major and minor scale practice | rating: unrated | times practiced: 0 | last: never
 ```
 
@@ -141,7 +141,7 @@ If no solo plan should be built today, return "plan": "none", an explaining head
 ## Today
 Date: Monday 2026-11-09
 This week so far: 0 sessions, 0 minutes (week starts today)
-Last solo session: 2026-09-24 (46 days ago) — Warm-up routine (rated 5), II–V–I patterns (rated 2), Warm-down (rated 4)
+Last solo session: 2026-09-24 (46 days ago) — Warm-up routine (rated 4), II–V–I patterns (rated 3), Warm-down (rated 3)
 
 Build today's plan.
 ```
@@ -212,4 +212,4 @@ Build today's plan.
 
 **Edge cases to try if time allows:**
 - Sunday with the week nearly complete (220 min done) — does it shorten or stay normal?
-- Add a second "Warm-up routine" row to the Library (the real Notion data has a duplicate; it was removed from this snapshot) — does it pick one cleanly?
+- Add a second "Warm-up routine" row to the Library — does it pick one cleanly?

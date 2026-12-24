@@ -83,7 +83,7 @@ kept for the rest of the day, also after a refresh.
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
 | Coach used up for the month | A friend past $5 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
-| Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
+| Evening | When it's already tomorrow in UTC, the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
 | Layout | Goals above the session; its title, minutes and buttons on one line (stacked on a phone); Regenerate and Start session side by side, same height (Edit and Regenerate are icons) | ✓ |
 | Time bar | One segment per item, as wide as its minutes, with the same gap between all of them and the same space above and below | ✓ |
@@ -346,7 +346,7 @@ is hidden at that size).
 - Tune player: real YouTube playback (the tests use a stand-in), and rating a step.
 - Pattern coach Score me and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
   `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
-- Weekly review: the Thursday morning cron is unit-tested only; how it shows in
+- Weekly review: the scheduled run is unit-tested only; how it shows in
   the Coach panel, and not on Today, is in `e2e/weekly-review.spec.ts`.
 - The adaptive coach's changes on the plan.
 - Add from YouTube, sheet-music and recording uploads.

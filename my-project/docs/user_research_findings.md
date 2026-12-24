@@ -4,14 +4,14 @@
 
 ## conversations_summary
 
-**Who:** Animesh (self-interview) — the target user, 3–4 sessions/week, 30–40 min per session, preparing for weekly teacher reviews.
+**Who:** The app's owner (self-interview) — the target user, 3–4 sessions/week, 30–40 min per session, preparing for weekly teacher reviews.
 **Context:** Self-interview conducted after a real practice session where the problem surfaced firsthand. Single participant; directional signal, not proof.
 
 ---
 
 ## per_conversation_insights
 
-### Conversation 1 — Animesh (self)
+### Conversation 1 — the owner (self)
 
 **Current workflow:**
 - Implicit structure: warmup (scales) → technique (long tones) → etude → songs
@@ -23,7 +23,7 @@
 1. **Structural drift** — "where am I, should I be practicing this or moving to the next"
 2. **Sound frustration** — hitting a wall and not knowing how to get through it
 3. **Approach exhaustion** — only knows the one way the teacher wrote in the book; loops the same pattern because variations aren't known, not because repetition is chosen
-4. **Theory gap** — working out scale variations (3, 5, 7, 6, 9, 11) requires music theory calculation that pulls him out of playing mid-session
+4. **Theory gap** — working out scale variations (3, 5, 7, 6, 9, 11) requires music theory calculation that pulls the player out of playing mid-session
 5. **Inventory invisibility** — workbook only shows the last 3 exercises; everything learned before that is invisible, no sense of progress
 
 **Current solutions / next best alternative:**

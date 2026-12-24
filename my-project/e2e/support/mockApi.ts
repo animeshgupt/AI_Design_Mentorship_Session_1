@@ -1,5 +1,5 @@
 // A fake backend for the browser. Every /api/* call the page makes is answered here from memory,
-// so the tests never read or write Ani's real Notion, Supabase or Claude data, even when they run
+// so the tests never read or write the owner's real Notion, Supabase or Claude data, even when they run
 // against a Vercel preview that is wired to the real services. Only /api/login is left alone: the
 // login tests use the real server.
 //
