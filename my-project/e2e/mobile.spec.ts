@@ -56,7 +56,7 @@ test('@mobile the whole rating fits on the log screen', async ({ page }) => {
   await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Next' }).click();
   await page.getByRole('button', { name: 'Exit session' }).click();
-  await page.getByRole('button', { name: /^Log what I/ }).click();
+  await page.getByRole('button', { name: 'Log session' }).click();
   const rate = page.getByRole('group', { name: 'Rate Long tones' });
   await expect(rate.getByRole('button', { name: '5 of 5' })).toBeInViewport({ ratio: 1 });
   await rate.getByRole('button', { name: '5 of 5' }).click();
