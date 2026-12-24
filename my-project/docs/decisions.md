@@ -753,3 +753,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: one bar split by minutes above the row, part labels over the cards, and a card per drill while editing (the version before)
 - Reason: Ani asked for bars that match the cards below them, no labels, and the same cards at the same size in both views
 - Implication: a bar's width no longer shows the minutes (the card says them); its colour still marks the part. A tune's drills are edited as one: minutes go to the shortest and come off the longest, and removing the card removes them all
+
+**Decision: The log keeps the keys you practiced, not the keys on the card** (2026-12-24)
+- Alternative: log every key a card holds, and one key per scale or drill (the version before)
+- Reason: Ani opened a few of 12 keys and the log saved all 12, so the plan never brought back the skipped ones. Ani said yes to one entry per key for scales and drills
+- Implication: a key counts once it's been open 10 seconds with the clock running (`keysPlayed.ts`); the log screen shows them picked, to correct, and at least one is needed. `session_log` gets one row per key with the minutes shared out; no schema change. A pattern item still counts once toward its own totals. Today's keys start with the skipped ones, then the longest unpracticed (`lastPlayed` in `patternSession`), so a tune's key leads only until you've practiced it. Teacher's work set to every key every session follows the same order (`todayShare`). Older rows stay as they were saved
+
+**Decision: Log session goes straight to Today** (2026-12-24)
+- Alternative: "Session saved." on the log screen, with a Done button (the version before)
+- Reason: Ani asked for it
+- Implication: `LoggedMessage` floats on Today with the items and minutes logged and any pattern step-up, for 7 seconds (12 with a step-up) or until closed. A save that fails stays on the log screen with Retry

@@ -3,6 +3,7 @@
 // and tempo changes. Cleared once the session is logged or discarded, or a new plan replaces it.
 
 import { localDateKey } from '@/lib/dates';
+import type { KeyTimes } from '@/lib/keysPlayed';
 import { personStorage } from '@/lib/personStorage';
 
 export type SavedSession<Item = unknown> = {
@@ -11,6 +12,7 @@ export type SavedSession<Item = unknown> = {
   elapsedByItem: Record<string, number>; // seconds on each item so far
   actuals: Record<string, number>; // minutes for items marked done (what gets logged)
   changedTempos: Record<string, number>;
+  keyTimes?: Record<string, KeyTimes>; // seconds on each key, for cards that have keys
   stage: 'playing' | 'review'; // review: every item done, waiting to be rated and logged
 };
 

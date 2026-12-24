@@ -32,7 +32,7 @@ test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   await expect(page.getByRole('button', { name: 'Log session' })).toBeEnabled();
   await rateAll(page, TOPICS);
   await page.getByRole('button', { name: 'Log session' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
 
   // Both writes happened, with every item and its rating
   const [notion] = api.callsTo('POST /api/log-session');
@@ -40,9 +40,13 @@ test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   expect(notion.body.items.map((i: { topic: string }) => i.topic)).toEqual(TOPICS);
   expect(history.body.items.every((i: { selfRating: number }) => i.selfRating === 4)).toBe(true);
 
-  // Back on Today, the recap shows what you just did
-  await page.getByRole('button', { name: 'Done' }).click();
+  // Straight back on Today: a message says it's logged, and the recap shows what you just did
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeInViewport();
+  const message = page.getByRole('status').filter({ hasText: 'Session logged' });
+  await expect(message).toHaveText('Session logged'); // nothing else
   await expect(page.getByRole('region', { name: 'Last session' }).getByText('Long tones')).toBeVisible();
+  await message.getByRole('button', { name: 'Close' }).click();
+  await expect(message).toHaveCount(0);
 });
 
 test('error: when saving fails you can retry, and only the failed part is sent again', async ({ page, api }) => {
@@ -57,7 +61,7 @@ test('error: when saving fails you can retry, and only the failed part is sent a
 
   api.off('POST /api/session-log');
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
   // Notion was written once only: a second write would count the session twice
   expect(api.callsTo('POST /api/log-session')).toHaveLength(1);
   expect(api.callsTo('POST /api/session-log')).toHaveLength(2);
@@ -235,7 +239,7 @@ test('keyboard only: start and move through the session without a mouse', async 
   await expect(page.getByText('Item 2 of 3')).toBeVisible();
 });
 
-test("a card holding several keys: step through them, and it's logged as one play per key", async ({ page, api }) => {
+test("a card holding several keys: the log has the ones you practiced, to correct @mobile", async ({ page, api }) => {
   const set = {
     notionId: 'routine:assignment:a1:set',
     topic: '1 b3 5 6 b7 · 3 keys',
@@ -257,16 +261,60 @@ test("a card holding several keys: step through them, and it's logged as one pla
   await expect(second).toBeFocused(); // the switcher stays put from key to key
   await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Finish' }).click();
+  // Only F was open long enough; the first key was just passed through
+  const keys = page.getByRole('group', { name: `Keys practiced on ${set.topic}` });
+  const picked = keys.locator('[aria-pressed=true]');
+  await expect(keys.getByRole('button')).toHaveText(['C', 'F', 'G']);
+  await expect(picked).toHaveText(['F']);
+  // None picked: nothing to log yet
+  const save = page.getByRole('button', { name: 'Log session' });
+  await picked.click();
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(`Pick the keys you practiced on ${set.topic}.`)).toBeVisible();
+  await keys.getByRole('button', { name: 'G' }).click();
+  await keys.getByRole('button', { name: 'F' }).click();
+  await expect(picked).toHaveText(['F', 'G']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await rateAll(page, [set.topic]);
-  await page.getByRole('button', { name: 'Log session' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
+  await save.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
 
   const [history] = api.callsTo('POST /api/session-log');
-  expect(history.body.items.map((i: { id: string; key: string }) => [i.id, i.key])).toEqual([
-    ['routine:assignment:a1:Eb', 'Eb'],
-    ['routine:assignment:a1:Ab', 'Ab'],
-    ['routine:assignment:a1:Bb', 'Bb'],
+  expect(history.body.items.map((i: { id: string; key: string; topic: string }) => [i.id, i.key, i.topic])).toEqual([
+    ['routine:assignment:a1:Ab', 'Ab', '1 b3 5 6 b7 · F, G'],
+    ['routine:assignment:a1:Bb', 'Bb', '1 b3 5 6 b7 · F, G'],
   ]);
+});
+
+test('a scale in two keys: each key you practiced is in the history, and the item counts once', async ({ page, api }) => {
+  const topic = 'G aeolian scale – Autumn Leaves';
+  const entry = logEntry('p1', topic, { concepts: ['aeolian'], pattern: 'straight', source: 'Coach', forTune: 'autumn-leaves' });
+  api.log = [entry];
+  // E was practiced last time and C skipped, so C leads today
+  const item = { notionId: 'p1', topic, minutes: 6, why: 'For the A section.', variation: 'Root to top and back, slow and even, in E', isTechnique: true, part: 'technique', key: 'Eb', pattern: 'straight', lastPlayed: { G: '2026-12-24' } };
+  api.on('GET /api/generate-brief', () => ({ body: { ...sampleBriefWith(api.log, item) } }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.getByText('Root to top and back, slow and even', { exact: true })).toBeVisible();
+  const today = page.getByRole('list', { name: "Today's keys" }).getByRole('button');
+  await expect(today).toHaveText(['C', 'E']);
+  await practiseTwoMinutes(page);
+  await today.nth(1).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(/in E$/);
+  await page.clock.setFixedTime((await page.evaluate(() => Date.now())) + 2 * 60_000);
+  await expect(page.getByRole('progressbar', { name: 'Time on this item' })).toHaveAttribute('aria-valuenow', /^6\d$/); // 4 of 6 min
+  await page.getByRole('button', { name: 'Done — Finish' }).click();
+  await expect(page.getByRole('group', { name: /^Keys practiced on/ }).locator('[aria-pressed=true]')).toHaveText(['C', 'E']);
+  await page.getByRole('button', { name: 'Log session' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
+
+  const [history] = api.callsTo('POST /api/session-log');
+  expect(history.body.items.map((i: { id: string; key: string; minutesPracticed: number }) => [i.id, i.key, i.minutesPracticed])).toEqual([
+    ['p1', 'Eb', 2],
+    ['p1', 'G', 2],
+  ]);
+  const [totals] = api.callsTo('POST /api/log-session');
+  expect(totals.body.items).toMatchObject([{ id: 'p1', minutesPracticed: 4, keys: ['Eb', 'G'] }]);
 });
 
 /** Today's plan with just one item. */

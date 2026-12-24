@@ -121,7 +121,8 @@ a capsule with the minutes, items and goal, and a round Start button. Tap the su
 ## 3. Practice session · `e2e/practice-session.spec.ts`
 
 Start session → each item (timer, metronome, notation) → Done → rate items 1–5 if you like
-(optional) → Log session → saved to Notion and the session history → back to Today with the recap.
+(optional) → Log session → saved to Notion and the session history → straight back to Today, with a
+"Session logged" message that goes by itself and the recap.
 
 | State | Expected | Test |
 |---|---|---|
@@ -136,7 +137,8 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | A pop-up asks: log what you've done, or discard. The clock waits while it's open, and closing it keeps you in the session. With under 30 seconds on every item it still asks, but Log session is off | ✓ |
 | Refresh mid-session | Today offers "Resume · item 2 of 3", with Start over beside it | ✓ |
-| A card holding several keys | Step through the keys on one card (tap a key); logged as one play per key | ✓ |
+| A card holding several keys | Step through the keys on one card (tap a key). The log screen has the keys you stayed on for 10 seconds or more picked, to correct; each picked key is logged as its own play | ✓ |
+| Keys you skipped | They come first next session, on scales, drills and teacher's work alike | ✓ unit |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 
