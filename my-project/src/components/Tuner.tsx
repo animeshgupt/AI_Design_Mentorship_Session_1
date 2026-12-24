@@ -4,15 +4,11 @@
 // left when you're flat and right when you're sharp. Read from the stand, so colour, needle and words
 // all say the same thing.
 
-import { useRef, useState } from 'react';
 import { Mic, MicOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useMicFrames } from '@/components/useMicNotes';
-import { detectPitch, refinePitch } from '@/lib/pitch';
-import { DIAL, IN_TUNE, isInTune, Tuner as TunerReading, tuningText, type Reading } from '@/lib/tuner';
+import { useTuner } from '@/components/useTuner';
+import { DIAL, IN_TUNE, isInTune, tuningText } from '@/lib/tuner';
 import { cn } from '@/lib/utils';
-
-const PREF = 'blue-bridge:tuner'; // on this device: once turned on, it starts with every warm-up
 
 // The dial: 50 cents flat to 50 sharp over 120 degrees
 const CX = 200;
@@ -27,28 +23,8 @@ const arc = (from: number, to: number) => `M ${point(from, R)} A ${R} ${R} 0 0 1
 const TICKS = [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50];
 
 export default function Tuner() {
-  const [on, setOn] = useState(() => typeof window !== 'undefined' && localStorage.getItem(PREF) === '1');
-  const [reading, setReading] = useState<Reading | null>(null);
-  const tuner = useRef(new TunerReading());
-  const status = useMicFrames(
-    (buf, rate) => {
-      // Quieter than the quiz listens for: long tones start at pp
-      const hz = detectPitch(buf, rate, { minRms: 0.003, clarity: 0.85 });
-      setReading(tuner.current.push(hz && refinePitch(buf, rate, hz), performance.now()));
-    },
-    on,
-    4096
-  );
-
-  function toggle(next: boolean) {
-    setOn(next);
-    setReading(null);
-    tuner.current = new TunerReading();
-    localStorage.setItem(PREF, next ? '1' : '0');
-  }
-
+  const { on, setOn, status, reading: shown } = useTuner();
   const noMic = status === 'denied' || status === 'unsupported';
-  const shown = status === 'on' ? reading : null;
   const good = !!shown && isInTune(shown);
 
   return (
@@ -97,7 +73,7 @@ export default function Tuner() {
         {!shown && (
           <div className="absolute inset-x-0 top-1/2 flex justify-center">
             {!on ? (
-              <Button onClick={() => toggle(true)}>
+              <Button onClick={() => setOn(true)}>
                 <Mic aria-hidden />
                 Start tuner
               </Button>
@@ -113,7 +89,7 @@ export default function Tuner() {
         )}
       </div>
       {/* Keeps its place while off, so the dial doesn't move */}
-      <Button variant="ghost" size="sm" className={cn(!on && 'invisible')} onClick={() => toggle(false)}>
+      <Button variant="ghost" size="sm" className={cn(!on && 'invisible')} onClick={() => setOn(false)}>
         Stop tuner
       </Button>
     </section>

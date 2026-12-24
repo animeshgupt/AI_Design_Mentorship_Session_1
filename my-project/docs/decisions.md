@@ -738,3 +738,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
 - Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
 - Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above
+
+**Decision: The practice bar names your note, and the timer is a ring between Previous and Done** (2026-12-24)
+- Alternative: the timer as a 42px readout beside the metronome (the version before), and a tuner only on warm-ups
+- Reason: Ani asked for a very simple note widget like the metronome, and for a round timer button whose border shows the time left, with small numbers, on every practice item
+- Implication: `NoteReadout` is a note and one marker (left flat, right sharp, green in tune), with no cents or words. It stays mounted across items, so it keeps listening. `RoundTimer` counts down the time left; past it, the ring is empty and the numbers show how far over. `useTuner` is one switch for the readout and the large warm-up tuner, and `useMicFrames` opens one mic for everything that listens, because a second one silences the first on iPhone and iPad. The mic also hears a recording played out loud

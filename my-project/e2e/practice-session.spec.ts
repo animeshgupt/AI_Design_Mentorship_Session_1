@@ -158,10 +158,17 @@ test('the practice bar: fits the screen, holds a tempo, and shows the beat and a
   await page.getByRole('button', { name: 'Start session' }).click();
   const bar = page.getByRole('region', { name: 'Practice controls' });
   const right = async () => (await bar.boundingBox())!.x + (await bar.boundingBox())!.width;
-  for (const name of ['Pause timer', 'Start metronome', 'Increase tempo', 'Previous', 'Done — Next item']) {
+  for (const name of ['Pause timer', 'Start metronome', 'Increase tempo', 'Show my note', 'Previous', 'Done — Next item']) {
     const b = (await bar.getByRole('button', { name }).boundingBox())!;
     expect(b.x + b.width, name).toBeLessThanOrEqual(await right());
   }
+  // The clock sits between Previous and Done, and says how much time is left
+  const [previous, clock, done] = await Promise.all(
+    ['Previous', 'Pause timer', 'Done — Next item'].map(async name => (await bar.getByRole('button', { name }).boundingBox())!)
+  );
+  expect(clock.x).toBeGreaterThanOrEqual(previous.x + previous.width);
+  expect(done.x).toBeGreaterThanOrEqual(clock.x + clock.width);
+  await expect(bar.getByRole('progressbar', { name: 'Time on this item' })).toHaveAttribute('aria-valuetext', /^\d+:\d\d left of \d+:00$/);
   // One tap is one step; holding keeps going, and letting go stops without an extra step
   const more = bar.getByRole('button', { name: 'Increase tempo' });
   await more.click();
