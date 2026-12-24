@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
+import { latestItems } from '@/lib/lastSession';
 import { usePracticeDays } from '@/components/usePracticeDays';
 import { player } from '@/lib/player';
 import { shownTitle } from '@/lib/notation';
@@ -274,8 +275,8 @@ export function LastSessionWidget({ data, className }: { data: HomeData; classNa
             <span className="ml-1 text-sm font-normal text-muted-foreground">min</span>
           </p>
           <ul className="flex flex-col gap-2">
-            {rows.map((r, i) => (
-              <li key={i} className="flex items-center justify-between gap-3 text-sm">
+            {latestItems(rows).map(r => (
+              <li key={r.topic} className="flex items-center justify-between gap-3 text-sm">
                 <span className="min-w-0 truncate" title={shownTitle(r.topic)}>{shownTitle(r.topic)}</span>
                 <span className="flex shrink-0 items-center gap-3">
                   <span className="text-xs text-muted-foreground tabular-nums">{r.minutesPracticed}m</span>

@@ -715,6 +715,14 @@
 **Next step:**
 - Ani tries it on localhost
 
+## 2026-12-24 — Shorter Last session tile
+
+- Last session lists the latest five items; an item played in many keys is one row with its minutes added up
+- Rows saved together now come back in a fixed order, last item first
+
+**Next step:**
+- Ani looks at it on localhost
+
 ## 2026-12-24 — A tuner on long tones
 
 - Long tones listen through the mic: the written note you hold, large, with a dial for flat and sharp
