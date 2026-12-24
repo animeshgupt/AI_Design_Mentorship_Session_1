@@ -791,10 +791,11 @@ export default function SessionPlayer({
           {!shortDone && (
             // Navigation, around the clock. Done is the one primary action. "Previous" (not "Back") so it
             // can't be mistaken for leaving the session. On its own row, the clock is in the middle.
-            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 @min-[66rem]:ml-auto @min-[66rem]:flex @min-[66rem]:w-auto">
-              <Button variant="outline" onClick={goBack} disabled={currentIndex === 0} size="lg">
+            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 @min-[70rem]:ml-auto @min-[70rem]:flex @min-[70rem]:w-auto">
+              <Button variant="outline" onClick={goBack} disabled={currentIndex === 0} size="lg" className="max-sm:px-3">
                 <ArrowLeft />
-                <span className="max-[359px]:sr-only">Previous</span>
+                {/* Just the arrow on a phone, so the clock stays in the middle */}
+                <span className="max-sm:sr-only">Previous</span>
               </Button>
               <TimerButton elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
               <Button onClick={() => markDone()} size="lg">

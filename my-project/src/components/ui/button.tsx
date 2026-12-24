@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils"
 //   default (40px)  everywhere else
 //   sm (36px)       inside rows, notices and headers, and chips
 //   icon, icon-sm, icon-lg   the same heights, square. On touch screens nothing is under 44px (globals.css)
-//   tile (64px)     the practice bar's timer only: an icon over small numbers
 //
 // A chip or a switch is an outline button with aria-pressed (or aria-current="step"): "on" is always
 // the blue tint. One of a few views is a Segmented, a number you nudge is a Stepper.
@@ -41,7 +40,6 @@ const buttonVariants = cva(
         icon: "size-10",
         "icon-sm": "size-9",
         "icon-lg": "size-12 [&_svg:not([class*='size-'])]:size-5",
-        tile: "size-16 flex-col gap-1",
       },
     },
     defaultVariants: {

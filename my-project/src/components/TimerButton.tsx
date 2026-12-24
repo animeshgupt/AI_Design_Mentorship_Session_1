@@ -1,14 +1,14 @@
 'use client';
 
 // The item's clock, between Previous and Done: tap to pause or carry on. Its border is the time left and
-// empties as you practice; the small numbers under the icon say the same. Paused is grey.
+// empties as you practice; the numbers beside the icon say the same. Paused is grey.
 
 import { Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-// The border of a 64 px button with rounded-control (12 px) corners, 4 px wide. Clockwise from the top middle.
-const BORDER = 'M 32 2 H 52 A 10 10 0 0 1 62 12 V 52 A 10 10 0 0 1 52 62 H 12 A 10 10 0 0 1 2 52 V 12 A 10 10 0 0 1 12 2 Z';
+// The border of a 104 x 48 px button with rounded-control (12 px) corners, 4 px wide. Clockwise from the top middle.
+const BORDER = 'M 52 2 H 92 A 10 10 0 0 1 102 12 V 36 A 10 10 0 0 1 92 46 H 12 A 10 10 0 0 1 2 36 V 12 A 10 10 0 0 1 12 2 Z';
 
 /** 4:05 */
 function clock(seconds: number): string {
@@ -34,17 +34,17 @@ export default function TimerButton({
 
   return (
     <div role="group" aria-label="Timer" className="relative shrink-0">
-      <Button variant="ghost" size="tile" aria-label={label} title={label} aria-pressed={running} onClick={onToggle}>
+      <Button variant="ghost" size="lg" className="w-26 px-0" aria-label={label} title={label} aria-pressed={running} onClick={onToggle}>
         {running ? <Pause /> : <Play />}
-        <span className={cn('text-xs leading-none tabular-nums', running && (over ? 'text-primary' : 'text-foreground'))}>
+        <span className={cn('tabular-nums', running && (over ? 'text-primary' : 'text-foreground'))}>
           {over && '+'}
           {minutes}
-          {/* Ten minutes over and up, the seconds don't fit */}
-          {over && minutes.length > 1 ? 'm' : <><span className="normal-nums">:</span>{seconds}</>}
+          <span className="normal-nums">:</span>
+          {seconds}
         </span>
       </Button>
       <svg
-        viewBox="0 0 64 64"
+        viewBox="0 0 104 48"
         className="pointer-events-none absolute inset-0"
         fill="none"
         strokeWidth={4}
