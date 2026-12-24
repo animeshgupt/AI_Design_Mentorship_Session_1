@@ -1,6 +1,6 @@
 'use client';
 
-import { expandKeyCard } from '@/lib/assignments';
+import { keysPracticed, playsPerKey, untimed, type KeyTimes } from '@/lib/keysPlayed';
 import { Fragment, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ type ItemState = {
   practiced: boolean;
   minutesPracticed: number;
   selfRating: number; // 0 = not rated: the rating is optional (the mic scores pattern keys)
+  keys: string[]; // the keys you practiced (concert), on a card that has keys
   note: string; // optional one line on how it went; the coach reads it
 };
 
@@ -34,6 +35,7 @@ export default function SessionFeedback({
   actualMinutes,
   changedTempos,
   itemMeta,
+  keyTimes,
   onLogged,
 }: {
   log: PracticeLogEntry[];
@@ -41,6 +43,8 @@ export default function SessionFeedback({
   changedTempos?: Record<string, number>;
   // Today's key and pattern per item (from the brief), saved with the session
   itemMeta?: Record<string, { key?: string; pattern?: string; keys?: string[] }>;
+  // Seconds on each key, for the cards that have keys
+  keyTimes?: Record<string, KeyTimes>;
   onLogged?: () => void;
 }) {
   // When we know which items were actually practiced (post-session review),
@@ -48,13 +52,16 @@ export default function SessionFeedback({
   const visibleLog = actualMinutes ? log.filter(e => e.id in actualMinutes) : log;
   const showCheckbox = !actualMinutes;
 
+  // A card of several keys without times (a session from before they were taken) starts with none picked
+  const keysOf = (id: string): KeyTimes | undefined => keyTimes?.[id] ?? (itemMeta?.[id]?.keys ? untimed(itemMeta[id].keys!) : undefined);
+
   const [items, setItems] = useState<Record<string, ItemState>>(
     Object.fromEntries(
       visibleLog.map(e => {
         const actual = actualMinutes?.[e.id];
         return [
           e.id,
-          { practiced: actualMinutes ? true : false, minutesPracticed: actual ?? 10, selfRating: 0, note: '' },
+          { practiced: actualMinutes ? true : false, minutesPracticed: actual ?? 10, selfRating: 0, keys: keysOf(e.id) ? keysPracticed(keysOf(e.id)!) : [], note: '' },
         ];
       })
     )
@@ -87,26 +94,27 @@ export default function SessionFeedback({
         minutesPracticed: items[e.id].minutesPracticed,
         selfRating: items[e.id].selfRating,
         tempoBpm: changedTempos?.[e.id],
-        key: itemMeta?.[e.id]?.key,
+        key: items[e.id].keys[0] ?? itemMeta?.[e.id]?.key,
         pattern: itemMeta?.[e.id]?.pattern,
         notes: items[e.id].note.trim() || undefined,
-      }))
-      // A card holding several keys is logged as one play per key
-      .flatMap(p => expandKeyCard(p, itemMeta?.[p.id]?.keys));
+      }));
+    // The history gets one play per key you practiced. A pattern item's totals (times practiced, rating)
+    // count it once, with its keys listed; teacher's work has an id per key in both.
+    const plays = practiced.flatMap(p => playsPerKey(p, items[p.id].keys));
+    const totals = practiced.flatMap(p => (itemMeta?.[p.id]?.keys ? playsPerKey(p, items[p.id].keys) : [{ ...p, keys: items[p.id].keys }]));
 
-    if (!practiced.length) return;
+    if (!plays.length) return;
 
     setStatus('submitting');
     // Local date from the browser — the server runs in UTC and can't tell which day it is for you
     const practicedAt = localDateKey();
-    const body = JSON.stringify({ items: practiced, practicedAt });
-    const post = (url: string) =>
-      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => null);
+    const post = (url: string, items: unknown[]) =>
+      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items, practicedAt }) }).catch(() => null);
 
     // Notion (ratings, times practiced) and the session history (streak, week chart) — both must land
     const [notionRes, historyRes] = await Promise.all([
-      notionSaved ? null : post('/api/log-session'),
-      historySaved ? null : post('/api/session-log'),
+      notionSaved ? null : post('/api/log-session', totals),
+      historySaved ? null : post('/api/session-log', plays),
     ]);
     const notionOk = notionSaved || !!notionRes?.ok;
     const historyOk = historySaved || !!historyRes?.ok;
@@ -139,6 +147,8 @@ export default function SessionFeedback({
     );
   }
 
+  // A card of several keys with none picked has nothing to log yet
+  const noKeys = visibleLog.filter(e => items[e.id].practiced && (keysOf(e.id)?.keys.length ?? 0) > 1 && !items[e.id].keys.length);
   const anyPracticed = visibleLog.some(e => items[e.id].practiced);
 
   return (
@@ -156,6 +166,7 @@ export default function SessionFeedback({
         <TableBody className="max-sm:block">
           {visibleLog.map(entry => {
             const state = items[entry.id];
+            const cardKeys = keysOf(entry.id)?.keys ?? [];
             return (
               <Fragment key={entry.id}>
               <TableRow className={cn('max-sm:flex max-sm:flex-wrap max-sm:items-center', state.practiced ? '' : 'opacity-50', state.practiced && 'border-b-0')}>
@@ -211,6 +222,29 @@ export default function SessionFeedback({
               {state.practiced && (
                 <TableRow className="hover:bg-transparent max-sm:block">
                   <TableCell colSpan={showCheckbox ? 4 : 3} className="whitespace-normal pt-0 max-sm:block">
+                    {cardKeys.length > 1 && (
+                      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Keys practiced on ${shownTitle(entry.topic)}`}>
+                        <span className="mr-1.5 text-muted-foreground" aria-hidden>
+                          Keys practiced
+                        </span>
+                        {cardKeys.map(k => (
+                          <Button
+                            key={k.key}
+                            size="sm"
+                            variant="outline"
+                            aria-pressed={state.keys.includes(k.key)}
+                            // Kept in the card's own order
+                            onClick={() =>
+                              update(entry.id, {
+                                keys: cardKeys.map(c => c.key).filter(c => (c === k.key ? !state.keys.includes(c) : state.keys.includes(c))),
+                              })
+                            }
+                          >
+                            {k.name}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
                     <NoteField topic={shownTitle(entry.topic)} value={state.note} onChange={note => update(entry.id, { note })} />
                   </TableCell>
                 </TableRow>
@@ -224,11 +258,12 @@ export default function SessionFeedback({
       <div className="flex flex-wrap items-center gap-3">
         <Button
           onClick={submit}
-          disabled={!anyPracticed || status === 'submitting'}
+          disabled={!anyPracticed || noKeys.length > 0 || status === 'submitting'}
           className="w-fit"
         >
           {status === 'submitting' ? 'Saving…' : status === 'error' ? 'Retry' : 'Log session'}
         </Button>
+        {noKeys.length > 0 && <p className="text-sm text-muted-foreground">Pick the keys you practiced on {noKeys.map(e => shownTitle(e.topic)).join(', ')}.</p>}
       </div>
 
       {status === 'error' && (

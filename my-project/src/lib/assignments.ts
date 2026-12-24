@@ -263,6 +263,10 @@ export const assignmentMidi = (n: NotationData): number[] => n.lines.flatMap(l =
  */
 export type AssignmentCard = { id: string; formula: string | null; shape: Shape; howTo: string[]; keys?: string[] };
 
+/** A key-set card's title with the keys it holds: up to three by name, more as a count. */
+export const keySetTopic = (topic: string, keys: string[]) =>
+  `${topic.replace(/ · [^·]*$/, '')} · ${keys.length <= 3 ? keys.map(k => keyLabel(k)).join(', ') : `${keys.length} keys`}`;
+
 /** The id of a card that holds several keys of one assignment or broken-down item. */
 export const keySetCardId = (id: string) => routineId(`${PREFIX}${id}:set`);
 

@@ -30,6 +30,7 @@ import PlanLoader from '@/components/PlanLoader';
 import { CoachDecisions, type CoachDecisionView } from '@/components/CoachNotes';
 import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
+import type { KeyTimes } from '@/lib/keysPlayed';
 import SessionFeedback from '@/components/SessionFeedback';
 import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
@@ -218,6 +219,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
   const [mode, setMode] = useState<Mode>('plan');
   const [actualMinutes, setActualMinutes] = useState<Record<string, number>>({});
   const [changedTempos, setChangedTempos] = useState<Record<string, number>>({});
+  const [keyTimes, setKeyTimes] = useState<Record<string, KeyTimes>>({});
   const [todayItems, setTodayItems] = useState<TodayItem[] | null>(null);
   const [showGenerator, setShowGenerator] = useState(false);
   const [view, setViewState] = useState<View>('home');
@@ -334,6 +336,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             setBrief(cached);
             setActualMinutes(session.actuals);
             setChangedTempos(session.changedTempos);
+            setKeyTimes(session.keyTimes ?? {});
             setMode('review');
             setAutoState('done');
             return;
@@ -495,9 +498,10 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
         log={brief.log}
         weakestTopic={brief.weakestTopic}
         youtube={brief.youtube}
-        onComplete={(actuals, tempos) => {
+        onComplete={(actuals, tempos, keys) => {
           setActualMinutes(actuals);
           setChangedTempos(tempos);
+          setKeyTimes(keys);
           setMode('review');
         }}
         onExit={() => {
@@ -524,6 +528,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             ]}
             actualMinutes={actualMinutes}
             changedTempos={changedTempos}
+            keyTimes={keyTimes}
             itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern, keys: i.assignment?.keys }]))}
             onLogged={() => {
               refreshPractice(); // goal progress, ratings and practice items reflect the session
@@ -533,6 +538,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
               setBrief(null);
               setActualMinutes({});
               setChangedTempos({});
+              setKeyTimes({});
               setShowGenerator(false);
               setMode('plan');
             }}

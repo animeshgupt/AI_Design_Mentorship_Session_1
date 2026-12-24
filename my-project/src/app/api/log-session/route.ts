@@ -18,6 +18,7 @@ export type SessionItem = {
   selfRating: number;
   tempoBpm?: number;
   key?: string; // concert key played today
+  keys?: string[]; // every concert key practiced today, on a pattern item
   pattern?: string; // library pattern id used today
 };
 
@@ -120,10 +121,13 @@ export const POST = withPlayer(async (req: NextRequest) => {
       if (keys.configured) {
         const mine = keys.rows.filter(r => r.itemId === item.id && r.pattern === item.pattern);
         if (item.selfRating > 0 && item.selfRating <= 2) {
-          // Keys played today count again next time: just this card's key when the session gave the
-          // item one card per key, else every key played today
+          // Keys played today count again next time: just the keys practiced on this card when the
+          // session gave the item one card per key or it serves a goal, else every key played today
           const oneKey = items.some(i => i.id.startsWith(routineId(`key:${item.id}:`))) || !!itemGoal(goals, currentLog, item.id);
-          await resetKeysFrom(item.id, item.pattern, since, below(item.pattern), oneKey && item.key ? storedKey(cycleKey(item.key)) : undefined);
+          const played = item.keys?.length ? item.keys : item.key ? [item.key] : [];
+          if (oneKey && played.length) {
+            for (const k of played) await resetKeysFrom(item.id, item.pattern, since, below(item.pattern), storedKey(cycleKey(k)));
+          } else await resetKeysFrom(item.id, item.pattern, since, below(item.pattern));
           continue;
         }
         next = finishesHere ? null : nextPatternByKeys(entry, mine.filter(r => r.reachedTarget).length, KEYS_TOTAL);

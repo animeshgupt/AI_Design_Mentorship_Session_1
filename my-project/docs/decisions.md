@@ -738,3 +738,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
 - Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
 - Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above
+
+**Decision: The log keeps the keys you practiced, not the keys on the card** (2026-12-24)
+- Alternative: log every key a card holds, and one key per scale or drill (the version before)
+- Reason: Ani opened a few of 12 keys and the log saved all 12, so the plan never brought back the skipped ones. Ani said yes to one entry per key for scales and drills
+- Implication: a key counts once it's been open 10 seconds with the clock running (`keysPlayed.ts`); the log screen shows them picked, to correct, and at least one is needed. `session_log` gets one row per key with the minutes shared out; no schema change. A pattern item still counts once toward its own totals. Today's keys start with the skipped ones, then the longest unpracticed (`lastPlayed` in `patternSession`), so a tune's key leads only until you've practiced it. Older rows stay as they were saved

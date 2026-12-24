@@ -4,6 +4,7 @@ import { fetchPracticeLog } from '@/lib/notion';
 import { fetchPracticeItemStates } from '@/lib/practiceItems';
 import { buildBriefPrompt, libraryFields } from '@/lib/prompt';
 import { fetchSessionLog } from '@/lib/sessionLog';
+import { lastPlayedByKey } from '@/lib/keysPlayed';
 import { fetchAssignments } from '@/lib/assignmentStore';
 import { assignmentItems, MAX_BLOCK_MINUTES, playsOf, todayShare, trimKeyCard, type Assignment } from '@/lib/assignments';
 import { parseTechniqueItem, writtenKeyName } from '@/lib/notation';
@@ -450,7 +451,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
     // Pattern coach: per concept item, today's recap key (the learned key most overdue) and new
     // keys (the tune's own key first, then easiest first; as many as its goal's ramp allows). The brief's key for the item
     // becomes the first of them.
-    const patternToday: Record<string, { session: PatternSession; minor: boolean; conceptId: string; pattern: string; tuneKey?: string }> = {};
+    const patternToday: Record<string, { session: PatternSession; minor: boolean; conceptId: string; pattern: string; tuneKey?: string; lastPlayed: Record<string, string> }> = {};
     const tuneById = new Map((await allTunes()).map(t => [t.id, t]));
     for (const e of log) {
       const pattern = currentPattern(e);
@@ -460,11 +461,13 @@ export const GET = withPlayer(async (req: NextRequest) => {
       const minor = isMinor(getConcept(conceptId));
       // An item that prepares a tune starts in the tune's key, so it's useful there right away
       const tuneKey = tuneKeyOf(e, minor, tuneById.get(e.forTune));
+      const lastPlayed = lastPlayedByKey(recentSessionRows, e.id, pattern, todayKey);
       const usual = patternSession(patternRows.rows.filter(r => r.itemId === e.id && r.pattern === pattern), {
         pattern,
         first: tuneKey,
         perSession: owner?.newKeys,
         recaps: recapDays(recentSessionRows, e.id),
+        lastPlayed,
         ...day,
       });
       // The coach's new keys for this goal, if it picked them (already checked against the ramp)
@@ -475,6 +478,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
         conceptId,
         pattern,
         tuneKey,
+        lastPlayed,
       };
     }
 
@@ -814,6 +818,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
         ...item,
         key,
         ...(coached?.tuneKey ? { tuneKey: coached.tuneKey } : {}),
+        ...(coached ? { lastPlayed: coached.lastPlayed } : {}),
         // The app names today's keys itself, in written pitch, so they match the staff
         why: [fillKey(item.why), coached && todayKeysText(coached.session, coached.minor) && `Today: ${todayKeysText(coached.session, coached.minor)}.`]
           .filter(Boolean)

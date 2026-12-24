@@ -31,21 +31,15 @@ import { canAttachSheet, itemCoach, itemNotation, listenTuneId as listenTuneIdOf
 import { uploadSheetMusic } from '@/lib/sheetUpload';
 import { clearSession, loadSession, saveSession } from '@/lib/sessionProgress';
 import { keyLabel, type AssignmentCard } from '@/lib/assignments';
+import type { KeyTimes } from '@/lib/keysPlayed';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 import { getConcept } from '@/lib/library';
-import { isMinor, START_BPM, tuneKeyOf, type PatternCoachPlan } from '@/lib/patternCoach';
+import { isMinor, START_BPM, tuneKeyOf, withoutKeys, type PatternCoachPlan } from '@/lib/patternCoach';
 
 // Under this many seconds on an item, Done asks first: it's usually a timer that never started
 const SHORT_SECONDS = 30;
 // A video as wide as the card allows without its height pushing the page into a scroll
 const VIDEO_FIT = 'mx-auto w-full max-w-[max(18rem,calc((100dvh-var(--practice-bar-h,7rem)-17rem)*16/9))]';
-// The pattern coach shows today's keys, live. The plan's words were written when the plan was made, so
-// they repeat the keys at best and contradict them at worst: "… Today: new keys C, G.", "… in C, slowly".
-const withoutKeys = (text: string) =>
-  text
-    .replace(/\s*\bToday: (?=[^.]*\b[A-G][#b]?(?![a-z]))[^.]*\.?/g, '')
-    .replace(/ in (?:the key of )?[A-G][#b]?(?: (?:major|minor))?(?=[,.;:)]|$| (?:first|then|and|at|with|slowly)\b)/g, '')
-    .trim();
 // Moves focus to something that just replaced the button you pressed (kept outside: runs once per mount)
 const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
@@ -59,6 +53,7 @@ type BriefItem = {
   sheetMusicUrl?: string;
   key?: string; // concert key the brief picked for today — used when the topic names none
   tuneKey?: string; // concert key a tune's practice item starts in (the pattern coach's first key)
+  lastPlayed?: Record<string, string>; // when each key of a pattern item was last practiced
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
@@ -104,7 +99,7 @@ export default function SessionPlayer({
   log: PracticeLogEntry[];
   weakestTopic?: string;
   youtube?: { url: string; title: string } | null;
-  onComplete: (actualMinutes: Record<string, number>, changedTempos: Record<string, number>) => void;
+  onComplete: (actualMinutes: Record<string, number>, changedTempos: Record<string, number>, keyTimes: Record<string, KeyTimes>) => void;
   onExit: () => void;
 }) {
   const { log: library } = usePracticeData(); // includes items added since the plan was made
@@ -133,6 +128,8 @@ export default function SessionPlayer({
   // Done pressed with under SHORT_SECONDS on the clock: ask before logging (usually a missed timer tap)
   const [shortDone, setShortDone] = useState(false);
   const actuals = useRef<Record<string, number>>(resumed?.actuals ?? {});
+  // Seconds on each key of the cards that have keys: the log saves the ones you practiced
+  const keyTimes = useRef<Record<string, KeyTimes>>(resumed?.keyTimes ?? {});
   // Tempos changed mid-session, by Notion ID — saved back to Notion on submit so next session starts there
   const [changedTempos, setChangedTempos] = useState<Record<string, number>>(resumed?.changedTempos ?? {});
   // The tempo of the drill on screen (pattern coach, teacher's work): the metronome clicks the same one
@@ -146,6 +143,32 @@ export default function SessionPlayer({
   const [keyIndex, setKeyIndex] = useState(0);
   const cardKeys = current.assignment?.keys ?? [];
   const playKey = cardKeys[Math.min(keyIndex, cardKeys.length - 1)] ?? current.key;
+
+  // The key on screen, timed while the clock runs. The pattern coach picks its own and says which;
+  // `id` keeps the last card's key from counting on the next card.
+  const [coachKey, setCoachKey] = useState<{ id: string; key: string } | null>(null);
+  const timedKey = cardKeys.length > 1 ? playKey : coachKey?.id === current.notionId ? coachKey.key : undefined;
+  const keyRun = useRef<{ id: string; key: string; since: number } | null>(null);
+  /** Add the running stretch to the key it was spent on. */
+  function bankKeyTime() {
+    const run = keyRun.current;
+    if (!run) return;
+    const now = Date.now();
+    const times = keyTimes.current[run.id];
+    if (times) times.seconds[run.key] = (times.seconds[run.key] ?? 0) + (now - run.since) / 1000;
+    run.since = now;
+  }
+  useEffect(() => {
+    if (!running || !timedKey) return;
+    const id = current.notionId;
+    if (cardKeys.length > 1) keyTimes.current[id] ??= { keys: cardKeys.map(k => ({ key: k, name: keyLabel(k) })), seconds: {} };
+    keyRun.current = { id, key: timedKey, since: Date.now() };
+    return () => {
+      bankKeyTime();
+      keyRun.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a card's keys don't change while it's open
+  }, [running, timedKey, current.notionId]);
 
   function secondsOn(id: string): number {
     const base = elapsedByItem[id] ?? 0;
@@ -246,12 +269,14 @@ export default function SessionPlayer({
   // Save progress as you go, so a refresh or crash resumes here (see sessionProgress.ts)
   const elapsedForSave = Math.floor(secondsOn(current.notionId) / 5); // re-save every 5 s while running
   useEffect(() => {
+    bankKeyTime();
     saveSession<BriefItem>({
       items: sessionItems,
       currentIndex,
       elapsedByItem: { ...elapsedByItem, [current.notionId]: secondsOn(current.notionId) },
       actuals: actuals.current,
       changedTempos,
+      keyTimes: keyTimes.current,
       stage: 'playing',
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -269,15 +294,17 @@ export default function SessionPlayer({
       onExit();
       return;
     }
+    bankKeyTime();
     saveSession<BriefItem>({
       items: sessionItems,
       currentIndex,
       elapsedByItem,
       actuals: nextActuals,
       changedTempos,
+      keyTimes: keyTimes.current,
       stage: 'review',
     });
-    onComplete(nextActuals, changedTempos);
+    onComplete(nextActuals, changedTempos, keyTimes.current);
   }
 
   /** Done: log this item's time and move on. Skipping moves on without logging it. */
@@ -522,6 +549,12 @@ export default function SessionPlayer({
         bpm={drillBpm}
         setBpm={setDrillBpm}
         tuneKey={current.tuneKey ?? (currentEntry && tuneKeyOf(currentEntry, isMinor(getConcept(coach.conceptId))))}
+        lastPlayed={current.lastPlayed}
+        onKey={(key, keys) => {
+          const id = current.notionId;
+          keyTimes.current[id] = { keys, seconds: keyTimes.current[id]?.seconds ?? {} };
+          setCoachKey({ id, key });
+        }}
         startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
     ),

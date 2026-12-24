@@ -764,3 +764,12 @@
 
 **Next step:**
 - Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far
+
+## 2026-12-24 — The log keeps the keys you practiced
+
+- The session times each key; the log screen shows the ones you practiced, to correct, and saves one entry per key
+- Next session starts with the keys you skipped
+- A drill's instruction no longer ends in a comma when its key name is taken out
+
+**Next step:**
+- Ani tries it on localhost
