@@ -726,8 +726,9 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani saw the first automatic one and asked for it off the homepage
 - Implication: Today never shows a review. The Coach panel keeps the latest one, with Apply and Skip, for 7 days
 **Decision: Long tones have a built-in tuner** (2026-12-24)
+**Decision: Every warm-up has a built-in tuner** (2026-12-24)
 - Alternative: a separate tuner app, as the exercise text assumed
-- Reason: Ani asked for the note's name and a graphic for sharp or flat on the long tones screen
+- Reason: Ani asked for the note's name and a graphic for sharp or flat on the long tones screen, then on all warm-ups
 - Implication: the note is the written one for your horn, A = 440, and within 5 cents is in tune. The mic starts with a tap the first time, then by itself on that device. Nothing is recorded or saved
 - Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (Ani). The buttons are "Log session" and "Discard session" (Ani). With under 30 seconds practised there is nothing to log, so Exit still leaves at once
 

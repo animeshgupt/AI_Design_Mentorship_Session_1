@@ -1,6 +1,6 @@
 'use client';
 
-// The tuner on long tones: the written note you're holding, large, under a dial whose needle leans
+// The tuner on warm-ups: the written note you're holding, large, under a dial whose needle leans
 // left when you're flat and right when you're sharp. Read from the stand, so colour, needle and words
 // all say the same thing.
 
@@ -12,7 +12,7 @@ import { detectPitch, refinePitch } from '@/lib/pitch';
 import { DIAL, IN_TUNE, isInTune, Tuner as TunerReading, tuningText, type Reading } from '@/lib/tuner';
 import { cn } from '@/lib/utils';
 
-const PREF = 'blue-bridge:tuner'; // on this device: once turned on, it starts with every long tone
+const PREF = 'blue-bridge:tuner'; // on this device: once turned on, it starts with every warm-up
 
 // The dial: 50 cents flat to 50 sharp over 120 degrees
 const CX = 200;

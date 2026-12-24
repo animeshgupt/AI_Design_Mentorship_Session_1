@@ -1,10 +1,11 @@
-// The long tones tuner: cents exact enough to trust, and a reading steady enough to read.
+// The warm-up's tuner: cents exact enough to trust, and a reading steady enough to read.
 // Runs on made-up sax-like waves; no mic.
 
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch, hzToMidi, refinePitch } from '@/lib/pitch';
 import { setPlayer, player } from '@/lib/player';
+import { routine, routineId } from '@/lib/routine';
 import { hasTuner, isInTune, Tuner, tuningText } from '@/lib/tuner';
 
 afterEach(() => setPlayer(null));
@@ -72,7 +73,10 @@ test('stays steady: short sounds, dropouts and octave slips change nothing', () 
   assert.equal(play(null, 600), null);
 });
 
-test('only long tones get the tuner', () => {
-  assert.ok(hasTuner('Long tones') && hasTuner('Long tones on low Bb') && hasTuner('long-tone warm-up'));
-  assert.ok(!hasTuner('Overtones') && !hasTuner('Autumn Leaves'));
+test('every warm-up gets the tuner, and so do long tones of your own; nothing else does', () => {
+  const item = (topic: string, notionId = 'n1', isTechnique = true) => ({ topic, notionId, isTechnique });
+  for (const ex of routine.warmup.pool) assert.ok(hasTuner(item(ex.name, routineId(ex.id), false)), ex.name);
+  assert.ok(hasTuner(item('Long tones on low Bb')) && hasTuner(item('long-tone study')));
+  assert.ok(!hasTuner(item('Major scales')) && !hasTuner(item('Autumn Leaves', 'n2', false)));
+  assert.ok(!hasTuner({ ...item('1 b3 5', 'routine:assignment:a1:set'), part: 'technique' }));
 });

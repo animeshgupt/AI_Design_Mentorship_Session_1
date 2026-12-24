@@ -726,7 +726,7 @@ export default function SessionPlayer({
               {keyPicker}
             </>
           )}
-          {hasTuner(current.topic) && !onTune && <Tuner key={current.notionId} />}
+          {hasTuner(current) && !onTune && <Tuner key={current.notionId} />}
         </div>
       </div>
 
