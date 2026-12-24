@@ -720,3 +720,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the amber notice at the top of the page (the version before)
 - Reason: Ani asked for it
 - Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing. With under 30 seconds practised there is nothing to log, so Exit still leaves at once
+**Decision: The weekly review shows only in the Coach panel** (2026-12-24)
+- Alternative: keep it on Today for two days before the lesson, as built on 2026-12-22
+- Reason: Ani saw the first automatic one and asked for it off the homepage
+- Implication: Today never shows a review. The Coach panel keeps the latest one, with Apply and Skip, for 7 days

@@ -1,8 +1,8 @@
-// FLOWS.md › Weekly review: the Thursday run, shown on Today, reads as plain text.
+// FLOWS.md › Weekly review: the Thursday run shows in the Coach panel, not on Today, and reads as plain text.
 
 import { test, expect } from './support/test';
 
-test('the review on Today shows no Markdown marks and keeps its line breaks @mobile', async ({ page, api }) => {
+test('the Thursday review stays off Today, and in the Coach panel shows no Markdown marks and keeps its line breaks @mobile', async ({ page, api }) => {
   api.on('GET /api/coach/weekly', {
     body: {
       review: {
@@ -17,7 +17,12 @@ test('the review on Today shows no Markdown marks and keeps its line breaks @mob
     },
   });
   await page.goto('/');
-  const card = page.getByRole('region', { name: 'Weekly review for your lesson' });
+  // Loaded once, in the closed Coach panel, and nowhere on Today
+  const text = page.getByText('Quiz weak spots: you missed D# and F# twice each.');
+  await expect(text).toHaveCount(1);
+  await expect(text).not.toBeInViewport();
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  const card = page.getByRole('complementary', { name: 'Music Coach' }).getByRole('region', { name: 'Weekly review' });
   await expect(card.getByText('Quiz weak spots: you missed D# and F# twice each.')).toBeVisible();
   await expect(card.getByText('Step 1 of 21 is not done yet')).toBeVisible();
   await expect(card).not.toContainText('**');
