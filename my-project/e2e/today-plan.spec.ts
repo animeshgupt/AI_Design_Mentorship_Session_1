@@ -99,6 +99,24 @@ test('already practised today: shows the recap instead of building a plan', asyn
   expect(api.callsTo('GET /api/generate-brief')).toHaveLength(0);
 });
 
+test('Last session lists the latest five items, with an item in many keys as one row', async ({ page, api }) => {
+  const row = (topic: string, minutesPracticed: number) => ({ topic, minutesPracticed, selfRating: 0, practicedAt: daysAgoKey(1) });
+  api.sessions = [
+    row('Fun ending', 1),
+    row('G major II-V-I', 4),
+    row('E minor II-V-I', 4),
+    row('Long tones', 3),
+    ...Array.from({ length: 12 }, () => row('1 b3 5 6 b7 · 12 keys', 1)),
+    row('Blues licks', 2),
+  ];
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'Last session' });
+  await expect(tile.getByRole('listitem')).toHaveCount(5);
+  await expect(tile.getByRole('listitem').last()).toContainText('12m');
+  await expect(tile.getByText('Blues licks')).toHaveCount(0);
+  await expect(tile.getByText('26')).toBeVisible();
+});
+
 test.describe('in the evening, west of UTC', () => {
   test.use({ timezoneId: 'America/Chicago' });
 
