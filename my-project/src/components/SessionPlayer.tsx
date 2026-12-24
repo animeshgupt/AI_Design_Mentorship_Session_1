@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -126,6 +126,7 @@ export default function SessionPlayer({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const resumeAfterExit = useRef(false); // was the clock running when Exit was tapped?
   // Done pressed with under SHORT_SECONDS on the clock: ask before logging (usually a missed timer tap)
   const [shortDone, setShortDone] = useState(false);
   const actuals = useRef<Record<string, number>>(resumed?.actuals ?? {});
@@ -321,10 +322,18 @@ export default function SessionPlayer({
 
   function requestExit() {
     if (doneSoFar > 0) {
+      // The pop-up covers the timer, so the clock waits for the answer
+      resumeAfterExit.current = running;
+      pauseClock();
       setShowExitConfirm(true);
     } else {
       discard();
     }
+  }
+
+  function keepPracticing() {
+    setShowExitConfirm(false);
+    if (resumeAfterExit.current) setRunStartedAt(Date.now());
   }
 
   function logSoFar() {
@@ -640,6 +649,28 @@ export default function SessionPlayer({
         </Button>
       </div>
 
+      {/* Closing it any way (Escape, a tap outside, the X) keeps practicing: nothing is lost by accident */}
+      <Dialog open={showExitConfirm} onOpenChange={open => !open && keepPracticing()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Exit this session?</DialogTitle>
+            <DialogDescription>
+              You&apos;ve practiced {doneSoFar} of {sessionItems.length} items
+              {currentCounts ? ', counting the one you\'re on' : ''}.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={keepPracticing}>
+              Keep practicing
+            </Button>
+            <Button variant="destructive" onClick={discard}>
+              Discard
+            </Button>
+            <Button onClick={logSoFar}>Log what I&apos;ve done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Today's session as a thin strip under it: one segment per item, sized by its minutes.
           Replaces the old left rail, so the music gets the full width. */}
       <nav aria-label="Today's session">
@@ -677,26 +708,6 @@ export default function SessionPlayer({
       </nav>
 
       <div className="min-w-0">
-        {showExitConfirm && (
-          <div className="mb-4 flex flex-col gap-3 rounded-inset border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-            <p className="text-foreground">
-              You&apos;ve practiced {doneSoFar} of {sessionItems.length} items
-              {currentCounts ? ', counting the one you\'re on' : ''}.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={logSoFar}>
-                Log what I&apos;ve done
-              </Button>
-              <Button size="sm" variant="destructive" onClick={discard}>
-                Discard entirely
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setShowExitConfirm(false)}>
-                Keep practicing
-              </Button>
-            </div>
-          </div>
-        )}
-
         <div className={cn('@container rounded-surface border border-border bg-card px-4 py-5 sm:px-6', onTune && 'flex flex-col gap-5 sm:px-8 short:md:gap-3 short:md:py-2')}>
           {onTune ? (
             <>
