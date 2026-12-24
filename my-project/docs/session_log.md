@@ -847,3 +847,11 @@
 
 **Next step:**
 - Ani practices with it
+
+## 2026-12-24 — Timer button and the mic's resting state
+
+- The timer button is as tall as Previous and Done, with the icon beside the time
+- With no note, the bar says "Mic off" or "Play a note" instead of a dash
+
+**Next step:**
+- Ani looks at it on localhost

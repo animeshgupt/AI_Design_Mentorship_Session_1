@@ -11,7 +11,7 @@ import DrillHead from '@/components/DrillHead';
 import AssignmentCoach from '@/components/AssignmentCoach';
 import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
 import NoteReadout from '@/components/NoteReadout';
-import RoundTimer from '@/components/RoundTimer';
+import TimerButton from '@/components/TimerButton';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -310,13 +310,15 @@ export default function SessionPlayer({
 
   /** Done: log this item's time and move on. Skipping moves on without logging it. */
   function markDone({ skip = false } = {}) {
-    if (!skip && elapsedSeconds < SHORT_SECONDS) {
+    // Read at the tap: what's on screen can be old, such as right after an iPad wakes
+    const seconds = Math.floor(secondsOn(current.notionId));
+    if (!skip && seconds < SHORT_SECONDS) {
       pauseClock();
       setShortDone(true);
       return;
     }
     if (skip) delete actuals.current[current.notionId];
-    else actuals.current[current.notionId] = Math.max(1, Math.round(elapsedSeconds / 60));
+    else actuals.current[current.notionId] = Math.max(1, Math.round(seconds / 60));
 
     if (currentIndex + 1 < sessionItems.length) {
       moveTo(currentIndex + 1);
@@ -824,12 +826,13 @@ export default function SessionPlayer({
           {!shortDone && (
             // Navigation, around the clock. Done is the one primary action. "Previous" (not "Back") so it
             // can't be mistaken for leaving the session. On its own row, the clock is in the middle.
-            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 @min-[66rem]:ml-auto @min-[66rem]:flex @min-[66rem]:w-auto">
-              <Button variant="outline" onClick={goBack} disabled={currentIndex === 0} size="lg">
+            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 @min-[70rem]:ml-auto @min-[70rem]:flex @min-[70rem]:w-auto">
+              <Button variant="outline" onClick={goBack} disabled={currentIndex === 0} size="lg" className="max-sm:px-3">
                 <ArrowLeft />
-                <span className="max-[359px]:sr-only">Previous</span>
+                {/* Just the arrow on a phone, so the clock stays in the middle */}
+                <span className="max-sm:sr-only">Previous</span>
               </Button>
-              <RoundTimer elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
+              <TimerButton elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
               <Button onClick={() => markDone()} size="lg">
                 <Check />
                 {/* One word on a phone, where the rest doesn't fit */}

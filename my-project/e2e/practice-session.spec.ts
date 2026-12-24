@@ -185,6 +185,7 @@ test('the practice bar: fits the screen, holds a tempo, and shows the beat and a
   );
   expect(clock.x).toBeGreaterThanOrEqual(previous.x + previous.width);
   expect(done.x).toBeGreaterThanOrEqual(clock.x + clock.width);
+  expect([clock.height, done.height]).toEqual([previous.height, previous.height]);
   await expect(bar.getByRole('progressbar', { name: 'Time on this item' })).toHaveAttribute('aria-valuetext', /^\d+:\d\d left of \d+:00$/);
   // One tap is one step; holding keeps going, and letting go stops without an extra step
   const more = bar.getByRole('button', { name: 'Increase tempo' });
