@@ -725,3 +725,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep it on Today for two days before the lesson, as built on 2026-12-22
 - Reason: Ani saw the first automatic one and asked for it off the homepage
 - Implication: Today never shows a review. The Coach panel keeps the latest one, with Apply and Skip, for 7 days
+**Decision: Long tones have a built-in tuner** (2026-12-24)
+- Alternative: a separate tuner app, as the exercise text assumed
+- Reason: Ani asked for the note's name and a graphic for sharp or flat on the long tones screen
+- Implication: the note is the written one for your horn, A = 440, and within 5 cents is in tune. The mic starts with a tap the first time, then by itself on that device. Nothing is recorded or saved

@@ -1,0 +1,55 @@
+// Flow 3d: the tuner on long tones. It names the written note you hold and shows how flat or sharp it is.
+
+import { test, expect } from './support/test';
+import { installHorn } from './support/horn';
+import type { Page } from '@playwright/test';
+
+/** Holds a concert pitch (fractions are cents) for `length` seconds. */
+const hold = (page: Page, midi: number, length: number) =>
+  page.evaluate(n => (window as unknown as { horn: (n: unknown[]) => void }).horn([n]), { midi, at: 0, length });
+
+async function startLongTones(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  return page.getByRole('region', { name: 'Tuner' });
+}
+
+test('names the written note and says flat, sharp or in tune @mobile', async ({ page }) => {
+  await installHorn(page);
+  const tuner = await startLongTones(page);
+  const dial = tuner.getByRole('meter');
+  await tuner.getByRole('button', { name: 'Start tuner' }).click();
+  await expect(tuner.getByText('Play a note')).toBeVisible();
+
+  await hold(page, 68.8, 2.5); // concert A, 20 cents low = F# on alto
+  await expect(dial).toHaveAttribute('aria-valuetext', /^F#, (19|20|21) cents flat$/);
+  await expect(tuner.getByText('Play a note')).toBeVisible();
+  await hold(page, 64.15, 2.5);
+  await expect(dial).toHaveAttribute('aria-valuetext', /^C#, 1[456] cents sharp$/);
+  await expect(tuner.getByText('Play a note')).toBeVisible();
+  await hold(page, 57, 2.5);
+  await expect(dial).toHaveAttribute('aria-valuetext', 'F#, In tune');
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  if (page.viewportSize()!.width >= 640) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+
+  // It starts by itself next time, and stops when told to
+  await page.reload();
+  await page.getByRole('button', { name: /^Resume/ }).click();
+  await expect(tuner.getByText('Play a note')).toBeVisible();
+  await tuner.getByRole('button', { name: 'Stop tuner' }).click();
+  await expect(tuner.getByRole('button', { name: 'Start tuner' })).toBeVisible();
+});
+
+test('only on long tones, and it says when the mic is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('denied'));
+  });
+  const tuner = await startLongTones(page);
+  await tuner.getByRole('button', { name: 'Start tuner' }).click();
+  await expect(tuner.getByText('The mic is blocked for this site.')).toBeVisible();
+  await page.getByRole('button', { name: /^Done/ }).click();
+  await page.getByRole('button', { name: 'Skip this item' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: /scales/ })).toBeVisible();
+  await expect(tuner).toHaveCount(0);
+});
