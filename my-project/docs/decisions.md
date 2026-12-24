@@ -768,3 +768,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep every control on screen (recording, chorus, loop, form, speed, clean count, call and response, scoring)
 - Reason: after a real session Ani didn't know what to do on Autumn Leaves, or which control to press to practice
 - Implication: the step's title is the task and one line says how. Only Play is blue, and it names the bars it plays; on Other keys it's Play roots. Speed and Score me stay out; the rest is under More options. "Got it" is now "Mark step done". The recording picker shows on Listen, which needs two recordings
+
+**Decision: A scored run has one clock and one click** (2026-12-24)
+- Alternative: the screen timed by the browser's clock and the sound by the audio's, with the count-in starting before the mic was ready
+- Reason: Ani found the Score me view confusing, and asked for a countdown and a BPM that holds. The click itself never drifted, but the screen could run ahead of it when the audio started late, and the session's metronome could click over it
+- Implication: the count-in waits for the mic, then shows 4, 3, 2, 1. The clicks, the boxes and the times of the notes heard all read the audio clock. The metronome stops and its tempo is locked during a run (`src/lib/micRun.ts`). The line is a box per note with its name instead of bars of different heights. The tempo still steps between runs as before
+
+**Decision: Score me shows one bar and the next, like karaoke** (2026-12-24)
+- Alternative: every note of the line at once, as in the entry above
+- Reason: Ani asked for one bar with the next one coming up, and never more than two
+- Implication: the next bar moves up when its turn comes. After a run only the bars with a missed note stay, the two with the most misses if there are more; a clean run shows none. A bar is what the staff draws as one

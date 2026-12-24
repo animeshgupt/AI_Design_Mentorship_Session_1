@@ -144,7 +144,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 
 ### 3b. Scored runs in a session · `e2e/mic-scoring.spec.ts`
 
-Score me → a bar of count-in → the click carries on while you play → the mic scores the run. 9 of 10 notes in
+Score me → the mic is ready → a bar of count-in (4, 3, 2, 1) → the click carries on while you play → the mic scores the run. 9 of 10 notes in
 time is clean. Teacher's work (and your own breakdowns) is scored key by key, like the pattern coach. In a
 tune, Roots, Guide tones, Arpeggios and Other keys are scored; the recording is paused during a run, because the mic can't
 tell it from your horn. Sing, Melody by ear, Over the recording, Improv and Review aren't scored: the app
@@ -157,7 +157,8 @@ doesn't have those notes.
 | Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
 | Error | A save that fails is kept on the device, and says so | ✓ |
 | No mic | Says so; after the run it asks How did it go?, Clean or Missed | ✓ |
-| While you play | The count-in, the note heard, the sound as bars, and one bar per note: green when heard, outlined when missed | ✓ |
+| While you play | 4, 3, 2, 1 on the beat, then the note heard and the sound as bars. Under them the bar you're playing, a box per note, with the next bar below it (never more than two): blue moves along with the click, green when heard, dashed when missed. Afterwards only the bars with a missed note stay, two at most | ✓ |
+| Steady tempo | The clicks, the boxes and the notes' times share one clock. The metronome stops and its tempo is held until the run is over | ✓ |
 | The mic got it wrong | After a miss, Count as clean takes it back. A clean run asks nothing | ✓ |
 | What a drill shows | Its name in the key you're on, the tune, one line to play, the tempo and the buttons. Why it's in the plan and the keys learned are behind the info button | ✓ |
 | One tempo | The metronome shows and clicks the drill's tempo; changing either changes both. No Notation tab beside the pattern coach | ✓ |

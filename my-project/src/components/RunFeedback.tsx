@@ -35,7 +35,7 @@ export default function RunFeedback({
       ) : running ? (
         <>
           <Mic aria-hidden className="size-4 text-primary" />
-          <span className="text-muted-foreground">{prompt}</span>
+          <span className="text-muted-foreground">{mic.status === 'on' ? prompt : 'Waiting for the mic…'}</span>
           {meter && (
             <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden>
               <span className="block h-full bg-primary transition-[width]" style={{ width: `${Math.round(mic.level * 100)}%` }} />

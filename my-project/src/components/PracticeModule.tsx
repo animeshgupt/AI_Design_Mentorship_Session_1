@@ -15,6 +15,7 @@ export default function PracticeModule({
   label,
   running,
   onToggle,
+  disabled = false,
   startLabel,
   stopLabel,
   children,
@@ -24,6 +25,7 @@ export default function PracticeModule({
   label: string; // for screen readers, e.g. "Timer": the readout speaks for itself
   running: boolean;
   onToggle: () => void;
+  disabled?: boolean;
   startLabel: string; // accessible name for the toggle, e.g. "Start timer"
   stopLabel: string;
   children: ReactNode; // the readout / inline controls
@@ -40,6 +42,7 @@ export default function PracticeModule({
         title={running ? stopLabel : startLabel}
         aria-pressed={running}
         onClick={onToggle}
+        disabled={disabled}
       >
         {running ? <Pause /> : <Play />}
       </Button>
