@@ -703,3 +703,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: fix the odd ones screen by screen
 - Reason: Ani asked for a consistent treatment. Second actions were grey in some places and outlined in others, and grey also meant "on". A picked key was black, blue, tinted or grey depending on the screen, and heights ran from 26 to 56 px
 - Implication: four looks (blue, outlined, quiet, red) in three heights, one blue tint for "on", a green check for "done". The grey `secondary` look and the `xs` size are gone. This replaces "a mode that is on is grey" and the solid blue for a learned part in the tune player. The rules are in `button.tsx`; `Segmented` and `Stepper` replace the hand-made copies
+
+**Decision: Long tones have a built-in tuner** (2026-12-24)
+- Alternative: a separate tuner app, as the exercise text assumed
+- Reason: Ani asked for the note's name and a graphic for sharp or flat on the long tones screen
+- Implication: the note is the written one for your horn, A = 440, and within 5 cents is in tune. The mic starts with a tap the first time, then by itself on that device. Nothing is recorded or saved

@@ -168,6 +168,19 @@ right, what you read: the step and the chart. On a phone they stack: step, video
 | Larger video | The video grows, and stays larger after a refresh | ✓ |
 | Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
 
+### 3d. The tuner on long tones · `e2e/tuner.spec.ts`
+
+Start tuner → hold a note → its written name shows large, with a needle that leans left when you're flat and
+right when you're sharp. Within 5 cents of A = 440 is in tune.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | Names the written note; says how many cents flat or sharp, or In tune | ✓ |
+| Quiet | "Play a note" until one is heard; metronome clicks are ignored | ✓ |
+| Next time | Starts by itself on this device until you stop it | ✓ |
+| No mic | Says so | ✓ |
+| Other items | No tuner | ✓ |
+
 ## 4. Goals · `e2e/goals.spec.ts`
 
 Today opens with goals, one strip of chips above the session: active goals in rank order share the width,

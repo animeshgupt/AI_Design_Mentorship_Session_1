@@ -21,7 +21,9 @@ import { AREA, ITEM_GRID, TABS_ROW, WIDE_GRID } from '@/components/itemLayout';
 import NotesToPlay from '@/components/NotesToPlay';
 import SheetPage from '@/components/SheetPage';
 import { shownTitle, type NotationLine } from '@/lib/notation';
+import { hasTuner } from '@/lib/tuner';
 import TunePlayer from '@/components/TunePlayer';
+import Tuner from '@/components/Tuner';
 import TuneListen from '@/components/TuneListen';
 import PatternCoach from '@/components/PatternCoach';
 import { canAttachSheet, itemCoach, itemNotation, listenTuneId as listenTuneIdOf, playerTuneId } from '@/lib/materials';
@@ -731,6 +733,7 @@ export default function SessionPlayer({
               {keyPicker}
             </>
           )}
+          {hasTuner(current.topic) && !onTune && <Tuner key={current.notionId} />}
         </div>
       </div>
 
