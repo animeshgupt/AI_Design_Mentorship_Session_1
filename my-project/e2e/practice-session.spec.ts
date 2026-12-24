@@ -44,6 +44,7 @@ test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeInViewport();
   const message = page.getByRole('status').filter({ hasText: 'Session logged' });
   await expect(message.getByText('3 items, 6 min')).toBeVisible();
+  expect((await message.locator('p').boundingBox())!.height).toBeLessThan(40); // one line
   await expect(page.getByRole('region', { name: 'Last session' }).getByText('Long tones')).toBeVisible();
   await message.getByRole('button', { name: 'Close' }).click();
   await expect(message).toHaveCount(0);

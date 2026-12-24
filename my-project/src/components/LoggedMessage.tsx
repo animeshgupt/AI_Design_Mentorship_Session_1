@@ -22,11 +22,13 @@ export default function LoggedMessage({ logged, onClose }: { logged: LoggedSessi
     <div role="status" className="pointer-events-none fixed inset-x-4 top-18 z-40 flex justify-center">
       {logged && (
         <div className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-surface border border-border bg-popover py-2 pr-2 pl-4 shadow-lg animate-in fade-in slide-in-from-top-2">
-          <CircleCheck className="mt-1.5 size-5 shrink-0 text-success" aria-hidden />
+          <CircleCheck className="mt-2 size-5 shrink-0 text-success" aria-hidden />
           <div className="py-1">
-            <p className="font-medium">Session logged</p>
-            <p className="text-sm text-muted-foreground">
-              {logged.items} item{logged.items === 1 ? '' : 's'}, {logged.minutes} min
+            <p className="whitespace-nowrap">
+              <span className="font-medium">Session logged</span>{' '}
+              <span className="text-sm text-muted-foreground">
+                {logged.items} item{logged.items === 1 ? '' : 's'}, {logged.minutes} min
+              </span>
             </p>
             {logged.advanced.map(a => (
               <p key={a.topic} className="mt-1 text-sm text-muted-foreground">
