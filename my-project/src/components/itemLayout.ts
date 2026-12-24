@@ -6,9 +6,10 @@
 // The coaches fill the areas themselves (their wrapper is `contents`), so the card has one grid.
 // Areas space themselves with margins, not a grid gap, so an item without tabs has no hole. The title
 // runs beside the tabs' row and the next one, so that row has a set height (TABS_ROW), or none.
+// 18.75rem is what Score me, Hear it and Loop need side by side; an 820px iPad keeps two bars a line.
 
 export const ITEM_GRID =
-  "grid grid-cols-[minmax(0,1fr)] gap-0 [grid-template-areas:'head'_'tabs'_'now'_'music'_'side'_'text'] @2xl:grid-cols-[17rem_minmax(0,1fr)] @2xl:grid-rows-[var(--tabs-row)_auto_auto_auto_1fr] @2xl:gap-x-6 @2xl:[grid-template-areas:'head_tabs'_'head_music'_'text_music'_'now_music'_'side_music'] @4xl:grid-cols-[20rem_minmax(0,1fr)] @4xl:gap-x-8";
+  "grid grid-cols-[minmax(0,1fr)] gap-0 [grid-template-areas:'head'_'tabs'_'now'_'music'_'side'_'text'] @2xl:grid-cols-[18.75rem_minmax(0,1fr)] @2xl:grid-rows-[var(--tabs-row)_auto_auto_auto_1fr] @2xl:gap-x-4 @2xl:[grid-template-areas:'head_tabs'_'head_music'_'text_music'_'now_music'_'side_music'] @4xl:grid-cols-[20rem_minmax(0,1fr)] @4xl:gap-x-8";
 export const WIDE_GRID =
   "grid grid-cols-[minmax(0,1fr)] gap-0 [grid-template-areas:'head'_'text'_'tabs'_'music'_'side'] @4xl:grid-cols-[20rem_minmax(0,1fr)] @4xl:grid-rows-[var(--tabs-row)_auto_auto_1fr] @4xl:gap-x-8 @4xl:[grid-template-areas:'head_tabs'_'head_music'_'text_music'_'side_music']";
 export const TABS_ROW = { shown: '[--tabs-row:3rem] pointer-coarse:[--tabs-row:3.5rem]', none: '[--tabs-row:0px]' };

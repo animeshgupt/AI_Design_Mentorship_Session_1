@@ -150,7 +150,8 @@ doesn't have those notes.
 | Happy: tune | A clean run of the roots counts on the part's tempo ladder | ✓ |
 | Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
 | Error | A save that fails is kept on the device, and says so | ✓ |
-| No mic | Says so; Clean and Missed work by hand | ✓ |
+| No mic | Says so, and Clean and Missed open by themselves; otherwise they're behind Mark it yourself | ✓ |
+| What a drill shows | Its name in the key you're on, the tune, one line to play, the tempo and the buttons. Why it's in the plan and the keys learned are behind the info button | ✓ |
 | One tempo | The metronome shows and clicks the drill's tempo; changing either changes both. No Notation tab beside the pattern coach | ✓ |
 
 ### 3c. The tune player in a session · `e2e/tune-player.spec.ts`

@@ -733,3 +733,9 @@
 
 **Next step:**
 - Ani looks at it on localhost
+## 2026-12-24 — Simpler drill panel
+
+- Pattern coach and teacher's work: one title in the current key, one line to play, tempo, Score me, Hear it, loop. The rest is behind the info button or Mark it yourself
+
+**Next step:**
+- Ani tries it on localhost

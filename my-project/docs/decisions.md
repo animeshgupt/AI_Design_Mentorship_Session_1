@@ -712,3 +712,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep them only until a refresh (the first version)
 - Reason: Ani said yes to storing them, since fixing the notes takes work
 - Implication: new table `tune_melodies` (`20261227_tune_melodies.sql`), one row per person, recording and chorus, visible only to that person. Notes only, never the audio. Every fix saves at once. A saved melody also shows, and can be fixed, on the live site and iPad, where writing one out isn't available
+**Decision: A drill shows only what you need at the stand** (2026-12-24)
+- Alternative: keep the reason, the pattern's name, keys learned, best tempos and Clean / Missed always on screen
+- Reason: Ani asked how to cut the content after a design review. Two headings named one drill, "in E" read as E major, and the blue instruction looked like a link
+- Implication: `DrillHead` holds the title in the key you're on (`drillTitle`), the tune, and one plain line to play. The why and the keys learned are behind its info button; "New best" shows only after a run that beats it; Clean and Missed open from Mark it yourself, or by themselves without a mic. "Eighths" stays, because the staff draws every note as a quarter. Teacher's work uses the same panel. The planner is asked for instructions of 12 words at most

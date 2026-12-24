@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import DrillHead from '@/components/DrillHead';
 import AssignmentCoach from '@/components/AssignmentCoach';
 import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
 import PracticeModule from '@/components/PracticeModule';
@@ -534,6 +535,9 @@ export default function SessionPlayer({
     pattern: coach && (
       <PatternCoach
         key={current.notionId}
+        topic={current.topic}
+        why={withoutKeys(current.why)}
+        play={current.variation && withoutKeys(current.variation)}
         itemId={coach.itemId}
         conceptId={coach.conceptId}
         patternId={coach.pattern}
@@ -572,8 +576,22 @@ export default function SessionPlayer({
     sheet: sheetPanel,
   };
 
-  // What to practice and why
-  const header = (
+  const howTo = !!current.assignment?.howTo.length && (
+    <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
+      {current.assignment.howTo.map((step, i) => (
+        <li key={i}>{step}</li>
+      ))}
+    </ol>
+  );
+
+  // What to practice and why. On a drill the why is behind the info button; the pattern coach writes its
+  // own, since its title follows the key you're on
+  const header = activeTab === 'pattern' ? null : drilling ? (
+    <>
+      <DrillHead title={shownTitle(current.topic)} info={<p className="text-base">{current.why}</p>} />
+      {howTo && <div className={AREA.text}>{howTo}</div>}
+    </>
+  ) : (
     <div className={cn('flex flex-col', onTune ? 'gap-0.5 short:md:flex-row short:md:items-baseline short:md:gap-3' : hasMaterial ? 'contents' : 'mx-auto max-w-2xl items-center gap-2 py-4 text-center')}>
       <h2 className={cn('text-2xl text-balance text-foreground', onTune ? 'sm:text-4xl short:md:text-2xl' : hasMaterial ? AREA.head : 'sm:text-4xl')}>
         {/* A II–V–I stays in one piece when the title wraps */}
@@ -581,21 +599,15 @@ export default function SessionPlayer({
       </h2>
       <div className={cn('flex flex-col gap-2', !onTune && (hasMaterial ? AREA.text : 'items-center'))}>
         <p className="max-w-xl text-base text-pretty text-foreground/80">{coach ? withoutKeys(current.why) : current.why}</p>
-        {!!current.assignment?.howTo.length && (
-          <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
-            {current.assignment.howTo.map((step, i) => (
-              <li key={i}>{step}</li>
-            ))}
-          </ol>
-        )}
+        {howTo}
         {current.drone && (
           <div className="mt-2">
             <Drone key={current.notionId} concertKey={current.drone} />
           </div>
         )}
         {current.isTechnique && current.variation && (
-          <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
-            <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p className="flex max-w-xl gap-1.5 text-left text-base text-foreground">
+            <CornerDownRight className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
             {coach ? withoutKeys(current.variation) : current.variation}
           </p>
         )}

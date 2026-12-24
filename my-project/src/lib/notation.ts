@@ -406,6 +406,10 @@ const MINOR_TITLE = /minor|dorian|phrygian|aeolian|locrian/;
 /** The concert key a tune's practice item names in its stored title, if it names one. */
 export const titleKey = (topic: string): string | undefined => TUNE_ITEM_TITLE.exec(topic)?.[1];
 
+/** The tune at the end of a title tunePrep.ts gave ("… – Autumn Leaves"), if it's one of those. */
+export const tuneOfTitle = (topic: string): string | undefined =>
+  /^Guide tones \(3rds and 7ths\) through the changes – (.+)$/.exec(topic)?.[1] ?? (topic.slice(TUNE_ITEM_TITLE.exec(topic)?.[0].length ?? topic.length) || undefined);
+
 // A title that is only a scale, arpeggio or II–V–I in a key ("Bb blues scale") gets its notes from that
 // key too, read as concert. Anything looser ("Blues licks in F") is left as you wrote it.
 const NOTES_TITLE =

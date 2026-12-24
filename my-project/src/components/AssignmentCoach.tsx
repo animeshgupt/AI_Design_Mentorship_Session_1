@@ -67,6 +67,7 @@ export default function AssignmentCoach({
   const [loaded, setLoaded] = useState(false);
   const [inDb, setInDb] = useState(true);
   const [streak, setStreak] = useState(0);
+  const [newBest, setNewBest] = useState<number | null>(null);
   const [score, setScore] = useState<RunScore | null>(null);
   const audio = usePatternAudio();
   const run = useScoredRun(audio);
@@ -78,6 +79,7 @@ export default function AssignmentCoach({
     setRow(undefined);
     setLoaded(false);
     setStreak(0);
+    setNewBest(null);
     setScore(null);
   }
   const stop = useRef(run.stop);
@@ -118,6 +120,7 @@ export default function AssignmentCoach({
   }, [card.id, writtenKey, setBpm]);
 
   function clean(at = bpm) {
+    setNewBest(row?.bestBpm && at > row.bestBpm ? at : null); // a key's first clean run has nothing to beat
     const next = afterCleanRun(row, { itemId: card.id, pattern: ASSIGNMENT_PATTERN, writtenKey, bpm: at, targetBpm: ASSIGNMENT_TARGET_BPM });
     if (next) {
       setRow(next);
@@ -132,12 +135,14 @@ export default function AssignmentCoach({
     } else setStreak(streak + 1);
   }
   function missed(at = bpm) {
+    setNewBest(null);
     setStreak(0);
     setBpm(Math.max(40, at - TEMPO_STEP));
   }
 
   function play() {
     setScore(null);
+    setNewBest(null);
     run.start({
       bpm,
       beats: Math.ceil(midi.length / 2),
@@ -163,14 +168,8 @@ export default function AssignmentCoach({
           target={ASSIGNMENT_TARGET_BPM}
           feel="Eighths"
           status={status === 'learned' ? 'done' : status === 'almost' ? 'almost: clean again another day' : undefined}
-          best={
-            !!row?.bestBpm && (
-              <>
-                <span>Best {row.bestBpm}</span>
-                {!inDb && ' · saved on this device'}
-              </>
-            )
-          }
+          newBest={newBest}
+          onDevice={!inDb}
           streak={streak}
           run={run}
           score={score}
