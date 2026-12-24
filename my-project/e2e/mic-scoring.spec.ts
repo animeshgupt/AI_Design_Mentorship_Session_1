@@ -1,6 +1,7 @@
 // Flow 3b: scored runs in a session. Play counts you in, the mic listens, and the run is scored:
 // teacher's work key by key, and a tune's roots, guide tones and arpeggios over its chart.
 
+import { patternLine } from '@/lib/patternCoach';
 import { test, expect } from './support/test';
 import { installHorn, playAlong } from './support/horn';
 import { logEntry, sampleTunes } from './support/fixtures';
@@ -40,10 +41,10 @@ test("teacher's work: a clean run, then a miss, are scored by the mic", async ({
   // Each note turns green as the mic hears it, with its written name beside the sound
   const view = coach.getByTestId('run-view');
   await expect(view.locator('[data-note]')).toHaveCount(9);
-  await expect(view.getByText('Eb', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(view.getByTestId('heard-note')).toHaveText('Eb', { timeout: 10_000 });
   expect(await view.locator('[data-note=to-play]').count()).toBeGreaterThan(0);
   await expect(coach.getByText('9 of 9 notes · tempo held · clean')).toBeVisible({ timeout: 15_000 });
-  await expect(view.locator('[data-note=right]')).toHaveCount(9);
+  await expect(view.locator('[data-note]')).toHaveCount(0); // nothing missed, nothing to go over
   await expect(coach.getByText('Mic got it wrong?')).toHaveCount(0); // nothing to put right
   await expect(coach.getByText('One more clean run steps up')).toBeVisible();
   await expect(coach.getByText(/New best/)).toHaveCount(0); // a first run has nothing to beat
@@ -97,6 +98,81 @@ test("teacher's work without a mic: says so, and you can mark it yourself", asyn
   await coach.getByRole('button', { name: 'Clean' }).click({ timeout: 15_000 });
   await expect(coach.getByText('How did it go?')).toHaveCount(0);
   await expect(coach.getByText('One more clean run steps up')).toBeVisible();
+});
+
+test('Score me counts down 4, 3, 2, 1 and the line moves on the click, at the set tempo, with the metronome quiet', async ({ page, api }) => {
+  // Every click the page sets, on its audio clock
+  await page.addInitScript(() => {
+    const w = window as unknown as { clicks: number[]; seen: { text: string; at: number }[] };
+    w.clicks = [];
+    w.seen = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (this: OscillatorNode, when = 0) {
+      if (this.type === 'sine') w.clicks.push(when);
+      start.call(this, when);
+    };
+    // The countdown and the moving box, with the time each was drawn
+    const watch = () => {
+      requestAnimationFrame(watch);
+      const count = document.querySelector('[data-testid=countdown]')?.textContent;
+      const box = document.querySelector('[data-now]');
+      const text = count || (box ? `note ${box.getAttribute('data-index')}` : '');
+      if (text && text !== w.seen.at(-1)?.text) w.seen.push({ text, at: performance.now() / 1000 });
+    };
+    watch();
+  });
+  api.on('GET /api/generate-brief', brief(work));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const coach = page.getByRole('region', { name: 'Play and score' });
+  await page.getByRole('button', { name: 'Start metronome' }).click();
+  await page.evaluate(() => ((window as unknown as { clicks: number[] }).clicks = []));
+  await coach.getByRole('button', { name: 'Score me' }).click();
+  await expect(page.getByRole('button', { name: 'Start metronome' })).toBeDisabled(); // stopped, and held
+  await expect(page.getByRole('button', { name: 'Increase tempo' })).toBeDisabled();
+  await expect(coach.getByText('How did it go?')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Increase tempo' })).toBeEnabled();
+
+  const { clicks, seen } = await page.evaluate(() => {
+    const w = window as unknown as { clicks: number[]; seen: { text: string; at: number }[] };
+    return { clicks: w.clicks.slice(-9), seen: w.seen };
+  });
+  for (let i = 1; i < clicks.length; i++) expect(clicks[i] - clicks[i - 1]).toBeCloseTo(1, 5); // 60 BPM, 4 + 5 beats
+  expect(seen.map(s => s.text)).toEqual(['4', '3', '2', '1', ...Array.from({ length: 9 }, (_, i) => `note ${i}`)]);
+  // Drawn on the beat, from the countdown through the last note (eighths: two to a beat)
+  const first = seen[4].at;
+  seen.forEach((s, i) => expect(Math.abs(s.at - first - (i < 4 ? i - 4 : (i - 4) / 2)), s.text).toBeLessThan(0.12));
+});
+
+test('Score me shows the bar you play with the next one under it, and after it the bars you missed', async ({ page, api }) => {
+  // Every set of bars drawn, top to bottom, with the note that's due
+  await page.addInitScript(() => {
+    const w = window as unknown as { drawn: string[] };
+    w.drawn = [];
+    const watch = () => {
+      requestAnimationFrame(watch);
+      const bars = [...document.querySelectorAll('[data-bar]')].map(b => b.getAttribute('data-bar')).join();
+      if (bars && document.querySelector('[data-now]') && bars !== w.drawn.at(-1)) w.drawn.push(bars);
+    };
+    watch();
+  });
+  const topic = 'G minor II–V–I – Autumn Leaves';
+  const entry = logEntry('p1', topic, { concepts: ['ii-v-i-minor'], pattern: 'chord-tones', source: 'Coach', forTune: 'autumn-leaves' });
+  api.log = [entry];
+  api.on('GET /api/generate-brief', brief({ notionId: 'p1', topic, minutes: 6, why: '', variation: 'Arpeggiate each chord.', isTechnique: true, part: 'technique' } as { topic: string }, [entry]));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const midi = patternLine('ii-v-i-minor', 'chord-tones', 'G')!.midi;
+  // Two notes of the second bar wrong
+  await playAlong(page.getByRole('button', { name: 'Score me' }), 60, midi.map((m, i) => ({ midi: i === 5 || i === 6 ? m + 1 : m, beat: i / 2, beats: 0.5 })));
+  const view = page.getByTestId('run-view');
+  await expect(view.getByTestId('countdown')).toBeVisible();
+  await expect(view.locator('[data-bar]')).toHaveCount(2); // the first two, from the countdown on
+  await expect(page.getByText('Mic got it wrong?')).toBeVisible({ timeout: 15_000 });
+  expect(await page.evaluate(() => (window as unknown as { drawn: string[] }).drawn)).toEqual(['0,1', '1,2', '2']);
+  await expect(view.locator('[data-bar]')).toHaveCount(1);
+  await expect(view.getByText('Bar 2')).toBeVisible();
+  await expect(view.locator('[data-note=missed]')).toHaveCount(2);
 });
 
 test('pattern coach: one tempo with the metronome, one place to read the notes, and it fits the screen @mobile', async ({ page, api }) => {

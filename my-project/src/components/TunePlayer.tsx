@@ -8,7 +8,7 @@
 // for Listen), whether the chart is shown (hidden for the by-ear and memory rungs) and what it
 // shows (chords, roots, a guide-tone line, arpeggios), and call and response (two bars, then
 // two bars of space for you). A session does one NEW step, then a short RECAP of the last one
-// finished before today; at most 2 new steps a day. "Got it" asks how it went: 1–2 keeps the
+// finished before today; at most 2 new steps a day. "Mark step done" asks how it went: 1–2 keeps the
 // step for next time, 4–5 offers one more. Listening is homework between sessions. The
 // form strip shows each part's progress; tap a part or drag across bars to loop something else.
 //
@@ -35,7 +35,6 @@ import {
   NEW_STEPS_PER_DAY,
   stepText,
   OTHER_KEY_SHIFTS,
-  partLabel,
   progressKey,
   REVIEW_DAYS,
   REVIEW_NAME,
@@ -73,6 +72,7 @@ const LADDER = [0.5, 0.75, 1];
 const LARGE_VIDEO_KEY = 'jazz-coach:large-video';
 const CLEAN_TO_STEP = 2;
 const chordsIn = (bar: string) => bar.split(/\s+/).filter(t => t && t !== '%');
+const barsText = (p: Span) => (p.startBar === p.endBar ? `bar ${p.startBar}` : `bars ${p.startBar}–${p.endBar}`);
 const partKey = (p: { startBar: number; endBar: number }) => `${p.startBar}-${p.endBar}`;
 
 const selectClass =
@@ -98,28 +98,36 @@ const RUNG_SETUP: Record<RungId | 'review', { chart: ChartMode | 'hidden'; callR
   review: { chart: 'hidden', callResponse: false, loop: 'form' },
 };
 
-function instruction(rung: RungId | 'review', where: string): string {
+/** The step as one task: what to do, and how. `gaps`: the recording stops for you every 2 bars. */
+function task(rung: RungId | 'review', part: Span | null, gaps: boolean): { title: string; how: string } {
+  const where = part ? barsText(part) : 'the tune';
   switch (rung) {
     case 'listen':
-      return 'Listen to the whole tune, start to finish, without playing. Hear it at least 3 times, on 2 or more recordings.';
+      return { title: 'Listen to the whole tune', how: `Press Play and just listen, horn down. ${LISTENS_NEEDED} times, on at least ${RECORDINGS_NEEDED} recordings.` };
     case 'sing':
-      return `Loop the ${where} and sing along until you can sing it without the record. Then sing each 2-bar phrase back in the gap.`;
+      return {
+        title: `Sing ${where}`,
+        how: gaps ? 'Press Play. The recording stops every 2 bars: sing them back.' : 'Press Play and sing along until you know it by heart.',
+      };
     case 'melody':
-      return `Play each 2-bar phrase of the ${where} back on the horn in the gap, by ear, chart hidden. Check it against the recording.`;
+      return {
+        title: `Play ${where} by ear`,
+        how: gaps ? 'Press Play. The recording stops every 2 bars: play them back on your horn.' : 'Press Play and find the melody on your horn, along with the recording.',
+      };
     case 'roots':
-      return `Play the root of each chord in the ${where} in half notes, along with the recording.`;
+      return { title: `Play the roots of ${where}`, how: 'Press Play and hold the root of each chord, in half notes, along with the recording.' };
     case 'guides':
-      return `Play this guide-tone line through the ${where} (the 3rd or 7th of each chord, moving to the nearest note) with the recording.`;
+      return { title: `Play the guide tones of ${where}`, how: 'Press Play and hold the note under each chord, along with the recording.' };
     case 'arpeggios':
-      return `Play 1-3-5-7 of each chord in the ${where}, up from the root, with the recording.`;
+      return { title: `Play the arpeggios of ${where}`, how: 'Press Play and run up the notes under each chord, along with the recording.' };
     case 'recording':
-      return 'Play the melody of the whole tune with the recording, from memory. The chart stays hidden.';
+      return { title: 'Play the whole melody from memory', how: 'Press Play and play along with the recording.' };
     case 'keys':
-      return 'Play the roots, then the guide tones, of the whole form in these two keys, with the click. Start slow.';
+      return { title: 'Play the tune in two new keys', how: 'Press Play roots, then Play guide tones. The click counts you in.' };
     case 'improv':
-      return `Improvise on the ${where}. Start from the guide-tone line: land on it on beat 1, then fill in with chord tones.`;
+      return { title: `Improvise over ${where}`, how: 'Press Play. Land on the note under each chord on beat 1, then fill in with chord tones.' };
     case 'review':
-      return 'Play the whole tune from memory with the recording. Then improvise a chorus.';
+      return { title: 'Play the whole tune from memory', how: 'Press Play. Play the melody, then improvise a chorus.' };
   }
 }
 
@@ -181,6 +189,8 @@ export default function TunePlayer({
       localStorage.setItem(LARGE_VIDEO_KEY, on ? 'on' : 'off');
     } catch {}
   }
+  // Everything but play, speed and scoring, folded away: a step has one thing to press
+  const [showOptions, setShowOptions] = useState(false);
   // The full list of ladder steps, folded away behind "Step 4 of 10"
   const [showSteps, setShowSteps] = useState(false);
   // Recording ids, one per full listen (kept on this device)
@@ -513,35 +523,44 @@ export default function TunePlayer({
       }
       if (p.getPlayerState() === 1) endedRef.current = null;
       if (p.getPlayerState() !== 1) return;
-      if (loopTimes && (t >= loopTimes.b - 0.03 || t < loopTimes.a - 1)) {
-        p.seekTo(loopTimes.a, true);
-        crNext.current = loop ? loop.startBar + 2 : null;
-        return;
-      }
-      if (callResponse && timing && loop) {
-        crNext.current ??= loop.startBar + 2;
-        const pauseAt = timeOfFormBar(crNext.current);
-        const phraseStart = timeOfFormBar(crNext.current - 2);
-        if (pauseAt !== null && phraseStart !== null && crNext.current <= loop.endBar && t >= pauseAt - 0.03) {
+      if (crTimer.current) return; // your turn: the player can take a moment to pause
+      if (callResponse && timing && loop && loopTimes) {
+        const from = (crNext.current ??= loop.startBar + 2) - 2;
+        const next = Math.min(from + 2, loop.endBar + 1);
+        const pauseAt = timeOfFormBar(next);
+        const phraseStart = timeOfFormBar(from);
+        if (pauseAt !== null && phraseStart !== null && t >= pauseAt - 0.03 && t < loopTimes.b + 1) {
           p.pauseVideo();
           setWaiting(true);
           const gapMs = ((pauseAt - phraseStart) / rate) * 1000;
           crTimer.current = setTimeout(() => {
-            crNext.current = (crNext.current ?? loop.startBar) + 2;
+            crTimer.current = null;
+            const again = next > loop.endBar; // that was the last phrase: back to the first
+            crNext.current = again ? loop.startBar + 2 : next + 2;
             setWaiting(false);
+            if (again) playerRef.current?.seekTo(loopTimes.a, true);
             playerRef.current?.playVideo();
           }, gapMs);
+          return;
         }
+      }
+      if (loopTimes && (t >= loopTimes.b - 0.03 || t < loopTimes.a - 1)) {
+        p.seekTo(loopTimes.a, true);
+        crNext.current = loop ? loop.startBar + 2 : null;
       }
     }, 80);
     return () => clearInterval(id);
   }, [ready, loopTimes, callResponse, timing, loop, timeOfFormBar, rate, videoId]);
 
+  function stopWaiting() {
+    if (crTimer.current) clearTimeout(crTimer.current);
+    crTimer.current = null;
+    setWaiting(false);
+  }
   // Changing the loop or turning call and response off resets the phrase counter
   function resetCallResponse() {
     crNext.current = null;
-    if (crTimer.current) clearTimeout(crTimer.current);
-    setWaiting(false);
+    stopWaiting();
   }
   useEffect(() => () => {
     if (crTimer.current) clearTimeout(crTimer.current);
@@ -560,8 +579,7 @@ export default function TunePlayer({
     if (!p) return;
     stopRunRef.current(); // one thing plays at a time
     if (playing || waiting) {
-      if (crTimer.current) clearTimeout(crTimer.current);
-      setWaiting(false);
+      stopWaiting();
       p.pauseVideo();
     } else if (loopTimes && (now < loopTimes.a || now >= loopTimes.b)) playFromLoopStart();
     else p.playVideo();
@@ -592,6 +610,11 @@ export default function TunePlayer({
     }
   }
   const tempo = ladderOf(part);
+  const tempoText =
+    tempo &&
+    (tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP
+      ? 'clean at full speed'
+      : `clean ${tempo.clean} of ${CLEAN_TO_STEP} at ${LADDER[tempo.rung]}×`);
   const ladderKey = part ? ladderKeyOf(part) : null;
   function saveLadder(next: { rung: number; clean: number } | null) {
     if (ladderKey) setLadders(l => ({ ...l, [ladderKey]: next }));
@@ -686,7 +709,7 @@ export default function TunePlayer({
     }
   }
 
-  // "Got it": this rung is done for this part (or the whole tune); go on to the next step
+  // "Mark step done": this rung is done for this part (or the whole tune); go on to the next step
   async function gotIt() {
     if (rungId === 'review') {
       const n = (ladder?.reviewsDone ?? 0) + 1;
@@ -881,14 +904,14 @@ export default function TunePlayer({
       focus ? undefined : cleanAtSpeed // two bars on their own aren't the whole part
     );
   }
-  const runButton = (name: string, label: string, onPlay: () => void) =>
+  const runButton = (name: string, label: string, onPlay: () => void, main = false) =>
     scored.running && runName === name ? (
       <Button onClick={stopRun}>
         <Square aria-hidden />
         Stop
       </Button>
     ) : (
-      <Button variant="outline" disabled={scored.running} onClick={onPlay} aria-label={`${label} with the click, scored by the mic`}>
+      <Button variant={main ? 'default' : 'outline'} disabled={scored.running} onClick={onPlay} aria-label={`${label} with the click, scored by the mic`}>
         <Mic aria-hidden />
         {label}
       </Button>
@@ -946,6 +969,25 @@ export default function TunePlayer({
       </div>
     );
 
+  const recordingPicker = tune.recordings.length > 1 && (
+            <select
+              aria-label="Recording"
+              value={recIndex}
+              onChange={e => chooseRecording(Number(e.target.value))}
+              className={cn(selectClass, 'h-10 w-full min-w-0 text-ellipsis pointer-coarse:h-11')}
+            >
+              {tune.recordings.map((r, i) => (
+                <option key={`${r.youtubeId}-${i}`} value={i}>
+                  {r.artist}
+                  {r.year ? ` (${r.year})` : ''}
+                  {r.annotated ? ' · synced' : ''}
+                </option>
+              ))}
+            </select>
+          );
+  const recordingChoice = (rungId !== 'listen' && tune.recordings.length > 1) || (!!timing && timing.sections.length > 1);
+  const today = task(rungId, stepPart, callResponse && (!!recording.annotated || !!timing));
+
   const dragRange = drag && { startBar: Math.min(drag.from, drag.to), endBar: Math.max(drag.from, drag.to) };
   // The bars that play: what you're dragging, else the two bars picked on the chart, else the part
   const shownLoop = dragRange ?? loop;
@@ -985,13 +1027,12 @@ export default function TunePlayer({
       {/* 1. The step — where you are on the ladder, what to do, and how it went */}
       {ladder && (
         <section aria-label="Today's step" className="@container flex min-w-0 flex-col gap-3 @2xl:[grid-area:step]">
-          <div className="flex flex-col gap-x-8 gap-y-3 @2xl:flex-row @2xl:items-start @2xl:justify-between">
+          <div className="flex flex-col gap-3">
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-x-3">
-                <h3>
-                  {flow === 'recap' ? 'Recap · ' : ''}
-                  {rungId === 'review' ? REVIEW_NAME : rungOf(rungId)!.name}
-                  <span className="font-normal text-muted-foreground"> · {rungScope === 'tune' ? 'whole tune' : partLabel(stepPart)}</span>
+                <h3 className="text-2xl text-balance">
+                  {flow === 'recap' ? 'Recap: ' : ''}
+                  {today.title}
                 </h3>
                 <Button
                   size="sm"
@@ -1004,16 +1045,9 @@ export default function TunePlayer({
                 </Button>
                 {!progressInDb && <small className="text-muted-foreground">saved on this device</small>}
               </div>
-              <p className="max-w-none text-sm text-foreground/80">
-                {flow === 'recap'
-                  ? `About 3 minutes: play it once through to keep it fresh. ${instruction(rungId, rungScope === 'tune' ? 'tune' : partLabel(stepPart))}`
-                  : instruction(rungId, rungScope === 'tune' ? 'tune' : partLabel(stepPart))}
-              </p>
-              {flow === 'new' && !picked && recap && rungId !== 'review' && (
-                <small className="text-muted-foreground">Then a quick recap: {stepText(recap)}.</small>
-              )}
+              <p className="text-base text-pretty">{today.how}</p>
             </div>
-            <div className="shrink-0 @2xl:max-w-xs">
+            <div>
           {flow === 'rate' ? (
             <div className="flex flex-col gap-2">
               <small className="font-medium">How did it go?</small>
@@ -1027,7 +1061,7 @@ export default function TunePlayer({
             </div>
           ) : flow === 'recap' ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={recapDone}>
+              <Button variant="outline" onClick={recapDone}>
                 <Check aria-hidden />
                 Recap done
               </Button>
@@ -1044,7 +1078,7 @@ export default function TunePlayer({
               ) : lastRating !== null && lastRating >= 4 && ladder.newToday < NEW_STEPS_PER_DAY ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <p>Good run. Keep going with {stepText(ladder.next)}?</p>
-                  <Button size="sm" onClick={keepGoing}>
+                  <Button size="sm" variant="outline" onClick={keepGoing}>
                     Keep going
                   </Button>
                 </div>
@@ -1064,7 +1098,7 @@ export default function TunePlayer({
                 </Button>
               ) : capped && rungId !== 'review' ? (
                 <>
-                  <Button disabled>
+                  <Button variant="outline" disabled>
                     Come back tomorrow
                   </Button>
                   <small className="text-muted-foreground">Two new steps today.</small>
@@ -1074,11 +1108,12 @@ export default function TunePlayer({
                 </>
               ) : (
                 <Button
+                  variant="outline"
                   disabled={saving || (rungId === 'review' && (!!ladder.next || ladder.reviewsDone >= REVIEW_DAYS.length))}
                   onClick={gotIt}
                 >
                   <Check aria-hidden />
-                  Got it
+                  Mark step done
                 </Button>
               )}
               {picked && (
@@ -1180,104 +1215,13 @@ export default function TunePlayer({
         )}
         </section>
 
-        {/* Which recording, and everything that plays, loops, slows or scores it */}
+        {/* One button to start the step, then speed and scoring. The rest is under More options. */}
         <section aria-label="Player" className="flex min-w-0 flex-col gap-2 [&_[data-slot=button]]:px-2">
-            <div className={halves}>
-          {tune.recordings.length > 1 && (
-            <select
-              aria-label="Recording"
-              value={recIndex}
-              onChange={e => chooseRecording(Number(e.target.value))}
-              className={cn(selectClass, 'h-10 w-full min-w-0 text-ellipsis pointer-coarse:h-11')}
-            >
-              {tune.recordings.map((r, i) => (
-                <option key={`${r.youtubeId}-${i}`} value={i}>
-                  {r.artist}
-                  {r.year ? ` (${r.year})` : ''}
-                  {r.annotated ? ' · synced' : ''}
-                </option>
-              ))}
-            </select>
-          )}
-          <div className="flex min-w-0 gap-2 empty:hidden">
-          {timing && timing.sections.length > 1 && (
-            <select
-              aria-label="Which chorus of the recording"
-              value={chorus}
-              onChange={e => {
-                setChorus(Number(e.target.value));
-                resetCallResponse();
-              }}
-              className={cn(selectClass, 'h-10 min-w-0 flex-1 text-ellipsis pointer-coarse:h-11')}
-            >
-              {timing.sections.map((s, i) => (
-                <option key={`${s.name}-${i}`} value={i}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          )}
-              {hasChart && chartShown && (
-                <Button
-                  size="icon"
-                  variant="outline"
-                  aria-pressed={largeVideo}
-                  aria-label="Larger video"
-                  title="Larger video"
-                  className="ml-auto hidden @4xl:inline-flex" // narrower, the video already fills its side
-                  onClick={() => setLargeVideo(!largeVideo)}
-                >
-                  <Maximize2 aria-hidden />
-                </Button>
-              )}
-          </div>
-            </div>
-            {rungId === 'improv' && (
-              <a
-                href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${tune.title} backing track play along` })}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn('inline-flex items-center gap-1 self-start text-sm', textLink)}
-              >
-                Find a play-along for {tune.title}
-                <ExternalLink className="size-3" aria-hidden />
-              </a>
-            )}
           <div role="group" aria-label="Playback" className={halves}>
-            <Button onClick={togglePlay} disabled={!ready} className={cn(!timing && 'col-span-2')}>
+            <Button onClick={togglePlay} disabled={!ready} variant={scored.running || rungId === 'keys' ? 'outline' : 'default'}>
               {playing || waiting ? <Pause aria-hidden /> : <Play aria-hidden />}
-              {playing || waiting ? 'Pause' : loopTimes ? 'Play loop' : 'Play'}
+              {playing || waiting ? 'Pause' : !loopTimes ? 'Play the recording' : timing && loop ? `Play ${barsText(loop)}` : 'Play loop'}
             </Button>
-            {!timing && (
-              <div className={cn(halves, 'col-span-2')}>
-                <Button
-                  variant="outline"
-                  disabled={!ready}
-                  onClick={() => setManualLoop(l => ({ ...l, a: playerRef.current?.getCurrentTime() ?? null }))}
-                >
-                  Loop start{manualLoop.a !== null ? ` ${manualLoop.a.toFixed(1)}s` : ''}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={!ready || manualLoop.a === null}
-                  onClick={() => setManualLoop(l => ({ ...l, b: playerRef.current?.getCurrentTime() ?? null }))}
-                >
-                  Loop end{manualLoop.b !== null ? ` ${manualLoop.b.toFixed(1)}s` : ''}
-                </Button>
-                {(manualLoop.a !== null || manualLoop.b !== null) && (
-                  <Button variant="outline" onClick={() => setManualLoop({ a: null, b: null })}>
-                    <X aria-hidden />
-                    Clear loop
-                  </Button>
-                )}
-              </div>
-            )}
-            {flow !== 'wrap' && setup.loop === 'part' && timing && (
-              <Button variant="outline" disabled={!ready} onClick={hearFirst} title="Hear it first, then play">
-                <Headphones aria-hidden />
-                Hear 30 s
-              </Button>
-            )}
             {focus && (
               <Button
                 variant="outline"
@@ -1291,57 +1235,92 @@ export default function TunePlayer({
               </Button>
             )}
           </div>
-        {!syncedTiming && formBars > 0 && (
-          // No bar timings in the data: you set bar 1 and the tempo, the app spaces the bars evenly
-          <div className="flex flex-col gap-2 rounded-inset bg-muted/60 p-3">
-            <small className="text-muted-foreground">
-              {approximate
-                ? 'Approximate timing: nudge the start or tempo if the highlight drifts.'
-                : 'No bar timings yet: press "Bar 1 is here" where the head starts, then tap the tempo.'}
-            </small>
-            <div className={halves}>
-              <Button
-                variant="outline"
-                disabled={!ready}
-                onClick={() => saveApprox({ ...approx, start: playerRef.current?.getCurrentTime() ?? 0 })}
-              >
-                Bar 1 is here
-              </Button>
-              <Button variant="outline" onClick={e => tapTempo(e.timeStamp)}>
-                Tap tempo
-              </Button>
-            </div>
-            {approx.start !== null && (
-              <div className="flex items-center gap-2 text-sm">
-                <span className="mr-auto">Bar 1 at</span>
-                <Stepper
-                  less="Start earlier"
-                  more="Start later"
-                  onLess={() => saveApprox({ ...approx, start: approx.start! - 0.1 })}
-                  onMore={() => saveApprox({ ...approx, start: approx.start! + 0.1 })}
+          {/* There before you press Play too, so nothing moves when you do */}
+          {callResponse && timing && loop && (
+            <p className={cn('rounded-inset px-3 py-2 text-base font-medium', waiting ? 'bg-primary/10 text-primary' : 'bg-muted/60 text-muted-foreground')} role="status">
+              {waiting ? `Your turn: ${rungId === 'sing' ? 'sing' : 'play'} those 2 bars back.` : playing ? 'Listen…' : "Listen first, then it's your turn."}
+            </p>
+          )}
+          <div className={halves}>
+            <Segmented role="group" aria-label="Speed">
+              {LADDER.map((r, i) => (
+                <Segment
+                  key={r}
+                  aria-pressed={rate === r}
+                  onClick={() => setRate(r)}
+                  className="min-w-0 flex-1 px-1 pointer-coarse:min-h-10"
+                  title={part && tempo && tempo.rung > i ? `Clean at ${r}×` : undefined}
                 >
-                  <span className="min-w-20 text-center">{approx.start.toFixed(1)} s</span>
-                </Stepper>
-              </div>
-            )}
-            <div className="flex items-center gap-2 text-sm">
-              <span className="mr-auto">Tempo</span>
-              <Stepper
-                less="Slower"
-                more="Faster"
-                onLess={() => saveApprox({ ...approx, bpm: approx.bpm - 1 })}
-                onMore={() => saveApprox({ ...approx, bpm: approx.bpm + 1 })}
-              >
-                <span className="min-w-20 text-center tabular-nums">{approx.bpm} BPM</span>
-              </Stepper>
-            </div>
+                  {r}×
+                  {part && tempo && tempo.rung > i && <Check aria-label="clean" />}
+                </Segment>
+              ))}
+            </Segmented>
+            {canScore && runButton('chart', `Score me at ${runBpm}`, playChart)}
           </div>
-        )}
-        {waiting && (
-          <p className="rounded-inset bg-primary/10 px-3 py-2 text-sm font-medium text-primary" role="status">
-            Your turn: play those 2 bars back.
-          </p>
-        )}
+          {canScore && runLine}
+          {canScore && runScore?.clean && !showOptions && tempoText && <small className="text-muted-foreground">{tempoText}</small>}
+          {!recording.annotated && !timing && setup.loop !== 'none' && rungId !== 'keys' && (
+            <small className="text-muted-foreground">This recording plays from the start. To loop {stepPart ? barsText(stepPart) : 'the tune'}, set it up in More options.</small>
+          )}
+          {/* Listening takes more than one recording, so there the picker is part of the step */}
+          {rungId === 'listen' && recordingPicker}
+            {rungId === 'improv' && (
+              <a
+                href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${tune.title} backing track play along` })}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn('inline-flex items-center gap-1 self-start text-sm', textLink)}
+              >
+                Find a play-along for {tune.title}
+                <ExternalLink className="size-3" aria-hidden />
+              </a>
+            )}
+          <Button variant="ghost" aria-expanded={showOptions} onClick={() => setShowOptions(v => !v)}>
+            More options
+            <ChevronDown className={cn('transition-transform', showOptions && 'rotate-180')} aria-hidden />
+          </Button>
+          {showOptions && (
+            <div role="group" aria-label="More options" className="flex flex-col gap-4">
+              {(recordingChoice || (hasChart && chartShown)) && (
+              // With nothing but Larger video in it, it's gone where that button is
+              <div className={cn('flex-col gap-2', recordingChoice ? 'flex' : 'hidden @4xl:flex')}>
+                <small className="text-muted-foreground">Recording</small>
+                <div className={halves}>
+                  {rungId !== 'listen' && recordingPicker}
+          {timing && timing.sections.length > 1 && (
+            <select
+              aria-label="Which chorus of the recording"
+              value={chorus}
+              onChange={e => {
+                setChorus(Number(e.target.value));
+                resetCallResponse();
+              }}
+              className={cn(selectClass, 'h-10 w-full min-w-0 text-ellipsis pointer-coarse:h-11')}
+            >
+              {timing.sections.map((s, i) => (
+                <option key={`${s.name}-${i}`} value={i}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
+              {hasChart && chartShown && (
+                <Button
+                  variant="outline"
+                  aria-pressed={largeVideo}
+                  className="hidden @4xl:inline-flex" // narrower, the video already fills its side
+                  onClick={() => setLargeVideo(!largeVideo)}
+                >
+                  <Maximize2 aria-hidden />
+                  Larger video
+                </Button>
+              )}
+                </div>
+              </div>
+              )}
+              <div className="flex flex-col gap-2">
+                <small className="text-muted-foreground">Bars to loop</small>
           <div role="group" aria-label="Loop" className="flex flex-col gap-2">
         {parts.length > 0 && (
           // The form is the timeline: tap a part, or drag across bars, to choose the loop
@@ -1415,48 +1394,81 @@ export default function TunePlayer({
           </div>
         )}
           </div>
-          {/* Speed, how clean this part is at it, and a scored run at it */}
-          <div className={halves}>
-            <Segmented className={cn(part && tempo && 'col-span-2')} role="group" aria-label="Speed">
-              {LADDER.map((r, i) => (
-                <Segment
-                  key={r}
-                  aria-pressed={rate === r}
-                  onClick={() => setRate(r)}
-                  className="min-w-0 flex-1 px-1 pointer-coarse:min-h-10"
-                  title={part && tempo && tempo.rung > i ? `Clean at ${r}×` : undefined}
+            {!timing && (
+              <div className={halves}>
+                <Button
+                  variant="outline"
+                  disabled={!ready}
+                  onClick={() => setManualLoop(l => ({ ...l, a: playerRef.current?.getCurrentTime() ?? null }))}
                 >
-                  {r}×
-                  {part && tempo && tempo.rung > i && <Check aria-label="clean" />}
-                </Segment>
-              ))}
-            </Segmented>
-            {part &&
-              (tempo ? (
-                <>
-                  <Button variant="outline" onClick={markClean}>
-                    <Check aria-hidden />
-                    Clean
-                  </Button>
-                  <div className="col-span-1! flex min-w-0 items-center justify-between gap-1">
-                  <small className={cn(tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP && 'text-success')}>
-                    {tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP
-                      ? 'clean at full speed'
-                      : `clean ${tempo.clean} of ${CLEAN_TO_STEP} at ${LADDER[tempo.rung]}×`}
-                  </small>
-                  <Button size="icon" variant="ghost" className="px-0!" aria-label="Reset the clean count" title="Reset the clean count" onClick={() => saveLadder(null)}>
-                    <RotateCcw aria-hidden />
-                  </Button>
-                  </div>
-                </>
-              ) : (
-                <Button variant="outline" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
-                  Build up from 0.5×
+                  Loop start{manualLoop.a !== null ? ` ${manualLoop.a.toFixed(1)}s` : ''}
                 </Button>
-              ))}
+                <Button
+                  variant="outline"
+                  disabled={!ready || manualLoop.a === null}
+                  onClick={() => setManualLoop(l => ({ ...l, b: playerRef.current?.getCurrentTime() ?? null }))}
+                >
+                  Loop end{manualLoop.b !== null ? ` ${manualLoop.b.toFixed(1)}s` : ''}
+                </Button>
+                {(manualLoop.a !== null || manualLoop.b !== null) && (
+                  <Button variant="outline" onClick={() => setManualLoop({ a: null, b: null })}>
+                    <X aria-hidden />
+                    Clear loop
+                  </Button>
+                )}
+              </div>
+            )}
+        {!syncedTiming && formBars > 0 && (
+          // No bar timings in the data: you set bar 1 and the tempo, the app spaces the bars evenly
+          <div className="flex flex-col gap-2 rounded-inset bg-muted/60 p-3">
+            <small className="text-muted-foreground">
+              {approximate
+                ? 'Approximate timing: nudge the start or tempo if the highlight drifts.'
+                : 'No bar timings yet: press "Bar 1 is here" where the head starts, then tap the tempo.'}
+            </small>
+            <div className={halves}>
+              <Button
+                variant="outline"
+                disabled={!ready}
+                onClick={() => saveApprox({ ...approx, start: playerRef.current?.getCurrentTime() ?? 0 })}
+              >
+                Bar 1 is here
+              </Button>
+              <Button variant="outline" onClick={e => tapTempo(e.timeStamp)}>
+                Tap tempo
+              </Button>
+            </div>
+            {approx.start !== null && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="mr-auto">Bar 1 at</span>
+                <Stepper
+                  less="Start earlier"
+                  more="Start later"
+                  onLess={() => saveApprox({ ...approx, start: approx.start! - 0.1 })}
+                  onMore={() => saveApprox({ ...approx, start: approx.start! + 0.1 })}
+                >
+                  <span className="min-w-20 text-center">{approx.start.toFixed(1)} s</span>
+                </Stepper>
+              </div>
+            )}
+            <div className="flex items-center gap-2 text-sm">
+              <span className="mr-auto">Tempo</span>
+              <Stepper
+                less="Slower"
+                more="Faster"
+                onLess={() => saveApprox({ ...approx, bpm: approx.bpm - 1 })}
+                onMore={() => saveApprox({ ...approx, bpm: approx.bpm + 1 })}
+              >
+                <span className="min-w-20 text-center tabular-nums">{approx.bpm} BPM</span>
+              </Stepper>
+            </div>
           </div>
-          {/* Two ways to test yourself on the loop */}
-          <div className={cn(halves, 'empty:hidden')}>
+        )}
+              </div>
+              {((timing && loop) || part) && (
+                <div className="flex flex-col gap-2">
+                  <small className="text-muted-foreground">Ways to practice</small>
+                  <div className={halves}>
             {timing && loop && (
               <Button
                 variant="outline"
@@ -1470,9 +1482,38 @@ export default function TunePlayer({
                 Call &amp; response
               </Button>
             )}
-            {canScore && runButton('chart', `Score me at ${runBpm}`, playChart)}
-          </div>
-          {canScore && runLine}
+            {flow !== 'wrap' && setup.loop === 'part' && timing && (
+              <Button variant="outline" disabled={!ready} onClick={hearFirst} title="Hear it first, then play">
+                <Headphones aria-hidden />
+                Hear 30 s
+              </Button>
+            )}
+            {part &&
+              (tempo ? (
+                <>
+                  <Button variant="outline" onClick={markClean}>
+                    <Check aria-hidden />
+                    Clean
+                  </Button>
+                  <div className="col-span-1! flex min-w-0 items-center justify-between gap-1">
+                  <small className={cn(tempo.rung === LADDER.length - 1 && tempo.clean >= CLEAN_TO_STEP && 'text-success')}>
+                    {tempoText}
+                  </small>
+                  <Button size="icon" variant="ghost" className="px-0!" aria-label="Reset the clean count" title="Reset the clean count" onClick={() => saveLadder(null)}>
+                    <RotateCcw aria-hidden />
+                  </Button>
+                  </div>
+                </>
+              ) : (
+                <Button variant="outline" onClick={() => saveLadder({ rung: 0, clean: 0 })}>
+                  Build up from 0.5×
+                </Button>
+              ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </section>
         </div>
 
@@ -1483,14 +1524,16 @@ export default function TunePlayer({
             {sheetShown}
           </section>
         ) : !hasChart ? (
+          !formBars && (
           <p className="text-sm text-muted-foreground @2xl:[grid-area:chart]">
-            No chord changes yet. Set Loop start and Loop end while it plays.
+            No chord changes yet. Set a loop in More options while it plays.
           </p>
+          )
         ) : (
           <section aria-label="Chart" className="@container flex min-w-0 flex-col gap-2 @2xl:[grid-area:chart]">
             {rungId === 'keys' && (
               <div className="grid gap-2 @lg:grid-cols-2">
-                {otherKeys.map(k => (
+                {otherKeys.map((k, i) => (
                   <div key={k.name} className="flex flex-col gap-1.5 rounded-inset bg-muted/60 p-3">
                     <small className="font-medium text-foreground">{k.name}</small>
                     <p className="text-sm">
@@ -1502,7 +1545,7 @@ export default function TunePlayer({
                       <span className="text-primary">{k.tools.map(t => t.guide).join(' ')}</span>
                     </p>
                     <div className="mt-1 flex flex-wrap gap-2">
-                      {runButton(`${k.name} roots`, 'Play roots', () => playScored(`${k.name} roots`, 'roots', k.bars, 1))}
+                      {runButton(`${k.name} roots`, 'Play roots', () => playScored(`${k.name} roots`, 'roots', k.bars, 1), i === 0 && !scored.running)}
                       {runButton(`${k.name} guides`, 'Play guide tones', () => playScored(`${k.name} guides`, 'guides', k.bars, 1))}
                     </div>
                     {runName.startsWith(`${k.name} `) && runLine}

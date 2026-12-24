@@ -75,7 +75,7 @@ export default function AssignmentCoach({
   const audio = usePatternAudio();
   const run = useScoredRun(audio);
   const midi = useMemo(() => assignmentMidi(notation), [notation]);
-  const line = useMemo(() => ({ midi, names: notation.lines.flatMap(l => l.notes.map(noteName)), perBeat: 2 }), [midi, notation]);
+  const line = useMemo(() => ({ midi, names: notation.lines.flatMap(l => l.notes.map(noteName)), perBeat: 2, perBar: notation.lines[0]?.barEvery ?? 8 }), [midi, notation]);
   // Another key: its own progress and score. The switcher stays mounted, so it keeps the focus
   const [forKey, setForKey] = useState(writtenKey);
   if (forKey !== writtenKey) {

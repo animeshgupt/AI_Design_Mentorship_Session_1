@@ -738,3 +738,48 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
 - Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
 - Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above
+
+**Decision: A session card shows what, for which tune and how long** (2026-12-24)
+- Alternative: keep number, part, rating, last played, icons, drag bar, minus, plus and remove on every card
+- Reason: Ani asked to cut the cards down. Before playing you want to see what's coming; the rest is for planning or looking back
+- Implication: one label per part above the cards, one Edit button for the whole plan, and a tap on a card for the reason, rating and history. An icon shows only for missing material
+
+**Decision: A tune's drills share one card on Today** (2026-12-24)
+- Alternative: a card per drill, or one real plan item holding them all
+- Reason: Ani noted not knowing how a II-V-I connects to Autumn Leaves, and that the scale should come first
+- Implication: `tuneDrills.ts` orders them (scale, chords, major then minor progression, guide tones) when the plan is built and groups them only on screen. Items, minutes and the log are unchanged, so nothing stored changes. Reordering a drill away from the others gives it its own card
+
+**Decision: Each session card has its own bar, and Edit keeps the cards as they are** (2026-12-24)
+- Alternative: one bar split by minutes above the row, part labels over the cards, and a card per drill while editing (the version before)
+- Reason: Ani asked for bars that match the cards below them, no labels, and the same cards at the same size in both views
+- Implication: a bar's width no longer shows the minutes (the card says them); its colour still marks the part. A tune's drills are edited as one: minutes go to the shortest and come off the longest, and removing the card removes them all
+
+**Decision: The log keeps the keys you practiced, not the keys on the card** (2026-12-24)
+- Alternative: log every key a card holds, and one key per scale or drill (the version before)
+- Reason: Ani opened a few of 12 keys and the log saved all 12, so the plan never brought back the skipped ones. Ani said yes to one entry per key for scales and drills
+- Implication: a key counts once it's been open 10 seconds with the clock running (`keysPlayed.ts`); the log screen shows them picked, to correct, and at least one is needed. `session_log` gets one row per key with the minutes shared out; no schema change. A pattern item still counts once toward its own totals. Today's keys start with the skipped ones, then the longest unpracticed (`lastPlayed` in `patternSession`), so a tune's key leads only until you've practiced it. Teacher's work set to every key every session follows the same order (`todayShare`). Older rows stay as they were saved
+
+**Decision: Log session goes straight to Today** (2026-12-24)
+- Alternative: "Session saved." on the log screen, with a Done button (the version before)
+- Reason: Ani asked for it
+- Implication: `LoggedMessage` floats on Today with the items and minutes logged and any pattern step-up, for 7 seconds (12 with a step-up) or until closed. A save that fails stays on the log screen with Retry
+
+**Decision: A tune step shows one task and one main button** (2026-12-24)
+- Alternative: keep every control on screen (recording, chorus, loop, form, speed, clean count, call and response, scoring)
+- Reason: after a real session Ani didn't know what to do on Autumn Leaves, or which control to press to practice
+- Implication: the step's title is the task and one line says how. Only Play is blue, and it names the bars it plays; on Other keys it's Play roots. Speed and Score me stay out; the rest is under More options. "Got it" is now "Mark step done". The recording picker shows on Listen, which needs two recordings
+
+**Decision: A scored run has one clock and one click** (2026-12-24)
+- Alternative: the screen timed by the browser's clock and the sound by the audio's, with the count-in starting before the mic was ready
+- Reason: Ani found the Score me view confusing, and asked for a countdown and a BPM that holds. The click itself never drifted, but the screen could run ahead of it when the audio started late, and the session's metronome could click over it
+- Implication: the count-in waits for the mic, then shows 4, 3, 2, 1. The clicks, the boxes and the times of the notes heard all read the audio clock. The metronome stops and its tempo is locked during a run (`src/lib/micRun.ts`). The line is a box per note with its name instead of bars of different heights. The tempo still steps between runs as before
+
+**Decision: Score me shows one bar and the next, like karaoke** (2026-12-24)
+- Alternative: every note of the line at once, as in the entry above
+- Reason: Ani asked for one bar with the next one coming up, and never more than two
+- Implication: the next bar moves up when its turn comes. After a run only the bars with a missed note stay, the two with the most misses if there are more; a clean run shows none. A bar is what the staff draws as one
+
+**Decision: The practice bar names your note, and the timer is a ring between Previous and Done** (2026-12-24)
+- Alternative: the timer as a 42px readout beside the metronome (the version before), and a tuner only on warm-ups
+- Reason: Ani asked for a very simple note widget like the metronome, and for a round timer button whose border shows the time left, with small numbers, on every practice item
+- Implication: `NoteReadout` is a note and one marker (left flat, right sharp, green in tune), with no cents or words. It stays mounted across items, so it keeps listening. `RoundTimer` counts down the time left; past it, the ring is empty and the numbers show how far over. `useTuner` is one switch for the readout and the large warm-up tuner, and `useMicFrames` opens one mic for everything that listens, because a second one silences the first on iPhone and iPad. The mic also hears a recording played out loud
