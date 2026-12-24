@@ -641,7 +641,7 @@ export default function SessionPlayer({
       {/* Closing it any way (Escape, a tap outside, the X) keeps practicing: nothing is lost by accident */}
       <Dialog open={showExitConfirm} onOpenChange={open => !open && keepPracticing()}>
         {/* Focus starts on Log, so a second Enter can't discard the session */}
-        <DialogContent className="sm:max-w-md" initialFocus={logButton}>
+        <DialogContent initialFocus={logButton}>
           <DialogHeader>
             <DialogTitle>Exit this session?</DialogTitle>
             <DialogDescription>
