@@ -933,9 +933,10 @@ function GoalListsDrawer({
             <ol className="flex flex-col gap-1.5">
               {next.map(g => (
                 <li key={g.id} className="flex flex-wrap items-center gap-2 rounded-inset border border-border px-3 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate">
-                    {goalTitle(g, tunes)}
-                    {g.targetDate && <small className="ml-2 text-muted-foreground">by {shortDate(g.targetDate)}</small>}
+                  {/* Names wrap, never cut: this list is where you read them in full */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                    <span className="min-w-0 wrap-break-word">{goalTitle(g, tunes)}</span>
+                    {g.targetDate && <small className="text-muted-foreground">by {shortDate(g.targetDate)}</small>}
                   </span>
                   {onPractice && (
                     <Button size="sm" variant="ghost" onClick={() => onPractice(g.id)}>
@@ -960,21 +961,27 @@ function GoalListsDrawer({
           ) : (
             <ul className="flex flex-col gap-1.5">
               {done.map(g => (
-                <li key={g.id} className="flex flex-wrap items-center gap-2 rounded-inset border border-border px-3 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{goalTitle(g, tunes)}</span>
-                  {g.finishedAt && <small className="text-muted-foreground">finished {finishedText(g.finishedAt)}</small>}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy || slots.length >= MAX_ACTIVE}
-                    title={slots.length >= MAX_ACTIVE ? 'All three slots are full' : undefined}
-                    onClick={() => run([['PATCH', { id: g.id, action: 'activate' }]])}
-                  >
-                    Work on it again
-                  </Button>
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => board.askRemove(g)}>
-                    Remove
-                  </Button>
+                <li key={g.id} className="flex flex-col gap-1 rounded-inset border border-border px-3 py-2 text-sm">
+                  {/* The name has the row to itself: beside the date and two buttons it shrank to "…" on a phone */}
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <span className="min-w-0 wrap-break-word">{goalTitle(g, tunes)}</span>
+                    {g.finishedAt && <small className="text-muted-foreground">finished {finishedText(g.finishedAt)}</small>}
+                  </span>
+                  {/* Pulled out by the buttons' padding, so their words line up with the name */}
+                  <div className="-mx-3 flex flex-wrap justify-between">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy || slots.length >= MAX_ACTIVE}
+                      title={slots.length >= MAX_ACTIVE ? 'All three slots are full' : undefined}
+                      onClick={() => run([['PATCH', { id: g.id, action: 'activate' }]])}
+                    >
+                      Work on it again
+                    </Button>
+                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => board.askRemove(g)}>
+                      Remove
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>

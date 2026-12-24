@@ -764,3 +764,11 @@
 
 **Next step:**
 - Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far
+
+## 2026-12-24 — Goal names in full on a phone
+
+- All goals: each name has room and wraps instead of being cut to "…"; a finished goal's buttons sit under it
+- The Coach panel no longer covers Done on a sideways tablet (the new practice bar fixed it); a test now guards that
+
+**Next step:**
+- Ani looks at it on localhost
