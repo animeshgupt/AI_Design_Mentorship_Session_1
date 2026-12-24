@@ -27,7 +27,7 @@ import SessionTimeline, { CARD_ROW, ROW_CARD } from '@/components/SessionTimelin
 import { type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
 import PlanLoader from '@/components/PlanLoader';
-import { CoachDecisions, WeeklyReviewToday, type CoachDecisionView } from '@/components/CoachNotes';
+import { CoachDecisions, type CoachDecisionView } from '@/components/CoachNotes';
 import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 import SessionFeedback from '@/components/SessionFeedback';
@@ -781,9 +781,6 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
               <h1 ref={titleRef}>Today</h1>
               <small><TodayDate /></small>
             </div>
-
-            {/* The weekly review that ran by itself before your lesson, for two days */}
-            <WeeklyReviewToday className="md:col-span-2 xl:col-span-4" />
 
             {/* What you're working toward, then the session that serves it */}
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />

@@ -708,3 +708,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the two bordered boxes and only enlarge the text
 - Reason: Ani asked for both to be better. The numbers were 24px in a box in a bar, the beat was four 6px dots, and the solid blue Pause competed with Done
 - Implication: `PracticeModule` is a toggle, a 42px readout and a line under it: time filling up, or one segment per beat. Running is the blue tint, a paused clock is grey. 4/4 isn't written (the segments show it); other time signatures and subdivisions are. Any `Stepper` keeps stepping while you hold it. The bar goes to two rows by its own width, so opening the Coach no longer squeezes it
+**Decision: The weekly review shows only in the Coach panel** (2026-12-24)
+- Alternative: keep it on Today for two days before the lesson, as built on 2026-12-22
+- Reason: Ani saw the first automatic one and asked for it off the homepage
+- Implication: Today never shows a review. The Coach panel keeps the latest one, with Apply and Skip, for 7 days
