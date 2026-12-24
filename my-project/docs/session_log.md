@@ -772,3 +772,10 @@
 
 **Next step:**
 - Ani tries it on localhost
+
+## 2026-12-24 — Session cards, second round
+
+- One bar per card, no part labels, Edit and Regenerate as icons, drills as comma-separated text, and the same cards while editing
+
+**Next step:**
+- Ani looks at it on localhost

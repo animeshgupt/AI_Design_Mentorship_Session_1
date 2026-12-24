@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resetAll } from './fakes';
 import { goals, plan } from './helpers';
-import { orderTuneDrills, planCards, splitTitle } from '@/lib/tuneDrills';
+import { itemToAdjust, orderTuneDrills, planCards, splitTitle } from '@/lib/tuneDrills';
 
 beforeEach(() => resetAll());
 
@@ -68,4 +68,10 @@ test('a generated plan for a tune goal has its drills in that order, on one card
   assert.equal(drills.length, 1);
   assert.ok(drills[0].items.length >= 2);
   assert.deepEqual(orderTuneDrills(p.items, planLog), p.items, 'already in order');
+});
+
+test('minutes added to a drills card go to the shortest drill, and come off the longest', () => {
+  const drills = [item('scale', 3), item('major', 3), item('minor', 4)];
+  assert.equal(itemToAdjust(drills, 1), 'scale');
+  assert.equal(itemToAdjust(drills, -1), 'minor');
 });

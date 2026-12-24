@@ -22,7 +22,6 @@ import type { Tune } from '@/lib/tunes';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionBar, { type SessionBarState } from '@/components/SessionBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import TimeBar from '@/components/TimeBar';
 import SessionTimeline, { CARD_ROW, ROW_CARD } from '@/components/SessionTimeline';
 import { type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
@@ -458,20 +457,10 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
     };
   }, [view, tuneFlagged]);
 
-  // Drag-to-reorder on the home screen: move the dragged item to where it was dropped.
-  // Start times, numbers and the time-split bar all derive from order, so they follow automatically,
-  // and the effect above re-saves the cached plan.
-  function reorderItems(activeId: string, overId: string) {
-    setBrief(prev => {
-      if (!prev) return prev;
-      const from = prev.items.findIndex(i => i.notionId === activeId);
-      const to = prev.items.findIndex(i => i.notionId === overId);
-      if (from === -1 || to === -1) return prev;
-      const items = [...prev.items];
-      const [moved] = items.splice(from, 1);
-      items.splice(to, 0, moved);
-      return { ...prev, items, edited: true };
-    });
+  // Drag-to-reorder on the home screen. The cards and their bars follow the order, and the effect
+  // above re-saves the cached plan.
+  function reorderItems(ids: string[]) {
+    setBrief(prev => prev && { ...prev, items: [...prev.items].sort((a, b) => ids.indexOf(a.notionId) - ids.indexOf(b.notionId)), edited: true });
   }
 
   function removeItem(notionId: string) {
@@ -597,10 +586,12 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
           <PlanLoader fresh={!!brief} />
           {!brief && (
             <>
-              <div className="h-3 w-full animate-pulse rounded-full bg-muted" />
               <div className={cn(CARD_ROW, 'overflow-x-hidden')}>
                 {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className={cn(ROW_CARD, 'h-32 animate-pulse rounded-inset bg-muted/60')} />
+                  <div key={i} className={cn(ROW_CARD, 'flex animate-pulse flex-col gap-5')}>
+                    <div className="h-2 rounded-full bg-muted" />
+                    <div className="h-32 rounded-inset bg-muted/60" />
+                  </div>
                 ))}
               </div>
             </>
@@ -661,23 +652,28 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
                   Start over
                 </Button>
               )}
-              {/* On a phone Edit and Regenerate are just their icons, so all fit on one line. A session in
-                  progress keeps its own copy of the plan, so there's nothing to edit then */}
+              {/* A session in progress keeps its own copy of the plan, so there's nothing to edit then */}
               {!savedSession && (
-                <Button size="lg" variant="outline" onClick={() => setEditing(e => !e)} disabled={loading} className="w-12 sm:w-auto">
+                <Button
+                  size="icon-lg"
+                  variant="outline"
+                  aria-label={editing ? 'Done editing' : 'Edit'}
+                  title={editing ? 'Done editing' : 'Edit'}
+                  onClick={() => setEditing(e => !e)}
+                  disabled={loading}
+                >
                   {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
-                  <span className="sr-only sm:not-sr-only">{editing ? 'Done editing' : 'Edit'}</span>
                 </Button>
               )}
               <Button
-                size="lg"
+                size="icon-lg"
                 variant="outline"
+                aria-label={loading ? 'Regenerating…' : 'Regenerate'}
+                title="Regenerate"
                 onClick={() => generateBrief()}
                 disabled={loading}
-                className="w-12 sm:w-auto"
               >
-                <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden />
-                <span className="sr-only sm:not-sr-only">{loading ? 'Regenerating…' : 'Regenerate'}</span>
+                <RefreshCw className={cn(loading && 'animate-spin')} aria-hidden />
               </Button>
               <Button
                 size="lg"
@@ -690,8 +686,6 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
               </Button>
             </div>
           </div>
-
-          <TimeBar items={brief.items} />
 
           {brief.coachPaused && <p className="text-sm text-muted-foreground">{brief.coachPaused}</p>}
           {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}

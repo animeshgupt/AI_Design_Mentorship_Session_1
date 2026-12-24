@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/core';
 import {
   SortableContext,
+  arrayMove,
   horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
@@ -23,10 +24,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { RatingPips } from '@/components/HomeWidgets';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { cn } from '@/lib/utils';
+import TimeBar from '@/components/TimeBar';
 import { MaterialIcons } from '@/components/MaterialsCheck';
 import type { Material } from '@/lib/materials';
-import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
-import { planCards, splitTitle, type PlanCard } from '@/lib/tuneDrills';
+import { PART_LABEL, type SessionPart } from '@/lib/sessionParts';
+import { itemToAdjust, planCards, splitTitle, type PlanCard } from '@/lib/tuneDrills';
 import { shownTitle } from '@/lib/notation';
 
 /** One row of cards: they share the width while they fit, and scroll sideways once they don't.
@@ -169,148 +171,141 @@ function ItemEvidence({ stats }: { stats: PracticeLogEntry }) {
 
 const neverPlayed = (stats?: PracticeLogEntry) => !!stats && !stats.timesPracticed && !stats.lastPracticed && !stats.selfRating;
 
-function NewTag() {
-  return <span className="shrink-0 rounded-control bg-muted px-2 text-sm text-foreground">New</span>;
-}
-
-const CARD = 'relative flex min-w-0 flex-1 flex-col gap-1 rounded-inset bg-muted/40 p-4 ring-1 ring-border';
-
-function CardTitles({ title, tune }: { title: string; tune?: string }) {
-  return (
-    <>
-      <h3 className="line-clamp-2 text-base leading-snug text-foreground" title={title}>{title}</h3>
-      {tune && <p className="truncate text-sm text-muted-foreground">{tune}</p>}
-    </>
-  );
-}
-
-/** What's coming: what to play, for which tune, how long. A tap opens the rest. */
+/**
+ * One card, under its bar: what to play, for which tune, how long. A tap opens the rest. While
+ * editing it's the same card at the same size, with the controls that change the plan.
+ */
 function PlanCardView({
   card,
+  cardCount,
   statsById,
   materials,
+  editing,
+  sortable,
   onOpen,
-}: {
-  card: PlanCard<TimelineBriefItem>;
-  statsById: Record<string, PracticeLogEntry>;
-  materials?: Record<string, Material[]>;
-  onOpen: () => void;
-}) {
-  const { what, tune } = splitTitle(card.items[0].topic);
-  const title = card.drillsFor ? `${card.drillsFor} drills` : what;
-  // Only what's missing: the rest is there when you start
-  const missing = card.items.flatMap(i => materials?.[i.notionId] ?? []).filter(m => !m.ready);
-  return (
-    <li className={cn(CARD, 'transition-colors hover:bg-muted/70')}>
-      <CardTitles title={title} tune={card.drillsFor ? undefined : tune} />
-      {card.drillsFor && (
-        <ul aria-label={title} className="flex flex-col gap-0.5 text-sm text-muted-foreground">
-          {card.items.map(i => (
-            <li key={i.notionId} className="flex items-center gap-2">
-              {/* "E aeolian": a scale's mode says it's a scale, and leaves room for the tag */}
-              <span className="truncate">{splitTitle(i.topic).what.replace(/ scale$/, '')}</span>
-              {neverPlayed(statsById[i.notionId]) && <NewTag />}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-auto flex items-center gap-2 pt-3">
-        <span className="text-sm font-semibold tabular-nums">{card.minutes} min</span>
-        {/* Under the "New" label the tag would say it twice */}
-        {!card.drillsFor && card.part !== 'new' && neverPlayed(statsById[card.items[0].notionId]) && <NewTag />}
-        <MaterialIcons materials={missing} />
-      </div>
-      {/* The whole card opens the details */}
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-label={`Details for ${title}`}
-        onClick={onOpen}
-        className="absolute inset-0 rounded-inset outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-    </li>
-  );
-}
-
-/** While editing: one card per item (a tune's drills too), with everything that changes the plan. */
-function EditCard({
-  item,
-  itemCount,
   onAdjustMinutes,
   onRemove,
-  sortable,
 }: {
-  item: TimelineBriefItem;
-  itemCount: number;
-  onAdjustMinutes: (notionId: string, delta: number) => void;
-  onRemove: (notionId: string) => void;
+  card: PlanCard<TimelineBriefItem>;
+  cardCount: number;
+  statsById: Record<string, PracticeLogEntry>;
+  materials?: Record<string, Material[]>;
+  editing: boolean;
   sortable: boolean;
+  onOpen: () => void;
+  onAdjustMinutes?: (notionId: string, delta: number) => void;
+  onRemove?: (notionId: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id: item.notionId,
+    id: card.id,
     disabled: !sortable,
   });
-  const { what, tune } = splitTitle(item.topic);
-  const name = shownTitle(item.topic);
+  const { what, tune } = splitTitle(card.items[0].topic);
+  const title = card.drillsFor ? `${card.drillsFor} drills` : what;
+  const name = card.drillsFor ? title : shownTitle(card.items[0].topic);
+  // "E aeolian": a scale's mode already says it's a scale
+  const detail = card.drillsFor ? card.items.map(i => splitTitle(i.topic).what.replace(/ scale$/, '')).join(', ') : tune;
+  const unplayed = card.items.filter(i => neverPlayed(statsById[i.notionId])).length;
+  // Only what's missing: the rest is there when you start
+  const missing = card.items.flatMap(i => materials?.[i.notionId] ?? []).filter(m => !m.ready);
+  const change = (delta: 1 | -1) => onAdjustMinutes?.(itemToAdjust(card.items, delta), delta);
 
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(
-        CARD,
-        'group/card',
-        // Extra top room for the grab bar so it doesn't crowd the title
-        sortable && 'pt-6',
-        // Lifted look while dragging, and keep it above its neighbours
-        isDragging && 'z-10 bg-muted shadow-lg ring-primary'
-      )}
+      className={cn(ROW_CARD, 'flex flex-col gap-5', isDragging && 'relative z-10')}
     >
-      {sortable && (
-        // Grab bar centred on the top edge (like a mobile sheet handle) — drag only from here, so the
-        // buttons work normally and touch can still scroll the page. The button is a bigger hit area
-        // than the visible bar; touch-none stops the browser treating the drag as a scroll.
-        <button
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          aria-label={`Reorder ${name} — drag, or press space then use arrow keys`}
-          className={cn(
-            'absolute top-0 left-1/2 flex h-5 w-16 -translate-x-1/2 touch-none items-center justify-center rounded-control focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none pointer-coarse:h-7 pointer-coarse:w-20',
-            isDragging ? 'cursor-grabbing' : 'cursor-grab'
-          )}
-        >
-          <span
+      <TimeBar part={card.part} />
+      <div
+        className={cn(
+          'group/card relative flex flex-1 flex-col gap-1 rounded-inset bg-muted/40 p-4 ring-1 ring-border',
+          !editing && 'transition-colors hover:bg-muted/70',
+          // Lifted look while dragging
+          isDragging && 'bg-muted shadow-lg ring-primary'
+        )}
+      >
+        {sortable && (
+          // Grab bar centred on the top edge (like a mobile sheet handle), inside the card's own padding so
+          // nothing moves. Drag only from here, so the buttons work normally and touch can still scroll the
+          // page. The button is a bigger hit area than the visible bar; touch-none stops the browser treating
+          // the drag as a scroll.
+          <button
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            aria-label={`Reorder ${name} — drag, or press space then use arrow keys`}
             className={cn(
-              'h-1 w-8 rounded-full transition-colors',
-              isDragging ? 'bg-primary' : 'bg-border group-hover/card:bg-muted-foreground/50'
+              'absolute top-0 left-1/2 flex h-5 w-16 -translate-x-1/2 touch-none justify-center rounded-control pt-1.5 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none pointer-coarse:h-7 pointer-coarse:w-20',
+              isDragging ? 'cursor-grabbing' : 'cursor-grab'
             )}
+          >
+            <span
+              className={cn(
+                'h-1 w-8 rounded-full transition-colors',
+                isDragging ? 'bg-primary' : 'bg-border group-hover/card:bg-muted-foreground/50'
+              )}
+            />
+          </button>
+        )}
+        <span className="sr-only">{PART_LABEL[card.part]}</span>
+        <h3 className="line-clamp-2 text-base leading-snug text-foreground" title={title}>{title}</h3>
+        {detail && (
+          <p className="line-clamp-3 text-sm text-muted-foreground" title={detail}>
+            {/* A II–V–I never breaks across lines */}
+            {detail.split(/(II–V–I)/).map((t, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{t}</span> : t))}
+          </p>
+        )}
+        {/* As tall as the stepper in both views (44px buttons on touch), so the card keeps its size */}
+        <div className="mt-auto pt-3">
+          <div className="flex h-9.5 items-center gap-2 pointer-coarse:h-11.5">
+            {editing ? (
+              <>
+                <Stepper
+                  less={`Decrease minutes for ${name}`}
+                  more={`Increase minutes for ${name}`}
+                  lessDisabled={card.minutes <= card.items.length}
+                  onLess={() => change(-1)}
+                  onMore={() => change(1)}
+                >
+                  <span className="min-w-12 text-center text-sm font-semibold whitespace-nowrap tabular-nums" aria-live="polite">
+                    {card.minutes} <span className="font-normal text-muted-foreground">min</span>
+                  </span>
+                </Stepper>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove ${name}`}
+                  disabled={cardCount <= 1}
+                  onClick={() => card.items.forEach(i => onRemove?.(i.notionId))}
+                  className="-mr-3 ml-auto"
+                >
+                  <X />
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="text-sm font-semibold tabular-nums">{card.minutes} min</span>
+                {!!unplayed && (
+                  <span className="shrink-0 rounded-control bg-muted px-2 text-sm text-foreground">
+                    {unplayed === card.items.length ? 'New' : `${unplayed} new`}
+                  </span>
+                )}
+                <MaterialIcons materials={missing} />
+              </>
+            )}
+          </div>
+        </div>
+        {!editing && (
+          // The whole card opens the details
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`Details for ${title}`}
+            onClick={onOpen}
+            className="absolute inset-0 rounded-inset outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </button>
-      )}
-      <CardTitles title={what} tune={tune} />
-      <div className="mt-auto flex items-center justify-between gap-1 pt-3">
-        <Stepper
-          less={`Decrease minutes for ${name}`}
-          more={`Increase minutes for ${name}`}
-          lessDisabled={item.minutes <= 1}
-          onLess={() => onAdjustMinutes(item.notionId, -1)}
-          onMore={() => onAdjustMinutes(item.notionId, 1)}
-        >
-          <span className="min-w-14 text-center text-sm font-semibold whitespace-nowrap tabular-nums" aria-live="polite">
-            {item.minutes} <span className="font-normal text-muted-foreground">min</span>
-          </span>
-        </Stepper>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Remove ${name}`}
-          disabled={itemCount <= 1}
-          onClick={() => onRemove(item.notionId)}
-          className="-mr-2"
-        >
-          <X />
-        </Button>
+        )}
       </div>
     </li>
   );
@@ -366,19 +361,19 @@ export default function SessionTimeline({
   youtube: { url: string; title: string } | null;
   onAdjustMinutes?: (notionId: string, delta: number) => void;
   onRemove?: (notionId: string) => void;
-  /** Called with the dragged item's ID and the ID of the item it was dropped on. Enables drag-to-reorder. */
-  onReorder?: (activeId: string, overId: string) => void;
+  /** Called with every item's ID in the new order (a tune's drills move together). Enables drag-to-reorder. */
+  onReorder?: (ids: string[]) => void;
   /** Library entries (rating, last practiced, times played): in a horizontal card's details. */
   stats?: PracticeLogEntry[];
   /** What each item needs (notation, sheet music, video), by id: a horizontal card shows what's missing. */
   materials?: Record<string, Material[]>;
-  /** Horizontal: show the controls that change the plan, on a card per item. */
+  /** Horizontal: show the controls that change the plan, on the same cards. */
   editing?: boolean;
   /** horizontal: one row of cards that scrolls sideways when they don't fit (the Session tile and sheet). */
   orientation?: 'vertical' | 'horizontal';
 }) {
   const editable = !!(onAdjustMinutes && onRemove);
-  const sortable = !!onReorder && items.length > 1;
+  const cards = planCards(items, stats);
   const statsById = Object.fromEntries(stats.map(e => [e.id, e]));
   const [open, setOpen] = useState<string | null>(null); // the card whose details are showing
 
@@ -395,68 +390,38 @@ export default function SessionTimeline({
   });
 
   function handleDragEnd({ active, over }: DragEndEvent) {
-    if (over && active.id !== over.id) onReorder?.(String(active.id), String(over.id));
+    if (!over || active.id === over.id) return;
+    const at = (id: string | number) => cards.findIndex(c => c.id === id);
+    onReorder?.(arrayMove(cards, at(active.id), at(over.id)).flatMap(c => c.items.map(i => i.notionId)));
   }
 
   if (orientation === 'horizontal') {
     const editCards = editing && editable;
-    const cards: PlanCard<TimelineBriefItem>[] = editCards
-      ? items.map(i => ({ id: i.notionId, part: partOf(i), items: [i], minutes: i.minutes }))
-      : planCards(items, stats);
-    const parts: { part: SessionPart; cards: PlanCard<TimelineBriefItem>[] }[] = [];
-    for (const card of cards) {
-      const last = parts.at(-1);
-      if (last?.part === card.part) last.cards.push(card);
-      else parts.push({ part: card.part, cards: [card] });
-    }
+    const canMove = editCards && !!onReorder && cards.length > 1;
     const openCard = cards.find(c => c.id === open);
-
-    const row = (
-      <div role="group" aria-label="Session items" className={CARD_ROW}>
-        {parts.map(({ part, cards }) => (
-          // As wide as its cards, so every card in the row is the same width
-          <div
-            key={cards[0].id}
-            className="flex min-w-0 flex-col gap-2"
-            style={{ flex: `${cards.length} 0 calc(${cards.length} * 13rem + ${cards.length - 1} * 0.75rem)` }}
-          >
-            {/* Stays in view while its cards scroll by. The dot is the part's colour in the time bar */}
-            <span className="sticky left-0 flex w-fit items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <span className="size-2 rounded-full" style={{ background: partColor(part) }} aria-hidden />
-              {PART_LABEL[part]}
-            </span>
-            <ol aria-label={PART_LABEL[part]} className="flex flex-1 gap-3">
-              {cards.map(card =>
-                editCards ? (
-                  <EditCard
-                    key={card.id}
-                    item={card.items[0]}
-                    itemCount={items.length}
-                    onAdjustMinutes={onAdjustMinutes!}
-                    onRemove={onRemove!}
-                    sortable={sortable}
-                  />
-                ) : (
-                  <PlanCardView key={card.id} card={card} statsById={statsById} materials={materials} onOpen={() => setOpen(card.id)} />
-                )
-              )}
-            </ol>
-          </div>
-        ))}
-      </div>
-    );
-    if (editCards) {
-      return (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[alongTheRow]} onDragEnd={handleDragEnd}>
-          <SortableContext items={items.map(i => i.notionId)} strategy={horizontalListSortingStrategy}>
-            {row}
-          </SortableContext>
-        </DndContext>
-      );
-    }
     return (
       <>
-        {row}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[alongTheRow]} onDragEnd={handleDragEnd}>
+          <SortableContext items={cards.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+            {/* The extra room above is for the bars' glow, which the row would cut off */}
+            <ol aria-label="Session items" className={cn(CARD_ROW, '-mt-2 pt-3')}>
+              {cards.map(card => (
+                <PlanCardView
+                  key={card.id}
+                  card={card}
+                  cardCount={cards.length}
+                  statsById={statsById}
+                  materials={materials}
+                  editing={editCards}
+                  sortable={canMove}
+                  onOpen={() => setOpen(card.id)}
+                  onAdjustMinutes={onAdjustMinutes}
+                  onRemove={onRemove}
+                />
+              ))}
+            </ol>
+          </SortableContext>
+        </DndContext>
         <Dialog open={!!openCard} onOpenChange={o => !o && setOpen(null)}>
           <DialogContent className="bg-popover">{openCard && <CardDetails card={openCard} statsById={statsById} />}</DialogContent>
         </Dialog>

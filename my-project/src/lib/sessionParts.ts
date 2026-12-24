@@ -16,7 +16,7 @@ export const PART_LABEL: Record<SessionPart, string> = {
 
 export const PART_ORDER: SessionPart[] = ['warmup', 'technique', 'new', 'fun'];
 
-/** One colour per part (the theme's chart colours), shared by the time bar and the plan cards. */
+/** One colour per part (the theme's chart colours), shared by the bars over the plan cards and the session player. */
 export const partColor = (part: SessionPart) => `var(--chart-${PART_ORDER.indexOf(part) + 1})`;
 
 type PartItem = { notionId: string; topic: string; isTechnique: boolean; part?: SessionPart };
@@ -28,16 +28,4 @@ export function partOf(item: PartItem): SessionPart {
   if (isRoutineId(item.notionId)) return 'warmup';
   if (item.isTechnique) return 'technique';
   return 'new';
-}
-
-/** Consecutive runs of items in the same part, in session order (for grouped headings). */
-export function groupByPart<T extends PartItem>(items: T[]): { part: SessionPart; items: { item: T; index: number }[] }[] {
-  const groups: { part: SessionPart; items: { item: T; index: number }[] }[] = [];
-  items.forEach((item, index) => {
-    const part = partOf(item);
-    const last = groups.at(-1);
-    if (last && last.part === part) last.items.push({ item, index });
-    else groups.push({ part, items: [{ item, index }] });
-  });
-  return groups;
 }

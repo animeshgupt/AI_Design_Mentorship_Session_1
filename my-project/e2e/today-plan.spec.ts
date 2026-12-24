@@ -147,7 +147,7 @@ test('more items than fit: one row of cards that scrolls sideways and still reor
   await page.goto('/');
   const phone = page.viewportSize()!.width < 640;
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
-  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('group', { name: 'Session items' });
+  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
   const cards = row.getByRole('listitem');
   await expect(cards).toHaveCount(8);
 
@@ -181,7 +181,7 @@ test('dragging a card to the edge scrolls the row to its end, not past it @mobil
   await page.goto('/');
   const phone = page.viewportSize()!.width < 640;
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
-  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('group', { name: 'Session items' });
+  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
   if (phone) await page.waitForTimeout(500); // the sheet slides up
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const grip = row.getByRole('button', { name: /^Reorder Long tones 1/ });
@@ -209,26 +209,24 @@ test("the month's coach is used up: a plain plan, and when the coach is back", a
   await expect(session(page).getByText('3 items')).toBeVisible();
 });
 
-test('the time bar has even gaps and even space around it @mobile', async ({ page, api }) => {
-  const brief = sampleBrief(sampleLog());
-  // Items with nothing missing, so no notice sits between the bar and the cards
-  brief.items = brief.items.map((item, i) => ({ ...item, topic: `Long tones ${i + 1}` }));
-  api.on('GET /api/generate-brief', { body: brief });
+test('each card has its own bar, as wide as the card, with even space around it @mobile', async ({ page, api }) => {
+  tunePlan(api);
   await page.goto('/');
   const phone = page.viewportSize()!.width < 640;
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
   const root = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true });
-  await expect(root.getByRole('list', { name: 'Time by part' })).toBeAttached();
+  const cards = root.getByRole('list', { name: 'Session items' }).getByRole('listitem');
+  await expect(cards).toHaveCount(4);
   await page.waitForTimeout(500); // the phone's sheet slides up
   const box = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!;
-  const seg = (name: string) => box(root.getByTitle(new RegExp(`^${name} · \\d+ min$`)).last());
-  const [a, b, c] = [await seg('Long tones 1'), await seg('Long tones 2'), await seg('Long tones 3')];
-  expect(b.x - (a.x + a.width)).toBeCloseTo(4, 0);
-  expect(c.x - (b.x + b.width)).toBeCloseTo(4, 0);
-  expect(b.width / a.width).toBeCloseTo(2, 1); // 10 minutes against 5
   const start = await box(root.getByRole('button', { name: 'Start session' }));
-  const label = await box(root.getByRole('group', { name: 'Session items' }).getByText('Warm-up'));
-  expect(a.y - (start.y + start.height)).toBeCloseTo(label.y - (a.y + a.height), 0);
+  for (const card of await cards.all()) {
+    const [bar, face] = [await box(card.locator('[data-bar]')), await box(card.getByRole('button', { name: /^Details for/ }))];
+    expect(bar.x).toBeCloseTo(face.x, 0);
+    expect(bar.width).toBeCloseTo(face.width, 0);
+    expect(face.y - (bar.y + bar.height)).toBeCloseTo(20, 0);
+    expect(bar.y - (start.y + start.height)).toBeCloseTo(20, 0);
+  }
 });
 
 /** Autumn Leaves with three drills, as a plan for a tune goal comes back. */
@@ -262,13 +260,13 @@ test("a tune's drills share one card, and a tap on it shows each one @mobile", a
   const phone = page.viewportSize()!.width < 640;
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
   const root = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true });
-  const cards = root.getByRole('group', { name: 'Session items' });
+  const cards = root.getByRole('list', { name: 'Session items' });
   await expect(root.getByText('6 items')).toBeVisible();
   await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Autumn Leaves drills', 'Blues scale', 'Autumn Leaves']);
   await expect(cards.getByText('10 min')).toHaveCount(2); // the three drills together, and the tune
-  await expect(cards.getByRole('list', { name: 'Autumn Leaves drills' }).getByRole('listitem')).toHaveText([/^E aeolian\s*New$/, 'G major II–V–I', 'E minor II–V–I']);
-  // One label per part; ratings and dates wait for a tap
-  await expect(cards.getByText('Technique', { exact: true })).toHaveCount(1);
+  await expect(cards.getByText('E aeolian, G major II–V–I, E minor II–V–I')).toBeVisible();
+  await expect(cards.getByText('1 new')).toBeVisible();
+  // Ratings and dates wait for a tap
   await expect(cards.getByText('Yesterday')).toHaveCount(0);
 
   await cards.getByRole('button', { name: 'Details for Autumn Leaves drills' }).click();
@@ -279,16 +277,41 @@ test("a tune's drills share one card, and a tap on it shows each one @mobile", a
   await details.getByRole('button', { name: 'Close' }).click();
   await expect(details).toHaveCount(0);
 
-  // Editing takes the drills apart, so each has its own minutes
+  // Editing keeps the same cards at the same size; the drills' minutes change, and go, together
+  const sizes = () => cards.getByRole('listitem').evaluateAll(els => els.map(e => [(e as HTMLElement).offsetWidth, (e as HTMLElement).offsetHeight]));
+  const before = await sizes();
   await root.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(cards.getByRole('heading')).toHaveCount(6);
-  await root.getByRole('button', { name: 'Remove G major II–V–I – Autumn Leaves' }).click();
+  await expect(cards.getByRole('button', { name: 'Remove Autumn Leaves drills' })).toBeVisible();
+  expect(await sizes()).toEqual(before);
+  // Nothing sticks out of a card, with a finger's bigger buttons too
+  expect(await cards.getByRole('listitem').evaluateAll(els => els.every(li => [...li.querySelectorAll('button')].every(b => b.getBoundingClientRect().right <= li.getBoundingClientRect().right)))).toBe(true);
+  await cards.getByRole('button', { name: 'Increase minutes for Autumn Leaves drills' }).click();
+  await expect(cards.getByText('11 min')).toBeVisible();
+  await expect(root.getByText(/^29\s*min$/)).toBeVisible();
+  await cards.getByRole('button', { name: 'Remove Blues scale' }).click();
   await root.getByRole('button', { name: 'Done editing' }).click();
-  await expect(cards.getByRole('list', { name: 'Autumn Leaves drills' }).getByRole('listitem')).toHaveCount(2);
+  await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Autumn Leaves drills', 'Autumn Leaves']);
 
   // They're still played one at a time
   await root.getByRole('button', { name: 'Start session' }).click();
   await expect(page.getByText('Item 1 of 5')).toBeVisible();
+});
+
+test("moving or removing a tune's drills takes all of them", async ({ page, api }) => {
+  tunePlan(api);
+  await page.goto('/');
+  const cards = session(page).getByRole('list', { name: 'Session items' });
+  await session(page).getByRole('button', { name: 'Edit', exact: true }).click();
+  await cards.getByRole('button', { name: /^Reorder Autumn Leaves drills/ }).focus();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Space');
+  await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Blues scale', 'Autumn Leaves drills', 'Autumn Leaves']);
+  await cards.getByRole('button', { name: 'Remove Autumn Leaves drills' }).click();
+  await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Blues scale', 'Autumn Leaves']);
+  await expect(session(page).getByText('3 items')).toBeVisible();
 });
 
 test('a session in progress has its own copy of the plan, so Edit waits until you start over', async ({ page }) => {

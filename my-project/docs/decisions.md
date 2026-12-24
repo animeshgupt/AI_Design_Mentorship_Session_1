@@ -748,3 +748,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a card per drill, or one real plan item holding them all
 - Reason: Ani noted not knowing how a II-V-I connects to Autumn Leaves, and that the scale should come first
 - Implication: `tuneDrills.ts` orders them (scale, chords, major then minor progression, guide tones) when the plan is built and groups them only on screen. Items, minutes and the log are unchanged, so nothing stored changes. Reordering a drill away from the others gives it its own card
+
+**Decision: Each session card has its own bar, and Edit keeps the cards as they are** (2026-12-24)
+- Alternative: one bar split by minutes above the row, part labels over the cards, and a card per drill while editing (the version before)
+- Reason: Ani asked for bars that match the cards below them, no labels, and the same cards at the same size in both views
+- Implication: a bar's width no longer shows the minutes (the card says them); its colour still marks the part. A tune's drills are edited as one: minutes go to the shortest and come off the longest, and removing the card removes them all

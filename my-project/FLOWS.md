@@ -85,14 +85,14 @@ kept for the rest of the day, also after a refresh.
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
-| Layout | Goals above the session; Regenerate and Start session side by side, same height (on a phone Regenerate is its icon) | ✓ |
+| Layout | Goals above the session; Regenerate and Start session side by side, same height (Edit and Regenerate are icons) | ✓ |
 | Time bar | One segment per item, as wide as its minutes, with the same gap between all of them and the same space above and below | ✓ |
 | Many items | The cards stay in one row that scrolls sideways when they don't fit; after Edit, dragging a card's top edge or using the arrow keys reorders. The recap's cards do the same | ✓ (recap not tested) |
 | Check: something missing | An item that needs sheet music, a video or a recording and has none is listed above the cards, with a way to add it; Start still works | ✓ |
 | Check: on the card | Only a card that's missing something has an icon for it | ✓ |
-| Cards | Each shows what to play, for which tune and how long, under one label per part; "New" marks what you've never played. A tap opens why it's there, its rating and when you last played it | ✓ |
-| A tune's drills | Side by side in the plan (scale, major II–V–I, minor II–V–I, guide tones) and on one card with their minutes added up; still played and logged one by one | ✓ |
-| Edit | One button brings the minutes, order and remove controls, on a card per item (drills too); Done editing puts them away. Not offered while a session is in progress, which has its own copy of the plan | ✓ |
+| Cards | Each shows what to play, for which tune and how long, under a bar of its own width in the colour of its part; "New" marks what you've never played. A tap opens why it's there, its rating and when you last played it | ✓ |
+| A tune's drills | Side by side in the plan (scale, major II–V–I, minor II–V–I, guide tones) and on one card, listed with commas and their minutes added up; still played and logged one by one | ✓ |
+| Edit | One icon button brings the minutes, order and remove controls, on the same cards at the same size; a tune's drills change, move and go together. Done editing puts them away. Not offered while a session is in progress, which has its own copy of the plan | ✓ |
 | Check: add sheet music | The image is saved on the item, the flag goes, and the session shows it; a failed upload says why | ✓ |
 | Check: Not needed | The flag goes and stays gone after a refresh | ✓ |
 | Loading | A count-in loader with what the coach is doing ("Your coach is reading your recent sessions…") and a placeholder (`aria-busy`); one Opus pass can take 10 to 20 seconds | ✓ |

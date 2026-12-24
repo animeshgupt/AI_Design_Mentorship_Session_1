@@ -73,3 +73,8 @@ export function planCards<T extends PlanItem>(items: T[], log: Entry[]): PlanCar
     return name ? [card(run.part, run.items, name)] : run.items.map(i => card(run.part, [i]));
   });
 }
+
+/** Which of a card's items a minute goes to (the shortest) or comes from (the longest), so drills stay even. */
+export function itemToAdjust(items: { notionId: string; minutes: number }[], delta: 1 | -1): string {
+  return items.reduce((best, i) => ((i.minutes - best.minutes) * delta < 0 ? i : best)).notionId;
+}
