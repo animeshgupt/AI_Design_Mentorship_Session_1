@@ -763,3 +763,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: "Session saved." on the log screen, with a Done button (the version before)
 - Reason: Ani asked for it
 - Implication: `LoggedMessage` floats on Today with the items and minutes logged and any pattern step-up, for 7 seconds (12 with a step-up) or until closed. A save that fails stays on the log screen with Retry
+
+**Decision: A tune step shows one task and one main button** (2026-12-24)
+- Alternative: keep every control on screen (recording, chorus, loop, form, speed, clean count, call and response, scoring)
+- Reason: after a real session Ani didn't know what to do on Autumn Leaves, or which control to press to practice
+- Implication: the step's title is the task and one line says how. Only Play is blue, and it names the bars it plays; on Other keys it's Play roots. Speed and Score me stay out; the rest is under More options. "Got it" is now "Mark step done". The recording picker shows on Listen, which needs two recordings

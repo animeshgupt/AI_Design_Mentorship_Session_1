@@ -803,3 +803,11 @@
 
 **Next step:**
 - Ani tries it on localhost
+
+## 2026-12-24 — One task and one button on every tune
+
+- A tune step now reads as one task ("Play bars 1–8 by ear") with one blue button, Play. Speed and Score me stay beside it; everything else is behind More options
+- Call and response leaves a gap after the last phrase of a loop too
+
+**Next step:**
+- Ani tries it on localhost with the horn

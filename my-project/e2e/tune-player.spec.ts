@@ -52,6 +52,7 @@ async function openTune(page: Page, api: MockApi, sheetMusicUrl = '') {
   await page.getByRole('button', { name: 'Start session' }).click();
   return page.getByRole('region', { name: 'Player', exact: true });
 }
+const moreOptions = (page: Page) => page.getByRole('button', { name: 'More options' }).click();
 const yt = (page: Page) =>
   page.evaluate(() => {
     const { time, state, rate } = (window as unknown as { __yt: { time: number; state: number; rate: number } }).__yt;
@@ -60,15 +61,18 @@ const yt = (page: Page) =>
 
 test('the loop, play, speed and scoring work from one panel', async ({ page, api }) => {
   const controls = await openTune(page, api);
-  await controls.getByRole('button', { name: 'Play loop' }).click();
+  await controls.getByRole('button', { name: 'Play bars 1–8' }).click();
   await expect.poll(() => yt(page)).toEqual({ time: 10, state: 1, rate: 1 });
   await controls.getByRole('button', { name: 'Pause' }).click();
   await expect.poll(async () => (await yt(page)).state).toBe(2);
   await controls.getByRole('button', { name: '0.5×', exact: true }).click();
   await expect.poll(async () => (await yt(page)).rate).toBe(0.5);
 
-  // Another part of the form: the chart and the playhead follow
+  // Another part of the form, from More options: the task, the chart and the playhead follow
+  await expect(controls.getByRole('button', { name: 'B', exact: true })).toHaveCount(0);
+  await moreOptions(page);
   await controls.getByRole('button', { name: 'B', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sing bars 9–' })).toBeVisible();
   const reference = page.getByRole('region', { name: 'Chart', exact: true });
   await expect(reference.getByRole('button', { name: /^9/ })).toBeVisible();
   await expect(reference.getByRole('button', { name: /^1 / })).toHaveCount(0);
@@ -83,8 +87,41 @@ test('the loop, play, speed and scoring work from one panel', async ({ page, api
   await expect(controls.getByRole('button', { name: /^Score me at \d+/ })).toBeVisible();
 });
 
+test('one main button and one task: the other controls wait behind More options @mobile', async ({ page, api }) => {
+  const controls = await openTune(page, api);
+  const step = page.getByRole('region', { name: "Today's step" });
+  await expect(step.getByRole('heading', { name: 'Sing bars 1–8' })).toBeVisible();
+  await expect(step.getByText('The recording stops every 2 bars: sing them back.')).toBeVisible();
+  await expect(controls.getByRole('button', { name: 'Play bars 1–8' })).toBeEnabled();
+  expect(await controls.locator('button:visible, select:visible').allTextContents()).toEqual(['Play bars 1–8', '0.5×', '0.75×', '1×', 'More options']);
+  await moreOptions(page);
+  await expect(controls.getByLabel('Which chorus of the recording')).toBeVisible();
+  await expect(controls.getByRole('button', { name: 'Call & response' })).toHaveAttribute('aria-pressed', 'true');
+  await moreOptions(page);
+  await expect(controls.getByRole('button', { name: 'Call & response' })).toHaveCount(0);
+});
+
+test('call and response leaves room after every phrase, the last one too', async ({ page, api }) => {
+  const controls = await openTune(page, api);
+  await expect(controls.getByRole('status')).toHaveText("Listen first, then it's your turn.");
+  const height = (await controls.boundingBox())!.height;
+  await controls.getByRole('button', { name: 'Play bars 1–8' }).click();
+  await expect(controls.getByRole('status')).toHaveText('Listen…');
+  expect((await controls.boundingBox())!.height).toBe(height); // nothing moves when it starts
+  const playTo = (t: number) => page.evaluate(time => ((window as unknown as { __yt: { time: number } }).__yt.time = time), t);
+  // Two bars are 4 seconds here; the loop is bars 1 to 8, from 10 to 26 seconds
+  for (const [end, then] of [[14, 14], [18, 18], [22, 22], [26, 10]]) {
+    await playTo(end);
+    await expect(controls.getByRole('status')).toHaveText('Your turn: sing those 2 bars back.');
+    expect((await yt(page)).state).toBe(2);
+    await expect(controls.getByRole('status')).toHaveText('Listen…');
+    expect(await yt(page)).toMatchObject({ time: then, state: 1 });
+  }
+});
+
 test('the video can be made larger, and stays that way', async ({ page, api }) => {
   await openTune(page, api);
+  await moreOptions(page);
   const larger = page.getByRole('button', { name: 'Larger video' });
   const width = async () => (await page.getByRole('region', { name: 'Video', exact: true }).boundingBox())!.width;
   const small = await width();
@@ -93,12 +130,13 @@ test('the video can be made larger, and stays that way', async ({ page, api }) =
   await expect(larger).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await page.getByRole('button', { name: /^Resume/ }).click();
+  await moreOptions(page);
   await expect(larger).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the video and its controls are left of the step and chart, and nothing covers them @mobile', async ({ page, api }) => {
   const controls = await openTune(page, api);
-  const play = controls.getByRole('button', { name: 'Play loop' });
+  const play = controls.getByRole('button', { name: 'Play bars 1–8' });
   const chart = (await page.getByRole('region', { name: 'Chart', exact: true }).boundingBox())!;
   const video = (await page.getByRole('region', { name: 'Video', exact: true }).boundingBox())!;
   const box = (await controls.boundingBox())!;
@@ -114,6 +152,7 @@ test('the video and its controls are left of the step and chart, and nothing cov
     expect(chart.y).toBeGreaterThanOrEqual(box.y + box.height);
     await play.scrollIntoViewIfNeeded();
   }
+  await moreOptions(page);
   // The controls line up: one height, and no label spills out of its button
   const odd = await controls.locator('button:visible, select:visible').evaluateAll(els => {
     const outer = els.filter(e => !e.closest('[aria-label="Speed"]'));
@@ -132,7 +171,7 @@ test('the video and its controls are left of the step and chart, and nothing cov
 for (const [name, url] of [['with a sheet', sheetPage], ['written by the app', '']]) {
   test(`switching to Sheet music, ${name}: nothing moves and the recording keeps playing @mobile`, async ({ page, api }) => {
     const controls = await openTune(page, api, url);
-    await controls.getByRole('button', { name: 'Play loop' }).click();
+    await controls.getByRole('button', { name: 'Play bars 1–8' }).click();
     await page.evaluate(() => ((window as unknown as { __yt: { time: number } }).__yt.time = 12));
     const columns = (page.viewportSize()?.width ?? 0) >= 768;
     const boxes = async () => {
