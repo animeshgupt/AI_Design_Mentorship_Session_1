@@ -314,6 +314,22 @@ test("moving or removing a tune's drills takes all of them", async ({ page, api 
   await expect(session(page).getByText('3 items')).toBeVisible();
 });
 
+test('the top line never overlaps while a session is in progress', async ({ page }) => {
+  await page.goto('/');
+  await session(page).getByRole('button', { name: 'Start session' }).click();
+  await practiseTwoMinutes(page);
+  await page.reload();
+  const over = session(page).getByRole('button', { name: 'Start over' });
+  for (const width of [640, 744, 834, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const minutes = (await session(page).getByText(/^20\s*min$/).boundingBox())!;
+    const resume = (await session(page).getByRole('button', { name: /^Resume/ }).boundingBox())!;
+    const tile = (await session(page).boundingBox())!;
+    expect(minutes.x + minutes.width, `at ${width}`).toBeLessThanOrEqual((await over.boundingBox())!.x);
+    expect(resume.x + resume.width, `at ${width}`).toBeLessThanOrEqual(tile.x + tile.width);
+  }
+});
+
 test('a session in progress has its own copy of the plan, so Edit waits until you start over', async ({ page }) => {
   await page.goto('/');
   await session(page).getByRole('button', { name: 'Start session' }).click();

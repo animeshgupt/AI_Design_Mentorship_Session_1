@@ -565,7 +565,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
         {brief.totalMinutes}
         <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
       </p>
-      <p className="truncate text-sm text-muted-foreground">
+      {/* Resume already says "of 8", and its row has no room for this on an upright iPad */}
+      <p className={cn('truncate text-sm text-muted-foreground', savedSession && 'sm:max-lg:hidden')}>
         {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
         {goalToday ? ` · ${goalToday}` : ''}
       </p>
@@ -618,7 +619,9 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
         className="flex-1 sm:flex-none"
       >
         <Play className="fill-current" aria-hidden />
-        {savedSession ? `Resume · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
+        {savedSession ? (
+          <span>Resume<span className="sm:max-md:hidden"> · item {savedSession.at} of {savedSession.of}</span></span>
+        ) : 'Start session'}
       </Button>
     </div>
   );
