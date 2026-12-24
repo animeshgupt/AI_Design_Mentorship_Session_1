@@ -30,9 +30,6 @@ const NOTE_MAX = 200;
 const inputClass =
   'w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30';
 
-/** What was just logged, for the message on Today. `advanced`: items that moved up their pattern ladder. */
-export type LoggedSession = { items: number; minutes: number; advanced: { topic: string; from: string; to: string }[] };
-
 export default function SessionFeedback({
   log,
   actualMinutes,
@@ -48,7 +45,7 @@ export default function SessionFeedback({
   itemMeta?: Record<string, { key?: string; pattern?: string; keys?: string[] }>;
   // Seconds on each key, for the cards that have keys
   keyTimes?: Record<string, KeyTimes>;
-  onLogged?: (logged: LoggedSession) => void;
+  onLogged?: () => void;
 }) {
   // When we know which items were actually practiced (post-session review),
   // only show those — otherwise fall back to the full inventory with checkboxes.
@@ -75,7 +72,6 @@ export default function SessionFeedback({
   const [notionSaved, setNotionSaved] = useState(false);
   const [historySaved, setHistorySaved] = useState(false);
   // Kept for a Retry of the other write
-  const [advanced, setAdvanced] = useState<LoggedSession['advanced']>([]);
 
   function update(id: string, patch: Partial<ItemState>) {
     setItems(prev => ({ ...prev, [id]: { ...prev[id], ...patch } }));
@@ -114,16 +110,10 @@ export default function SessionFeedback({
     ]);
     const notionOk = notionSaved || !!notionRes?.ok;
     const historyOk = historySaved || !!historyRes?.ok;
-    let movedUp = advanced;
-    if (notionRes?.ok) {
-      const json = await notionRes.json().catch(() => ({}));
-      movedUp = Array.isArray(json.advancedPatterns) ? json.advancedPatterns : [];
-      setAdvanced(movedUp);
-    }
     setNotionSaved(notionOk);
     setHistorySaved(historyOk);
     setStatus(notionOk && historyOk ? 'idle' : 'error');
-    if (notionOk && historyOk) onLogged?.({ items: practiced.length, minutes: practiced.reduce((t, p) => t + p.minutesPracticed, 0), advanced: movedUp });
+    if (notionOk && historyOk) onLogged?.();
   }
 
   // A card of several keys with none picked has nothing to log yet

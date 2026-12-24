@@ -31,7 +31,7 @@ import { CoachDecisions, type CoachDecisionView } from '@/components/CoachNotes'
 import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 import type { KeyTimes } from '@/lib/keysPlayed';
-import SessionFeedback, { type LoggedSession } from '@/components/SessionFeedback';
+import SessionFeedback from '@/components/SessionFeedback';
 import LoggedMessage from '@/components/LoggedMessage';
 import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
@@ -221,7 +221,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
   const [actualMinutes, setActualMinutes] = useState<Record<string, number>>({});
   const [changedTempos, setChangedTempos] = useState<Record<string, number>>({});
   const [keyTimes, setKeyTimes] = useState<Record<string, KeyTimes>>({});
-  const [justLogged, setJustLogged] = useState<LoggedSession | null>(null);
+  const [justLogged, setJustLogged] = useState(false);
   const [todayItems, setTodayItems] = useState<TodayItem[] | null>(null);
   const [showGenerator, setShowGenerator] = useState(false);
   const [view, setViewState] = useState<View>('home');
@@ -532,8 +532,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             changedTempos={changedTempos}
             keyTimes={keyTimes}
             itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern, keys: i.assignment?.keys }]))}
-            onLogged={logged => {
-              setJustLogged(logged);
+            onLogged={() => {
+              setJustLogged(true);
               refreshPractice(); // goal progress, ratings and practice items reflect the session
               clearSession();
               setSavedSession(null);
@@ -784,7 +784,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
         <AccountButton person={person} />
       </header>
 
-      <LoggedMessage logged={justLogged} onClose={() => setJustLogged(null)} />
+      <LoggedMessage logged={justLogged} onClose={() => setJustLogged(false)} />
 
       {/* Main area */}
       <div className="w-full min-w-0">
