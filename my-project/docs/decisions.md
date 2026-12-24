@@ -708,32 +708,33 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: keep the two bordered boxes and only enlarge the text
 - Reason: Ani asked for both to be better. The numbers were 24px in a box in a bar, the beat was four 6px dots, and the solid blue Pause competed with Done
 - Implication: `PracticeModule` is a toggle, a 42px readout and a line under it: time filling up, or one segment per beat. Running is the blue tint, a paused clock is grey. 4/4 isn't written (the segments show it); other time signatures and subdivisions are. Any `Stepper` keeps stepping while you hold it. The bar goes to two rows by its own width, so opening the Coach no longer squeezes it
+
 **Decision: Melodies you write out are saved** (2026-12-23)
 - Alternative: keep them only until a refresh (the first version)
 - Reason: Ani said yes to storing them, since fixing the notes takes work
 - Implication: new table `tune_melodies` (`20261227_tune_melodies.sql`), one row per person, recording and chorus, visible only to that person. Notes only, never the audio. Every fix saves at once. A saved melody also shows, and can be fixed, on the live site and iPad, where writing one out isn't available
+
 **Decision: A drill shows only what you need at the stand** (2026-12-24)
 - Alternative: keep the reason, the pattern's name, keys learned, best tempos and Clean / Missed always on screen
 - Reason: Ani asked how to cut the content after a design review. Two headings named one drill, "in E" read as E major, and the blue instruction looked like a link
 - Implication: `DrillHead` holds the title in the key you're on (`drillTitle`), the tune, and one plain line to play. The why and the keys learned are behind its info button; "New best" shows only after a run that beats it; Clean and Missed open from Mark it yourself, or by themselves without a mic. "Eighths" stays, because the staff draws every note as a quarter. Teacher's work uses the same panel. The planner is asked for instructions of 12 words at most
+
 **Decision: Exit session asks in a pop-up** (2026-12-24)
 - Alternative: the amber notice at the top of the page (the version before)
 - Reason: Ani asked for it
-- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (Ani). Buttons say what they act on: "Discard entire session", "Log 2 practiced items". With under 30 seconds practised there is nothing to log, so Exit still leaves at once
+- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (Ani). The buttons are "Log session" and "Discard session" (Ani). Exit always asks, even with nothing to log yet (then Log session is off): at first it left at once with under 30 seconds practised, and Ani took that for a bug
 
 **Decision: The weekly review shows only in the Coach panel** (2026-12-24)
 - Alternative: keep it on Today for two days before the lesson, as built on 2026-12-22
 - Reason: Ani saw the first automatic one and asked for it off the homepage
 - Implication: Today never shows a review. The Coach panel keeps the latest one, with Apply and Skip, for 7 days
-**Decision: Long tones have a built-in tuner** (2026-12-24)
+
 **Decision: Every warm-up has a built-in tuner** (2026-12-24)
 - Alternative: a separate tuner app, as the exercise text assumed
 - Reason: Ani asked for the note's name and a graphic for sharp or flat on the long tones screen, then on all warm-ups
 - Implication: the note is the written one for your horn, A = 440, and within 5 cents is in tune. The mic starts with a tap the first time, then by itself on that device. Nothing is recorded or saved
-- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (Ani). The buttons are "Log session" and "Discard session" (Ani). With under 30 seconds practised there is nothing to log, so Exit still leaves at once
 
 **Decision: Score me shows what the mic hears; you mark a run only when the mic got it wrong** (2026-12-24)
 - Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
 - Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
 - Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above
-- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (Ani). The buttons are "Log session" and "Discard session" (Ani). Exit always asks, even with nothing to log yet (then Log session is off): at first it left at once with under 30 seconds practised, and Ani took that for a bug
