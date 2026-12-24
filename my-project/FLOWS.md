@@ -118,7 +118,8 @@ a capsule with the minutes, items and goal, and a round Start button. Tap the su
 ## 3. Practice session · `e2e/practice-session.spec.ts`
 
 Start session → each item (timer, metronome, notation) → Done → rate items 1–5 if you like
-(optional) → Log session → saved to Notion and the session history → back to Today with the recap.
+(optional) → Log session → saved to Notion and the session history → straight back to Today, with a
+"Session logged" message that goes by itself and the recap.
 
 | State | Expected | Test |
 |---|---|---|

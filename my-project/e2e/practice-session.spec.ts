@@ -32,7 +32,7 @@ test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   await expect(page.getByRole('button', { name: 'Log session' })).toBeEnabled();
   await rateAll(page, TOPICS);
   await page.getByRole('button', { name: 'Log session' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
 
   // Both writes happened, with every item and its rating
   const [notion] = api.callsTo('POST /api/log-session');
@@ -40,9 +40,13 @@ test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   expect(notion.body.items.map((i: { topic: string }) => i.topic)).toEqual(TOPICS);
   expect(history.body.items.every((i: { selfRating: number }) => i.selfRating === 4)).toBe(true);
 
-  // Back on Today, the recap shows what you just did
-  await page.getByRole('button', { name: 'Done' }).click();
+  // Straight back on Today: a message says it's logged, and the recap shows what you just did
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeInViewport();
+  const message = page.getByRole('status').filter({ hasText: 'Session logged' });
+  await expect(message.getByText('3 items, 6 min')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Last session' }).getByText('Long tones')).toBeVisible();
+  await message.getByRole('button', { name: 'Close' }).click();
+  await expect(message).toHaveCount(0);
 });
 
 test('error: when saving fails you can retry, and only the failed part is sent again', async ({ page, api }) => {
@@ -57,7 +61,7 @@ test('error: when saving fails you can retry, and only the failed part is sent a
 
   api.off('POST /api/session-log');
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
   // Notion was written once only: a second write would count the session twice
   expect(api.callsTo('POST /api/log-session')).toHaveLength(1);
   expect(api.callsTo('POST /api/session-log')).toHaveLength(2);
@@ -273,7 +277,7 @@ test("a card holding several keys: the log has the ones you practiced, to correc
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await rateAll(page, [set.topic]);
   await save.click();
-  await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
 
   const [history] = api.callsTo('POST /api/session-log');
   expect(history.body.items.map((i: { id: string; key: string; topic: string }) => [i.id, i.key, i.topic])).toEqual([
@@ -302,7 +306,7 @@ test('a scale in two keys: each key you practiced is in the history, and the ite
   await page.getByRole('button', { name: 'Done — Finish' }).click();
   await expect(page.getByRole('group', { name: /^Keys practiced on/ }).locator('[aria-pressed=true]')).toHaveText(['C', 'E']);
   await page.getByRole('button', { name: 'Log session' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Session saved.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
 
   const [history] = api.callsTo('POST /api/session-log');
   expect(history.body.items.map((i: { id: string; key: string; minutesPracticed: number }) => [i.id, i.key, i.minutesPracticed])).toEqual([

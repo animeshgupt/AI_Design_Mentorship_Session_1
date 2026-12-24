@@ -1,7 +1,7 @@
 'use client';
 
 import { keysPracticed, playsPerKey, untimed, type KeyTimes } from '@/lib/keysPlayed';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,6 +30,9 @@ const NOTE_MAX = 200;
 const inputClass =
   'w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30';
 
+/** What was just logged, for the message on Today. `advanced`: items that moved up their pattern ladder. */
+export type LoggedSession = { items: number; minutes: number; advanced: { topic: string; from: string; to: string }[] };
+
 export default function SessionFeedback({
   log,
   actualMinutes,
@@ -45,7 +48,7 @@ export default function SessionFeedback({
   itemMeta?: Record<string, { key?: string; pattern?: string; keys?: string[] }>;
   // Seconds on each key, for the cards that have keys
   keyTimes?: Record<string, KeyTimes>;
-  onLogged?: () => void;
+  onLogged?: (logged: LoggedSession) => void;
 }) {
   // When we know which items were actually practiced (post-session review),
   // only show those — otherwise fall back to the full inventory with checkboxes.
@@ -66,20 +69,13 @@ export default function SessionFeedback({
       })
     )
   );
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'error'>('idle');
   // The two writes are tracked separately, so Retry redoes only the one that failed — redoing the
   // Notion write would count the session twice.
   const [notionSaved, setNotionSaved] = useState(false);
   const [historySaved, setHistorySaved] = useState(false);
-  // Items that moved up their pattern ladder with this session
-  const [advanced, setAdvanced] = useState<{ topic: string; from: string; to: string }[]>([]);
-
-  useEffect(() => {
-    if (status !== 'done' || !onLogged) return;
-    // Long enough to read (longer with a pattern step-up); "Done" closes it sooner
-    const timer = setTimeout(onLogged, advanced.length ? 10000 : 6000);
-    return () => clearTimeout(timer);
-  }, [status, onLogged, advanced.length]);
+  // Kept for a Retry of the other write
+  const [advanced, setAdvanced] = useState<LoggedSession['advanced']>([]);
 
   function update(id: string, patch: Partial<ItemState>) {
     setItems(prev => ({ ...prev, [id]: { ...prev[id], ...patch } }));
@@ -118,33 +114,16 @@ export default function SessionFeedback({
     ]);
     const notionOk = notionSaved || !!notionRes?.ok;
     const historyOk = historySaved || !!historyRes?.ok;
+    let movedUp = advanced;
     if (notionRes?.ok) {
       const json = await notionRes.json().catch(() => ({}));
-      setAdvanced(Array.isArray(json.advancedPatterns) ? json.advancedPatterns : []);
+      movedUp = Array.isArray(json.advancedPatterns) ? json.advancedPatterns : [];
+      setAdvanced(movedUp);
     }
     setNotionSaved(notionOk);
     setHistorySaved(historyOk);
-    setStatus(notionOk && historyOk ? 'done' : 'error');
-  }
-
-  if (status === 'done') {
-    return (
-      <div className="rounded-inset border border-border bg-muted p-3 text-sm text-foreground">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p role="status">Session saved.</p>
-          {onLogged && (
-            <Button size="sm" variant="outline" onClick={onLogged}>
-              Done
-            </Button>
-          )}
-        </div>
-        {advanced.map(a => (
-          <p key={a.topic} className="mt-1 text-muted-foreground">
-            Next time: {shownTitle(a.topic)} moves to {a.to}
-          </p>
-        ))}
-      </div>
-    );
+    setStatus(notionOk && historyOk ? 'idle' : 'error');
+    if (notionOk && historyOk) onLogged?.({ items: practiced.length, minutes: practiced.reduce((t, p) => t + p.minutesPracticed, 0), advanced: movedUp });
   }
 
   // A card of several keys with none picked has nothing to log yet

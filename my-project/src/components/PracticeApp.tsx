@@ -31,7 +31,8 @@ import { CoachDecisions, type CoachDecisionView } from '@/components/CoachNotes'
 import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
 import type { KeyTimes } from '@/lib/keysPlayed';
-import SessionFeedback from '@/components/SessionFeedback';
+import SessionFeedback, { type LoggedSession } from '@/components/SessionFeedback';
+import LoggedMessage from '@/components/LoggedMessage';
 import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
 import {
@@ -220,6 +221,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
   const [actualMinutes, setActualMinutes] = useState<Record<string, number>>({});
   const [changedTempos, setChangedTempos] = useState<Record<string, number>>({});
   const [keyTimes, setKeyTimes] = useState<Record<string, KeyTimes>>({});
+  const [justLogged, setJustLogged] = useState<LoggedSession | null>(null);
   const [todayItems, setTodayItems] = useState<TodayItem[] | null>(null);
   const [showGenerator, setShowGenerator] = useState(false);
   const [view, setViewState] = useState<View>('home');
@@ -530,7 +532,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             changedTempos={changedTempos}
             keyTimes={keyTimes}
             itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern, keys: i.assignment?.keys }]))}
-            onLogged={() => {
+            onLogged={logged => {
+              setJustLogged(logged);
               refreshPractice(); // goal progress, ratings and practice items reflect the session
               clearSession();
               setSavedSession(null);
@@ -541,6 +544,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
               setKeyTimes({});
               setShowGenerator(false);
               setMode('plan');
+              if (view !== 'home') setView('home');
+              window.scrollTo({ top: 0 });
             }}
           />
         </CardContent>
@@ -778,6 +783,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
         <CoachToggle />
         <AccountButton person={person} />
       </header>
+
+      <LoggedMessage logged={justLogged} onClose={() => setJustLogged(null)} />
 
       {/* Main area */}
       <div className="w-full min-w-0">
