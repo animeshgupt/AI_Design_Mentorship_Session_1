@@ -94,7 +94,9 @@ export async function fetchSessionLog(
     .select('*')
     .gte('practiced_at', sinceStr)
     .order('practiced_at', { ascending: false })
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    // A session is saved in one go, so its rows share created_at: the id says which came last
+    .order('id', { ascending: false });
 
   if (error) {
     if (isMissingTableError(error)) return { configured: false, rows: [] };
