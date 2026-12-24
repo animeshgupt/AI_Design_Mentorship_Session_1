@@ -114,6 +114,22 @@ test('leaving mid-session: Discard goes back to Today without logging', async ({
   expect(api.callsTo('POST /api/log-session')).toHaveLength(0);
 });
 
+test('leaving right after starting asks too, with nothing to log yet @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await page.getByRole('button', { name: 'Exit session' }).click();
+  const popup = page.getByRole('dialog', { name: 'Exit this session?' });
+  await expect(popup.getByText('Nothing to log yet: no item has 30 seconds of practice.')).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Log session' })).toBeDisabled();
+  await popup.getByRole('button', { name: 'Close' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.getByText('Item 1 of 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Exit session' }).click();
+  await popup.getByRole('button', { name: 'Discard session' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.getByText('Item 1 of 3')).toHaveCount(0);
+});
+
 test('Done with an empty clock: the question takes the place of the bottom bar @mobile', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
