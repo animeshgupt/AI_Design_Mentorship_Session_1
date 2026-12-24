@@ -102,6 +102,46 @@ test('Done with an empty clock: the question takes the place of the bottom bar @
   await expect(bar.getByRole('button', { name: 'Done — Next' })).toBeVisible();
 });
 
+test('the practice bar: fits the screen, holds a tempo, and shows the beat and a paused clock @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const bar = page.getByRole('region', { name: 'Practice controls' });
+  const right = async () => (await bar.boundingBox())!.x + (await bar.boundingBox())!.width;
+  for (const name of ['Pause timer', 'Start metronome', 'Increase tempo', 'Previous', 'Done — Next item']) {
+    const b = (await bar.getByRole('button', { name }).boundingBox())!;
+    expect(b.x + b.width, name).toBeLessThanOrEqual(await right());
+  }
+  // One tap is one step; holding keeps going, and letting go stops without an extra step
+  const more = bar.getByRole('button', { name: 'Increase tempo' });
+  await more.click();
+  await expect(bar.getByText('104 BPM')).toBeVisible();
+  await more.click({ delay: 900 });
+  const held = await bar.getByText(/^\d+ BPM$/).textContent();
+  expect(parseInt(held!)).toBeGreaterThan(108);
+  await page.waitForTimeout(300);
+  await expect(bar.getByText(held!, { exact: true })).toBeVisible();
+  // Holding minus stops at the slowest tempo
+  await bar.getByRole('button', { name: 'Decrease tempo' }).click({ delay: 4500 });
+  await expect(bar.getByText('40 BPM')).toBeVisible();
+  await more.click();
+  await expect(bar.getByText('44 BPM')).toBeVisible();
+
+  await bar.getByRole('button', { name: 'Start metronome' }).click();
+  await expect(bar.locator('[data-beat=on]')).toHaveCount(1);
+  await bar.getByRole('button', { name: 'Stop metronome' }).click();
+  await expect(bar.locator('[data-beat=on]')).toHaveCount(0);
+
+  await bar.getByRole('button', { name: 'Pause timer' }).click();
+  await expect(bar.getByRole('button', { name: 'Start timer' })).toHaveAttribute('aria-pressed', 'false');
+  // With the Coach open the bar is narrower: nothing runs under the panel
+  if (page.viewportSize()!.width < 1024) return;
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  await expect.poll(async () => {
+    const done = (await bar.getByRole('button', { name: 'Done — Next item' }).boundingBox())!;
+    return done.x + done.width <= (await right());
+  }).toBe(true);
+});
+
 test('the coach opens from the top of the session, beside Exit session @mobile', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();

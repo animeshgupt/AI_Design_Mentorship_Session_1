@@ -735,15 +735,15 @@ export default function SessionPlayer({
       </div>
 
       {/* Practice bar — fixed to the bottom so the timer, metronome and Previous / Done are always in reach.
-          Left: the two tools, each with its own play toggle. Right: navigation. Every piece is the same
-          height (PRACTICE_BAR_HEIGHT). */}
+          Left: the two tools, each with its own play toggle. Right: navigation, on its own row when the
+          bar itself is narrow (upright iPad, or the Coach panel open), not just the screen. */}
       <div
         ref={barRef}
         role="region"
         aria-label="Practice controls"
-        className="fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
+        className="@container fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
       >
-        <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-3 sm:gap-x-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6">
           {shortDone ? (
             // Done with almost nothing on the clock: the question takes the bar's place until it's
             // answered. Keep practicing sits where Done was, so a double tap can't skip anything.
@@ -780,26 +780,28 @@ export default function SessionPlayer({
                 onToggle={toggleClock}
                 startLabel="Start timer"
                 stopLabel="Pause timer"
-                className="flex-auto sm:min-w-40 sm:flex-none"
-                footer={
-                  // Progress along the bottom edge — fills toward this item's target time
+                track={
+                  // Fills toward this item's target time
                   <div
-                    className="absolute inset-x-0 bottom-0 h-1 bg-muted"
+                    className="h-1.5 overflow-hidden rounded-full bg-foreground/15"
                     role="progressbar"
                     aria-label="Time on this item"
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(progress)}
                   >
-                    <div
-                      className={cn('h-full transition-[width]', overtime ? 'bg-primary' : 'bg-primary/70')}
-                      style={{ width: `${progress}%` }}
-                    />
+                    <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
                   </div>
                 }
-                    >
-                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
-                  <span className={cn('text-xl leading-tight sm:text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
+              >
+                <div className="flex flex-col sm:min-w-52 sm:flex-row sm:items-baseline sm:gap-2">
+                  {/* Paused is grey, so a stopped clock shows from the stand */}
+                  <span
+                    className={cn(
+                      'text-2xl leading-none font-semibold tabular-nums transition-colors sm:text-4xl sm:leading-none',
+                      !running ? 'text-muted-foreground' : overtime ? 'text-primary' : 'text-foreground'
+                    )}
+                  >
                     {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
                     {minutes}
                     <span className="normal-nums">:</span>
@@ -811,12 +813,14 @@ export default function SessionPlayer({
                 </div>
               </PracticeModule>
 
+              <div className="h-12 w-px bg-border max-sm:hidden" aria-hidden />
+
               {/* Keyed per item so it resets to that item's Notion settings (or this session's changed tempo) */}
               <Metronome
                 key={current.notionId}
                 // Steps back (still usable) while a recording is the timekeeper
                 className={cn(
-                  'flex-auto sm:min-w-56 sm:flex-none',
+                  'max-sm:min-[360px]:ml-auto',
                   (activeTab === 'tune' || sheetInTune) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
                 )}
                 initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
@@ -831,7 +835,7 @@ export default function SessionPlayer({
 
               {/* Navigation — Done is the one primary action. "Previous" (not "Back") so it can't be
                   mistaken for leaving the session. */}
-              <div className="flex w-full gap-2 lg:ml-auto lg:w-auto">
+              <div className="flex w-full gap-2 @min-[57rem]:ml-auto @min-[57rem]:w-auto">
                 <Button
                   variant="outline"
                   onClick={goBack}
@@ -839,9 +843,10 @@ export default function SessionPlayer({
                   size="lg"
                 >
                   <ArrowLeft />
-                  Previous
+                  {/* Just the arrow on a phone, where both words don't fit */}
+                  <span className="max-sm:sr-only">Previous</span>
                 </Button>
-                <Button onClick={() => markDone()} size="lg" className="flex-1 lg:flex-none">
+                <Button onClick={() => markDone()} size="lg" className="flex-1 @min-[57rem]:flex-none">
                   <Check />
                   {isLast ? 'Done — Finish' : 'Done — Next item'}
                 </Button>

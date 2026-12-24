@@ -703,3 +703,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: fix the odd ones screen by screen
 - Reason: Ani asked for a consistent treatment. Second actions were grey in some places and outlined in others, and grey also meant "on". A picked key was black, blue, tinted or grey depending on the screen, and heights ran from 26 to 56 px
 - Implication: four looks (blue, outlined, quiet, red) in three heights, one blue tint for "on", a green check for "done". The grey `secondary` look and the `xs` size are gone. This replaces "a mode that is on is grey" and the solid blue for a learned part in the tune player. The rules are in `button.tsx`; `Segmented` and `Stepper` replace the hand-made copies
+
+**Decision: The timer and metronome are one pair, without boxes** (2026-12-24)
+- Alternative: keep the two bordered boxes and only enlarge the text
+- Reason: Ani asked for both to be better. The numbers were 24px in a box in a bar, the beat was four 6px dots, and the solid blue Pause competed with Done
+- Implication: `PracticeModule` is a toggle, a 42px readout and a line under it: time filling up, or one segment per beat. Running is the blue tint, a paused clock is grey. 4/4 isn't written (the segments show it); other time signatures and subdivisions are. Any `Stepper` keeps stepping while you hold it. The bar goes to two rows by its own width, so opening the Coach no longer squeezes it

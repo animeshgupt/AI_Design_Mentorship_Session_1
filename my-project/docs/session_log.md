@@ -714,3 +714,11 @@
 
 **Next step:**
 - Ani tries it on localhost
+
+## 2026-12-24 — Timer and metronome
+
+- Bigger time and tempo, a line that fills with time or steps with the beat, no boxes, hold plus or minus to keep going
+- On a phone, Previous is just the arrow, so Done no longer runs off the edge
+
+**Next step:**
+- Ani tries it on localhost
