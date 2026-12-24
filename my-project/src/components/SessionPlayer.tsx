@@ -641,7 +641,7 @@ export default function SessionPlayer({
       {/* Closing it any way (Escape, a tap outside, the X) keeps practicing: nothing is lost by accident */}
       <Dialog open={showExitConfirm} onOpenChange={open => !open && keepPracticing()}>
         {/* Focus starts on Log, so a second Enter can't discard the session */}
-        <DialogContent initialFocus={logButton}>
+        <DialogContent className="sm:max-w-md" initialFocus={logButton}>
           <DialogHeader>
             <DialogTitle>Exit this session?</DialogTitle>
             <DialogDescription>
@@ -651,10 +651,10 @@ export default function SessionPlayer({
           </DialogHeader>
           <DialogFooter>
             <Button variant="destructive" onClick={discard}>
-              Discard entire session
+              Discard session
             </Button>
             <Button ref={logButton} onClick={logSoFar}>
-              Log {doneSoFar} practiced {doneSoFar === 1 ? 'item' : 'items'}
+              Log session
             </Button>
           </DialogFooter>
         </DialogContent>
