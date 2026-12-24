@@ -703,3 +703,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: fix the odd ones screen by screen
 - Reason: Ani asked for a consistent treatment. Second actions were grey in some places and outlined in others, and grey also meant "on". A picked key was black, blue, tinted or grey depending on the screen, and heights ran from 26 to 56 px
 - Implication: four looks (blue, outlined, quiet, red) in three heights, one blue tint for "on", a green check for "done". The grey `secondary` look and the `xs` size are gone. This replaces "a mode that is on is grey" and the solid blue for a learned part in the tune player. The rules are in `button.tsx`; `Segmented` and `Stepper` replace the hand-made copies
+
+**Decision: Exit session asks in a pop-up** (2026-12-24)
+- Alternative: the amber notice at the top of the page (the version before)
+- Reason: Ani asked for it
+- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing. With under 30 seconds practised there is nothing to log, so Exit still leaves at once
