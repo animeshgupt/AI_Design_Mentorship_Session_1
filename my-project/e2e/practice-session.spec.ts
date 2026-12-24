@@ -157,6 +157,19 @@ test('Done with an empty clock: the question takes the place of the bottom bar @
   await expect(bar.getByRole('button', { name: 'Done — Next' })).toBeVisible();
 });
 
+test('with the Coach open on a sideways tablet, Done stays clear of the panel', async ({ page }) => {
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  const coach = page.getByRole('complementary', { name: 'Music Coach' });
+  await expect(coach).toBeInViewport({ ratio: 1 }); // done sliding in
+  const edge = (await coach.boundingBox())!.x;
+  const done = page.getByRole('button', { name: 'Done — Next item' });
+  await expect.poll(async () => { const b = (await done.boundingBox())!; return b.x + b.width; }).toBeLessThanOrEqual(edge);
+  await done.click({ trial: true });
+});
+
 test('the practice bar: fits the screen, holds a tempo, and shows the beat and a paused clock @mobile', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();

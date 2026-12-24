@@ -210,7 +210,7 @@ its date only when it is due within a week or behind.
 | Width | A single goal stays at most 320px wide, on any screen | ✓ |
 | Add | + opens the goal picker; with three active goals there is no + | ✓ |
 | Empty | One "Add a goal" button | ✓ |
-| Done | Finished goals open from Done | ✓ |
+| Done | Finished goals open from Done; All goals shows every name in full, on a phone too | ✓ |
 
 Dragging a chip to reorder is **not yet tested end to end** (the rules are in `tests/goals.test.ts`).
 

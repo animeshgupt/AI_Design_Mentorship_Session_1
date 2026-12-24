@@ -825,5 +825,10 @@
 
 - The bar you're playing is large, with the next one under it; after the run you see the bars you missed
 
+## 2026-12-24 — Goal names in full on a phone
+
+- All goals: each name has room and wraps instead of being cut to "…"; a finished goal's buttons sit under it
+- The Coach panel no longer covers Done on a sideways tablet (the new practice bar fixed it); a test now guards that
+
 **Next step:**
 - Ani looks at it on localhost
