@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Segment, Segmented } from '@/components/ui/segmented';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, Disc3, GraduationCap, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
+import { BookOpen, Check, Disc3, GraduationCap, House, Library, ListChecks, Music, Pencil, Play, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import FoundationsView from '@/components/FoundationsView';
@@ -22,7 +22,6 @@ import type { Tune } from '@/lib/tunes';
 import { isRoutineId, routineLogEntry } from '@/lib/routine';
 import SessionBar, { type SessionBarState } from '@/components/SessionBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import TimeBar from '@/components/TimeBar';
 import SessionTimeline, { CARD_ROW, ROW_CARD } from '@/components/SessionTimeline';
 import { type SessionPart } from '@/lib/sessionParts';
 import { onGoalsChange } from '@/lib/planRules';
@@ -30,7 +29,9 @@ import PlanLoader from '@/components/PlanLoader';
 import { CoachDecisions, type CoachDecisionView } from '@/components/CoachNotes';
 import { coachQuery, skipToday } from '@/lib/coachSetting';
 import type { PatternCoachPlan } from '@/lib/patternCoach';
+import type { KeyTimes } from '@/lib/keysPlayed';
 import SessionFeedback from '@/components/SessionFeedback';
+import LoggedMessage from '@/components/LoggedMessage';
 import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
 import {
@@ -218,6 +219,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
   const [mode, setMode] = useState<Mode>('plan');
   const [actualMinutes, setActualMinutes] = useState<Record<string, number>>({});
   const [changedTempos, setChangedTempos] = useState<Record<string, number>>({});
+  const [keyTimes, setKeyTimes] = useState<Record<string, KeyTimes>>({});
+  const [justLogged, setJustLogged] = useState(false);
   const [todayItems, setTodayItems] = useState<TodayItem[] | null>(null);
   const [showGenerator, setShowGenerator] = useState(false);
   const [view, setViewState] = useState<View>('home');
@@ -230,6 +233,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
   const [savedSession, setSavedSession] = useState<{ at: number; of: number } | null>(null);
   // Phone: the session is a bar at the bottom; this is its sheet with the details
   const [sessionOpen, setSessionOpen] = useState(false);
+  // Changing the plan (minutes, order, removals); off, the cards only show what's coming
+  const [editing, setEditing] = useState(false);
   // The page's large title; when it scrolls under the top bar, the bar shows it small
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const [condensed, setCondensed] = useState(false);
@@ -334,6 +339,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             setBrief(cached);
             setActualMinutes(session.actuals);
             setChangedTempos(session.changedTempos);
+            setKeyTimes(session.keyTimes ?? {});
             setMode('review');
             setAutoState('done');
             return;
@@ -380,6 +386,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
     setError('');
     setGoalsChanged(false);
     setPendingGoal(null);
+    setEditing(false);
     setMode('plan');
     try {
       const query = [goalId ? `goal=${encodeURIComponent(goalId)}` : '', coachQuery()].filter(Boolean).join('&');
@@ -455,20 +462,10 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
     };
   }, [view, tuneFlagged]);
 
-  // Drag-to-reorder on the home screen: move the dragged item to where it was dropped.
-  // Start times, numbers and the time-split bar all derive from order, so they follow automatically,
-  // and the effect above re-saves the cached plan.
-  function reorderItems(activeId: string, overId: string) {
-    setBrief(prev => {
-      if (!prev) return prev;
-      const from = prev.items.findIndex(i => i.notionId === activeId);
-      const to = prev.items.findIndex(i => i.notionId === overId);
-      if (from === -1 || to === -1) return prev;
-      const items = [...prev.items];
-      const [moved] = items.splice(from, 1);
-      items.splice(to, 0, moved);
-      return { ...prev, items, edited: true };
-    });
+  // Drag-to-reorder on the home screen. The cards and their bars follow the order, and the effect
+  // above re-saves the cached plan.
+  function reorderItems(ids: string[]) {
+    setBrief(prev => prev && { ...prev, items: [...prev.items].sort((a, b) => ids.indexOf(a.notionId) - ids.indexOf(b.notionId)), edited: true });
   }
 
   function removeItem(notionId: string) {
@@ -495,9 +492,10 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
         log={brief.log}
         weakestTopic={brief.weakestTopic}
         youtube={brief.youtube}
-        onComplete={(actuals, tempos) => {
+        onComplete={(actuals, tempos, keys) => {
           setActualMinutes(actuals);
           setChangedTempos(tempos);
+          setKeyTimes(keys);
           setMode('review');
         }}
         onExit={() => {
@@ -524,8 +522,10 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             ]}
             actualMinutes={actualMinutes}
             changedTempos={changedTempos}
+            keyTimes={keyTimes}
             itemMeta={Object.fromEntries(brief.items.map(i => [i.notionId, { key: i.key, pattern: i.pattern, keys: i.assignment?.keys }]))}
             onLogged={() => {
+              setJustLogged(true);
               refreshPractice(); // goal progress, ratings and practice items reflect the session
               clearSession();
               setSavedSession(null);
@@ -533,8 +533,11 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
               setBrief(null);
               setActualMinutes({});
               setChangedTempos({});
+              setKeyTimes({});
               setShowGenerator(false);
               setMode('plan');
+              if (view !== 'home') setView('home');
+              window.scrollTo({ top: 0 });
             }}
           />
         </CardContent>
@@ -560,10 +563,72 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
 
   function startSession() {
     setSessionOpen(false);
+    setEditing(false);
     setMode('playing');
   }
 
   const loggedToday = !!todayItems?.length && !showGenerator && !brief;
+
+  // The plan's minutes and its actions: beside the tile's label on iPad and laptop, on top of the phone's sheet
+  const planSummary = brief && !loggedToday && (
+    <p className="shrink-0 text-2xl leading-none font-semibold tabular-nums">
+      {brief.totalMinutes}
+      <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
+    </p>
+  );
+  // Same height, Start the only filled one
+  const planActions = brief && !loggedToday && (
+    <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
+      {savedSession && (
+        <Button
+          size="lg"
+          variant="ghost"
+          disabled={loading}
+          className="order-last w-full sm:order-none sm:w-auto"
+          onClick={() => {
+            clearSession();
+            setSavedSession(null);
+          }}
+        >
+          Start over
+        </Button>
+      )}
+      {/* A session in progress keeps its own copy of the plan, so there's nothing to edit then */}
+      {!savedSession && (
+        <Button
+          size="icon-lg"
+          variant="outline"
+          aria-label={editing ? 'Done editing' : 'Edit'}
+          title={editing ? 'Done editing' : 'Edit'}
+          onClick={() => setEditing(e => !e)}
+          disabled={loading}
+        >
+          {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
+        </Button>
+      )}
+      <Button
+        size="icon-lg"
+        variant="outline"
+        aria-label={loading ? 'Regenerating…' : 'Regenerate'}
+        title="Regenerate"
+        onClick={() => generateBrief()}
+        disabled={loading}
+      >
+        <RefreshCw className={cn(loading && 'animate-spin')} aria-hidden />
+      </Button>
+      <Button
+        size="lg"
+        onClick={startSession}
+        disabled={loading}
+        className="flex-1 sm:flex-none"
+      >
+        <Play className="fill-current" aria-hidden />
+        {savedSession ? (
+          <span>Resume<span className="sm:max-md:hidden"> · item {savedSession.at} of {savedSession.of}</span></span>
+        ) : 'Start session'}
+      </Button>
+    </div>
+  );
 
   // The session's whole content: the tile on iPad and laptop, the sheet behind the bar on a phone
   const sessionBody = loggedToday ? (
@@ -593,10 +658,12 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
           <PlanLoader fresh={!!brief} />
           {!brief && (
             <>
-              <div className="h-3 w-full animate-pulse rounded-full bg-muted" />
               <div className={cn(CARD_ROW, 'overflow-x-hidden')}>
                 {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className={cn(ROW_CARD, 'h-32 animate-pulse rounded-inset bg-muted/60')} />
+                  <div key={i} className={cn(ROW_CARD, 'flex animate-pulse flex-col gap-5')}>
+                    <div className="h-2 rounded-full bg-muted" />
+                    <div className="h-32 rounded-inset bg-muted/60" />
+                  </div>
                 ))}
               </div>
             </>
@@ -630,58 +697,6 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
       )}
       {brief && (
         <>
-          {/* Summary, then the plan's actions side by side: same height, Start the only filled one */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-1">
-              <p className="text-4xl font-semibold tabular-nums leading-none">
-                {brief.totalMinutes}
-                <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
-                {goalToday ? ` · ${goalToday}` : ''}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-              {savedSession && (
-                <Button
-                  size="lg"
-                  variant="ghost"
-                  disabled={loading}
-                  className="order-last w-full sm:order-none sm:w-auto"
-                  onClick={() => {
-                    clearSession();
-                    setSavedSession(null);
-                  }}
-                >
-                  Start over
-                </Button>
-              )}
-              {/* On a phone Regenerate is just its icon, so both fit on one line */}
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={() => generateBrief()}
-                disabled={loading}
-                className="w-12 sm:w-auto"
-              >
-                <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden />
-                <span className="sr-only sm:not-sr-only">{loading ? 'Regenerating…' : 'Regenerate'}</span>
-              </Button>
-              <Button
-                size="lg"
-                onClick={startSession}
-                disabled={loading}
-                className="flex-1 sm:flex-none"
-              >
-                <Play className="fill-current" aria-hidden />
-                {savedSession ? `Resume · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
-              </Button>
-            </div>
-          </div>
-
-          <TimeBar items={brief.items} />
-
           {brief.coachPaused && <p className="text-sm text-muted-foreground">{brief.coachPaused}</p>}
           {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}
 
@@ -715,6 +730,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             onReorder={reorderItems}
             stats={brief.log}
             materials={check?.byItem}
+            editing={editing && !savedSession}
           />
         </>
       )}
@@ -773,6 +789,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
         <AccountButton person={person} />
       </header>
 
+      <LoggedMessage logged={justLogged} onClose={() => setJustLogged(false)} />
+
       {/* Main area */}
       <div className="w-full min-w-0">
         {view === 'home' && (
@@ -786,7 +804,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
 
             {/* The session — full-width hero tile, content laid out left-to-right. A phone gets SessionBar instead */}
-            <Widget icon={<Music />} label="Session" className="max-sm:hidden md:col-span-2 xl:col-span-4">
+            <Widget icon={<Music />} label="Session" summary={planSummary} action={planActions} className="max-sm:hidden md:col-span-2 xl:col-span-4">
               {sessionBody}
             </Widget>
 
@@ -877,6 +895,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             <DialogHeader>
               <DialogTitle>Session</DialogTitle>
             </DialogHeader>
+            {planSummary}
+            {planActions}
             {sessionBody}
           </DialogContent>
         </Dialog>

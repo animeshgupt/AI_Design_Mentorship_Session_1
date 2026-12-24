@@ -41,6 +41,24 @@ test('finished goals open from Done', async ({ page, api }) => {
   await expect(page.getByRole('dialog', { name: 'All goals' }).getByText('Blues heads')).toBeVisible();
 });
 
+test('All goals shows every name in full @mobile', async ({ page, api }) => {
+  const names = ['All the Things You Are', 'Blues heads', 'Major scales in all 12 keys, straight and in thirds'];
+  api.goals = [
+    sampleGoal(),
+    sampleGoal({ id: 'goal-2', label: names[0], status: 'next', targetDate: '2027-01-20' }),
+    sampleGoal({ id: 'goal-3', label: names[1], status: 'done', finishedAt: new Date().toISOString() }),
+    sampleGoal({ id: 'goal-4', label: names[2], status: 'done', finishedAt: '2026-01-11T12:00:00Z' }),
+  ];
+  await page.goto('/');
+  await strip(page).getByRole('button', { name: 'Done (2)' }).click();
+  for (const name of names) {
+    const text = page.getByRole('dialog', { name: 'All goals' }).getByText(name, { exact: true });
+    await expect(text).toBeVisible();
+    // Cut-off text is wider than its box
+    expect(await text.evaluate(el => el.scrollWidth - el.clientWidth), name).toBeLessThanOrEqual(0);
+  }
+});
+
 test('one goal does not stretch across the strip @mobile', async ({ page }) => {
   await page.goto('/');
   const chip = strip(page).getByRole('listitem').filter({ hasText: 'Major scales in all 12 keys' });

@@ -765,10 +765,93 @@
 **Next step:**
 - Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far
 
-## 2026-12-24 — Your note and the timer button in the practice bar
+## 2026-12-24 — Simpler session cards
+
+- Cards on Today show what to play, the tune and the minutes; a tap shows the rest, and Edit brings the controls
+- A tune's drills are one card, played scale first
+
+**Next step:**
+- Ani tries it on localhost
+
+## 2026-12-24 — Session cards, second round
+
+- One bar per card, no part labels, Edit and Regenerate as icons, drills as comma-separated text, and the same cards while editing
+
+**Next step:**
+- Ani looks at it on localhost
+
+## 2026-12-24 — The session's top line
+
+- Title, minutes, items and buttons share one line on Today, so the cards sit higher
+
+**Next step:**
+- Ani looks at it on localhost
+
+## 2026-12-24 — Only the minutes beside the title
+
+- The item count and tune are gone from the Session's top line; the cards already show both
+
+**Next step:**
+- Ani looks at it on localhost
+
+## 2026-12-24 — The log keeps the keys you practiced
+
+- The session times each key; the log screen shows the ones you practiced, to correct, and saves one entry per key
+- Next session starts with the keys you skipped
+- A drill's instruction no longer ends in a comma when its key name is taken out
+- Log session goes straight back to Today, with a "Session logged" message
+
+**Next step:**
+- Ani tries it on localhost
+
+## 2026-12-24 — One task and one button on every tune
+
+- A tune step now reads as one task ("Play bars 1–8 by ear") with one blue button, Play. Speed and Score me stay beside it; everything else is behind More options
+- Call and response leaves a gap after the last phrase of a loop too
+
+**Next step:**
+- Ani tries it on localhost with the horn
+
+## 2026-12-24 — Score me: countdown and a steady beat
+
+- The count-in shows 4, 3, 2, 1 and waits for the mic; the notes light up exactly on the click, at the set BPM
+- Each note is a named box: blue is now, green is heard, dashed is missed
+- The session's metronome is quiet during a scored run
+
+**Next step:**
+- Ani tries it on localhost with the horn
+
+## 2026-12-24 — Score me, one bar at a time
+
+- The bar you're playing is large, with the next one under it; after the run you see the bars you missed
+
+## 2026-12-24 — Goal names in full on a phone
+
+- All goals: each name has room and wraps instead of being cut to "…"; a finished goal's buttons sit under it
+- The Coach panel no longer covers Done on a sideways tablet (the new practice bar fixed it); a test now guards that
+
+**Next step:**
+- Ani looks at it on localhost
+
+## 2026-12-24 — Your note and a round timer in the practice bar
 
 - The bar shows the note you're playing and whether it's flat or sharp, on every item
-- The timer is a button between Previous and Done; its border is the time left
+- The timer is a round button between Previous and Done; its ring is the time left
 
 **Next step:**
 - Ani tries it on localhost and says whether the large tuner on warm-ups stays
+
+## 2026-12-24 — PRs 58 to 63 merged together
+
+- Ani approved everything on localhost: goal names in full, the log's keys, the Score me countdown, the one-task tune screen, the session cards, and the practice bar's note and round timer
+
+**Next step:**
+- Ani practices with it
+
+## 2026-12-24 — Timer button and the mic's resting state
+
+- The timer button is as tall as Previous and Done, with the icon beside the time
+- With no note, the bar says "Mic off" or "Play a note" instead of a dash
+
+**Next step:**
+- Ani looks at it on localhost

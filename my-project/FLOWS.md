@@ -75,7 +75,7 @@ and are skipped on a deployment.
 
 ## 2. Today's plan · `e2e/today-plan.spec.ts`
 
-Open the app → the plan builds itself (Claude) in the Session tile, under your goals → adjust minutes, remove items, regenerate → it is
+Open the app → the plan builds itself (Claude) in the Session tile, under your goals → Edit to adjust minutes or remove items, or regenerate → it is
 kept for the rest of the day, also after a refresh.
 
 | State | Expected | Test |
@@ -85,11 +85,14 @@ kept for the rest of the day, also after a refresh.
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
-| Layout | Goals above the session; Regenerate and Start session side by side, same height (on a phone Regenerate is its icon) | ✓ |
+| Layout | Goals above the session; its title, minutes and buttons on one line (stacked on a phone); Regenerate and Start session side by side, same height (Edit and Regenerate are icons) | ✓ |
 | Time bar | One segment per item, as wide as its minutes, with the same gap between all of them and the same space above and below | ✓ |
-| Many items | The cards stay in one row that scrolls sideways when they don't fit; dragging a card's top edge or using the arrow keys still reorders. The recap's cards do the same | ✓ (recap not tested) |
+| Many items | The cards stay in one row that scrolls sideways when they don't fit; after Edit, dragging a card's top edge or using the arrow keys reorders. The recap's cards do the same | ✓ (recap not tested) |
 | Check: something missing | An item that needs sheet music, a video or a recording and has none is listed above the cards, with a way to add it; Start still works | ✓ |
-| Check: what's there | Each card has an icon for its notation, sheet music or recording | ✓ |
+| Check: on the card | Only a card that's missing something has an icon for it | ✓ |
+| Cards | Each shows what to play, for which tune and how long, under a bar of its own width in the colour of its part; "New" marks what you've never played. A tap opens why it's there, its rating and when you last played it | ✓ |
+| A tune's drills | Side by side in the plan (scale, major II–V–I, minor II–V–I, guide tones) and on one card, listed with commas and their minutes added up; still played and logged one by one | ✓ |
+| Edit | One icon button brings the minutes, order and remove controls, on the same cards at the same size; a tune's drills change, move and go together. Done editing puts them away. Not offered while a session is in progress, which has its own copy of the plan | ✓ |
 | Check: add sheet music | The image is saved on the item, the flag goes, and the session shows it; a failed upload says why | ✓ |
 | Check: Not needed | The flag goes and stays gone after a refresh | ✓ |
 | Loading | A count-in loader with what the coach is doing ("Your coach is reading your recent sessions…") and a placeholder (`aria-busy`); one Opus pass can take 10 to 20 seconds | ✓ |
@@ -118,7 +121,8 @@ a capsule with the minutes, items and goal, and a round Start button. Tap the su
 ## 3. Practice session · `e2e/practice-session.spec.ts`
 
 Start session → each item (timer, metronome, notation) → Done → rate items 1–5 if you like
-(optional) → Log session → saved to Notion and the session history → back to Today with the recap.
+(optional) → Log session → saved to Notion and the session history → straight back to Today, with a
+"Session logged" message that goes by itself and the recap.
 
 | State | Expected | Test |
 |---|---|---|
@@ -133,13 +137,14 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | A pop-up asks: log what you've done, or discard. The clock waits while it's open, and closing it keeps you in the session. With under 30 seconds on every item it still asks, but Log session is off | ✓ |
 | Refresh mid-session | Today offers "Resume · item 2 of 3", with Start over beside it | ✓ |
-| A card holding several keys | Step through the keys on one card (tap a key); logged as one play per key | ✓ |
+| A card holding several keys | Step through the keys on one card (tap a key). The log screen has the keys you stayed on for 10 seconds or more picked, to correct; each picked key is logged as its own play | ✓ |
+| Keys you skipped | They come first next session, on scales, drills and teacher's work alike | ✓ unit |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 
 ### 3b. Scored runs in a session · `e2e/mic-scoring.spec.ts`
 
-Score me → a bar of count-in → the click carries on while you play → the mic scores the run. 9 of 10 notes in
+Score me → the mic is ready → a bar of count-in (4, 3, 2, 1) → the click carries on while you play → the mic scores the run. 9 of 10 notes in
 time is clean. Teacher's work (and your own breakdowns) is scored key by key, like the pattern coach. In a
 tune, Roots, Guide tones, Arpeggios and Other keys are scored; the recording is paused during a run, because the mic can't
 tell it from your horn. Sing, Melody by ear, Over the recording, Improv and Review aren't scored: the app
@@ -152,18 +157,22 @@ doesn't have those notes.
 | Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
 | Error | A save that fails is kept on the device, and says so | ✓ |
 | No mic | Says so; after the run it asks How did it go?, Clean or Missed | ✓ |
-| While you play | The count-in, the note heard, the sound as bars, and one bar per note: green when heard, outlined when missed | ✓ |
+| While you play | 4, 3, 2, 1 on the beat, then the note heard and the sound as bars. Under them the bar you're playing, a box per note, with the next bar below it (never more than two): blue moves along with the click, green when heard, dashed when missed. Afterwards only the bars with a missed note stay, two at most | ✓ |
+| Steady tempo | The clicks, the boxes and the notes' times share one clock. The metronome stops and its tempo is held until the run is over | ✓ |
 | The mic got it wrong | After a miss, Count as clean takes it back. A clean run asks nothing | ✓ |
 | What a drill shows | Its name in the key you're on, the tune, one line to play, the tempo and the buttons. Why it's in the plan and the keys learned are behind the info button | ✓ |
 | One tempo | The metronome shows and clicks the drill's tempo; changing either changes both. No Notation tab beside the pattern coach | ✓ |
 
 ### 3c. The tune player in a session · `e2e/tune-player.spec.ts`
 
-On the left, the video and its controls (recording, play, loop, the form's sections, speed, score yourself). On the
-right, what you read: the step and the chart. On a phone they stack: step, video, controls, chart.
+On the left, the video with one main button (Play bars 1–8), the speed, and Score me on the steps it can score. Which
+recording, which bars, call and response and the clean count are behind More options. On the right, what you read: the
+step as one task, and the chart. On a phone they stack: step, video, controls, chart.
 
 | State | Expected | Test |
 |---|---|---|
+| What to press | The step says one thing to do and how. Only Play is blue; recording, bars and ways to practice wait behind More options | ✓ |
+| Call and response | The recording stops after every 2 bars, the last ones in the loop too, and says when it's your turn | ✓ |
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Sheet music | Switching tabs moves nothing and the recording keeps playing; the sheet (or Add sheet music) takes the chart's place, and a tap enlarges it. Phone: the sheet comes right under the tabs | ✓ |
 | Sheet music, written by the app | A tune with no page attached opens a sheet in the recording's key, with its chords: the melody when the song is out of copyright, a guide-tone line and a Buy the melody link otherwise. The bar that's playing is marked; Use my own replaces it | ✓ |
@@ -202,7 +211,7 @@ its date only when it is due within a week or behind.
 | Width | A single goal stays at most 320px wide, on any screen | ✓ |
 | Add | + opens the goal picker; with three active goals there is no + | ✓ |
 | Empty | One "Add a goal" button | ✓ |
-| Done | Finished goals open from Done | ✓ |
+| Done | Finished goals open from Done; All goals shows every name in full, on a phone too | ✓ |
 
 Dragging a chip to reorder is **not yet tested end to end** (the rules are in `tests/goals.test.ts`).
 
@@ -334,7 +343,7 @@ is hidden at that size).
 ## Not covered yet
 
 - Goals: dragging to reorder, and saving a new goal from the picker (flow 4).
-- Tune player: real YouTube playback (the tests use a stand-in), call and response, and rating a step.
+- Tune player: real YouTube playback (the tests use a stand-in), and rating a step.
 - Pattern coach Score me and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
   `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
 - Weekly review: the Thursday morning cron is unit-tested only; how it shows in

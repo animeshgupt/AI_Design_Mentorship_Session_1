@@ -51,7 +51,6 @@ export default function DrillControls({
   onMark: (clean: boolean) => void;
   disabled?: boolean;
 }) {
-  const noMic = run.mic.status === 'denied' || run.mic.status === 'unsupported';
   const verdict = marked ? (marked === 'clean' ? 'counted as clean' : 'counted as a miss') : score?.clean ? 'clean' : 'counted as a miss';
   const result = !score
     ? null
@@ -84,12 +83,12 @@ export default function DrillControls({
         </Button>
       )}
 
-      {!noMic && (run.running || score?.played) && <RunView key={run.running ? 'live' : 'done'} run={run} line={line} bpm={scoredBpm} />}
+      {(run.running || score?.played) && <RunView key={run.running ? 'live' : 'done'} run={run} line={line} bpm={scoredBpm} />}
       <RunFeedback
         running={run.running}
         mic={run.mic}
         result={result}
-        prompt="Listening… play after the count-in."
+        prompt="Listening…"
         fallback="Play along, then say how it went."
         meter={false}
       />

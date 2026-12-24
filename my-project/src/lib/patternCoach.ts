@@ -390,10 +390,12 @@ export function tuneKeyOf(item: { topic: string; forTune?: string }, minor: bool
  *   almost learned come first, then untouched keys in difficulty order.
  * - Recap: the learned key most overdue for a recap. A key is due 1 day after it's learned,
  *   then 3, 7 and 21 days after each recap (`recaps`: concert key → days it was recapped).
+ * - Order: today's keys start with the ones you skipped, then the longest unpracticed (`lastPlayed`:
+ *   concert key → the day you last practiced it).
  */
 export function patternSession(
   rows: PatternKeyRow[],
-  opts: { pattern?: string; first?: string; perSession?: number; recaps?: Record<string, string[]>; today?: string; timeZone?: string } = {}
+  opts: { pattern?: string; first?: string; perSession?: number; recaps?: Record<string, string[]>; lastPlayed?: Record<string, string>; today?: string; timeZone?: string } = {}
 ): PatternSession {
   const today = opts.today ?? localDateKey(new Date(), opts.timeZone);
   const pattern = opts.pattern ?? rows[0]?.pattern;
@@ -409,6 +411,11 @@ export function patternSession(
   const place = (k: string) => (k === opts.first ? -1 : rank[status(k)]);
   const left = order.filter(k => status(k) !== 'learned').sort((a, b) => place(a) - place(b));
   const per = Math.min(NEW_KEYS_MAX, Math.max(1, opts.perSession ?? NEW_KEYS_START));
+
+  const newKeys = left.slice(0, Math.max(0, Math.min(per, NEW_KEYS_PER_DAY - learnedToday)));
+  // Skipped last time (no day yet) goes first; the sort is stable, so equal keys keep their order
+  const playedOn = (k: string) => opts.lastPlayed?.[k] ?? '';
+  newKeys.sort((a, b) => playedOn(a).localeCompare(playedOn(b)));
 
   // Spaced recap: the most overdue learned key (none learned today: they were just played)
   let recap: string | null = null;
@@ -429,7 +436,7 @@ export function patternSession(
   return {
     order,
     recap,
-    newKeys: left.slice(0, Math.max(0, Math.min(per, NEW_KEYS_PER_DAY - learnedToday))),
+    newKeys,
     learned,
     almost,
     learnedToday,
@@ -458,6 +465,17 @@ export function recapDays(rows: { notion_id: string; key?: string | null; practi
   }
   return out;
 }
+
+/**
+ * A plan's text for the pattern coach, which shows today's keys live. The words were written when the
+ * plan was made, so they repeat the keys at best and contradict them at worst: "… Today: new keys C, G.",
+ * "… slow and even, in C". The comma before a key goes with it.
+ */
+export const withoutKeys = (text: string) =>
+  text
+    .replace(/\s*\bToday: (?=[^.]*\b[A-G][#b]?(?![a-z]))[^.]*\.?/g, '')
+    .replace(/,? in (?:the key of )?[A-G][#b]?(?: (?:major|minor))?(?=[,.;:)]|$| (?:first|then|and|at|with|slowly)\b)/g, '')
+    .trim();
 
 /** What a drill is called on screen, in the key you're on: "Minor ii-V-i in E minor", "Dorian in B". */
 export function drillTitle(conceptId: string, writtenKey: string): string {
