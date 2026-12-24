@@ -103,8 +103,11 @@ test('one main button and one task: the other controls wait behind More options 
 
 test('call and response leaves room after every phrase, the last one too', async ({ page, api }) => {
   const controls = await openTune(page, api);
+  await expect(controls.getByRole('status')).toHaveText("Listen first, then it's your turn.");
+  const height = (await controls.boundingBox())!.height;
   await controls.getByRole('button', { name: 'Play bars 1–8' }).click();
   await expect(controls.getByRole('status')).toHaveText('Listen…');
+  expect((await controls.boundingBox())!.height).toBe(height); // nothing moves when it starts
   const playTo = (t: number) => page.evaluate(time => ((window as unknown as { __yt: { time: number } }).__yt.time = time), t);
   // Two bars are 4 seconds here; the loop is bars 1 to 8, from 10 to 26 seconds
   for (const [end, then] of [[14, 14], [18, 18], [22, 22], [26, 10]]) {

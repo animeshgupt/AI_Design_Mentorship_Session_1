@@ -1235,9 +1235,10 @@ export default function TunePlayer({
               </Button>
             )}
           </div>
-          {callResponse && (playing || waiting) && (
+          {/* There before you press Play too, so nothing moves when you do */}
+          {callResponse && timing && loop && (
             <p className={cn('rounded-inset px-3 py-2 text-base font-medium', waiting ? 'bg-primary/10 text-primary' : 'bg-muted/60 text-muted-foreground')} role="status">
-              {waiting ? `Your turn: ${rungId === 'sing' ? 'sing' : 'play'} those 2 bars back.` : 'Listen…'}
+              {waiting ? `Your turn: ${rungId === 'sing' ? 'sing' : 'play'} those 2 bars back.` : playing ? 'Listen…' : "Listen first, then it's your turn."}
             </p>
           )}
           <div className={halves}>
