@@ -558,6 +558,71 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
 
   const loggedToday = !!todayItems?.length && !showGenerator && !brief;
 
+  // The plan's numbers and its actions: beside the tile's label on iPad and laptop, on top of the phone's sheet
+  const planSummary = brief && !loggedToday && (
+    <div className="flex min-w-0 items-baseline gap-3">
+      <p className="shrink-0 text-2xl leading-none font-semibold tabular-nums">
+        {brief.totalMinutes}
+        <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
+      </p>
+      <p className="truncate text-sm text-muted-foreground">
+        {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
+        {goalToday ? ` · ${goalToday}` : ''}
+      </p>
+    </div>
+  );
+  // Same height, Start the only filled one
+  const planActions = brief && !loggedToday && (
+    <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
+      {savedSession && (
+        <Button
+          size="lg"
+          variant="ghost"
+          disabled={loading}
+          className="order-last w-full sm:order-none sm:w-auto"
+          onClick={() => {
+            clearSession();
+            setSavedSession(null);
+          }}
+        >
+          Start over
+        </Button>
+      )}
+      {/* A session in progress keeps its own copy of the plan, so there's nothing to edit then */}
+      {!savedSession && (
+        <Button
+          size="icon-lg"
+          variant="outline"
+          aria-label={editing ? 'Done editing' : 'Edit'}
+          title={editing ? 'Done editing' : 'Edit'}
+          onClick={() => setEditing(e => !e)}
+          disabled={loading}
+        >
+          {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
+        </Button>
+      )}
+      <Button
+        size="icon-lg"
+        variant="outline"
+        aria-label={loading ? 'Regenerating…' : 'Regenerate'}
+        title="Regenerate"
+        onClick={() => generateBrief()}
+        disabled={loading}
+      >
+        <RefreshCw className={cn(loading && 'animate-spin')} aria-hidden />
+      </Button>
+      <Button
+        size="lg"
+        onClick={startSession}
+        disabled={loading}
+        className="flex-1 sm:flex-none"
+      >
+        <Play className="fill-current" aria-hidden />
+        {savedSession ? `Resume · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
+      </Button>
+    </div>
+  );
+
   // The session's whole content: the tile on iPad and laptop, the sheet behind the bar on a phone
   const sessionBody = loggedToday ? (
     <TodayRecap
@@ -625,68 +690,6 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
       )}
       {brief && (
         <>
-          {/* Summary, then the plan's actions side by side: same height, Start the only filled one */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-1">
-              <p className="text-4xl font-semibold tabular-nums leading-none">
-                {brief.totalMinutes}
-                <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
-                {goalToday ? ` · ${goalToday}` : ''}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-              {savedSession && (
-                <Button
-                  size="lg"
-                  variant="ghost"
-                  disabled={loading}
-                  className="order-last w-full sm:order-none sm:w-auto"
-                  onClick={() => {
-                    clearSession();
-                    setSavedSession(null);
-                  }}
-                >
-                  Start over
-                </Button>
-              )}
-              {/* A session in progress keeps its own copy of the plan, so there's nothing to edit then */}
-              {!savedSession && (
-                <Button
-                  size="icon-lg"
-                  variant="outline"
-                  aria-label={editing ? 'Done editing' : 'Edit'}
-                  title={editing ? 'Done editing' : 'Edit'}
-                  onClick={() => setEditing(e => !e)}
-                  disabled={loading}
-                >
-                  {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
-                </Button>
-              )}
-              <Button
-                size="icon-lg"
-                variant="outline"
-                aria-label={loading ? 'Regenerating…' : 'Regenerate'}
-                title="Regenerate"
-                onClick={() => generateBrief()}
-                disabled={loading}
-              >
-                <RefreshCw className={cn(loading && 'animate-spin')} aria-hidden />
-              </Button>
-              <Button
-                size="lg"
-                onClick={startSession}
-                disabled={loading}
-                className="flex-1 sm:flex-none"
-              >
-                <Play className="fill-current" aria-hidden />
-                {savedSession ? `Resume · item ${savedSession.at} of ${savedSession.of}` : 'Start session'}
-              </Button>
-            </div>
-          </div>
-
           {brief.coachPaused && <p className="text-sm text-muted-foreground">{brief.coachPaused}</p>}
           {!!brief.goalCheck?.length && <GoalCheckNotice stale={brief.goalCheck} />}
 
@@ -792,7 +795,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             <GoalsWidget onPractice={practiceGoal} className="md:col-span-2 xl:col-span-4" />
 
             {/* The session — full-width hero tile, content laid out left-to-right. A phone gets SessionBar instead */}
-            <Widget icon={<Music />} label="Session" className="max-sm:hidden md:col-span-2 xl:col-span-4">
+            <Widget icon={<Music />} label="Session" summary={planSummary} action={planActions} className="max-sm:hidden md:col-span-2 xl:col-span-4">
               {sessionBody}
             </Widget>
 
@@ -883,6 +886,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             <DialogHeader>
               <DialogTitle>Session</DialogTitle>
             </DialogHeader>
+            {planSummary}
+            {planActions}
             {sessionBody}
           </DialogContent>
         </Dialog>

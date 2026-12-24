@@ -46,12 +46,14 @@ function agoLabel(dateKey: string): string {
 export function Widget({
   icon,
   label,
+  summary,
   action,
   className,
   children,
 }: {
   icon: ReactNode;
   label: string;
+  summary?: ReactNode; // beside the label, on its baseline
   action?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -60,10 +62,14 @@ export function Widget({
   return (
     <Card size="sm" role="region" aria-labelledby={labelId} className={cn('gap-4 px-5', className)}>
       <div className="flex items-center justify-between gap-2">
-        <span id={labelId} className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-          <span className="text-primary [&>svg]:size-4" aria-hidden>{icon}</span>
-          {label}
-        </span>
+        <div className="flex min-w-0 items-baseline gap-5">
+          <span id={labelId} className="flex shrink-0 items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <span className="text-primary [&>svg]:size-4" aria-hidden>{icon}</span>
+            {/* The words, not the icon, set the line the summary sits on */}
+            <span className="self-baseline">{label}</span>
+          </span>
+          {summary}
+        </div>
         {action}
       </div>
       {children}

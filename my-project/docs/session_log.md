@@ -779,3 +779,10 @@
 
 **Next step:**
 - Ani looks at it on localhost
+
+## 2026-12-24 — The session's top line
+
+- Title, minutes, items and buttons share one line on Today, so the cards sit higher
+
+**Next step:**
+- Ani looks at it on localhost
