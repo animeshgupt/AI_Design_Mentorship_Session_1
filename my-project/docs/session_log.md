@@ -786,3 +786,10 @@
 
 **Next step:**
 - Ani looks at it on localhost
+
+## 2026-12-24 — Only the minutes beside the title
+
+- The item count and tune are gone from the Session's top line; the cards already show both
+
+**Next step:**
+- Ani looks at it on localhost

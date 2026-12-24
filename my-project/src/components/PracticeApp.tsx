@@ -558,19 +558,12 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
 
   const loggedToday = !!todayItems?.length && !showGenerator && !brief;
 
-  // The plan's numbers and its actions: beside the tile's label on iPad and laptop, on top of the phone's sheet
+  // The plan's minutes and its actions: beside the tile's label on iPad and laptop, on top of the phone's sheet
   const planSummary = brief && !loggedToday && (
-    <div className="flex min-w-0 items-baseline gap-3">
-      <p className="shrink-0 text-2xl leading-none font-semibold tabular-nums">
-        {brief.totalMinutes}
-        <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
-      </p>
-      {/* Resume already says "of 8", and its row has no room for this on an upright iPad */}
-      <p className={cn('truncate text-sm text-muted-foreground', savedSession && 'sm:max-lg:hidden')}>
-        {brief.items.length} item{brief.items.length === 1 ? '' : 's'}
-        {goalToday ? ` · ${goalToday}` : ''}
-      </p>
-    </div>
+    <p className="shrink-0 text-2xl leading-none font-semibold tabular-nums">
+      {brief.totalMinutes}
+      <span className="ml-1.5 text-base font-normal text-muted-foreground">min</span>
+    </p>
   );
   // Same height, Start the only filled one
   const planActions = brief && !loggedToday && (

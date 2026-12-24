@@ -85,7 +85,7 @@ kept for the rest of the day, also after a refresh.
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | After 6 PM Central (tomorrow in UTC) the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
-| Layout | Goals above the session; its title, minutes, items and buttons on one line (stacked on a phone); Regenerate and Start session side by side, same height (Edit and Regenerate are icons) | ✓ |
+| Layout | Goals above the session; its title, minutes and buttons on one line (stacked on a phone); Regenerate and Start session side by side, same height (Edit and Regenerate are icons) | ✓ |
 | Time bar | One segment per item, as wide as its minutes, with the same gap between all of them and the same space above and below | ✓ |
 | Many items | The cards stay in one row that scrolls sideways when they don't fit; after Edit, dragging a card's top edge or using the arrow keys reorders. The recap's cards do the same | ✓ (recap not tested) |
 | Check: something missing | An item that needs sheet music, a video or a recording and has none is listed above the cards, with a way to add it; Start still works | ✓ |

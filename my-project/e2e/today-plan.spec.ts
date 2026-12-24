@@ -5,12 +5,14 @@ import { test, expect, practiseTwoMinutes } from './support/test';
 import { daysAgoKey, logEntry, sampleBrief, sampleLog, todayKey } from './support/fixtures';
 
 const session = (page: import('@playwright/test').Page) => page.getByRole('region', { name: 'Session', exact: true });
+const cards = (tile: import('@playwright/test').Locator) =>
+  tile.getByRole('list', { name: 'Session items' }).getByRole('listitem');
 
 test('happy path: the plan builds itself and you can adjust it', async ({ page, api }) => {
   await page.goto('/');
   const tile = session(page);
   await expect(tile.getByRole('heading', { name: 'Long tones' })).toBeVisible();
-  await expect(tile.getByText('3 items')).toBeVisible();
+  await expect(cards(tile)).toHaveCount(3);
   await expect(tile.getByText(/^20\s*min$/)).toBeVisible();
 
   // The cards only show what's coming; Edit brings the controls
@@ -24,7 +26,7 @@ test('happy path: the plan builds itself and you can adjust it', async ({ page, 
   // Remove an item
   await tile.getByRole('button', { name: 'Remove Blues licks in F' }).click();
   await expect(tile.getByRole('heading', { name: 'Blues licks in F' })).toHaveCount(0);
-  await expect(tile.getByText('2 items')).toBeVisible();
+  await expect(cards(tile)).toHaveCount(2);
   await tile.getByRole('button', { name: 'Done editing' }).click();
   await expect(tile.getByRole('button', { name: /^Remove / })).toHaveCount(0);
   await expect(tile.getByText('6 min', { exact: true })).toBeVisible();
@@ -32,16 +34,16 @@ test('happy path: the plan builds itself and you can adjust it', async ({ page, 
   // The edited plan is kept on refresh, without asking Claude again
   const builds = api.callsTo('GET /api/generate-brief').length;
   await page.reload();
-  await expect(session(page).getByText('2 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(2);
   expect(api.callsTo('GET /api/generate-brief').length).toBe(builds);
 });
 
 test('regenerate asks for a fresh plan', async ({ page, api }) => {
   await page.goto('/');
-  await expect(session(page).getByText('3 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(3);
   await session(page).getByRole('button', { name: 'Regenerate' }).click();
   await expect.poll(() => api.callsTo('GET /api/generate-brief').length).toBe(2);
-  await expect(session(page).getByText('3 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(3);
 });
 
 test('goals sit above the session, and Regenerate and Start session are side by side @mobile', async ({ page }) => {
@@ -74,7 +76,7 @@ test('error: a failed build says so and offers Try again', async ({ page, api })
   // Recover: the next try works
   api.off('GET /api/generate-brief');
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(session(page).getByText('3 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(3);
 });
 
 test('network failure while building shows an error, not a blank tile', async ({ page, api }) => {
@@ -135,7 +137,7 @@ test.describe('in the evening, west of UTC', () => {
       return { body: answer };
     });
     await page.goto('/');
-    await expect(session(page).getByText('3 items')).toBeVisible();
+    await expect(cards(session(page))).toHaveCount(3);
     expect(cookies[0]).toContain('time-zone=America%2FChicago');
   });
 });
@@ -206,7 +208,7 @@ test("the month's coach is used up: a plain plan, and when the coach is back", a
   api.on('GET /api/generate-brief', { body: { ...sampleBrief(api.log), coachPaused: paused } });
   await page.goto('/');
   await expect(session(page).getByText(paused)).toBeVisible();
-  await expect(session(page).getByText('3 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(3);
 });
 
 test('each card has its own bar, as wide as the card, with even space around it @mobile', async ({ page, api }) => {
@@ -261,7 +263,7 @@ test("a tune's drills share one card, and a tap on it shows each one @mobile", a
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
   const root = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true });
   const cards = root.getByRole('list', { name: 'Session items' });
-  await expect(root.getByText('6 items')).toBeVisible();
+  await expect(root.getByText(/items/)).toHaveCount(0); // the top line is the title and the minutes
   await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Autumn Leaves drills', 'Blues scale', 'Autumn Leaves']);
   await expect(cards.getByText('10 min')).toHaveCount(2); // the three drills together, and the tune
   await expect(cards.getByText('E aeolian, G major II–V–I, E minor II–V–I')).toBeVisible();
@@ -311,7 +313,6 @@ test("moving or removing a tune's drills takes all of them", async ({ page, api 
   await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Blues scale', 'Autumn Leaves drills', 'Autumn Leaves']);
   await cards.getByRole('button', { name: 'Remove Autumn Leaves drills' }).click();
   await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Blues scale', 'Autumn Leaves']);
-  await expect(session(page).getByText('3 items')).toBeVisible();
 });
 
 test('the top line never overlaps while a session is in progress', async ({ page }) => {
