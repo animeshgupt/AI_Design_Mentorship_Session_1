@@ -712,8 +712,43 @@
 - Every button uses the same four looks and three heights; picked keys, ratings, switches and steps share one "on" look
 - Tabs and switchers, and the plus/minus steppers, are each one shared component
 
+## 2026-12-23 — Written-out melodies are saved
+
+- Each melody and every fix is kept per recording and chorus; Delete melody goes back to the guide tones
+- New table `tune_melodies`, already in the live database and the test copy
+
 **Next step:**
 - Ani tries it on localhost
+
+## 2026-12-24 — Timer and metronome
+
+- Bigger time and tempo, a line that fills with time or steps with the beat, no boxes, hold plus or minus to keep going
+- On a phone, Previous is just the arrow, so Done no longer runs off the edge
+
+**Next step:**
+- Ani tries it on localhost
+
+## 2026-12-23 — The log screen fits a phone
+
+- Each item stacks on a phone, so the whole 1 to 5 rating is on screen
+
+**Next step:**
+- Ani looks at it on localhost
+
+## 2026-12-24 — Simpler drill panel
+
+- Pattern coach and teacher's work: one title in the current key, one line to play, tempo, Score me, Hear it, loop. The rest is behind the info button
+- Score me shows the note heard, the sound and a bar per note; marking by hand only after a run the mic missed. Hear it and Loop sit at the top right of the notes; the keys are the only key buttons
+
+**Next step:**
+- Ani tries it on localhost
+
+## 2026-12-24 — Exit options in a pop-up
+
+- Exit session opens a pop-up: Log session or Discard session; closing it keeps practicing. On a phone it slides up from the bottom
+
+**Next step:**
+- Ani tries it on localhost, together with the drill panel and the timer and metronome
 
 ## 2026-12-24 — Shorter Last session tile
 
@@ -722,3 +757,10 @@
 
 **Next step:**
 - Ani looks at it on localhost
+
+## 2026-12-24 — A tuner on every warm-up
+
+- Warm-ups (and long tones you add) listen through the mic: the written note you hold, large, with a dial for flat and sharp
+
+**Next step:**
+- Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far

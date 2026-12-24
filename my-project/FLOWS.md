@@ -124,15 +124,16 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 |---|---|---|
 | Happy | Every item logged once to both places, with its rating | ✓ |
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
+| Timer and metronome | Big enough to read from the stand; the line under the time fills up, the one under the tempo shows each beat; a paused clock is grey; holding plus or minus keeps going; nothing runs off the screen or under the Coach | ✓ |
 | Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock", with two choices: skip, or keep practicing | ✓ |
 | Layout | Item number, Coach and Exit session on the top row, then the session strip. Wide: what to do and the controls for playing it on the left; the notes on the right, with whatever changes them (keys, tabs, Replace image) right above, on one screen. The top row stays in view when a long item scrolls. On a phone they stack: the notes come before the explanation, and the timer and metronome share a row | ✓ |
 | Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows, on every card that opens the same tune. On a wide screen a tall page is two halves side by side, with nothing to scroll | ✓ |
 | Quiz weak spot | Shows the notes to play, with Hear it | ✓ |
 | Coach | Opens from the top of the session, beside Exit session; the bottom bar holds only practice controls | ✓ |
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
-| Leaving mid-session | Asks: log what you've done, discard, or keep practising | ✓ |
+| Leaving mid-session | A pop-up asks: log what you've done, or discard. The clock waits while it's open, and closing it keeps you in the session. With under 30 seconds on every item it still asks, but Log session is off | ✓ |
 | Refresh mid-session | Today offers "Resume · item 2 of 3", with Start over beside it | ✓ |
-| A card holding several keys | Step through the keys on one card (Next key, or tap a key); logged as one play per key | ✓ |
+| A card holding several keys | Step through the keys on one card (tap a key); logged as one play per key | ✓ |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 
@@ -150,7 +151,10 @@ doesn't have those notes.
 | Happy: tune | A clean run of the roots counts on the part's tempo ladder | ✓ |
 | Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
 | Error | A save that fails is kept on the device, and says so | ✓ |
-| No mic | Says so; Clean and Missed work by hand | ✓ |
+| No mic | Says so; after the run it asks How did it go?, Clean or Missed | ✓ |
+| While you play | The count-in, the note heard, the sound as bars, and one bar per note: green when heard, outlined when missed | ✓ |
+| The mic got it wrong | After a miss, Count as clean takes it back. A clean run asks nothing | ✓ |
+| What a drill shows | Its name in the key you're on, the tune, one line to play, the tempo and the buttons. Why it's in the plan and the keys learned are behind the info button | ✓ |
 | One tempo | The metronome shows and clicks the drill's tempo; changing either changes both. No Notation tab beside the pattern coach | ✓ |
 
 ### 3c. The tune player in a session · `e2e/tune-player.spec.ts`
@@ -163,11 +167,25 @@ right, what you read: the step and the chart. On a phone they stack: step, video
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Sheet music | Switching tabs moves nothing and the recording keeps playing; the sheet (or Add sheet music) takes the chart's place, and a tap enlarges it. Phone: the sheet comes right under the tabs | ✓ |
 | Sheet music, written by the app | A tune with no page attached opens a sheet in the recording's key, with its chords: the melody when the song is out of copyright, a guide-tone line and a Buy the melody link otherwise. The bar that's playing is marked; Use my own replaces it | ✓ |
-| Melody from your own file | Where the transcriber runs (`transcriber/`, not the live site) and the recording's bars are known: Write out the melody takes your audio file and shows the chorus as notes. Fix notes: tap one, then a half step up or down, earlier, later, add, remove, undo. Nothing is saved; a refresh clears it | ✓ |
+| Melody from your own file | Where the transcriber runs (`transcriber/`, not the live site) and the recording's bars are known: Write out the melody takes your audio file and shows the chorus as notes. Fix notes: tap one, then a half step up or down, earlier, later, add, remove, undo. Saved as you go, per recording and chorus, so it's there after a refresh and on devices without the transcriber. Delete melody asks first, then the guide tones are back | ✓ |
 | Error: writing out | Another recording's file is refused before anything is sent; a transcriber that isn't running says so. The sheet stays as it was | ✓ |
+| Error: saved melodies | A save that fails says so, with Try again. If they can't be loaded, writing out waits, so a saved one is never replaced by accident | ✓ |
 | Sizes | Every control is the same height, and no label is wider than its button | ✓ |
 | Larger video | The video grows, and stays larger after a refresh | ✓ |
 | Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
+
+### 3d. The tuner on warm-ups · `e2e/tuner.spec.ts`
+
+Start tuner → hold a note → its written name shows large, with a needle that leans left when you're flat and
+right when you're sharp. Within 5 cents of A = 440 is in tune.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | Names the written note; says how many cents flat or sharp, or In tune | ✓ |
+| Quiet | "Play a note" until one is heard; metronome clicks are ignored | ✓ |
+| Next time | Starts by itself on this device until you stop it | ✓ |
+| No mic | Says so | ✓ |
+| Which items | Every warm-up, and long tones you added; nothing else | ✓ |
 
 ## 4. Goals · `e2e/goals.spec.ts`
 
@@ -318,8 +336,8 @@ is hidden at that size).
 - Tune player: real YouTube playback (the tests use a stand-in), call and response, and rating a step.
 - Pattern coach Score me and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
   `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
-- Weekly review: the Thursday morning cron is unit-tested only; how it shows on Today and in
-  the Coach panel is in `e2e/weekly-review.spec.ts`.
+- Weekly review: the Thursday morning cron is unit-tested only; how it shows in
+  the Coach panel, and not on Today, is in `e2e/weekly-review.spec.ts`.
 - The adaptive coach's changes on the plan.
 - Add from YouTube, sheet-music and recording uploads.
 - Notation images have no text alternative yet: a screen reader hears "image" on a quiz card.
@@ -334,7 +352,7 @@ tonight, click through on the laptop and on the iPad (or the phone):
 1. **Sign in** in a private window with Google, then sign out.
 2. **Today**: does the plan make sense? Change a minute, remove an item, refresh.
 3. **Session**: start it, play one item with the metronome and notation, exit halfway and pick
-   "Log what I've done". Can you read it from 2–3 ft with the horn in hand?
+   "Log session". Can you read it from 2–3 ft with the horn in hand?
 4. **Quiz**: do today's set with the keyboard only, then with touch on the iPad.
 5. **Library**: open a tune, a Foundations concept and Practice items.
 6. **Coach**: ask one real question, and add one thing to practise (save it, then delete it from Practice items).

@@ -24,6 +24,7 @@ export class MockApi {
   quizCards = sampleQuizCards();
   quizDone = false;
   assignments: unknown[] = [];
+  melodies: { startBar: number; notes: unknown[] }[] = []; // one tune's
   calls: Call[] = [];
   /** Calls no handler knew: a test fails on these, so a new API call can't slip by untested. */
   unknown: string[] = [];
@@ -164,6 +165,15 @@ export class MockApi {
     'GET /api/reading': () => ({ body: { best: null, runs: [] } }),
     'GET /api/tunes': () => ({ body: { tunes: sampleTunes() } }),
     'GET /api/tunes/progress': () => ({ body: { rows: [], configured: true } }),
+    'GET /api/tunes/melody': () => ({ body: { melodies: this.melodies } }),
+    'PUT /api/tunes/melody': (_req, body) => {
+      this.melodies = [...this.melodies.filter(m => m.startBar !== body.startBar), { startBar: body.startBar, notes: body.notes }];
+      return { body: { success: true } };
+    },
+    'DELETE /api/tunes/melody': (_req, body) => {
+      this.melodies = this.melodies.filter(m => m.startBar !== body.startBar);
+      return { body: { success: true } };
+    },
     'GET /api/tunes/transcribe': () => ({ body: { available: false } }),
     'GET /api/tunes/prep': () => ({ body: { items: [] } }),
     'GET /api/patterns/progress': () => ({ body: { rows: [], configured: true } }),

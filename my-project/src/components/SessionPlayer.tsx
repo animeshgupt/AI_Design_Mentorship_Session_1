@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Check, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import DrillHead from '@/components/DrillHead';
 import AssignmentCoach from '@/components/AssignmentCoach';
 import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
 import PracticeModule from '@/components/PracticeModule';
@@ -21,7 +22,9 @@ import { AREA, ITEM_GRID, TABS_ROW, WIDE_GRID } from '@/components/itemLayout';
 import NotesToPlay from '@/components/NotesToPlay';
 import SheetPage from '@/components/SheetPage';
 import { shownTitle, type NotationLine } from '@/lib/notation';
+import { hasTuner } from '@/lib/tuner';
 import TunePlayer from '@/components/TunePlayer';
+import Tuner from '@/components/Tuner';
 import TuneListen from '@/components/TuneListen';
 import PatternCoach from '@/components/PatternCoach';
 import { canAttachSheet, itemCoach, itemNotation, listenTuneId as listenTuneIdOf, playerTuneId } from '@/lib/materials';
@@ -125,6 +128,8 @@ export default function SessionPlayer({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const logButton = useRef<HTMLButtonElement>(null);
+  const resumeAfterExit = useRef(false); // was the clock running when Exit was tapped?
   // Done pressed with under SHORT_SECONDS on the clock: ask before logging (usually a missed timer tap)
   const [shortDone, setShortDone] = useState(false);
   const actuals = useRef<Record<string, number>>(resumed?.actuals ?? {});
@@ -313,17 +318,21 @@ export default function SessionPlayer({
   }
 
   // Guardrail for silent partial-logging: exiting mid-session used to discard completed items
-  // with no write-back and no confirmation. Anything already marked done gets a choice instead.
+  // with no write-back and no confirmation. Exit always asks instead.
   // The item you're on counts too once it has real time on it.
   const currentCounts = !(current.notionId in actuals.current) && elapsedSeconds >= SHORT_SECONDS;
   const doneSoFar = Object.keys(actuals.current).length + (currentCounts ? 1 : 0);
 
   function requestExit() {
-    if (doneSoFar > 0) {
-      setShowExitConfirm(true);
-    } else {
-      discard();
-    }
+    // The pop-up covers the timer, so the clock waits for the answer
+    resumeAfterExit.current = running;
+    pauseClock();
+    setShowExitConfirm(true);
+  }
+
+  function keepPracticing() {
+    setShowExitConfirm(false);
+    if (resumeAfterExit.current) setRunStartedAt(Date.now());
   }
 
   function logSoFar() {
@@ -387,45 +396,14 @@ export default function SessionPlayer({
   // The warm-up and other cards with nothing to read or watch are just their words
   const hasMaterial = refTabs.length > 0;
 
-  // One card, many keys: step through them here instead of a card per key. They change the notes, so they sit right above them
+  // One card, many keys. They change the notes, so they sit right above them
   const keyPicker = cardKeys.length > 1 && (
-    <div className={cn('flex gap-3', hasMaterial ? 'flex-wrap items-center gap-x-5' : 'flex-col items-center')}>
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Previous key"
-          disabled={keyIndex === 0}
-          onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
-        >
-          <ChevronLeft aria-hidden />
+    <div className={cn('flex flex-wrap gap-1', !hasMaterial && 'justify-center')} role="group" aria-label="Today's keys">
+      {cardKeys.map((k, i) => (
+        <Button key={k} size="sm" variant="outline" aria-pressed={i === keyIndex} onClick={() => setKeyIndex(i)}>
+          {keyLabel(k)}
         </Button>
-        <p className="min-w-36 text-center text-lg" aria-live="polite">
-          <span className="font-semibold">{keyLabel(playKey ?? '')}</span>
-          <span className="text-muted-foreground"> · key {keyIndex + 1} of {cardKeys.length}</span>
-        </p>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Next key"
-          disabled={keyIndex >= cardKeys.length - 1}
-          onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
-        >
-          <ChevronRight aria-hidden />
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Today's keys">
-        {cardKeys.map((k, i) => (
-          <Button
-            key={k}
-            size="sm"
-            variant="outline"
-            aria-pressed={i === keyIndex}
-            onClick={() => setKeyIndex(i)}>
-            {keyLabel(k)}
-          </Button>
-        ))}
-      </div>
+      ))}
     </div>
   );
 
@@ -534,6 +512,9 @@ export default function SessionPlayer({
     pattern: coach && (
       <PatternCoach
         key={current.notionId}
+        topic={current.topic}
+        why={withoutKeys(current.why)}
+        play={current.variation && withoutKeys(current.variation)}
         itemId={coach.itemId}
         conceptId={coach.conceptId}
         patternId={coach.pattern}
@@ -572,8 +553,22 @@ export default function SessionPlayer({
     sheet: sheetPanel,
   };
 
-  // What to practice and why
-  const header = (
+  const howTo = !!current.assignment?.howTo.length && (
+    <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
+      {current.assignment.howTo.map((step, i) => (
+        <li key={i}>{step}</li>
+      ))}
+    </ol>
+  );
+
+  // What to practice and why. On a drill the why is behind the info button; the pattern coach writes its
+  // own, since its title follows the key you're on
+  const header = activeTab === 'pattern' ? null : drilling ? (
+    <>
+      <DrillHead title={shownTitle(current.topic)} info={<p className="text-base">{current.why}</p>} />
+      {howTo && <div className={AREA.text}>{howTo}</div>}
+    </>
+  ) : (
     <div className={cn('flex flex-col', onTune ? 'gap-0.5 short:md:flex-row short:md:items-baseline short:md:gap-3' : hasMaterial ? 'contents' : 'mx-auto max-w-2xl items-center gap-2 py-4 text-center')}>
       <h2 className={cn('text-2xl text-balance text-foreground', onTune ? 'sm:text-4xl short:md:text-2xl' : hasMaterial ? AREA.head : 'sm:text-4xl')}>
         {/* A II–V–I stays in one piece when the title wraps */}
@@ -581,21 +576,15 @@ export default function SessionPlayer({
       </h2>
       <div className={cn('flex flex-col gap-2', !onTune && (hasMaterial ? AREA.text : 'items-center'))}>
         <p className="max-w-xl text-base text-pretty text-foreground/80">{coach ? withoutKeys(current.why) : current.why}</p>
-        {!!current.assignment?.howTo.length && (
-          <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
-            {current.assignment.howTo.map((step, i) => (
-              <li key={i}>{step}</li>
-            ))}
-          </ol>
-        )}
+        {howTo}
         {current.drone && (
           <div className="mt-2">
             <Drone key={current.notionId} concertKey={current.drone} />
           </div>
         )}
         {current.isTechnique && current.variation && (
-          <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
-            <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p className="flex max-w-xl gap-1.5 text-left text-base text-foreground">
+            <CornerDownRight className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
             {coach ? withoutKeys(current.variation) : current.variation}
           </p>
         )}
@@ -627,6 +616,29 @@ export default function SessionPlayer({
           Exit session
         </Button>
       </div>
+
+      {/* Closing it any way (Escape, a tap outside, the X) keeps practicing: nothing is lost by accident */}
+      <Dialog open={showExitConfirm} onOpenChange={open => !open && keepPracticing()}>
+        {/* Focus starts on Log, so a second Enter can't discard the session */}
+        <DialogContent initialFocus={doneSoFar > 0 ? logButton : true}>
+          <DialogHeader>
+            <DialogTitle>Exit this session?</DialogTitle>
+            <DialogDescription>
+              {doneSoFar === 0
+                ? `Nothing to log yet: no item has ${SHORT_SECONDS} seconds of practice.`
+                : `You've practiced ${doneSoFar} of ${sessionItems.length} items${currentCounts ? ", counting the one you're on" : ''}. If you discard the session, nothing is logged.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="destructive" onClick={discard}>
+              Discard session
+            </Button>
+            <Button ref={logButton} onClick={logSoFar} disabled={doneSoFar === 0}>
+              Log session
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Today's session as a thin strip under it: one segment per item, sized by its minutes.
           Replaces the old left rail, so the music gets the full width. */}
@@ -665,26 +677,6 @@ export default function SessionPlayer({
       </nav>
 
       <div className="min-w-0">
-        {showExitConfirm && (
-          <div className="mb-4 flex flex-col gap-3 rounded-inset border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-            <p className="text-foreground">
-              You&apos;ve practiced {doneSoFar} of {sessionItems.length} items
-              {currentCounts ? ', counting the one you\'re on' : ''}.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={logSoFar}>
-                Log what I&apos;ve done
-              </Button>
-              <Button size="sm" variant="destructive" onClick={discard}>
-                Discard entirely
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setShowExitConfirm(false)}>
-                Keep practicing
-              </Button>
-            </div>
-          </div>
-        )}
-
         <div className={cn('@container rounded-surface border border-border bg-card px-4 py-5 sm:px-6', onTune && 'flex flex-col gap-5 sm:px-8 short:md:gap-3 short:md:py-2')}>
           {onTune ? (
             <>
@@ -731,19 +723,20 @@ export default function SessionPlayer({
               {keyPicker}
             </>
           )}
+          {hasTuner(current) && !onTune && <Tuner key={current.notionId} />}
         </div>
       </div>
 
       {/* Practice bar — fixed to the bottom so the timer, metronome and Previous / Done are always in reach.
-          Left: the two tools, each with its own play toggle. Right: navigation. Every piece is the same
-          height (PRACTICE_BAR_HEIGHT). */}
+          Left: the two tools, each with its own play toggle. Right: navigation, on its own row when the
+          bar itself is narrow (upright iPad, or the Coach panel open), not just the screen. */}
       <div
         ref={barRef}
         role="region"
         aria-label="Practice controls"
-        className="fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
+        className="@container fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
       >
-        <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-nowrap lg:px-6">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-3 sm:gap-x-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6">
           {shortDone ? (
             // Done with almost nothing on the clock: the question takes the bar's place until it's
             // answered. Keep practicing sits where Done was, so a double tap can't skip anything.
@@ -780,26 +773,28 @@ export default function SessionPlayer({
                 onToggle={toggleClock}
                 startLabel="Start timer"
                 stopLabel="Pause timer"
-                className="flex-auto sm:min-w-40 sm:flex-none"
-                footer={
-                  // Progress along the bottom edge — fills toward this item's target time
+                track={
+                  // Fills toward this item's target time
                   <div
-                    className="absolute inset-x-0 bottom-0 h-1 bg-muted"
+                    className="h-1.5 overflow-hidden rounded-full bg-foreground/15"
                     role="progressbar"
                     aria-label="Time on this item"
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(progress)}
                   >
-                    <div
-                      className={cn('h-full transition-[width]', overtime ? 'bg-primary' : 'bg-primary/70')}
-                      style={{ width: `${progress}%` }}
-                    />
+                    <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
                   </div>
                 }
-                    >
-                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
-                  <span className={cn('text-xl leading-tight sm:text-2xl font-semibold tabular-nums', overtime ? 'text-primary' : 'text-foreground')}>
+              >
+                <div className="flex flex-col sm:min-w-52 sm:flex-row sm:items-baseline sm:gap-2">
+                  {/* Paused is grey, so a stopped clock shows from the stand */}
+                  <span
+                    className={cn(
+                      'text-2xl leading-none font-semibold tabular-nums transition-colors sm:text-4xl sm:leading-none',
+                      !running ? 'text-muted-foreground' : overtime ? 'text-primary' : 'text-foreground'
+                    )}
+                  >
                     {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
                     {minutes}
                     <span className="normal-nums">:</span>
@@ -811,12 +806,14 @@ export default function SessionPlayer({
                 </div>
               </PracticeModule>
 
+              <div className="h-12 w-px bg-border max-sm:hidden" aria-hidden />
+
               {/* Keyed per item so it resets to that item's Notion settings (or this session's changed tempo) */}
               <Metronome
                 key={current.notionId}
                 // Steps back (still usable) while a recording is the timekeeper
                 className={cn(
-                  'flex-auto sm:min-w-56 sm:flex-none',
+                  'max-sm:min-[360px]:ml-auto',
                   (activeTab === 'tune' || sheetInTune) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
                 )}
                 initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
@@ -831,7 +828,7 @@ export default function SessionPlayer({
 
               {/* Navigation — Done is the one primary action. "Previous" (not "Back") so it can't be
                   mistaken for leaving the session. */}
-              <div className="flex w-full gap-2 lg:ml-auto lg:w-auto">
+              <div className="flex w-full gap-2 @min-[57rem]:ml-auto @min-[57rem]:w-auto">
                 <Button
                   variant="outline"
                   onClick={goBack}
@@ -839,9 +836,10 @@ export default function SessionPlayer({
                   size="lg"
                 >
                   <ArrowLeft />
-                  Previous
+                  {/* Just the arrow on a phone, where both words don't fit */}
+                  <span className="max-sm:sr-only">Previous</span>
                 </Button>
-                <Button onClick={() => markDone()} size="lg" className="flex-1 lg:flex-none">
+                <Button onClick={() => markDone()} size="lg" className="flex-1 @min-[57rem]:flex-none">
                   <Check />
                   {isLast ? 'Done — Finish' : 'Done — Next item'}
                 </Button>

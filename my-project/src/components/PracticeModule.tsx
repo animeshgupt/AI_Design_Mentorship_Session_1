@@ -6,60 +6,47 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 /**
- * One tool in the session player's practice bar (timer, metronome): a caption, a live readout,
- * and the play/pause toggle for *that* tool — so every control sits inside what it controls.
- * Both tools share one height, tall enough for a readout you can read from the music stand.
+ * One tool in the session player's practice bar (timer, metronome): its play/pause toggle, a big
+ * live readout, and under it a line that moves with the tool (time filling up, beats going by).
+ * Both tools have the same shape, so they read as a pair from the music stand. No box of its own:
+ * the bar is already one.
  */
 export default function PracticeModule({
   label,
-  aside,
   running,
   onToggle,
   startLabel,
   stopLabel,
   children,
-  footer,
+  track,
   className,
 }: {
-  label: string; // short caption, e.g. "Timer"
-  aside?: ReactNode; // small extra next to the caption, e.g. beat dots
+  label: string; // for screen readers, e.g. "Timer": the readout speaks for itself
   running: boolean;
   onToggle: () => void;
   startLabel: string; // accessible name for the toggle, e.g. "Start timer"
   stopLabel: string;
   children: ReactNode; // the readout / inline controls
-  footer?: ReactNode; // pinned to the bottom edge, e.g. a progress line
+  track: ReactNode; // the line under the readout, as wide as it is
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        'relative flex h-14 items-center gap-1 overflow-hidden rounded-inset border bg-background pr-1.5 pl-2 sm:h-20 sm:gap-3 sm:pr-2 sm:pl-3 transition-colors',
-        // Running state is shown by the border and the filled toggle, not colour alone (icon changes too)
-        running ? 'border-primary/60' : 'border-border',
-        className
-      )}
-    >
-      <div className="flex min-w-0 flex-col justify-center gap-0.5">
-        {/* On a phone the two tools share a row, so the readout speaks for itself */}
-        <div className="flex items-center gap-2 max-sm:sr-only">
-          <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-          {aside}
-        </div>
-        {children}
-      </div>
+    <div role="group" aria-label={label} className={cn('flex items-center gap-2 sm:gap-4', className)}>
+      {/* On is the blue tint, not solid blue: Done is the bar's one main action */}
       <Button
-        variant={running ? 'default' : 'outline'}
-        size="icon"
+        variant="outline"
+        size="icon-lg"
         aria-label={running ? stopLabel : startLabel}
         title={running ? stopLabel : startLabel}
         aria-pressed={running}
         onClick={onToggle}
-        className="ml-auto shrink-0"
       >
         {running ? <Pause /> : <Play />}
       </Button>
-      {footer}
+      <div className="flex min-w-0 flex-col gap-1 sm:gap-1.5">
+        <div className="flex h-11 items-center sm:h-12">{children}</div>
+        {track}
+      </div>
     </div>
   );
 }

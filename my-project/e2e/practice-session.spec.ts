@@ -63,20 +63,71 @@ test('error: when saving fails you can retry, and only the failed part is sent a
   expect(api.callsTo('POST /api/session-log')).toHaveLength(2);
 });
 
-test('leaving mid-session asks before throwing work away', async ({ page }) => {
+test('leaving mid-session asks in a pop-up before throwing work away @mobile', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Next' }).click();
-  await page.getByRole('button', { name: 'Exit session' }).click();
-  await expect(page.getByText(/You've practiced 1 of 3 items/)).toBeVisible();
+  const exit = page.getByRole('button', { name: 'Exit session' });
+  const popup = page.getByRole('dialog', { name: 'Exit this session?' });
+  const item = page.getByRole('heading', { name: 'Major scales – all 12 keys', level: 2 });
+  await exit.click();
+  await expect(popup.getByText(/You've practiced 1 of 3 items/)).toBeVisible();
+  for (const name of ['Close', 'Discard session', 'Log session']) {
+    await popup.getByRole('button', { name }).click({ trial: true }); // on screen, nothing over it
+  }
 
-  await page.getByRole('button', { name: 'Keep practicing' }).click();
-  await expect(page.getByRole('heading', { name: 'Major scales – all 12 keys', level: 2 })).toBeVisible();
+  // They fit: none is cut off at the pop-up's edge
+  expect(await popup.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 
-  await page.getByRole('button', { name: 'Exit session' }).click();
-  await page.getByRole('button', { name: 'Log what I’ve done' }).or(page.getByRole('button', { name: "Log what I've done" })).click();
+  await expect(popup.getByRole('button', { name: 'Log session' })).toBeFocused(); // not Discard
+
+  // Closing it, with the X or Escape: same item, and the clock runs again
+  await popup.getByRole('button', { name: 'Close' }).click();
+  await expect(popup).toBeHidden();
+  await expect(item).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause timer' })).toBeVisible();
+  await exit.click();
+  await page.keyboard.press('Escape');
+  await expect(popup).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Pause timer' })).toBeVisible();
+
+  // A clock you paused yourself stays paused
+  await page.getByRole('button', { name: 'Pause timer' }).click();
+  await exit.click();
+  await popup.getByRole('button', { name: 'Close' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Pause timer' })).toHaveCount(0);
+
+  await exit.click();
+  await popup.getByRole('button', { name: 'Log session' }).click();
   await expect(page.getByText("Log today's session")).toBeVisible();
+});
+
+test('leaving mid-session: Discard goes back to Today without logging', async ({ page, api }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await practiseTwoMinutes(page);
+  await page.getByRole('button', { name: 'Exit session' }).click();
+  await page.getByRole('dialog', { name: 'Exit this session?' }).getByRole('button', { name: 'Discard session' }).click();
+  await expect(page.getByRole('button', { name: 'Start session' })).toBeVisible();
+  expect(api.callsTo('POST /api/log-session')).toHaveLength(0);
+});
+
+test('leaving right after starting asks too, with nothing to log yet @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await page.getByRole('button', { name: 'Exit session' }).click();
+  const popup = page.getByRole('dialog', { name: 'Exit this session?' });
+  await expect(popup.getByText('Nothing to log yet: no item has 30 seconds of practice.')).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Log session' })).toBeDisabled();
+  await popup.getByRole('button', { name: 'Close' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.getByText('Item 1 of 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Exit session' }).click();
+  await popup.getByRole('button', { name: 'Discard session' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.getByText('Item 1 of 3')).toHaveCount(0);
 });
 
 test('Done with an empty clock: the question takes the place of the bottom bar @mobile', async ({ page }) => {
@@ -100,6 +151,46 @@ test('Done with an empty clock: the question takes the place of the bottom bar @
   await bar.getByRole('button', { name: 'Skip this item' }).click();
   await expect(page.getByText('Item 2 of 3')).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Done — Next' })).toBeVisible();
+});
+
+test('the practice bar: fits the screen, holds a tempo, and shows the beat and a paused clock @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const bar = page.getByRole('region', { name: 'Practice controls' });
+  const right = async () => (await bar.boundingBox())!.x + (await bar.boundingBox())!.width;
+  for (const name of ['Pause timer', 'Start metronome', 'Increase tempo', 'Previous', 'Done — Next item']) {
+    const b = (await bar.getByRole('button', { name }).boundingBox())!;
+    expect(b.x + b.width, name).toBeLessThanOrEqual(await right());
+  }
+  // One tap is one step; holding keeps going, and letting go stops without an extra step
+  const more = bar.getByRole('button', { name: 'Increase tempo' });
+  await more.click();
+  await expect(bar.getByText('104 BPM')).toBeVisible();
+  await more.click({ delay: 900 });
+  const held = await bar.getByText(/^\d+ BPM$/).textContent();
+  expect(parseInt(held!)).toBeGreaterThan(108);
+  await page.waitForTimeout(300);
+  await expect(bar.getByText(held!, { exact: true })).toBeVisible();
+  // Holding minus stops at the slowest tempo
+  await bar.getByRole('button', { name: 'Decrease tempo' }).click({ delay: 4500 });
+  await expect(bar.getByText('40 BPM')).toBeVisible();
+  await more.click();
+  await expect(bar.getByText('44 BPM')).toBeVisible();
+
+  await bar.getByRole('button', { name: 'Start metronome' }).click();
+  await expect(bar.locator('[data-beat=on]')).toHaveCount(1);
+  await bar.getByRole('button', { name: 'Stop metronome' }).click();
+  await expect(bar.locator('[data-beat=on]')).toHaveCount(0);
+
+  await bar.getByRole('button', { name: 'Pause timer' }).click();
+  await expect(bar.getByRole('button', { name: 'Start timer' })).toHaveAttribute('aria-pressed', 'false');
+  // With the Coach open the bar is narrower: nothing runs under the panel
+  if (page.viewportSize()!.width < 1024) return;
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  await expect.poll(async () => {
+    const done = (await bar.getByRole('button', { name: 'Done — Next item' }).boundingBox())!;
+    return done.x + done.width <= (await right());
+  }).toBe(true);
 });
 
 test('the coach opens from the top of the session, beside Exit session @mobile', async ({ page }) => {
@@ -160,10 +251,10 @@ test("a card holding several keys: step through them, and it's logged as one pla
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   await expect(page.getByRole('heading', { name: set.topic, level: 2 })).toBeVisible();
-  await expect(page.getByText('key 1 of 3')).toBeVisible();
-  await page.getByRole('button', { name: 'Next key' }).click();
-  await expect(page.getByText('key 2 of 3')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next key' })).toBeFocused(); // ready to step again
+  const second = page.getByRole('group', { name: "Today's keys" }).getByRole('button', { name: 'F', exact: true });
+  await second.click();
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await expect(second).toBeFocused(); // the switcher stays put from key to key
   await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Finish' }).click();
   await rateAll(page, [set.topic]);

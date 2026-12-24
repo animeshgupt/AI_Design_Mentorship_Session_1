@@ -3,7 +3,8 @@
 //
 // Detection is McLeod's normalised square difference (NSDF): it finds the period of a sound
 // even when, as on a sax, the overtones are louder than the fundamental. Octave mistakes don't
-// matter here: answers are compared by pitch class (any octave of F# is F#).
+// matter here: answers are compared by pitch class (any octave of F# is F#). The tuner needs cents,
+// not just the note, so it sharpens the answer with refinePitch.
 
 import { horn, writtenPc } from './player';
 
@@ -46,17 +47,7 @@ export function detectPitch(buf: Float32Array, sampleRate: number, opts: PitchOp
 
   // NSDF over the lags that matter, plus one either side for the peak fit
   const nsdf = new Float32Array(maxLag + 2);
-  for (let tau = minLag - 1; tau <= maxLag + 1; tau++) {
-    let acf = 0;
-    let m = 0;
-    for (let i = 0; i + tau < n; i++) {
-      const a = buf[i];
-      const b = buf[i + tau];
-      acf += a * b;
-      m += a * a + b * b;
-    }
-    nsdf[tau] = m > 0 ? (2 * acf) / m : 0;
-  }
+  for (let tau = minLag - 1; tau <= maxLag + 1; tau++) nsdf[tau] = nsdfAt(buf, tau);
 
   // The peaks between zero crossings; the first one close to the highest is the period
   const peaks: number[] = [];
@@ -74,14 +65,46 @@ export function detectPitch(buf: Float32Array, sampleRate: number, opts: PitchOp
   const threshold = nsdf[best] * 0.9;
   const period = peaks.find(p => nsdf[p] >= threshold) ?? best;
 
-  // A parabola through the peak and its neighbours, for a period between samples
-  const a = nsdf[period - 1];
-  const b = nsdf[period];
-  const c = nsdf[period + 1];
+  return sampleRate / (period + peakShift(nsdf[period - 1], nsdf[period], nsdf[period + 1]));
+}
+
+/** The normalised square difference at one lag: 1 when the sound repeats exactly after `tau` samples. */
+function nsdfAt(buf: Float32Array, tau: number): number {
+  let acf = 0;
+  let m = 0;
+  for (let i = 0; i + tau < buf.length; i++) {
+    const a = buf[i];
+    const b = buf[i + tau];
+    acf += a * b;
+    m += a * a + b * b;
+  }
+  return m > 0 ? (2 * acf) / m : 0;
+}
+
+/** Where a peak really is, between samples: a parabola through it and its neighbours. */
+function peakShift(a: number, b: number, c: number): number {
   const denom = a - 2 * b + c;
-  const shift = denom !== 0 ? (0.5 * (a - c)) / denom : 0;
-  const exact = period + Math.max(-1, Math.min(1, shift));
-  return sampleRate / exact;
+  return denom !== 0 ? Math.max(-1, Math.min(1, (0.5 * (a - c)) / denom)) : 0;
+}
+
+/**
+ * A detected pitch, exact enough for a tuner. A high note's period is only some 50 samples, where a
+ * tenth of a sample is already 3 cents. Measuring 2, 4, 8… periods at once divides that error.
+ */
+export function refinePitch(buf: Float32Array, sampleRate: number, hz: number): number {
+  let period = sampleRate / hz;
+  for (let k = 2; k * period < buf.length / 2; k *= 2) {
+    const middle = Math.round(k * period);
+    const reach = Math.max(2, Math.min(k, Math.floor(period / 4)));
+    let peak = middle;
+    let top = -Infinity;
+    for (let tau = middle - reach; tau <= middle + reach; tau++) {
+      const v = nsdfAt(buf, tau);
+      if (v > top) [top, peak] = [v, tau];
+    }
+    period = (peak + peakShift(nsdfAt(buf, peak - 1), top, nsdfAt(buf, peak + 1))) / k;
+  }
+  return sampleRate / period;
 }
 
 /**

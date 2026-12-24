@@ -234,7 +234,7 @@ test('the melody is written out from your own file, and its notes can be fixed',
   await expect(sheet.getByRole('heading', { name: /^Guide-tone line/ })).toBeVisible();
 
   await file.setInputFiles(recordingFile(timings.chords));
-  await expect(sheet.getByRole('heading', { name: /^Melody.*not saved/ })).toBeVisible();
+  await expect(sheet.getByRole('heading', { name: /^Melody.*from your recording/ })).toBeVisible();
   await expect(sheet.getByRole('alert')).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: 'Enlarge the sheet music' })).toBeVisible();
 
@@ -255,10 +255,49 @@ test('the melody is written out from your own file, and its notes can be fixed',
   await expect(sheet.getByRole('button', { name: 'D, bar 1' })).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Undo' })).toBeDisabled();
 
-  // It's still there after a look at the chart
-  await page.getByRole('tab', { name: 'Play along' }).click();
+  // Saved: it's there after a refresh, even without the transcriber, with the last fix
+  await sheet.getByRole('button', { name: 'D, bar 1' }).click();
+  await up.click();
+  await expect.poll(() => (api.melodies[0]?.notes[0] as { midi: number }).midi).toBe(66);
+  expect(api.callsTo('PUT /api/tunes/melody').at(-1)!.body).toMatchObject({ tuneId: tune.id, startBar: 0 });
+  api.on('GET /api/tunes/transcribe', { body: { available: false } });
+  await page.reload();
+  await page.getByRole('button', { name: /^Resume/ }).click();
   await page.getByRole('tab', { name: 'Sheet music' }).click();
-  await expect(sheet.getByRole('heading', { name: /^Melody.*not saved/ })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Fix notes' }).click();
+  await expect(sheet.getByRole('button', { name: 'D#, bar 1' }).or(sheet.getByRole('button', { name: 'Eb, bar 1' }))).toBeVisible();
+
+  // A save that fails says so, and goes through on the second try
+  api.on('PUT /api/tunes/melody', { status: 500, body: { error: 'no' } });
+  await bar(2).click();
+  await up.click();
+  await expect(sheet.getByRole('alert')).toContainText("Couldn't save the melody.");
+  api.off('PUT /api/tunes/melody');
+  await sheet.getByRole('button', { name: 'Try again' }).click();
+  await expect(sheet.getByRole('alert')).toHaveCount(0);
+  expect((api.melodies[0].notes[4] as { midi: number }).midi).toBe(74);
+
+  // Deleted: back to the guide tones
+  await sheet.getByRole('button', { name: 'Delete melody' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  expect(api.melodies).toHaveLength(1);
+  await sheet.getByRole('button', { name: 'Delete melody' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(sheet.getByRole('heading', { name: /^Guide-tone line/ })).toBeVisible();
+  expect(api.melodies).toHaveLength(0);
+});
+
+test('saved melodies that do not load say so, and are not written over', async ({ page, api }) => {
+  api.on('GET /api/tunes/transcribe', { body: { available: true } });
+  api.on('GET /api/tunes/melody', { status: 500, body: { error: 'no' } });
+  await openTune(page, api);
+  await page.getByRole('tab', { name: 'Sheet music' }).click();
+  const sheet = page.getByRole('region', { name: 'Sheet music' });
+  await expect(sheet.getByRole('alert')).toContainText("Couldn't load your saved melodies.");
+  await expect(sheet.getByRole('button', { name: 'Write out the melody' })).toHaveCount(0);
+  api.off('GET /api/tunes/melody');
+  await sheet.getByRole('button', { name: 'Try again' }).click();
+  await expect(sheet.getByRole('button', { name: 'Write out the melody' })).toBeVisible();
 });
 
 test('a transcriber that is not running says so', async ({ page, api }) => {

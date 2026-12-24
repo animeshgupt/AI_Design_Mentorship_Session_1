@@ -87,8 +87,8 @@
      so changing --radius rescales every corner in the app together.
        rounded-surface  top-level containers: cards, home tiles, session hero panel,
                         mobile side panels, chat overlay
-       rounded-inset    things nested inside a surface: item/goal cards, timer and
-                        metronome boxes, notices, table/notation/video frames, list rows
+       rounded-inset    things nested inside a surface: item/goal cards, notices,
+                        table/notation/video frames, list rows
        rounded-control  interactive pieces: buttons, inputs, steppers, badges,
                         drag grips, calendar day cells
        rounded-full     dots, number circles, progress bars, avatars

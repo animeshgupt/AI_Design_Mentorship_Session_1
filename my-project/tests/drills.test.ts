@@ -11,6 +11,7 @@ import { buildCard, generalKeys, noteDrillKeys, NOTE_PAD } from '@/lib/quiz';
 import { detectPitch, hzToMidi, nameOfPc, NoteListener, pcOfName, writtenPcOf } from '@/lib/pitch';
 import { medianMs, READING_SIZE, readingName, readingNotes, readingPc, readingRecord, type ReadingRun } from '@/lib/reading';
 import { notePosition } from '@/lib/notation';
+import { drillContext, drillTitle } from '@/lib/patternCoach';
 
 beforeEach(() => resetAll());
 
@@ -176,4 +177,15 @@ test('reading: without the table the drill still runs, with no history', async (
   assert.deepEqual([r.status, r.configured, r.last], [200, false, null]);
   const p = await json(await readingRoute.POST(req('/api/reading', 'POST', { today: T, notes: 20, correct: 18, medianMs: 1300 })));
   assert.deepEqual([p.status, p.saved], [200, false]);
+});
+
+test('a drill is titled in the key you are on, with its tune, recap or own name under it', () => {
+  assert.equal(drillTitle('ii-v-i-minor', 'E'), 'Minor ii-V-i in E minor');
+  assert.equal(drillTitle('ii-v-i-major', 'G'), 'Major ii-V-I in G');
+  assert.equal(drillTitle('dom7', 'D'), 'Dominant 7 in D');
+  assert.equal(drillContext('G minor II–V–I – Autumn Leaves', 'ii-v-i-minor'), 'Autumn Leaves');
+  assert.equal(drillContext('Guide tones (3rds and 7ths) through the changes – Autumn Leaves', 'ii-v-i-minor'), 'Autumn Leaves');
+  assert.equal(drillContext('Recap: Dorian, in 3rds, in B', 'dorian'), 'Recap');
+  assert.equal(drillContext('Major scales – all 12 keys', 'major'), undefined);
+  assert.equal(drillContext('Thursday licks', 'blues'), 'Thursday licks');
 });

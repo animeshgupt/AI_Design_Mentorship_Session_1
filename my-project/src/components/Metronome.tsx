@@ -147,42 +147,49 @@ export default function Metronome({
     };
   }, []);
 
+  // The line below shows the beats, so 4/4 goes without saying; anything else is named
+  const feel = [signatureLabel !== '4/4' && signatureLabel, clicksPerBeat > 1 && subdivision].filter(Boolean).join(' · ');
+
   return (
     <PracticeModule
-      label={`Metronome · ${signatureLabel}${clicksPerBeat > 1 ? ` · ${subdivision}` : ''}`}
-      aside={
-        // One indicator per beat — beat 1 larger to mark the bar
-        <div className="flex items-center gap-1" aria-hidden="true">
-          {Array.from({ length: beats }, (_, i) => (
-            <span
-              key={i}
-              className={cn(
-                'rounded-full transition-transform duration-75',
-                i === 0 ? 'size-2' : 'size-1.5',
-                activeBeat === i ? 'scale-150 bg-primary' : 'bg-muted-foreground/30'
-              )}
-            />
-          ))}
-        </div>
-      }
+      label={`Metronome, ${signatureLabel}`}
       running={running}
       onToggle={() => (running ? stop() : start())}
       startLabel="Start metronome"
       stopLabel="Stop metronome"
       className={className}
-            >
-      {/* Tempo stepper — segmented control: wrapper shapes the corners, inner buttons stay square */}
+      track={
+        // One segment per beat, lit as it sounds. Beat 1 is darker at rest and taller when lit.
+        <div className="flex h-1.5 gap-1" aria-hidden="true">
+          {Array.from({ length: beats }, (_, i) => (
+            <span
+              key={i}
+              data-beat={activeBeat === i ? 'on' : undefined}
+              className={cn(
+                'flex-1 rounded-full transition duration-75',
+                activeBeat === i ? cn('bg-primary', i === 0 && 'scale-y-200') : i === 0 ? 'bg-foreground/35' : 'bg-foreground/15'
+              )}
+            />
+          ))}
+        </div>
+      }
+    >
       <Stepper
+        plain
         less="Decrease tempo"
         more="Increase tempo"
         lessDisabled={bpm <= MIN_BPM}
         moreDisabled={bpm >= MAX_BPM}
         onLess={() => changeBpm(-4)}
         onMore={() => changeBpm(4)}
-        className="max-sm:border-0 max-sm:bg-transparent"
       >
-        <span className="w-12 text-center text-xl leading-tight font-semibold tabular-nums text-foreground sm:w-24 sm:text-2xl">
-          {bpm} <span className="text-xs leading-tight font-normal text-muted-foreground max-sm:block">BPM</span>
+        <span className="flex flex-col items-center sm:min-w-32 sm:flex-row sm:items-baseline sm:justify-center sm:gap-1.5">
+          <span className="min-w-12 text-center text-2xl leading-none font-semibold whitespace-nowrap tabular-nums text-foreground sm:min-w-0 sm:text-4xl sm:leading-none">
+            {bpm}<span className="sr-only"> BPM</span>
+          </span>
+          <span className="text-xs leading-tight whitespace-nowrap text-muted-foreground" aria-hidden="true">
+            {feel || 'BPM'}
+          </span>
         </span>
       </Stepper>
     </PracticeModule>

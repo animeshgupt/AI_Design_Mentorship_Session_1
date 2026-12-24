@@ -13,11 +13,14 @@ export function useScoredRun(audio: ReturnType<typeof usePatternAudio>) {
   const [micOn, setMicOn] = useState(false);
   const [running, setRunning] = useState(false);
   const heard = useRef<HeardNote[]>([]);
+  const [shown, setShown] = useState<HeardNote[]>([]); // the same notes, to draw as they come in
   const startedAt = useRef(0); // performance.now() of the first beat after the count-in
   const mic = useMicNotes(
     useCallback((midi: number) => {
       const at = (performance.now() - startedAt.current) / 1000;
-      if (at > -0.3) heard.current.push({ midi, at }); // the count-in doesn't count
+      if (at <= -0.3) return; // the count-in doesn't count
+      heard.current = [...heard.current, { midi, at }];
+      setShown(heard.current);
     }, []),
     { enabled: micOn, paused: !running }
   );
@@ -25,6 +28,7 @@ export function useScoredRun(audio: ReturnType<typeof usePatternAudio>) {
   function start(run: { bpm: number; beats: number; beatsPerBar?: number; onEnd: (heard: HeardNote[]) => void }) {
     setMicOn(true);
     heard.current = [];
+    setShown([]);
     setRunning(true);
     startedAt.current = audio.countIn(
       run.bpm,
@@ -43,5 +47,5 @@ export function useScoredRun(audio: ReturnType<typeof usePatternAudio>) {
   /** Seconds since the first beat; negative during the count-in. */
   const elapsed = useCallback(() => (performance.now() - startedAt.current) / 1000, []);
 
-  return { start, stop, running, mic, elapsed };
+  return { start, stop, running, mic, elapsed, heard: shown };
 }
