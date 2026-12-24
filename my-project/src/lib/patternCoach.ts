@@ -14,7 +14,9 @@ import {
   concertNameFor,
   keyAccidentals,
   parseTechniqueItem,
+  shownTitle,
   titleKey,
+  tuneOfTitle,
   noteAt,
   notePosition,
   progressionRoots,
@@ -455,6 +457,25 @@ export function recapDays(rows: { notion_id: string; key?: string | null; practi
     (out[cycleKey(r.key)] ??= []).push(r.practiced_at);
   }
   return out;
+}
+
+/** What a drill is called on screen, in the key you're on: "Minor ii-V-i in E minor", "Dorian in B". */
+export function drillTitle(conceptId: string, writtenKey: string): string {
+  const c = getConcept(conceptId);
+  if (!c) return writtenKey;
+  // A chord's symbol in brackets repeats its name; a scale's brackets can tell two scales apart
+  const name = c.type === 'chord' ? c.name.replace(/ \(.*\)$/, '') : c.name;
+  return `${name} in ${writtenKey}${c.type === 'progression' && isMinor(c) ? ' minor' : ''}`;
+}
+
+/** What the item's own title adds to drillTitle: its tune, "Recap", "First look", or a name you gave it. */
+export function drillContext(topic: string, conceptId: string): string | undefined {
+  const built = /^(Recap|First look): /.exec(topic);
+  if (built) return built[1];
+  const tune = tuneOfTitle(topic);
+  if (tune) return tune;
+  const name = getConcept(conceptId)?.name.replace(/ \(.*\)$/, '').toLowerCase();
+  return name && topic.toLowerCase().includes(name) ? undefined : shownTitle(topic);
 }
 
 /** Written names for concert keys, e.g. on alto ["G", "C"] → ["E", "A"]. */

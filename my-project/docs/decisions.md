@@ -703,3 +703,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: fix the odd ones screen by screen
 - Reason: Ani asked for a consistent treatment. Second actions were grey in some places and outlined in others, and grey also meant "on". A picked key was black, blue, tinted or grey depending on the screen, and heights ran from 26 to 56 px
 - Implication: four looks (blue, outlined, quiet, red) in three heights, one blue tint for "on", a green check for "done". The grey `secondary` look and the `xs` size are gone. This replaces "a mode that is on is grey" and the solid blue for a learned part in the tune player. The rules are in `button.tsx`; `Segmented` and `Stepper` replace the hand-made copies
+
+**Decision: A drill shows only what you need at the stand** (2026-12-24)
+- Alternative: keep the reason, the pattern's name, keys learned, best tempos and Clean / Missed always on screen
+- Reason: Ani asked how to cut the content after a design review. Two headings named one drill, "in E" read as E major, and the blue instruction looked like a link
+- Implication: `DrillHead` holds the title in the key you're on (`drillTitle`), the tune, and one plain line to play. The why and the keys learned are behind its info button; "New best" shows only after a run that beats it; Clean and Missed open from Mark it yourself, or by themselves without a mic. "Eighths" stays, because the staff draws every note as a quarter. Teacher's work uses the same panel. The planner is asked for instructions of 12 words at most

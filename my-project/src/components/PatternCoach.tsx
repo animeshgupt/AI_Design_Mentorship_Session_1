@@ -15,6 +15,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, ChevronRight, CircleDashed, PartyPopper, Plus } from 'lucide-react';
+import DrillHead from '@/components/DrillHead';
 import DrillControls from '@/components/DrillControls';
 import { AREA } from '@/components/itemLayout';
 import { usePatternAudio } from '@/components/usePatternAudio';
@@ -33,6 +34,8 @@ import {
   TEMPO_STEP,
   afterCleanRun,
   dayOf,
+  drillContext,
+  drillTitle,
   isMinor,
   keyStatus,
   patternLine,
@@ -58,6 +61,9 @@ function readLocal(itemId: string): PatternKeyRow[] {
 }
 
 export default function PatternCoach({
+  topic,
+  why,
+  play,
   itemId,
   conceptId,
   patternId,
@@ -67,6 +73,9 @@ export default function PatternCoach({
   setBpm,
   fixedKeys,
 }: {
+  topic: string; // the item's stored title
+  why: string;
+  play?: string; // how to play it today; the pattern's name when the plan doesn't say
   itemId: string;
   conceptId: string;
   patternId: string;
@@ -146,7 +155,7 @@ export default function PatternCoach({
 
   const line = useMemo(() => patternLine(conceptId, patternId, key), [conceptId, patternId, key]);
   const [streak, setStreak] = useState(0);
-  const [bestToday, setBestToday] = useState<number | null>(null);
+  const [newBest, setNewBest] = useState<number | null>(null);
   const [loop, setLoop] = useState(true);
   const audio = usePatternAudio();
   // Two misses in a row on a key: ask the adaptive coach once whether to change course
@@ -171,7 +180,7 @@ export default function PatternCoach({
     setMisses(0);
     setIndex(i);
     setStreak(0);
-    setBestToday(null);
+    setNewBest(null);
     setBpm(startFor(keys[i] ?? key));
   }
 
@@ -203,8 +212,8 @@ export default function PatternCoach({
   const statusOf = (key: string) => keyStatus(mine.find(r => r.writtenKey === storedKey(key)), target.bpm);
   const reached = status === 'learned';
   const clean = useCallback(() => {
-    const best = Math.max(bestToday ?? 0, bpm);
-    setBestToday(best);
+    const best = keyRow?.bestBpm ?? 0;
+    setNewBest(best && bpm > best ? bpm : null); // a key's first clean run has nothing to beat
     const next = afterCleanRun(keyRow, { itemId, pattern: patternId, writtenKey: stored, bpm, targetBpm: target.bpm });
     if (next) void save(next);
     setMisses(0);
@@ -213,9 +222,10 @@ export default function PatternCoach({
       setBpm(b => Math.min(target.bpm + 40, b + TEMPO_STEP));
     } else setStreak(s => s + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- save only reads state it's given
-  }, [bestToday, bpm, setBpm, target.bpm, keyRow, itemId, patternId, stored, streak]);
+  }, [bpm, setBpm, target.bpm, keyRow, itemId, patternId, stored, streak]);
 
   function missed() {
+    setNewBest(null);
     setStreak(0);
     setBpm(b => Math.max(40, b - TEMPO_STEP));
     if (misses + 1 >= 2) coachTip.ask({ itemId, rating: 2, notes: `missed twice in a row at ${bpm} BPM` });
@@ -230,6 +240,7 @@ export default function PatternCoach({
   function playRun() {
     if (!line) return;
     setLastScore(null);
+    setNewBest(null);
     const perBeat = line.feel === 'eighths' ? 2 : 1;
     const runBpm = bpm;
     run.start({
@@ -283,30 +294,35 @@ export default function PatternCoach({
 
   return (
     <section aria-label="Pattern coach" className="contents">
-      <div className={cn('flex flex-col gap-4 short:md:gap-2', AREA.now)}>
-        {finished && <GoalFinished finished={finished} onClose={() => setFinished(null)} />}
-      {coachTip.suggestion && (
-        <CoachSuggestion
-          label={coachTip.suggestion.label}
-          reason={coachTip.suggestion.reason}
-          onAccept={async () => {
-            const s = await coachTip.accept();
-            if (s?.proposal.kind === 'tempo' && typeof s.proposal.bpm === 'number') setBpm(s.proposal.bpm);
-          }}
-          onDismiss={coachTip.dismiss}
-        />
-      )}
-        {/* Where you are: recap or new key, and the count */}
-        <div className="flex flex-col gap-0.5">
-          <h3>
-            {pattern.name} <span className="font-normal text-muted-foreground">in {line.writtenKey}</span>
-          </h3>
-          <small>
-            {isRecap ? 'Recap' : 'New key'} · {learnedKeys}/{KEYS_TOTAL} keys learned
-            {!inDb && ' · saved on this device'}
-          </small>
+      <DrillHead
+        title={drillTitle(conceptId, line.writtenKey)}
+        sub={drillContext(topic, conceptId)}
+        play={play || pattern.name}
+        info={
+          <>
+            <p className="text-base">{why}</p>
+            <small>
+              {pattern.name} · {learnedKeys} of {KEYS_TOTAL} keys learned
+            </small>
+          </>
+        }
+      />
+      {(finished || coachTip.suggestion) && (
+        <div className={cn('flex flex-col gap-4 short:md:gap-2', AREA.now)}>
+          {finished && <GoalFinished finished={finished} onClose={() => setFinished(null)} />}
+          {coachTip.suggestion && (
+            <CoachSuggestion
+              label={coachTip.suggestion.label}
+              reason={coachTip.suggestion.reason}
+              onAccept={async () => {
+                const s = await coachTip.accept();
+                if (s?.proposal.kind === 'tempo' && typeof s.proposal.bpm === 'number') setBpm(s.proposal.bpm);
+              }}
+              onDismiss={coachTip.dismiss}
+            />
+          )}
         </div>
-      </div>
+      )}
 
       <div className={AREA.music}>
         {/* The keys change the notes, so they sit right above them */}
@@ -371,7 +387,8 @@ export default function PatternCoach({
           target={target.bpm}
           feel={target.feel === 'eighths' ? 'Eighths' : 'Quarters'}
           status={reached ? 'learned' : status === 'almost' ? 'almost: clean again another day' : undefined}
-          best={[bestToday && `Best today ${bestToday}`, keyRow?.bestBpm && `best ever ${keyRow.bestBpm}`].filter(Boolean).join(' · ')}
+          newBest={newBest}
+          onDevice={!inDb}
           streak={streak}
           run={run}
           score={lastScore}
