@@ -14,6 +14,7 @@ export function usePatternAudio({ samples = true } = {}) {
   const nodes = useRef<AudioScheduledSourceNode[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [playing, setPlaying] = useState(false);
+  const firstBeat = useRef<number | null>(null); // of a counted-in run, on the audio clock
 
   const stop = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -26,6 +27,7 @@ export function usePatternAudio({ samples = true } = {}) {
       }
     }
     nodes.current = [];
+    firstBeat.current = null;
     setPlaying(false);
   }, []);
 
@@ -95,10 +97,10 @@ export function usePatternAudio({ samples = true } = {}) {
 
   /**
    * Clicks only, for you to play along: a bar of count-in, then `beats` more. Calls `onEnd` after
-   * the last one. Returns when the first beat after the count-in sounds, in performance.now() ms.
+   * the last one. The clicks are set once, on the audio clock, so the tempo can't drift.
    */
   const countIn = useCallback(
-    (bpm: number, beats: number, onEnd: () => void, beatsPerBar = 4): number => {
+    (bpm: number, beats: number, onEnd: () => void, beatsPerBar = 4) => {
       stop();
       const ctx = (ctxRef.current ??= new AudioContext());
       void ctx.resume();
@@ -120,19 +122,35 @@ export function usePatternAudio({ samples = true } = {}) {
         nodes.current.push(o);
       }
       setPlaying(true);
-      const first = performance.now() + (t0 + countIn * beat - ctx.currentTime) * 1000;
-      timer.current = setTimeout(
-        () => {
-          nodes.current = [];
-          setPlaying(false);
-          onEnd();
-        },
-        (t0 + all * beat - ctx.currentTime) * 1000 + 300
-      );
-      return first;
+      firstBeat.current = t0 + countIn * beat;
+      const end = t0 + all * beat + 0.3;
+      // The audio clock can start late (the mic opening holds it up), so check it rather than trust the wait
+      const finish = () => {
+        const left = end - ctx.currentTime;
+        if (left > 0.02) {
+          timer.current = setTimeout(finish, Math.max(50, left * 1000));
+          return;
+        }
+        nodes.current = [];
+        setPlaying(false);
+        onEnd();
+      };
+      finish();
     },
     [stop]
   );
 
-  return { play, countIn, stop, playing };
+  /** Seconds since a counted-in run's first beat, as you hear it; negative during the count-in. */
+  const position = useCallback(() => {
+    const ctx = ctxRef.current;
+    if (!ctx || firstBeat.current === null) return -Infinity;
+    return ctx.currentTime - (ctx.outputLatency || 0) - firstBeat.current;
+  }, []);
+
+  /** Call from the tap: a browser only lets sound start from one, and the run may wait for the mic. */
+  const unlock = useCallback(() => {
+    void (ctxRef.current ??= new AudioContext()).resume();
+  }, []);
+
+  return { play, countIn, position, unlock, stop, playing };
 }

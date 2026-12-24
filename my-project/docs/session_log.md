@@ -764,3 +764,12 @@
 
 **Next step:**
 - Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far
+
+## 2026-12-24 — Score me: countdown and a steady beat
+
+- The count-in shows 4, 3, 2, 1 and waits for the mic; the notes light up exactly on the click, at the set BPM
+- Each note is a named box: blue is now, green is heard, dashed is missed
+- The session's metronome is quiet during a scored run
+
+**Next step:**
+- Ani tries it on localhost with the horn

@@ -1,8 +1,9 @@
 'use client';
 
-// What the mic hears during a scored run. On top, the count-in and then the note you're playing, beside
-// your sound as moving bars. Below, the line itself: one bar per note, taller for higher notes, turning
-// green as each is heard. After the run it stays, so you can see which notes were missed.
+// A scored run as you play it. On top, a countdown on the beat (4, 3, 2, 1), then the note the mic hears
+// beside your sound. Below, the line itself, a box per note with its written name: a blue box moves along
+// with the click, and a box turns green once its note is heard. After the run the line stays, so you can
+// see which notes were missed.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { useScoredRun } from '@/components/useScoredRun';
@@ -27,11 +28,17 @@ export default function RunView({ run, line, bpm }: { run: ReturnType<typeof use
   }, [mic.level]);
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => {
+    let raf = 0;
+    let sounded = 0;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
       setNow(elapsed());
+      if (t - sounded < 50) return;
+      sounded = t;
       setSound(s => [...s.slice(1), level.current]);
-    }, 50);
-    return () => clearInterval(id);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [running, elapsed]);
 
   // On a phone it opens under the practice bar: bring it above, as far as it takes and no further
@@ -41,8 +48,6 @@ export default function RunView({ run, line, bpm }: { run: ReturnType<typeof use
   }, []);
 
   const right = useMemo(() => rightNotes(line.midi, heard.map(h => h.midi)), [line, heard]);
-  const low = Math.min(...line.midi);
-  const range = Math.max(1, Math.max(...line.midi) - low);
   const step = 60 / bpm / line.perBeat;
   const counting = now < 0;
   const at = running && !counting ? Math.floor(now / step) : -1;
@@ -51,7 +56,8 @@ export default function RunView({ run, line, bpm }: { run: ReturnType<typeof use
   // Spelled as on the staff when the line has that note
   const same = last ? line.midi.findIndex(m => (m - last.midi) % 12 === 0) : -1;
   const note = !last ? '' : same >= 0 ? line.names[same] : nameOfPc(writtenPcOf(last.midi));
-  const beat = 4 + Math.floor(now / (60 / bpm)) + 1;
+  const left = Math.ceil(-now / (60 / bpm)); // beats until you play
+  const hears = mic.status === 'on' || mic.status === 'starting';
 
   const perBar = line.perBar ?? 4;
   const bars = Array.from({ length: Math.ceil(line.midi.length / perBar) }, (_, b) => line.midi.slice(b * perBar, (b + 1) * perBar));
@@ -60,33 +66,41 @@ export default function RunView({ run, line, bpm }: { run: ReturnType<typeof use
     <div ref={box} className="flex scroll-mb-[calc(var(--practice-bar-h,7rem)+3rem)] flex-col gap-3" aria-hidden data-testid="run-view">
       {running && (
         <div className="flex h-12 items-center gap-3">
-          <span className={cn('w-16 shrink-0 font-heading text-5xl leading-none font-bold tabular-nums', counting && 'text-muted-foreground')}>
-            {counting ? (beat >= 1 ? beat : '') : note || '–'}
+          <span
+            data-testid={counting ? 'countdown' : 'heard-note'}
+            className={cn('w-16 shrink-0 font-heading text-5xl leading-none font-bold tabular-nums', counting && 'text-primary')}
+          >
+            {counting ? (left <= 4 ? left : '') : note || '–'}
           </span>
-          <span className="flex h-full min-w-0 flex-1 items-center gap-0.5">
-            {sound.map((v, i) => (
-              <span key={i} className="min-h-1 flex-1 rounded-full bg-primary" style={{ height: `${Math.round(v * 100)}%` }} />
-            ))}
-          </span>
+          {hears && (
+            <span className="flex h-full min-w-0 flex-1 items-center gap-0.5">
+              {sound.map((v, i) => (
+                <span key={i} className="min-h-1 flex-1 rounded-full bg-primary/60" style={{ height: `${Math.round(v * 100)}%` }} />
+              ))}
+            </span>
+          )}
         </div>
       )}
       <div className="flex flex-wrap gap-x-3 gap-y-2">
         {bars.map((notes, b) => (
-          <span key={b} className="flex h-10 items-end gap-1">
-            {notes.map((m, n) => {
+          <span key={b} className="flex gap-1">
+            {notes.map((_, n) => {
               const i = b * perBar + n;
               const got = right.has(i);
-              const missed = !got && (!running || now > (i + 1) * step + GRACE);
+              const missed = !got && hears && (!running || now > (i + 1) * step + GRACE);
               return (
                 <span
                   key={i}
                   data-note={got ? 'right' : missed ? 'missed' : 'to-play'}
+                  data-now={i === at || undefined}
                   className={cn(
-                    'w-3 rounded-sm border-2 transition-colors',
-                    got ? 'border-success bg-success' : missed ? 'border-warning bg-transparent' : i === at ? 'border-primary bg-primary' : 'border-transparent bg-foreground/20'
+                    'flex size-8 items-center justify-center rounded-control border-2 text-sm font-medium',
+                    got ? 'border-success bg-success/15 text-success' : missed ? 'border-dashed border-warning text-warning' : 'border-transparent bg-foreground/10',
+                    i === at && 'border-solid border-primary bg-primary text-primary-foreground'
                   )}
-                  style={{ height: `${35 + (65 * (m - low)) / range}%` }}
-                />
+                >
+                  {line.names[i]}
+                </span>
               );
             })}
           </span>

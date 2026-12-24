@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Stepper } from '@/components/ui/stepper';
+import { micRunOn, onMicRun } from '@/lib/micRun';
 import { cn } from '@/lib/utils';
 import PracticeModule from '@/components/PracticeModule';
 
@@ -147,6 +148,14 @@ export default function Metronome({
     };
   }, []);
 
+  // A scored run has its own click: stay quiet, and keep the tempo as it is, until it's over
+  const held = useSyncExternalStore(onMicRun, micRunOn, () => false);
+  const stopRef = useRef(stop);
+  useEffect(() => {
+    stopRef.current = stop;
+  });
+  useEffect(() => onMicRun(() => micRunOn() && stopRef.current()), []);
+
   // The line below shows the beats, so 4/4 goes without saying; anything else is named
   const feel = [signatureLabel !== '4/4' && signatureLabel, clicksPerBeat > 1 && subdivision].filter(Boolean).join(' · ');
 
@@ -155,6 +164,7 @@ export default function Metronome({
       label={`Metronome, ${signatureLabel}`}
       running={running}
       onToggle={() => (running ? stop() : start())}
+      disabled={held}
       startLabel="Start metronome"
       stopLabel="Stop metronome"
       className={className}
@@ -178,8 +188,8 @@ export default function Metronome({
         plain
         less="Decrease tempo"
         more="Increase tempo"
-        lessDisabled={bpm <= MIN_BPM}
-        moreDisabled={bpm >= MAX_BPM}
+        lessDisabled={held || bpm <= MIN_BPM}
+        moreDisabled={held || bpm >= MAX_BPM}
         onLess={() => changeBpm(-4)}
         onMore={() => changeBpm(4)}
       >

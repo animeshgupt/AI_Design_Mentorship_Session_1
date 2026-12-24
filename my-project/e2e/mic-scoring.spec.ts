@@ -40,7 +40,7 @@ test("teacher's work: a clean run, then a miss, are scored by the mic", async ({
   // Each note turns green as the mic hears it, with its written name beside the sound
   const view = coach.getByTestId('run-view');
   await expect(view.locator('[data-note]')).toHaveCount(9);
-  await expect(view.getByText('Eb', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(view.getByTestId('heard-note')).toHaveText('Eb', { timeout: 10_000 });
   expect(await view.locator('[data-note=to-play]').count()).toBeGreaterThan(0);
   await expect(coach.getByText('9 of 9 notes · tempo held · clean')).toBeVisible({ timeout: 15_000 });
   await expect(view.locator('[data-note=right]')).toHaveCount(9);
@@ -97,6 +97,50 @@ test("teacher's work without a mic: says so, and you can mark it yourself", asyn
   await coach.getByRole('button', { name: 'Clean' }).click({ timeout: 15_000 });
   await expect(coach.getByText('How did it go?')).toHaveCount(0);
   await expect(coach.getByText('One more clean run steps up')).toBeVisible();
+});
+
+test('Score me counts down 4, 3, 2, 1 and the line moves on the click, at the set tempo, with the metronome quiet', async ({ page, api }) => {
+  // Every click the page sets, on its audio clock
+  await page.addInitScript(() => {
+    const w = window as unknown as { clicks: number[]; seen: { text: string; at: number }[] };
+    w.clicks = [];
+    w.seen = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (this: OscillatorNode, when = 0) {
+      if (this.type === 'sine') w.clicks.push(when);
+      start.call(this, when);
+    };
+    // The countdown and the moving box, with the time each was drawn
+    const watch = () => {
+      requestAnimationFrame(watch);
+      const count = document.querySelector('[data-testid=countdown]')?.textContent;
+      const box = document.querySelector('[data-now]');
+      const text = count || (box ? `note ${[...document.querySelectorAll('[data-note]')].indexOf(box)}` : '');
+      if (text && text !== w.seen.at(-1)?.text) w.seen.push({ text, at: performance.now() / 1000 });
+    };
+    watch();
+  });
+  api.on('GET /api/generate-brief', brief(work));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const coach = page.getByRole('region', { name: 'Play and score' });
+  await page.getByRole('button', { name: 'Start metronome' }).click();
+  await page.evaluate(() => ((window as unknown as { clicks: number[] }).clicks = []));
+  await coach.getByRole('button', { name: 'Score me' }).click();
+  await expect(page.getByRole('button', { name: 'Start metronome' })).toBeDisabled(); // stopped, and held
+  await expect(page.getByRole('button', { name: 'Increase tempo' })).toBeDisabled();
+  await expect(coach.getByText('How did it go?')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Increase tempo' })).toBeEnabled();
+
+  const { clicks, seen } = await page.evaluate(() => {
+    const w = window as unknown as { clicks: number[]; seen: { text: string; at: number }[] };
+    return { clicks: w.clicks.slice(-9), seen: w.seen };
+  });
+  for (let i = 1; i < clicks.length; i++) expect(clicks[i] - clicks[i - 1]).toBeCloseTo(1, 5); // 60 BPM, 4 + 5 beats
+  expect(seen.map(s => s.text)).toEqual(['4', '3', '2', '1', ...Array.from({ length: 9 }, (_, i) => `note ${i}`)]);
+  // Drawn on the beat, from the countdown through the last note (eighths: two to a beat)
+  const first = seen[4].at;
+  seen.forEach((s, i) => expect(Math.abs(s.at - first - (i < 4 ? i - 4 : (i - 4) / 2)), s.text).toBeLessThan(0.12));
 });
 
 test('pattern coach: one tempo with the metronome, one place to read the notes, and it fits the screen @mobile', async ({ page, api }) => {
