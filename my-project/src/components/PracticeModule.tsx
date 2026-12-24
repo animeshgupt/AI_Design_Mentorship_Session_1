@@ -25,7 +25,7 @@ export default function PracticeModule({
   label: string; // for screen readers, e.g. "Metronome": the readout speaks for itself
   running: boolean;
   onToggle: () => void;
-  startLabel: string; // accessible name for the toggle, e.g. "Start metronome"
+  startLabel: string; // accessible name for the toggle, e.g. "Start timer"
   stopLabel: string;
   children: ReactNode; // the readout / inline controls
   track: ReactNode; // the line under the readout, as wide as it is
