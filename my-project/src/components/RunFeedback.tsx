@@ -12,12 +12,14 @@ export default function RunFeedback({
   result,
   prompt,
   fallback,
+  meter = true,
 }: {
   running: boolean;
   mic: { status: MicStatus; level: number };
   result: { text: string; clean: boolean } | null;
   prompt: string; // while listening
   fallback: string; // what to do without a mic
+  meter?: boolean; // the small level bar; off where something bigger shows it
 }) {
   const noMic = mic.status === 'denied' || mic.status === 'unsupported';
   if (!running && !result && !noMic) return null;
@@ -34,9 +36,11 @@ export default function RunFeedback({
         <>
           <Mic aria-hidden className="size-4 text-primary" />
           <span className="text-muted-foreground">{prompt}</span>
-          <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <span className="block h-full bg-primary transition-[width]" style={{ width: `${Math.round(mic.level * 100)}%` }} />
-          </span>
+          {meter && (
+            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <span className="block h-full bg-primary transition-[width]" style={{ width: `${Math.round(mic.level * 100)}%` }} />
+            </span>
+          )}
         </>
       ) : result ? (
         <>

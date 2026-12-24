@@ -51,6 +51,11 @@ const schema: Record<string, { pk: string[]; columns: string[]; defaults: () => 
     columns: ['tune_id', 'start_bar', 'end_bar', 'rung', 'completed_at'],
     defaults: () => ({ completed_at: new Date().toISOString() }),
   },
+  tune_melodies: {
+    pk: ['youtube_id', 'start_bar'],
+    columns: ['youtube_id', 'start_bar', 'tune_id', 'notes', 'created_at', 'updated_at'],
+    defaults: () => ({ created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
+  },
   tune_segments: { pk: [], columns: ['tune_id', 'start_bar', 'end_bar', 'learned_at'], defaults: () => ({}) },
   quiz_cards: {
     pk: ['card_key'],

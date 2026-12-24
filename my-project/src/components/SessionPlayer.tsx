@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Check, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import DrillHead from '@/components/DrillHead';
 import AssignmentCoach from '@/components/AssignmentCoach';
 import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
 import PracticeModule from '@/components/PracticeModule';
@@ -21,7 +22,9 @@ import { AREA, ITEM_GRID, TABS_ROW, WIDE_GRID } from '@/components/itemLayout';
 import NotesToPlay from '@/components/NotesToPlay';
 import SheetPage from '@/components/SheetPage';
 import { shownTitle, type NotationLine } from '@/lib/notation';
+import { hasTuner } from '@/lib/tuner';
 import TunePlayer from '@/components/TunePlayer';
+import Tuner from '@/components/Tuner';
 import TuneListen from '@/components/TuneListen';
 import PatternCoach from '@/components/PatternCoach';
 import { canAttachSheet, itemCoach, itemNotation, listenTuneId as listenTuneIdOf, playerTuneId } from '@/lib/materials';
@@ -125,6 +128,8 @@ export default function SessionPlayer({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const logButton = useRef<HTMLButtonElement>(null);
+  const resumeAfterExit = useRef(false); // was the clock running when Exit was tapped?
   // Done pressed with under SHORT_SECONDS on the clock: ask before logging (usually a missed timer tap)
   const [shortDone, setShortDone] = useState(false);
   const actuals = useRef<Record<string, number>>(resumed?.actuals ?? {});
@@ -320,10 +325,18 @@ export default function SessionPlayer({
 
   function requestExit() {
     if (doneSoFar > 0) {
+      // The pop-up covers the timer, so the clock waits for the answer
+      resumeAfterExit.current = running;
+      pauseClock();
       setShowExitConfirm(true);
     } else {
       discard();
     }
+  }
+
+  function keepPracticing() {
+    setShowExitConfirm(false);
+    if (resumeAfterExit.current) setRunStartedAt(Date.now());
   }
 
   function logSoFar() {
@@ -387,45 +400,14 @@ export default function SessionPlayer({
   // The warm-up and other cards with nothing to read or watch are just their words
   const hasMaterial = refTabs.length > 0;
 
-  // One card, many keys: step through them here instead of a card per key. They change the notes, so they sit right above them
+  // One card, many keys. They change the notes, so they sit right above them
   const keyPicker = cardKeys.length > 1 && (
-    <div className={cn('flex gap-3', hasMaterial ? 'flex-wrap items-center gap-x-5' : 'flex-col items-center')}>
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Previous key"
-          disabled={keyIndex === 0}
-          onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
-        >
-          <ChevronLeft aria-hidden />
+    <div className={cn('flex flex-wrap gap-1', !hasMaterial && 'justify-center')} role="group" aria-label="Today's keys">
+      {cardKeys.map((k, i) => (
+        <Button key={k} size="sm" variant="outline" aria-pressed={i === keyIndex} onClick={() => setKeyIndex(i)}>
+          {keyLabel(k)}
         </Button>
-        <p className="min-w-36 text-center text-lg" aria-live="polite">
-          <span className="font-semibold">{keyLabel(playKey ?? '')}</span>
-          <span className="text-muted-foreground"> · key {keyIndex + 1} of {cardKeys.length}</span>
-        </p>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Next key"
-          disabled={keyIndex >= cardKeys.length - 1}
-          onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
-        >
-          <ChevronRight aria-hidden />
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Today's keys">
-        {cardKeys.map((k, i) => (
-          <Button
-            key={k}
-            size="sm"
-            variant="outline"
-            aria-pressed={i === keyIndex}
-            onClick={() => setKeyIndex(i)}>
-            {keyLabel(k)}
-          </Button>
-        ))}
-      </div>
+      ))}
     </div>
   );
 
@@ -534,6 +516,9 @@ export default function SessionPlayer({
     pattern: coach && (
       <PatternCoach
         key={current.notionId}
+        topic={current.topic}
+        why={withoutKeys(current.why)}
+        play={current.variation && withoutKeys(current.variation)}
         itemId={coach.itemId}
         conceptId={coach.conceptId}
         patternId={coach.pattern}
@@ -572,8 +557,22 @@ export default function SessionPlayer({
     sheet: sheetPanel,
   };
 
-  // What to practice and why
-  const header = (
+  const howTo = !!current.assignment?.howTo.length && (
+    <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
+      {current.assignment.howTo.map((step, i) => (
+        <li key={i}>{step}</li>
+      ))}
+    </ol>
+  );
+
+  // What to practice and why. On a drill the why is behind the info button; the pattern coach writes its
+  // own, since its title follows the key you're on
+  const header = activeTab === 'pattern' ? null : drilling ? (
+    <>
+      <DrillHead title={shownTitle(current.topic)} info={<p className="text-base">{current.why}</p>} />
+      {howTo && <div className={AREA.text}>{howTo}</div>}
+    </>
+  ) : (
     <div className={cn('flex flex-col', onTune ? 'gap-0.5 short:md:flex-row short:md:items-baseline short:md:gap-3' : hasMaterial ? 'contents' : 'mx-auto max-w-2xl items-center gap-2 py-4 text-center')}>
       <h2 className={cn('text-2xl text-balance text-foreground', onTune ? 'sm:text-4xl short:md:text-2xl' : hasMaterial ? AREA.head : 'sm:text-4xl')}>
         {/* A II–V–I stays in one piece when the title wraps */}
@@ -581,21 +580,15 @@ export default function SessionPlayer({
       </h2>
       <div className={cn('flex flex-col gap-2', !onTune && (hasMaterial ? AREA.text : 'items-center'))}>
         <p className="max-w-xl text-base text-pretty text-foreground/80">{coach ? withoutKeys(current.why) : current.why}</p>
-        {!!current.assignment?.howTo.length && (
-          <ol className="mt-1 flex max-w-xl list-decimal flex-col gap-1 pl-5 text-left text-base text-foreground/80">
-            {current.assignment.howTo.map((step, i) => (
-              <li key={i}>{step}</li>
-            ))}
-          </ol>
-        )}
+        {howTo}
         {current.drone && (
           <div className="mt-2">
             <Drone key={current.notionId} concertKey={current.drone} />
           </div>
         )}
         {current.isTechnique && current.variation && (
-          <p className="flex max-w-xl gap-1.5 text-left text-sm font-medium text-primary">
-            <CornerDownRight className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p className="flex max-w-xl gap-1.5 text-left text-base text-foreground">
+            <CornerDownRight className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
             {coach ? withoutKeys(current.variation) : current.variation}
           </p>
         )}
@@ -627,6 +620,28 @@ export default function SessionPlayer({
           Exit session
         </Button>
       </div>
+
+      {/* Closing it any way (Escape, a tap outside, the X) keeps practicing: nothing is lost by accident */}
+      <Dialog open={showExitConfirm} onOpenChange={open => !open && keepPracticing()}>
+        {/* Focus starts on Log, so a second Enter can't discard the session */}
+        <DialogContent initialFocus={logButton}>
+          <DialogHeader>
+            <DialogTitle>Exit this session?</DialogTitle>
+            <DialogDescription>
+              You&apos;ve practiced {doneSoFar} of {sessionItems.length} items
+              {currentCounts ? ', counting the one you\'re on' : ''}. If you discard the session, nothing is logged.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="destructive" onClick={discard}>
+              Discard session
+            </Button>
+            <Button ref={logButton} onClick={logSoFar}>
+              Log session
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Today's session as a thin strip under it: one segment per item, sized by its minutes.
           Replaces the old left rail, so the music gets the full width. */}
@@ -665,26 +680,6 @@ export default function SessionPlayer({
       </nav>
 
       <div className="min-w-0">
-        {showExitConfirm && (
-          <div className="mb-4 flex flex-col gap-3 rounded-inset border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-            <p className="text-foreground">
-              You&apos;ve practiced {doneSoFar} of {sessionItems.length} items
-              {currentCounts ? ', counting the one you\'re on' : ''}.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={logSoFar}>
-                Log what I&apos;ve done
-              </Button>
-              <Button size="sm" variant="destructive" onClick={discard}>
-                Discard entirely
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setShowExitConfirm(false)}>
-                Keep practicing
-              </Button>
-            </div>
-          </div>
-        )}
-
         <div className={cn('@container rounded-surface border border-border bg-card px-4 py-5 sm:px-6', onTune && 'flex flex-col gap-5 sm:px-8 short:md:gap-3 short:md:py-2')}>
           {onTune ? (
             <>
@@ -731,6 +726,7 @@ export default function SessionPlayer({
               {keyPicker}
             </>
           )}
+          {hasTuner(current) && !onTune && <Tuner key={current.notionId} />}
         </div>
       </div>
 
