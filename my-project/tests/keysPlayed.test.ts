@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { keysPracticed, lastPlayedByKey, playsPerKey, untimed } from '@/lib/keysPlayed';
-import { keySetCardId } from '@/lib/assignments';
+import { keySetCardId, todayShare } from '@/lib/assignments';
 import { patternSession, withoutKeys } from '@/lib/patternCoach';
 
 const times = (seconds: Record<string, number>) => ({ ...untimed(['G', 'Eb', 'C']), seconds });
@@ -49,4 +49,15 @@ test('taking the key out of an instruction leaves a whole sentence', () => {
   assert.equal(withoutKeys('Straight, in E, slowly'), 'Straight, slowly');
   assert.equal(withoutKeys('Play it in E, then up a step'), 'Play it, then up a step');
   assert.equal(withoutKeys('Picked today. Today: new keys C, G.'), 'Picked today.');
+});
+
+test('every key, every session: the ones you skipped lead', () => {
+  const keys = ['Eb', 'Bb', 'Ab', 'G', 'B'];
+  const share = (plays: { key: string; day: string }[]) =>
+    todayShare({ keys, split: 'all', minutesPerKey: 1, due: '2026-12-31' }, plays, '2026-12-25').keys;
+  const played = (ks: string[], day = '2026-12-24') => ks.map(key => ({ key, day }));
+  assert.deepEqual(share([]), keys);
+  assert.deepEqual(share(played(['Eb', 'Bb', 'Ab'])), ['G', 'B', 'Eb', 'Bb', 'Ab']);
+  assert.deepEqual(share(played(keys)), keys, 'all played: the usual order');
+  assert.deepEqual(keys, ['Eb', 'Bb', 'Ab', 'G', 'B'], 'the assignment itself is left alone');
 });

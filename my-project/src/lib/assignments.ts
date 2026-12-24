@@ -184,7 +184,7 @@ export type TodayShare = {
 /**
  * Today's keys and minutes. Spread: the keys not played yet, shared evenly over the days left
  * before the lesson (missed ones roll forward; once all are done it goes round again, longest
- * unplayed first). All: every key, every session. Today's own plays don't count, so the plan
+ * unplayed first). All: every key, every session, the ones you skipped first. Today's own plays don't count, so the plan
  * stays the same if you open it twice in a day.
  */
 export function todayShare(a: Pick<AssignmentDraft, 'keys' | 'split' | 'minutesPerKey' | 'due'>, plays: AssignmentPlay[], today: string): TodayShare {
@@ -197,7 +197,8 @@ export function todayShare(a: Pick<AssignmentDraft, 'keys' | 'split' | 'minutesP
 
   let keys: string[];
   let round = 1;
-  if (a.split === 'all') keys = a.keys;
+  // Skipped keys lead, then the longest unplayed, so running out of time never drops the same ones
+  if (a.split === 'all') keys = [...a.keys].sort((x, y) => (last[x] ?? '').localeCompare(last[y] ?? ''));
   else {
     let remaining = a.keys.filter(k => !last[k]);
     if (!remaining.length) {
