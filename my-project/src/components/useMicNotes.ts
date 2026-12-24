@@ -22,6 +22,43 @@ export function useMicPreference(): [boolean, (on: boolean) => void] {
   return [on, set];
 }
 
+// One mic for the whole app: the practice bar's note, the warm-up tuner and Score me can all listen at
+// once. A second getUserMedia would silence the first on iPhone and iPad, and may ask permission again.
+type Mic = { stream: MediaStream; ctx: AudioContext; source: MediaStreamAudioSourceNode };
+let shared: { mic: Promise<Mic>; users: number } | null = null;
+
+async function openMic(): Promise<Mic> {
+  // The raw sound: echo cancelling and noise suppression smear a held note
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const ctx = new AudioContext();
+  void ctx.resume();
+  return { stream, ctx, source: ctx.createMediaStreamSource(stream) };
+}
+
+/** Joins the open mic, or opens it. `leave` turns it off once nobody is listening. */
+function joinMic(): { mic: Promise<Mic>; leave: () => void } {
+  const line = (shared ??= { mic: openMic(), users: 0 });
+  line.users++;
+  // Blocked: the next try asks again
+  line.mic.catch(() => {
+    if (shared === line) shared = null;
+  });
+  return {
+    mic: line.mic,
+    leave: () => {
+      if (--line.users > 0) return;
+      if (shared === line) shared = null;
+      line.mic.then(
+        ({ stream, ctx }) => {
+          stream.getTracks().forEach(t => t.stop());
+          void ctx.close();
+        },
+        () => {}
+      );
+    },
+  };
+}
+
 /**
  * The mic's sound, about 30 frames a second, while `enabled`. The frame is `size` samples, reused
  * from one call to the next.
@@ -38,23 +75,22 @@ export function useMicFrames(onFrame: (buf: Float32Array, sampleRate: number) =>
     if (!enabled || !supported) return;
     let stopped = false;
     let raf = 0;
-    let stream: MediaStream | null = null;
     let ctx: AudioContext | null = null;
+    let analyser: AnalyserNode | null = null;
+    let source: MediaStreamAudioSourceNode | null = null;
     // Turned on by itself (after a refresh), sound may wait for the first tap
     const wake = () => void ctx?.resume();
     window.addEventListener('pointerdown', wake);
-    navigator.mediaDevices
-      // The raw sound: echo cancelling and noise suppression smear a held note
-      .getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
-      .then(s => {
-        if (stopped) return s.getTracks().forEach(t => t.stop());
-        stream = s;
-        ctx = new AudioContext();
-        void ctx.resume();
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = size;
-        ctx.createMediaStreamSource(s).connect(analyser);
-        const buf = new Float32Array(analyser.fftSize);
+    const { mic, leave } = joinMic();
+    mic
+      .then(m => {
+        if (stopped) return;
+        ctx = m.ctx;
+        source = m.source;
+        const ears = (analyser = ctx.createAnalyser());
+        ears.fftSize = size;
+        source.connect(ears);
+        const buf = new Float32Array(size);
         const rate = ctx.sampleRate;
         let last = -Infinity;
         setStatus('on');
@@ -63,7 +99,7 @@ export function useMicFrames(onFrame: (buf: Float32Array, sampleRate: number) =>
           raf = requestAnimationFrame(tick);
           if (now - last < 30) return; // 30 checks a second is plenty, on a 120 Hz screen too
           last = now;
-          analyser.getFloatTimeDomainData(buf);
+          ears.getFloatTimeDomainData(buf);
           onFrameRef.current(buf, rate);
         };
         tick(performance.now());
@@ -73,8 +109,8 @@ export function useMicFrames(onFrame: (buf: Float32Array, sampleRate: number) =>
       stopped = true;
       window.removeEventListener('pointerdown', wake);
       cancelAnimationFrame(raf);
-      stream?.getTracks().forEach(t => t.stop());
-      void ctx?.close();
+      if (analyser) source?.disconnect(analyser);
+      leave();
       setStatus('starting');
     };
   }, [enabled, supported, size]);

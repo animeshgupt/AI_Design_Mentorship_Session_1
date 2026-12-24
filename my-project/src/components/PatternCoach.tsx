@@ -70,6 +70,8 @@ export default function PatternCoach({
   patternId,
   startBpm,
   tuneKey,
+  lastPlayed,
+  onKey,
   bpm,
   setBpm,
   fixedKeys,
@@ -82,6 +84,9 @@ export default function PatternCoach({
   patternId: string;
   startBpm?: number | null; // the item's tempo
   tuneKey?: string; // concert key to start in: the tune's own, for an item that prepares one
+  lastPlayed?: Record<string, string>; // concert key → the day you last practiced it, before today
+  // The key on screen, and today's keys with the names you read: the session times each one
+  onKey?: (key: string, keys: { key: string; name: string }[]) => void;
   // The tempo you're at, shared with the session's metronome
   bpm: number;
   setBpm: Dispatch<SetStateAction<number>>;
@@ -105,7 +110,7 @@ export default function PatternCoach({
     setRows(all);
     setInDb(db);
     const forPattern = all.filter(r => r.pattern === patternId);
-    const live = patternSession(forPattern, { pattern: patternId, first: tuneKey });
+    const live = patternSession(forPattern, { pattern: patternId, first: tuneKey, lastPlayed });
     const p = fixedKeys ? { ...live, recap: fixedKeys.recap, newKeys: fixedKeys.newKeys } : live;
     setPlan(p);
     const first = p.recap ?? p.newKeys[0];
@@ -139,7 +144,7 @@ export default function PatternCoach({
   const mine = useMemo(() => rows.filter(r => r.pattern === patternId), [rows, patternId]);
   // Today's keys are planned once, when progress loads, so the list doesn't reshuffle as keys
   // are learned mid-session; `session` stays live for the counts.
-  const session = useMemo(() => patternSession(mine, { pattern: patternId, first: tuneKey }), [mine, patternId, tuneKey]);
+  const session = useMemo(() => patternSession(mine, { pattern: patternId, first: tuneKey, lastPlayed }), [mine, patternId, tuneKey, lastPlayed]);
   const fixedRecap = fixedKeys?.recap ?? null;
   const fixedNew = fixedKeys?.newKeys.join(',');
   const today = useMemo(
@@ -152,6 +157,17 @@ export default function PatternCoach({
   const stored = storedKey(key);
   const keyRow = mine.find(r => r.writtenKey === stored);
   const learnedKeys = session.learned.length;
+
+  // Only once today's keys are planned: before that the first key is a guess
+  const report = useRef(onKey);
+  useEffect(() => {
+    report.current = onKey;
+  });
+  useEffect(() => {
+    if (!plan) return;
+    const all = keys.length ? keys : [key];
+    report.current?.(key, writtenNames(all, minor).map((name, i) => ({ key: all[i], name })));
+  }, [plan, key, keys, minor]);
 
   const line = useMemo(() => patternLine(conceptId, patternId, key), [conceptId, patternId, key]);
   const [streak, setStreak] = useState(0);

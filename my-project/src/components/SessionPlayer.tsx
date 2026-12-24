@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import DrillHead from '@/components/DrillHead';
 import AssignmentCoach from '@/components/AssignmentCoach';
 import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
-import PracticeModule from '@/components/PracticeModule';
+import NoteReadout from '@/components/NoteReadout';
+import RoundTimer from '@/components/RoundTimer';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -31,21 +32,15 @@ import { canAttachSheet, itemCoach, itemNotation, listenTuneId as listenTuneIdOf
 import { uploadSheetMusic } from '@/lib/sheetUpload';
 import { clearSession, loadSession, saveSession } from '@/lib/sessionProgress';
 import { keyLabel, type AssignmentCard } from '@/lib/assignments';
+import type { KeyTimes } from '@/lib/keysPlayed';
 import { PART_LABEL, partColor, partOf, type SessionPart } from '@/lib/sessionParts';
 import { getConcept } from '@/lib/library';
-import { isMinor, START_BPM, tuneKeyOf, type PatternCoachPlan } from '@/lib/patternCoach';
+import { isMinor, START_BPM, tuneKeyOf, withoutKeys, type PatternCoachPlan } from '@/lib/patternCoach';
 
 // Under this many seconds on an item, Done asks first: it's usually a timer that never started
 const SHORT_SECONDS = 30;
 // A video as wide as the card allows without its height pushing the page into a scroll
 const VIDEO_FIT = 'mx-auto w-full max-w-[max(18rem,calc((100dvh-var(--practice-bar-h,7rem)-17rem)*16/9))]';
-// The pattern coach shows today's keys, live. The plan's words were written when the plan was made, so
-// they repeat the keys at best and contradict them at worst: "… Today: new keys C, G.", "… in C, slowly".
-const withoutKeys = (text: string) =>
-  text
-    .replace(/\s*\bToday: (?=[^.]*\b[A-G][#b]?(?![a-z]))[^.]*\.?/g, '')
-    .replace(/ in (?:the key of )?[A-G][#b]?(?: (?:major|minor))?(?=[,.;:)]|$| (?:first|then|and|at|with|slowly)\b)/g, '')
-    .trim();
 // Moves focus to something that just replaced the button you pressed (kept outside: runs once per mount)
 const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
@@ -59,6 +54,7 @@ type BriefItem = {
   sheetMusicUrl?: string;
   key?: string; // concert key the brief picked for today — used when the topic names none
   tuneKey?: string; // concert key a tune's practice item starts in (the pattern coach's first key)
+  lastPlayed?: Record<string, string>; // when each key of a pattern item was last practiced
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
@@ -104,7 +100,7 @@ export default function SessionPlayer({
   log: PracticeLogEntry[];
   weakestTopic?: string;
   youtube?: { url: string; title: string } | null;
-  onComplete: (actualMinutes: Record<string, number>, changedTempos: Record<string, number>) => void;
+  onComplete: (actualMinutes: Record<string, number>, changedTempos: Record<string, number>, keyTimes: Record<string, KeyTimes>) => void;
   onExit: () => void;
 }) {
   const { log: library } = usePracticeData(); // includes items added since the plan was made
@@ -133,6 +129,8 @@ export default function SessionPlayer({
   // Done pressed with under SHORT_SECONDS on the clock: ask before logging (usually a missed timer tap)
   const [shortDone, setShortDone] = useState(false);
   const actuals = useRef<Record<string, number>>(resumed?.actuals ?? {});
+  // Seconds on each key of the cards that have keys: the log saves the ones you practiced
+  const keyTimes = useRef<Record<string, KeyTimes>>(resumed?.keyTimes ?? {});
   // Tempos changed mid-session, by Notion ID — saved back to Notion on submit so next session starts there
   const [changedTempos, setChangedTempos] = useState<Record<string, number>>(resumed?.changedTempos ?? {});
   // The tempo of the drill on screen (pattern coach, teacher's work): the metronome clicks the same one
@@ -146,6 +144,32 @@ export default function SessionPlayer({
   const [keyIndex, setKeyIndex] = useState(0);
   const cardKeys = current.assignment?.keys ?? [];
   const playKey = cardKeys[Math.min(keyIndex, cardKeys.length - 1)] ?? current.key;
+
+  // The key on screen, timed while the clock runs. The pattern coach picks its own and says which;
+  // `id` keeps the last card's key from counting on the next card.
+  const [coachKey, setCoachKey] = useState<{ id: string; key: string } | null>(null);
+  const timedKey = cardKeys.length > 1 ? playKey : coachKey?.id === current.notionId ? coachKey.key : undefined;
+  const keyRun = useRef<{ id: string; key: string; since: number } | null>(null);
+  /** Add the running stretch to the key it was spent on. */
+  function bankKeyTime() {
+    const run = keyRun.current;
+    if (!run) return;
+    const now = Date.now();
+    const times = keyTimes.current[run.id];
+    if (times) times.seconds[run.key] = (times.seconds[run.key] ?? 0) + (now - run.since) / 1000;
+    run.since = now;
+  }
+  useEffect(() => {
+    if (!running || !timedKey) return;
+    const id = current.notionId;
+    if (cardKeys.length > 1) keyTimes.current[id] ??= { keys: cardKeys.map(k => ({ key: k, name: keyLabel(k) })), seconds: {} };
+    keyRun.current = { id, key: timedKey, since: Date.now() };
+    return () => {
+      bankKeyTime();
+      keyRun.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a card's keys don't change while it's open
+  }, [running, timedKey, current.notionId]);
 
   function secondsOn(id: string): number {
     const base = elapsedByItem[id] ?? 0;
@@ -246,12 +270,14 @@ export default function SessionPlayer({
   // Save progress as you go, so a refresh or crash resumes here (see sessionProgress.ts)
   const elapsedForSave = Math.floor(secondsOn(current.notionId) / 5); // re-save every 5 s while running
   useEffect(() => {
+    bankKeyTime();
     saveSession<BriefItem>({
       items: sessionItems,
       currentIndex,
       elapsedByItem: { ...elapsedByItem, [current.notionId]: secondsOn(current.notionId) },
       actuals: actuals.current,
       changedTempos,
+      keyTimes: keyTimes.current,
       stage: 'playing',
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -269,15 +295,17 @@ export default function SessionPlayer({
       onExit();
       return;
     }
+    bankKeyTime();
     saveSession<BriefItem>({
       items: sessionItems,
       currentIndex,
       elapsedByItem,
       actuals: nextActuals,
       changedTempos,
+      keyTimes: keyTimes.current,
       stage: 'review',
     });
-    onComplete(nextActuals, changedTempos);
+    onComplete(nextActuals, changedTempos, keyTimes.current);
   }
 
   /** Done: log this item's time and move on. Skipping moves on without logging it. */
@@ -349,7 +377,6 @@ export default function SessionPlayer({
 
   // The practice bar's real height (it wraps to more rows on narrow phones) → a CSS variable used
   // for the page's bottom padding.
-  const [minutes, seconds] = formatTimer(elapsedSeconds).split(':');
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -366,8 +393,6 @@ export default function SessionPlayer({
   }, []);
 
   const targetSeconds = current.minutes * 60;
-  const progress = Math.min(elapsedSeconds / targetSeconds, 1) * 100;
-  const overtime = elapsedSeconds > targetSeconds;
 
   // Reference material for this item, shown as tabs (only the ones that exist). Notation opens
   // first when there is one; only the open tab is mounted, so the video loads only when asked for.
@@ -522,6 +547,12 @@ export default function SessionPlayer({
         bpm={drillBpm}
         setBpm={setDrillBpm}
         tuneKey={current.tuneKey ?? (currentEntry && tuneKeyOf(currentEntry, isMinor(getConcept(coach.conceptId))))}
+        lastPlayed={current.lastPlayed}
+        onKey={(key, keys) => {
+          const id = current.notionId;
+          keyTimes.current[id] = { keys, seconds: keyTimes.current[id]?.seconds ?? {} };
+          setCoachKey({ id, key });
+        }}
         startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
     ),
@@ -727,8 +758,8 @@ export default function SessionPlayer({
         </div>
       </div>
 
-      {/* Practice bar — fixed to the bottom so the timer, metronome and Previous / Done are always in reach.
-          Left: the two tools, each with its own play toggle. Right: navigation, on its own row when the
+      {/* Practice bar — fixed to the bottom so the metronome, your note, the timer and Previous / Done are always
+          in reach. Left: the two tools, each with its own toggle. Right: navigation, on its own row when the
           bar itself is narrow (upright iPad, or the Coach panel open), not just the screen. */}
       <div
         ref={barRef}
@@ -736,7 +767,7 @@ export default function SessionPlayer({
         aria-label="Practice controls"
         className="@container fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
       >
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-3 sm:gap-x-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6">
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-3 px-4 pt-3 min-[360px]:gap-x-2 sm:gap-x-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6">
           {shortDone ? (
             // Done with almost nothing on the clock: the question takes the bar's place until it's
             // answered. Keep practicing sits where Done was, so a double tap can't skip anything.
@@ -767,53 +798,11 @@ export default function SessionPlayer({
             </>
           ) : (
             <>
-              <PracticeModule
-                label="Timer"
-                running={running}
-                onToggle={toggleClock}
-                startLabel="Start timer"
-                stopLabel="Pause timer"
-                track={
-                  // Fills toward this item's target time
-                  <div
-                    className="h-1.5 overflow-hidden rounded-full bg-foreground/15"
-                    role="progressbar"
-                    aria-label="Time on this item"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(progress)}
-                  >
-                    <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
-                  </div>
-                }
-              >
-                <div className="flex flex-col sm:min-w-52 sm:flex-row sm:items-baseline sm:gap-2">
-                  {/* Paused is grey, so a stopped clock shows from the stand */}
-                  <span
-                    className={cn(
-                      'text-2xl leading-none font-semibold tabular-nums transition-colors sm:text-4xl sm:leading-none',
-                      !running ? 'text-muted-foreground' : overtime ? 'text-primary' : 'text-foreground'
-                    )}
-                  >
-                    {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
-                    {minutes}
-                    <span className="normal-nums">:</span>
-                    {seconds}
-                  </span>
-                  <span className="text-xs whitespace-nowrap text-muted-foreground max-sm:leading-tight">
-                    {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
-                  </span>
-                </div>
-              </PracticeModule>
-
-              <div className="h-12 w-px bg-border max-sm:hidden" aria-hidden />
-
               {/* Keyed per item so it resets to that item's Notion settings (or this session's changed tempo) */}
               <Metronome
                 key={current.notionId}
                 // Steps back (still usable) while a recording is the timekeeper
                 className={cn(
-                  'max-sm:min-[360px]:ml-auto',
                   (activeTab === 'tune' || sheetInTune) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
                 )}
                 initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
@@ -826,25 +815,29 @@ export default function SessionPlayer({
                 }}
               />
 
-              {/* Navigation — Done is the one primary action. "Previous" (not "Back") so it can't be
-                  mistaken for leaving the session. */}
-              <div className="flex w-full gap-2 @min-[57rem]:ml-auto @min-[57rem]:w-auto">
-                <Button
-                  variant="outline"
-                  onClick={goBack}
-                  disabled={currentIndex === 0}
-                  size="lg"
-                >
-                  <ArrowLeft />
-                  {/* Just the arrow on a phone, where both words don't fit */}
-                  <span className="max-sm:sr-only">Previous</span>
-                </Button>
-                <Button onClick={() => markDone()} size="lg" className="flex-1 @min-[57rem]:flex-none">
-                  <Check />
-                  {isLast ? 'Done — Finish' : 'Done — Next item'}
-                </Button>
-              </div>
+              <div className="h-12 w-px bg-border max-sm:hidden" aria-hidden />
             </>
+          )}
+          {/* Not keyed, and only hidden while Done asks its question: it stays on from item to item */}
+          <NoteReadout className={shortDone ? 'hidden' : 'max-sm:ml-auto'} />
+
+          {!shortDone && (
+            // Navigation, around the clock. Done is the one primary action. "Previous" (not "Back") so it
+            // can't be mistaken for leaving the session. On its own row, the clock is in the middle.
+            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 @min-[66rem]:ml-auto @min-[66rem]:flex @min-[66rem]:w-auto">
+              <Button variant="outline" onClick={goBack} disabled={currentIndex === 0} size="lg">
+                <ArrowLeft />
+                <span className="max-[359px]:sr-only">Previous</span>
+              </Button>
+              <RoundTimer elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
+              <Button onClick={() => markDone()} size="lg">
+                <Check />
+                {/* One word on a phone, where the rest doesn't fit */}
+                <span>
+                  Done<span className="max-sm:sr-only"> — {isLast ? 'Finish' : 'Next item'}</span>
+                </span>
+              </Button>
+            </div>
           )}
         </div>
       </div>

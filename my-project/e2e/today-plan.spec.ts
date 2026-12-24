@@ -1,17 +1,23 @@
 // FLOWS.md › 2. Today's plan: it builds itself when you open the app, you adjust it, and it
 // survives a refresh.
 
-import { test, expect } from './support/test';
-import { daysAgoKey, sampleBrief, sampleLog, todayKey } from './support/fixtures';
+import { test, expect, practiseTwoMinutes } from './support/test';
+import { daysAgoKey, logEntry, sampleBrief, sampleLog, todayKey } from './support/fixtures';
 
 const session = (page: import('@playwright/test').Page) => page.getByRole('region', { name: 'Session', exact: true });
+const cards = (tile: import('@playwright/test').Locator) =>
+  tile.getByRole('list', { name: 'Session items' }).getByRole('listitem');
 
 test('happy path: the plan builds itself and you can adjust it', async ({ page, api }) => {
   await page.goto('/');
   const tile = session(page);
   await expect(tile.getByRole('heading', { name: 'Long tones' })).toBeVisible();
-  await expect(tile.getByText('3 items')).toBeVisible();
+  await expect(cards(tile)).toHaveCount(3);
   await expect(tile.getByText(/^20\s*min$/)).toBeVisible();
+
+  // The cards only show what's coming; Edit brings the controls
+  await expect(tile.getByRole('button', { name: /^(Remove|Reorder|Increase minutes for) / })).toHaveCount(0);
+  await tile.getByRole('button', { name: 'Edit', exact: true }).click();
 
   // More minutes on one item: the total follows
   await tile.getByRole('button', { name: 'Increase minutes for Long tones' }).click();
@@ -20,21 +26,24 @@ test('happy path: the plan builds itself and you can adjust it', async ({ page, 
   // Remove an item
   await tile.getByRole('button', { name: 'Remove Blues licks in F' }).click();
   await expect(tile.getByRole('heading', { name: 'Blues licks in F' })).toHaveCount(0);
-  await expect(tile.getByText('2 items')).toBeVisible();
+  await expect(cards(tile)).toHaveCount(2);
+  await tile.getByRole('button', { name: 'Done editing' }).click();
+  await expect(tile.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+  await expect(tile.getByText('6 min', { exact: true })).toBeVisible();
 
   // The edited plan is kept on refresh, without asking Claude again
   const builds = api.callsTo('GET /api/generate-brief').length;
   await page.reload();
-  await expect(session(page).getByText('2 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(2);
   expect(api.callsTo('GET /api/generate-brief').length).toBe(builds);
 });
 
 test('regenerate asks for a fresh plan', async ({ page, api }) => {
   await page.goto('/');
-  await expect(session(page).getByText('3 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(3);
   await session(page).getByRole('button', { name: 'Regenerate' }).click();
   await expect.poll(() => api.callsTo('GET /api/generate-brief').length).toBe(2);
-  await expect(session(page).getByText('3 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(3);
 });
 
 test('goals sit above the session, and Regenerate and Start session are side by side @mobile', async ({ page }) => {
@@ -67,7 +76,7 @@ test('error: a failed build says so and offers Try again', async ({ page, api })
   // Recover: the next try works
   api.off('GET /api/generate-brief');
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(session(page).getByText('3 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(3);
 });
 
 test('network failure while building shows an error, not a blank tile', async ({ page, api }) => {
@@ -128,7 +137,7 @@ test.describe('in the evening, west of UTC', () => {
       return { body: answer };
     });
     await page.goto('/');
-    await expect(session(page).getByText('3 items')).toBeVisible();
+    await expect(cards(session(page))).toHaveCount(3);
     expect(cookies[0]).toContain('time-zone=America%2FChicago');
   });
 });
@@ -157,6 +166,7 @@ test('more items than fit: one row of cards that scrolls sideways and still reor
 
   // Move the last card one place left with the keyboard (the phone's sheet keeps the arrow keys to itself)
   if (phone) return;
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await row.getByRole('button', { name: /^Reorder Long tones 8/ }).focus();
   await page.keyboard.press('Space');
   await page.waitForTimeout(300);
@@ -175,6 +185,7 @@ test('dragging a card to the edge scrolls the row to its end, not past it @mobil
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
   const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
   if (phone) await page.waitForTimeout(500); // the sheet slides up
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const grip = row.getByRole('button', { name: /^Reorder Long tones 1/ });
   await grip.scrollIntoViewIfNeeded();
   const from = (await grip.boundingBox())!;
@@ -197,27 +208,137 @@ test("the month's coach is used up: a plain plan, and when the coach is back", a
   api.on('GET /api/generate-brief', { body: { ...sampleBrief(api.log), coachPaused: paused } });
   await page.goto('/');
   await expect(session(page).getByText(paused)).toBeVisible();
-  await expect(session(page).getByText('3 items')).toBeVisible();
+  await expect(cards(session(page))).toHaveCount(3);
 });
 
-test('the time bar has even gaps and even space around it @mobile', async ({ page, api }) => {
-  const brief = sampleBrief(sampleLog());
-  // Items with nothing missing, so no notice sits between the bar and the cards
-  brief.items = brief.items.map((item, i) => ({ ...item, topic: `Long tones ${i + 1}` }));
-  api.on('GET /api/generate-brief', { body: brief });
+test('each card has its own bar, as wide as the card, with even space around it @mobile', async ({ page, api }) => {
+  tunePlan(api);
   await page.goto('/');
   const phone = page.viewportSize()!.width < 640;
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
   const root = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true });
-  await expect(root.getByRole('list', { name: 'Time by part' })).toBeAttached();
+  const cards = root.getByRole('list', { name: 'Session items' }).getByRole('listitem');
+  await expect(cards).toHaveCount(4);
   await page.waitForTimeout(500); // the phone's sheet slides up
   const box = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!;
-  const seg = (name: string) => box(root.getByTitle(new RegExp(`^${name} · \\d+ min$`)).last());
-  const [a, b, c] = [await seg('Long tones 1'), await seg('Long tones 2'), await seg('Long tones 3')];
-  expect(b.x - (a.x + a.width)).toBeCloseTo(4, 0);
-  expect(c.x - (b.x + b.width)).toBeCloseTo(4, 0);
-  expect(b.width / a.width).toBeCloseTo(2, 1); // 10 minutes against 5
   const start = await box(root.getByRole('button', { name: 'Start session' }));
-  const card = await box(root.getByRole('list', { name: 'Session items' }).getByRole('listitem').first());
-  expect(a.y - (start.y + start.height)).toBeCloseTo(card.y - (a.y + a.height), 0);
+  for (const card of await cards.all()) {
+    const [bar, face] = [await box(card.locator('[data-bar]')), await box(card.getByRole('button', { name: /^Details for/ }))];
+    expect(bar.x).toBeCloseTo(face.x, 0);
+    expect(bar.width).toBeCloseTo(face.width, 0);
+    expect(face.y - (bar.y + bar.height)).toBeCloseTo(20, 0);
+    expect(bar.y - (start.y + start.height)).toBeCloseTo(20, 0);
+  }
+});
+
+/** Autumn Leaves with three drills, as a plan for a tune goal comes back. */
+function tunePlan(api: import('./support/mockApi').MockApi) {
+  const drill = { forTune: 'autumn-leaves', source: 'Coach' } as const;
+  api.log = [
+    logEntry('tones', 'Long tones', { timesPracticed: 4, lastPracticed: daysAgoKey(2), selfRating: 3 }),
+    logEntry('scale', 'G aeolian scale – Autumn Leaves', { ...drill, concepts: ['aeolian'], pattern: 'straight' }),
+    logEntry('major', 'Bb major II–V–I – Autumn Leaves', { ...drill, concepts: ['ii-v-i-major'], pattern: 'arpeggios', timesPracticed: 2, lastPracticed: daysAgoKey(1), selfRating: 3 }),
+    logEntry('minor', 'G minor II–V–I – Autumn Leaves', { ...drill, concepts: ['ii-v-i-minor'], pattern: 'arpeggios', timesPracticed: 1, lastPracticed: daysAgoKey(1), selfRating: 2 }),
+    logEntry('blues', 'Blues scale'),
+    logEntry('tune', 'Autumn Leaves', { tune: 'autumn-leaves', timesPracticed: 1, lastPracticed: daysAgoKey(1), selfRating: 1 }),
+  ];
+  const minutes = [5, 3, 3, 4, 3, 10];
+  const items = api.log.map((e, i) => ({
+    notionId: e.id,
+    topic: e.topic,
+    minutes: minutes[i],
+    why: e.id === 'scale' ? 'The home sound, under most of the tune.' : `Why ${e.id}`,
+    isTechnique: !['tones', 'tune'].includes(e.id),
+    part: e.id === 'tones' ? ('warmup' as const) : e.id === 'tune' ? ('new' as const) : ('technique' as const),
+  }));
+  api.on('GET /api/generate-brief', {
+    body: { ...sampleBrief(api.log), items, totalMinutes: 28, tunes: { 'autumn-leaves': { recording: true, chords: true } } },
+  });
+}
+
+test("a tune's drills share one card, and a tap on it shows each one @mobile", async ({ page, api }) => {
+  tunePlan(api);
+  await page.goto('/');
+  const phone = page.viewportSize()!.width < 640;
+  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
+  const root = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true });
+  const cards = root.getByRole('list', { name: 'Session items' });
+  await expect(root.getByText(/items/)).toHaveCount(0); // the top line is the title and the minutes
+  await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Autumn Leaves drills', 'Blues scale', 'Autumn Leaves']);
+  await expect(cards.getByText('10 min')).toHaveCount(2); // the three drills together, and the tune
+  await expect(cards.getByText('E aeolian, G major II–V–I, E minor II–V–I')).toBeVisible();
+  await expect(cards.getByText('1 new')).toBeVisible();
+  // Ratings and dates wait for a tap
+  await expect(cards.getByText('Yesterday')).toHaveCount(0);
+
+  await cards.getByRole('button', { name: 'Details for Autumn Leaves drills' }).click();
+  const details = page.getByRole('dialog', { name: 'Autumn Leaves drills' });
+  await expect(details.getByText('The home sound, under most of the tune.')).toBeVisible();
+  await expect(details.getByLabel('Rated 2 of 5')).toBeVisible();
+  await expect(details.getByText(/Yesterday · played once/)).toBeVisible();
+  await details.getByRole('button', { name: 'Close' }).click();
+  await expect(details).toHaveCount(0);
+
+  // Editing keeps the same cards at the same size; the drills' minutes change, and go, together
+  const sizes = () => cards.getByRole('listitem').evaluateAll(els => els.map(e => [(e as HTMLElement).offsetWidth, (e as HTMLElement).offsetHeight]));
+  const before = await sizes();
+  await root.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(cards.getByRole('button', { name: 'Remove Autumn Leaves drills' })).toBeVisible();
+  expect(await sizes()).toEqual(before);
+  // Nothing sticks out of a card, with a finger's bigger buttons too
+  expect(await cards.getByRole('listitem').evaluateAll(els => els.every(li => [...li.querySelectorAll('button')].every(b => b.getBoundingClientRect().right <= li.getBoundingClientRect().right)))).toBe(true);
+  await cards.getByRole('button', { name: 'Increase minutes for Autumn Leaves drills' }).click();
+  await expect(cards.getByText('11 min')).toBeVisible();
+  await expect(root.getByText(/^29\s*min$/)).toBeVisible();
+  await cards.getByRole('button', { name: 'Remove Blues scale' }).click();
+  await root.getByRole('button', { name: 'Done editing' }).click();
+  await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Autumn Leaves drills', 'Autumn Leaves']);
+
+  // They're still played one at a time
+  await root.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.getByText('Item 1 of 5')).toBeVisible();
+});
+
+test("moving or removing a tune's drills takes all of them", async ({ page, api }) => {
+  tunePlan(api);
+  await page.goto('/');
+  const cards = session(page).getByRole('list', { name: 'Session items' });
+  await session(page).getByRole('button', { name: 'Edit', exact: true }).click();
+  await cards.getByRole('button', { name: /^Reorder Autumn Leaves drills/ }).focus();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Space');
+  await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Blues scale', 'Autumn Leaves drills', 'Autumn Leaves']);
+  await cards.getByRole('button', { name: 'Remove Autumn Leaves drills' }).click();
+  await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Blues scale', 'Autumn Leaves']);
+});
+
+test('the top line never overlaps while a session is in progress', async ({ page }) => {
+  await page.goto('/');
+  await session(page).getByRole('button', { name: 'Start session' }).click();
+  await practiseTwoMinutes(page);
+  await page.reload();
+  const over = session(page).getByRole('button', { name: 'Start over' });
+  for (const width of [640, 744, 834, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const minutes = (await session(page).getByText(/^20\s*min$/).boundingBox())!;
+    const resume = (await session(page).getByRole('button', { name: /^Resume/ }).boundingBox())!;
+    const tile = (await session(page).boundingBox())!;
+    expect(minutes.x + minutes.width, `at ${width}`).toBeLessThanOrEqual((await over.boundingBox())!.x);
+    expect(resume.x + resume.width, `at ${width}`).toBeLessThanOrEqual(tile.x + tile.width);
+  }
+});
+
+test('a session in progress has its own copy of the plan, so Edit waits until you start over', async ({ page }) => {
+  await page.goto('/');
+  await session(page).getByRole('button', { name: 'Start session' }).click();
+  await practiseTwoMinutes(page);
+  await page.getByRole('button', { name: 'Done — Next' }).click();
+  await page.reload();
+  await expect(session(page).getByRole('button', { name: 'Resume · item 2 of 3' })).toBeVisible();
+  await expect(session(page).getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+  await session(page).getByRole('button', { name: 'Start over' }).click();
+  await expect(session(page).getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 });
