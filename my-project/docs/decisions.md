@@ -730,3 +730,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: Ani asked for the note's name and a graphic for sharp or flat on the long tones screen
 - Implication: the note is the written one for your horn, A = 440, and within 5 cents is in tune. The mic starts with a tap the first time, then by itself on that device. Nothing is recorded or saved
 - Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (Ani). The buttons are "Log session" and "Discard session" (Ani). With under 30 seconds practised there is nothing to log, so Exit still leaves at once
+
+**Decision: Score me shows what the mic hears; you mark a run only when the mic got it wrong** (2026-12-24)
+- Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
+- Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
+- Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above

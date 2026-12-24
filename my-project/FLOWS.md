@@ -133,7 +133,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | Error: one save fails | Says which part didn't save; Retry sends only that part (Notion is never written twice) | ✓ |
 | Leaving mid-session | A pop-up asks: log what you've done, or discard. The clock waits while it's open, and closing it keeps you in the session. With nothing practised yet, it just exits | ✓ |
 | Refresh mid-session | Today offers "Resume · item 2 of 3", with Start over beside it | ✓ |
-| A card holding several keys | Step through the keys on one card (Next key, or tap a key); logged as one play per key | ✓ |
+| A card holding several keys | Step through the keys on one card (tap a key); logged as one play per key | ✓ |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
 | Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
 
@@ -151,7 +151,9 @@ doesn't have those notes.
 | Happy: tune | A clean run of the roots counts on the part's tempo ladder | ✓ |
 | Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
 | Error | A save that fails is kept on the device, and says so | ✓ |
-| No mic | Says so, and Clean and Missed open by themselves; otherwise they're behind Mark it yourself | ✓ |
+| No mic | Says so; after the run it asks How did it go?, Clean or Missed | ✓ |
+| While you play | The count-in, the note heard, the sound as bars, and one bar per note: green when heard, outlined when missed | ✓ |
+| The mic got it wrong | After a miss, Count as clean takes it back. A clean run asks nothing | ✓ |
 | What a drill shows | Its name in the key you're on, the tune, one line to play, the tempo and the buttons. Why it's in the plan and the keys learned are behind the info button | ✓ |
 | One tempo | The metronome shows and clicks the drill's tempo; changing either changes both. No Notation tab beside the pattern coach | ✓ |
 

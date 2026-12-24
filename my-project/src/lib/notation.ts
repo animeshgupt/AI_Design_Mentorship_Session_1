@@ -463,7 +463,7 @@ export function notePosition(n: NotationNote): { absolute: number; letterIndex: 
   return { absolute: Number(octave) * 12 + NATURAL_PC[letter] + n.accidental, letterIndex: LETTERS.indexOf(letter) };
 }
 
-function noteName(n: NotationNote): string {
+export function noteName(n: NotationNote): string {
   const [pitch] = n.key.split('/');
   return pitch[0].toUpperCase() + pitch.slice(1);
 }

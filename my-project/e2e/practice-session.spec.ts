@@ -235,10 +235,10 @@ test("a card holding several keys: step through them, and it's logged as one pla
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   await expect(page.getByRole('heading', { name: set.topic, level: 2 })).toBeVisible();
-  await expect(page.getByText('key 1 of 3')).toBeVisible();
-  await page.getByRole('button', { name: 'Next key' }).click();
-  await expect(page.getByText('key 2 of 3')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next key' })).toBeFocused(); // ready to step again
+  const second = page.getByRole('group', { name: "Today's keys" }).getByRole('button', { name: 'F', exact: true });
+  await second.click();
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await expect(second).toBeFocused(); // the switcher stays put from key to key
   await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Done — Finish' }).click();
   await rateAll(page, [set.topic]);

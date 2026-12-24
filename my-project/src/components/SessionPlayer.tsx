@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
+import { Check, Disc3, Gauge, ImagePlus, ArrowLeft, CornerDownRight, Image as ImageIcon, Music, Video, TimerOff } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -400,45 +400,14 @@ export default function SessionPlayer({
   // The warm-up and other cards with nothing to read or watch are just their words
   const hasMaterial = refTabs.length > 0;
 
-  // One card, many keys: step through them here instead of a card per key. They change the notes, so they sit right above them
+  // One card, many keys. They change the notes, so they sit right above them
   const keyPicker = cardKeys.length > 1 && (
-    <div className={cn('flex gap-3', hasMaterial ? 'flex-wrap items-center gap-x-5' : 'flex-col items-center')}>
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Previous key"
-          disabled={keyIndex === 0}
-          onClick={() => setKeyIndex(i => Math.max(0, i - 1))}
-        >
-          <ChevronLeft aria-hidden />
+    <div className={cn('flex flex-wrap gap-1', !hasMaterial && 'justify-center')} role="group" aria-label="Today's keys">
+      {cardKeys.map((k, i) => (
+        <Button key={k} size="sm" variant="outline" aria-pressed={i === keyIndex} onClick={() => setKeyIndex(i)}>
+          {keyLabel(k)}
         </Button>
-        <p className="min-w-36 text-center text-lg" aria-live="polite">
-          <span className="font-semibold">{keyLabel(playKey ?? '')}</span>
-          <span className="text-muted-foreground"> · key {keyIndex + 1} of {cardKeys.length}</span>
-        </p>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Next key"
-          disabled={keyIndex >= cardKeys.length - 1}
-          onClick={() => setKeyIndex(i => Math.min(cardKeys.length - 1, i + 1))}
-        >
-          <ChevronRight aria-hidden />
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Today's keys">
-        {cardKeys.map((k, i) => (
-          <Button
-            key={k}
-            size="sm"
-            variant="outline"
-            aria-pressed={i === keyIndex}
-            onClick={() => setKeyIndex(i)}>
-            {keyLabel(k)}
-          </Button>
-        ))}
-      </div>
+      ))}
     </div>
   );
 

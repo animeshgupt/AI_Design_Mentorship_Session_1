@@ -735,7 +735,8 @@
 - Ani looks at it on localhost
 ## 2026-12-24 — Simpler drill panel
 
-- Pattern coach and teacher's work: one title in the current key, one line to play, tempo, Score me, Hear it, loop. The rest is behind the info button or Mark it yourself
+- Pattern coach and teacher's work: one title in the current key, one line to play, tempo, Score me, Hear it, loop. The rest is behind the info button
+- Score me shows the note heard, the sound and a bar per note; marking by hand only after a run the mic missed. Hear it and Loop sit at the top right of the notes; the keys are the only key buttons
 
 **Next step:**
 - Ani tries it on localhost
