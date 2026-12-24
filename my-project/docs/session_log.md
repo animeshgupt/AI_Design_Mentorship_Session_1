@@ -773,3 +773,10 @@
 
 **Next step:**
 - Ani tries it on localhost with the horn
+
+## 2026-12-24 — Score me, one bar at a time
+
+- The bar you're playing is large, with the next one under it; after the run you see the bars you missed
+
+**Next step:**
+- Ani looks at it on localhost

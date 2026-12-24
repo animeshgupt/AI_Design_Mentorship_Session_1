@@ -152,7 +152,7 @@ doesn't have those notes.
 | Two days | A key clean at the target on an earlier day is done after a clean run today | ✓ |
 | Error | A save that fails is kept on the device, and says so | ✓ |
 | No mic | Says so; after the run it asks How did it go?, Clean or Missed | ✓ |
-| While you play | 4, 3, 2, 1 on the beat, then the note heard and the sound as bars. Under them a box per note with its name: blue moves along with the click, green when heard, dashed when missed | ✓ |
+| While you play | 4, 3, 2, 1 on the beat, then the note heard and the sound as bars. Under them the bar you're playing, a box per note, with the next bar below it (never more than two): blue moves along with the click, green when heard, dashed when missed. Afterwards only the bars with a missed note stay, two at most | ✓ |
 | Steady tempo | The clicks, the boxes and the notes' times share one clock. The metronome stops and its tempo is held until the run is over | ✓ |
 | The mic got it wrong | After a miss, Count as clean takes it back. A clean run asks nothing | ✓ |
 | What a drill shows | Its name in the key you're on, the tune, one line to play, the tempo and the buttons. Why it's in the plan and the keys learned are behind the info button | ✓ |

@@ -1,9 +1,9 @@
 'use client';
 
-// A scored run as you play it. On top, a countdown on the beat (4, 3, 2, 1), then the note the mic hears
-// beside your sound. Below, the line itself, a box per note with its written name: a blue box moves along
-// with the click, and a box turns green once its note is heard. After the run the line stays, so you can
-// see which notes were missed.
+// A scored run as you play it, like karaoke. On top, a countdown on the beat (4, 3, 2, 1), then the note
+// the mic hears beside your sound. Below, the bar you're playing, a box per note with its written name, and
+// the next bar under it, which moves up when its turn comes. A blue box goes along with the click, and a
+// box turns green once its note is heard. After the run only bars with a missed note stay, two at most.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { useScoredRun } from '@/components/useScoredRun';
@@ -60,7 +60,17 @@ export default function RunView({ run, line, bpm }: { run: ReturnType<typeof use
   const hears = mic.status === 'on' || mic.status === 'starting';
 
   const perBar = line.perBar ?? 4;
-  const bars = Array.from({ length: Math.ceil(line.midi.length / perBar) }, (_, b) => line.midi.slice(b * perBar, (b + 1) * perBar));
+  const barCount = Math.ceil(line.midi.length / perBar);
+  const notesOf = (b: number) => line.midi.map((_, i) => i).slice(b * perBar, (b + 1) * perBar);
+  const current = Math.min(barCount - 1, Math.max(0, Math.floor(at / perBar)));
+  const misses = (b: number) => notesOf(b).filter(i => !right.has(i)).length;
+  const shown = running
+    ? [current, current + 1].filter(b => b < barCount)
+    : Array.from({ length: barCount }, (_, b) => b)
+        .filter(misses)
+        .sort((a, b) => misses(b) - misses(a))
+        .slice(0, 2)
+        .sort((a, b) => a - b);
 
   return (
     <div ref={box} className="flex scroll-mb-[calc(var(--practice-bar-h,7rem)+3rem)] flex-col gap-3" aria-hidden data-testid="run-view">
@@ -81,31 +91,42 @@ export default function RunView({ run, line, bpm }: { run: ReturnType<typeof use
           )}
         </div>
       )}
-      <div className="flex flex-wrap gap-x-3 gap-y-2">
-        {bars.map((notes, b) => (
-          <span key={b} className="flex gap-1">
-            {notes.map((_, n) => {
-              const i = b * perBar + n;
-              const got = right.has(i);
-              const missed = !got && hears && (!running || now > (i + 1) * step + GRACE);
-              return (
-                <span
-                  key={i}
-                  data-note={got ? 'right' : missed ? 'missed' : 'to-play'}
-                  data-now={i === at || undefined}
-                  className={cn(
-                    'flex size-8 items-center justify-center rounded-control border-2 text-sm font-medium',
-                    got ? 'border-success bg-success/15 text-success' : missed ? 'border-dashed border-warning text-warning' : 'border-transparent bg-foreground/10',
-                    i === at && 'border-solid border-primary bg-primary text-primary-foreground'
-                  )}
-                >
-                  {line.names[i]}
-                </span>
-              );
-            })}
-          </span>
-        ))}
-      </div>
+      {shown.length > 0 && (
+        // Two rows high throughout a run, so nothing below moves when the last bar comes up
+        <div className={cn('flex flex-col gap-2', running && barCount > 1 && 'min-h-24')}>
+          {shown.map(b => {
+            const next = running && b !== current;
+            return (
+              <div key={`${b}${next ? '-next' : ''}`} data-bar={b} className={cn('flex flex-col gap-1', running && !next && b > 0 && 'animate-in duration-200 slide-in-from-bottom-6 motion-reduce:animate-none')}>
+                {!running && barCount > 1 && <small>Bar {b + 1}</small>}
+                <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${perBar}, minmax(0, 4rem))` }}>
+                  {notesOf(b).map(i => {
+                    const got = right.has(i);
+                    const missed = !got && hears && (!running || now > (i + 1) * step + GRACE);
+                    return (
+                      <span
+                        key={i}
+                        data-note={got ? 'right' : missed ? 'missed' : 'to-play'}
+                        data-index={i}
+                        data-now={i === at || undefined}
+                        className={cn(
+                          'flex items-center justify-center rounded-control border-2 font-medium',
+                          next ? 'h-9 text-sm text-muted-foreground' : 'h-12',
+                          !next && (perBar > 4 ? 'text-sm' : 'text-lg'),
+                          got ? 'border-success bg-success/15 text-success' : missed ? 'border-dashed border-warning text-warning' : next ? 'border-transparent bg-foreground/5' : 'border-transparent bg-foreground/10',
+                          i === at && 'border-solid border-primary bg-primary text-primary-foreground'
+                        )}
+                      >
+                        {line.names[i]}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
