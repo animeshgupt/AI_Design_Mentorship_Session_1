@@ -37,7 +37,7 @@ One page, `src/app/page.tsx`, renders `PracticeApp`, which switches between ever
 | Screen | Main files in `src/components/` |
 |---|---|
 | Today: goals, session plan, progress tiles | `PracticeApp`, `Goals`, `SessionTimeline`, `HomeWidgets` |
-| Session: one item at a time, with the practice bar | `SessionPlayer`, `PracticeModule`, `Metronome` |
+| Session: one item at a time, with the practice bar | `SessionPlayer`, `PracticeModule`, `Metronome`, `NoteReadout` |
 | Session, by kind of item: skill drill, teacher's work, tune | `PatternCoach`, `AssignmentCoach`, `TunePlayer` |
 | Log screen after a session | `SessionFeedback` |
 | Library: Practice items, Foundations, Tunes | `PracticeItems`, `FoundationsView`, `TunesView` |
@@ -103,5 +103,5 @@ The feel is calm and elegant, like opening crisp sheet music: black on white, ai
 - **Type:** Schibsted Grotesk, in five sizes (14/17/20/24/29) plus 42 for what is read from the stand. Body text is 17px and at least 4.5:1. Use heading tags, or `font-heading` for a title that isn't one. Numbers that change get `tabular-nums`, except text with `:` or `.` in it.
 - **Corners:** by what a thing is: `rounded-surface` for cards and panels, `rounded-inset` for what sits inside one, `rounded-control` for buttons and inputs, `rounded-full` for dots and circles.
 - **Components:** reuse `src/components/ui/` before adding one. Icons come from `lucide-react`.
-- **Buttons:** always `Button`; `ui/button.tsx` has the full rules. Blue (`default`) is the main action, at most one per card, dialog or bar; `outline` any other action, chip or switch; `ghost` quiet; `destructive` loses something. "On" is the blue tint from `aria-pressed` or `aria-current="step"`; "done" is a green check. One of a few views is `Segmented`, a number you nudge is `Stepper`, a link in text is `textLink`. `className` is for layout only. Exceptions: quiz answers, list and menu rows, Google's sign-in button, round buttons in a phone's bottom bar.
+- **Buttons:** always `Button`; `src/components/ui/button.tsx` has the full rules. Blue (`default`) is the main action, at most one per card, dialog or bar; `outline` any other action, chip or switch; `ghost` quiet; `destructive` loses something. "On" is the blue tint from `aria-pressed` or `aria-current="step"`; "done" is a green check. One of a few views is `Segmented`, a number you nudge is `Stepper`, a link in text is `textLink`. `className` is for layout only. Exceptions: quiz answers, list and menu rows, Google's sign-in button, round buttons in a phone's bottom bar.
 - **Touch:** nothing under 44px on a touch screen.
