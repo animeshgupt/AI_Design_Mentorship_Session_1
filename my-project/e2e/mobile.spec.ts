@@ -1,7 +1,7 @@
 // FLOWS.md › 12. Phone and iPad. These run in the `ipad` and `phone` projects (and on desktop).
 // Tagged @mobile so playwright.config.ts picks them for the touch devices.
 
-import { test, expect } from './support/test';
+import { test, expect, practiseTwoMinutes } from './support/test';
 
 test('@mobile every top tab and button has a name a screen reader can say', async ({ page }) => {
   await page.goto('/');
@@ -48,4 +48,18 @@ test('@mobile the main buttons are big enough to tap (44 px)', async ({ page, is
     const box = await b.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
+});
+
+test('@mobile the whole rating fits on the log screen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await practiseTwoMinutes(page);
+  await page.getByRole('button', { name: 'Done — Next' }).click();
+  await page.getByRole('button', { name: 'Exit session' }).click();
+  await page.getByRole('button', { name: /^Log what I/ }).click();
+  const rate = page.getByRole('group', { name: 'Rate Long tones' });
+  await expect(rate.getByRole('button', { name: '5 of 5' })).toBeInViewport({ ratio: 1 });
+  await rate.getByRole('button', { name: '5 of 5' }).click();
+  // Nothing on the page needs a sideways scroll
+  expect(await page.locator('[data-slot=table-container]').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });

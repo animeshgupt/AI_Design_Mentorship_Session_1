@@ -143,8 +143,9 @@ export default function SessionFeedback({
 
   return (
     <div className="flex flex-col gap-3">
-      <Table>
-        <TableHeader>
+      {/* On a phone each item stacks: topic and minutes, the rating, then the note. A table row is too wide */}
+      <Table className="max-sm:block">
+        <TableHeader className="max-sm:hidden">
           <TableRow>
             {showCheckbox && <TableHead>Done</TableHead>}
             <TableHead>Topic</TableHead>
@@ -152,12 +153,12 @@ export default function SessionFeedback({
             <TableHead>How did it go?</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="max-sm:block">
           {visibleLog.map(entry => {
             const state = items[entry.id];
             return (
               <Fragment key={entry.id}>
-              <TableRow className={cn(state.practiced ? '' : 'opacity-50', state.practiced && 'border-b-0')}>
+              <TableRow className={cn('max-sm:flex max-sm:flex-wrap max-sm:items-center', state.practiced ? '' : 'opacity-50', state.practiced && 'border-b-0')}>
                 {showCheckbox && (
                   <TableCell>
                     <input
@@ -167,10 +168,11 @@ export default function SessionFeedback({
                     />
                   </TableCell>
                 )}
-                <TableCell className="whitespace-normal">{shownTitle(entry.topic)}</TableCell>
+                <TableCell className="whitespace-normal max-sm:min-w-0 max-sm:flex-1">{shownTitle(entry.topic)}</TableCell>
                 <TableCell>
                   <input
                     type="number"
+                    aria-label={`Minutes on ${shownTitle(entry.topic)}`}
                     min={1}
                     max={120}
                     value={state.minutesPracticed}
@@ -178,14 +180,21 @@ export default function SessionFeedback({
                     onChange={e => update(entry.id, { minutesPracticed: Number(e.target.value) })}
                     className="w-16 rounded-control border border-input bg-background px-2 py-1 text-sm"
                   />
+                  <span className="ml-1.5 text-muted-foreground sm:hidden" aria-hidden>
+                    min
+                  </span>
                 </TableCell>
-                <TableCell>
+                <TableCell className="max-sm:w-full">
+                  <span className="mb-1.5 block text-muted-foreground sm:hidden" aria-hidden>
+                    How did it go?
+                  </span>
                   <div className="flex gap-1" role="group" aria-label={`Rate ${shownTitle(entry.topic)}`}>
                     {[1, 2, 3, 4, 5].map(n => (
                       <Button
                         key={n}
                         size="sm"
                         variant="outline"
+                        className="max-sm:flex-1"
                         disabled={!state.practiced}
                         // Tap the same number again to take the rating off
                         onClick={() => update(entry.id, { selfRating: state.selfRating === n ? 0 : n })}
@@ -200,8 +209,8 @@ export default function SessionFeedback({
               </TableRow>
               {/* An optional note, never required */}
               {state.practiced && (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={showCheckbox ? 4 : 3} className="whitespace-normal pt-0">
+                <TableRow className="hover:bg-transparent max-sm:block">
+                  <TableCell colSpan={showCheckbox ? 4 : 3} className="whitespace-normal pt-0 max-sm:block">
                     <NoteField topic={shownTitle(entry.topic)} value={state.note} onChange={note => update(entry.id, { note })} />
                   </TableCell>
                 </TableRow>
