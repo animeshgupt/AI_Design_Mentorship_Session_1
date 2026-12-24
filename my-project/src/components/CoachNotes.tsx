@@ -5,12 +5,9 @@
 //   "Undo" (rebuild today's plan without it).
 // - CoachSuggestion: a quiet inline card after a low rating, with Accept / Keep going.
 // - WeeklyReview: in the coach panel, the latest review and its suggestions to apply or skip.
-// - WeeklyReviewToday: on Today, the review that ran by itself before your lesson.
 
 import { useEffect, useRef, useState } from 'react';
 import { plainText } from '@/lib/plainText';
-import { player, WEEKDAYS } from '@/lib/player';
-import { cn } from '@/lib/utils';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { SessionPart } from '@/lib/sessionParts';
@@ -79,18 +76,17 @@ type WeeklyItem = CoachDecisionView & { proposal: Record<string, unknown> };
 type StoredReview = { id: string; createdAt: string; source: 'auto' | 'asked'; summary: string; proposals: WeeklyItem[] };
 
 /** The latest kept review (the one before your lesson, or one you asked for), from the last 7 days. */
-function useLatestReview(keep: (r: StoredReview) => boolean = () => true): StoredReview | null {
+function useLatestReview(): StoredReview | null {
   const [review, setReview] = useState<StoredReview | null>(null);
   useEffect(() => {
     let live = true;
     fetch('/api/coach/weekly')
       .then(r => (r.ok ? r.json() : null))
-      .then(d => live && d?.review && keep(d.review) && setReview(d.review))
+      .then(d => live && d?.review && setReview(d.review))
       .catch(() => {});
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, when the card opens
   }, []);
   return review;
 }
@@ -146,25 +142,6 @@ export function WeeklyReview() {
         <h2 className="text-sm font-semibold">Weekly review</h2>
         <small className="text-muted-foreground">{whenText(review.createdAt)}</small>
       </span>
-      <WeeklyList key={review.id} summary={review.summary} items={review.proposals} />
-    </section>
-  );
-}
-
-/**
- * On Today: the review that ran by itself before your lesson, for 2 days after it ran
- * (so it's there to take to the lesson). Nothing shows otherwise.
- */
-export function WeeklyReviewToday({ className }: { className?: string }) {
-  const review = useLatestReview(r => r.source === 'auto' && Date.now() - new Date(r.createdAt).getTime() <= 2 * 86_400_000);
-  if (!review) return null;
-  const { lessonDay } = player();
-  return (
-    <section aria-label="Weekly review for your lesson" className={cn('flex flex-col gap-2 rounded-surface bg-card p-5 shadow-sm ring-1 ring-border', className)}>
-      <h2 className="flex items-center gap-2">
-        <Sparkles aria-hidden className="size-4 text-primary" />
-        {lessonDay === null ? 'Your week' : `Your week, for ${WEEKDAYS[lessonDay]}'s lesson`}
-      </h2>
       <WeeklyList key={review.id} summary={review.summary} items={review.proposals} />
     </section>
   );

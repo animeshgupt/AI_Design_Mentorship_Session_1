@@ -317,8 +317,8 @@ is hidden at that size).
 - Tune player: real YouTube playback (the tests use a stand-in), call and response, and rating a step.
 - Pattern coach Score me and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
   `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
-- Weekly review: the Thursday morning cron is unit-tested only; how it shows on Today and in
-  the Coach panel is in `e2e/weekly-review.spec.ts`.
+- Weekly review: the Thursday morning cron is unit-tested only; how it shows in
+  the Coach panel, and not on Today, is in `e2e/weekly-review.spec.ts`.
 - The adaptive coach's changes on the plan.
 - Add from YouTube, sheet-music and recording uploads.
 - Notation images have no text alternative yet: a screen reader hears "image" on a quiz card.
