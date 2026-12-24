@@ -350,7 +350,7 @@ tonight, click through on the laptop and on the iPad (or the phone):
 1. **Sign in** in a private window with Google, then sign out.
 2. **Today**: does the plan make sense? Change a minute, remove an item, refresh.
 3. **Session**: start it, play one item with the metronome and notation, exit halfway and pick
-   "Log 1 practiced item". Can you read it from 2–3 ft with the horn in hand?
+   "Log session". Can you read it from 2–3 ft with the horn in hand?
 4. **Quiz**: do today's set with the keyboard only, then with touch on the iPad.
 5. **Library**: open a tune, a Foundations concept and Practice items.
 6. **Coach**: ask one real question, and add one thing to practise (save it, then delete it from Practice items).

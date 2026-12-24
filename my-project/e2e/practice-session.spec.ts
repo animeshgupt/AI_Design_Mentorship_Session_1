@@ -73,14 +73,14 @@ test('leaving mid-session asks in a pop-up before throwing work away @mobile', a
   const item = page.getByRole('heading', { name: 'Major scales – all 12 keys', level: 2 });
   await exit.click();
   await expect(popup.getByText(/You've practiced 1 of 3 items/)).toBeVisible();
-  for (const name of ['Close', 'Discard entire session', 'Log 1 practiced item']) {
+  for (const name of ['Close', 'Discard session', 'Log session']) {
     await popup.getByRole('button', { name }).click({ trial: true }); // on screen, nothing over it
   }
 
   // They fit: none is cut off at the pop-up's edge
   expect(await popup.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 
-  await expect(popup.getByRole('button', { name: 'Log 1 practiced item' })).toBeFocused(); // not Discard
+  await expect(popup.getByRole('button', { name: 'Log session' })).toBeFocused(); // not Discard
 
   // Closing it, with the X or Escape: same item, and the clock runs again
   await popup.getByRole('button', { name: 'Close' }).click();
@@ -100,7 +100,7 @@ test('leaving mid-session asks in a pop-up before throwing work away @mobile', a
   await expect(page.getByRole('button', { name: 'Pause timer' })).toHaveCount(0);
 
   await exit.click();
-  await popup.getByRole('button', { name: 'Log 1 practiced item' }).click();
+  await popup.getByRole('button', { name: 'Log session' }).click();
   await expect(page.getByText("Log today's session")).toBeVisible();
 });
 
@@ -109,7 +109,7 @@ test('leaving mid-session: Discard goes back to Today without logging', async ({
   await page.getByRole('button', { name: 'Start session' }).click();
   await practiseTwoMinutes(page);
   await page.getByRole('button', { name: 'Exit session' }).click();
-  await page.getByRole('dialog', { name: 'Exit this session?' }).getByRole('button', { name: 'Discard entire session' }).click();
+  await page.getByRole('dialog', { name: 'Exit this session?' }).getByRole('button', { name: 'Discard session' }).click();
   await expect(page.getByRole('button', { name: 'Start session' })).toBeVisible();
   expect(api.callsTo('POST /api/log-session')).toHaveLength(0);
 });

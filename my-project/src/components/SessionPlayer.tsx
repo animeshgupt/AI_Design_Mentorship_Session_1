@@ -665,10 +665,10 @@ export default function SessionPlayer({
           </DialogHeader>
           <DialogFooter>
             <Button variant="destructive" onClick={discard}>
-              Discard entire session
+              Discard session
             </Button>
             <Button ref={logButton} onClick={logSoFar}>
-              Log {doneSoFar} practiced {doneSoFar === 1 ? 'item' : 'items'}
+              Log session
             </Button>
           </DialogFooter>
         </DialogContent>
