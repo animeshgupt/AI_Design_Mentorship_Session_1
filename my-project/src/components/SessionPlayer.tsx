@@ -315,20 +315,16 @@ export default function SessionPlayer({
   }
 
   // Guardrail for silent partial-logging: exiting mid-session used to discard completed items
-  // with no write-back and no confirmation. Anything already marked done gets a choice instead.
+  // with no write-back and no confirmation. Exit always asks instead.
   // The item you're on counts too once it has real time on it.
   const currentCounts = !(current.notionId in actuals.current) && elapsedSeconds >= SHORT_SECONDS;
   const doneSoFar = Object.keys(actuals.current).length + (currentCounts ? 1 : 0);
 
   function requestExit() {
-    if (doneSoFar > 0) {
-      // The pop-up covers the timer, so the clock waits for the answer
-      resumeAfterExit.current = running;
-      pauseClock();
-      setShowExitConfirm(true);
-    } else {
-      discard();
-    }
+    // The pop-up covers the timer, so the clock waits for the answer
+    resumeAfterExit.current = running;
+    pauseClock();
+    setShowExitConfirm(true);
   }
 
   function keepPracticing() {
@@ -641,19 +637,20 @@ export default function SessionPlayer({
       {/* Closing it any way (Escape, a tap outside, the X) keeps practicing: nothing is lost by accident */}
       <Dialog open={showExitConfirm} onOpenChange={open => !open && keepPracticing()}>
         {/* Focus starts on Log, so a second Enter can't discard the session */}
-        <DialogContent initialFocus={logButton}>
+        <DialogContent initialFocus={doneSoFar > 0 ? logButton : true}>
           <DialogHeader>
             <DialogTitle>Exit this session?</DialogTitle>
             <DialogDescription>
-              You&apos;ve practiced {doneSoFar} of {sessionItems.length} items
-              {currentCounts ? ', counting the one you\'re on' : ''}. If you discard the session, nothing is logged.
+              {doneSoFar === 0
+                ? `Nothing to log yet: no item has ${SHORT_SECONDS} seconds of practice.`
+                : `You've practiced ${doneSoFar} of ${sessionItems.length} items${currentCounts ? ", counting the one you're on" : ''}. If you discard the session, nothing is logged.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="destructive" onClick={discard}>
               Discard session
             </Button>
-            <Button ref={logButton} onClick={logSoFar}>
+            <Button ref={logButton} onClick={logSoFar} disabled={doneSoFar === 0}>
               Log session
             </Button>
           </DialogFooter>
