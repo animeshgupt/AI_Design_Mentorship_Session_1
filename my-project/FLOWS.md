@@ -159,11 +159,14 @@ doesn't have those notes.
 
 ### 3c. The tune player in a session · `e2e/tune-player.spec.ts`
 
-On the left, the video and its controls (recording, play, loop, the form's sections, speed, score yourself). On the
-right, what you read: the step and the chart. On a phone they stack: step, video, controls, chart.
+On the left, the video with one main button (Play bars 1–8), the speed, and Score me on the steps it can score. Which
+recording, which bars, call and response and the clean count are behind More options. On the right, what you read: the
+step as one task, and the chart. On a phone they stack: step, video, controls, chart.
 
 | State | Expected | Test |
 |---|---|---|
+| What to press | The step says one thing to do and how. Only Play is blue; recording, bars and ways to practice wait behind More options | ✓ |
+| Call and response | The recording stops after every 2 bars, the last ones in the loop too, and says when it's your turn | ✓ |
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Sheet music | Switching tabs moves nothing and the recording keeps playing; the sheet (or Add sheet music) takes the chart's place, and a tap enlarges it. Phone: the sheet comes right under the tabs | ✓ |
 | Sheet music, written by the app | A tune with no page attached opens a sheet in the recording's key, with its chords: the melody when the song is out of copyright, a guide-tone line and a Buy the melody link otherwise. The bar that's playing is marked; Use my own replaces it | ✓ |
@@ -333,7 +336,7 @@ is hidden at that size).
 ## Not covered yet
 
 - Goals: dragging to reorder, and saving a new goal from the picker (flow 4).
-- Tune player: real YouTube playback (the tests use a stand-in), call and response, and rating a step.
+- Tune player: real YouTube playback (the tests use a stand-in), and rating a step.
 - Pattern coach Score me and "Play to answer". The scoring itself is unit-tested (`tests/onePass.test.ts`), and
   `e2e/support/horn.ts` can stand in for a horn. A real horn in a real room is only tested by hand.
 - Weekly review: the Thursday morning cron is unit-tested only; how it shows in

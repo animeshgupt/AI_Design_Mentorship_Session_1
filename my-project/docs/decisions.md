@@ -738,3 +738,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
 - Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
 - Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above
+
+**Decision: A tune step shows one task and one main button** (2026-12-24)
+- Alternative: keep every control on screen (recording, chorus, loop, form, speed, clean count, call and response, scoring)
+- Reason: after a real session Ani didn't know what to do on Autumn Leaves, or which control to press to practice
+- Implication: the step's title is the task and one line says how. Only Play is blue, and it names the bars it plays; on Other keys it's Play roots. Speed and Score me stay out; the rest is under More options. "Got it" is now "Mark step done". The recording picker shows on Listen, which needs two recordings

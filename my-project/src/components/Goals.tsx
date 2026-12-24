@@ -46,7 +46,7 @@ let tuneCache: Promise<TuneSummary[]> | null = null;
 function useLadderRows(): ProgressRow[] {
   const { goals } = usePracticeData();
   const [rows, setRows] = useState<ProgressRow[]>([]);
-  // Refetch whenever the shared store refreshes (a "Got it" in the tune player refreshes it)
+  // Refetch whenever the shared store refreshes ("Mark step done" in the tune player refreshes it)
   useEffect(() => {
     let live = true;
     fetch('/api/tunes/progress')
