@@ -68,3 +68,36 @@ test('every warm-up has it', async ({ page, api }) => {
     await page.getByRole('button', { name: 'Skip this item' }).click();
   }
 });
+
+test('the note in the practice bar: on every item, on one mic, and it stays on @mobile', async ({ page }) => {
+  await installHorn(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { micsOpened: number };
+    w.micsOpened = 0;
+    const open = navigator.mediaDevices.getUserMedia;
+    navigator.mediaDevices.getUserMedia = c => (w.micsOpened++, open(c));
+  });
+  const dial = await startWarmup(page);
+  const bar = page.getByRole('region', { name: 'Practice controls' });
+  const meter = bar.getByRole('meter', { name: 'Flat or sharp' });
+  await bar.getByRole('button', { name: 'Show my note' }).click();
+  // The large tuner has the same switch
+  await expect(dial.getByText('Play a note')).toBeVisible();
+
+  await hold(page, 68.8, 2.5); // concert A, 20 cents low = F# on alto
+  await expect(meter).toHaveAttribute('aria-valuetext', /^F#, (19|20|21) cents flat$/);
+  await expect(dial.getByRole('meter')).toHaveAttribute('aria-valuetext', /^F#, (19|20|21) cents flat$/);
+  await expect(bar.getByText('F#', { exact: true })).toBeVisible();
+
+  // The next item, which isn't a warm-up: still listening, without asking for the mic again
+  await page.getByRole('button', { name: /^Done/ }).click();
+  await page.getByRole('button', { name: 'Skip this item' }).click();
+  await expect(page.getByText('Item 2 of 3')).toBeVisible();
+  await expect(dial).toHaveCount(0);
+  await hold(page, 57, 2.5);
+  await expect(meter).toHaveAttribute('aria-valuetext', 'F#, In tune');
+  expect(await page.evaluate(() => (window as unknown as { micsOpened: number }).micsOpened)).toBeLessThanOrEqual(2); // 2: React mounts twice in development
+
+  await bar.getByRole('button', { name: 'Stop showing my note' }).click();
+  await expect(meter).toHaveAttribute('aria-valuetext', 'No note');
+});

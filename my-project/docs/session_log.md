@@ -832,3 +832,11 @@
 
 **Next step:**
 - Ani looks at it on localhost
+
+## 2026-12-24 — Your note and a round timer in the practice bar
+
+- The bar shows the note you're playing and whether it's flat or sharp, on every item
+- The timer is a round button between Previous and Done; its ring is the time left
+
+**Next step:**
+- Ani tries it on localhost and says whether the large tuner on warm-ups stays

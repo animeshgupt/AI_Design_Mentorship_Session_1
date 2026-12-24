@@ -778,3 +778,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: every note of the line at once, as in the entry above
 - Reason: Ani asked for one bar with the next one coming up, and never more than two
 - Implication: the next bar moves up when its turn comes. After a run only the bars with a missed note stay, the two with the most misses if there are more; a clean run shows none. A bar is what the staff draws as one
+
+**Decision: The practice bar names your note, and the timer is a ring between Previous and Done** (2026-12-24)
+- Alternative: the timer as a 42px readout beside the metronome (the version before), and a tuner only on warm-ups
+- Reason: Ani asked for a very simple note widget like the metronome, and for a round timer button whose border shows the time left, with small numbers, on every practice item
+- Implication: `NoteReadout` is a note and one marker (left flat, right sharp, green in tune), with no cents or words. It stays mounted across items, so it keeps listening. `RoundTimer` counts down the time left; past it, the ring is empty and the numbers show how far over. `useTuner` is one switch for the readout and the large warm-up tuner, and `useMicFrames` opens one mic for everything that listens, because a second one silences the first on iPhone and iPad. The mic also hears a recording played out loud

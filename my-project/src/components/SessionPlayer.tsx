@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import DrillHead from '@/components/DrillHead';
 import AssignmentCoach from '@/components/AssignmentCoach';
 import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
-import PracticeModule from '@/components/PracticeModule';
+import NoteReadout from '@/components/NoteReadout';
+import RoundTimer from '@/components/RoundTimer';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -376,7 +377,6 @@ export default function SessionPlayer({
 
   // The practice bar's real height (it wraps to more rows on narrow phones) → a CSS variable used
   // for the page's bottom padding.
-  const [minutes, seconds] = formatTimer(elapsedSeconds).split(':');
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -393,8 +393,6 @@ export default function SessionPlayer({
   }, []);
 
   const targetSeconds = current.minutes * 60;
-  const progress = Math.min(elapsedSeconds / targetSeconds, 1) * 100;
-  const overtime = elapsedSeconds > targetSeconds;
 
   // Reference material for this item, shown as tabs (only the ones that exist). Notation opens
   // first when there is one; only the open tab is mounted, so the video loads only when asked for.
@@ -760,8 +758,8 @@ export default function SessionPlayer({
         </div>
       </div>
 
-      {/* Practice bar — fixed to the bottom so the timer, metronome and Previous / Done are always in reach.
-          Left: the two tools, each with its own play toggle. Right: navigation, on its own row when the
+      {/* Practice bar — fixed to the bottom so the metronome, your note, the timer and Previous / Done are always
+          in reach. Left: the two tools, each with its own toggle. Right: navigation, on its own row when the
           bar itself is narrow (upright iPad, or the Coach panel open), not just the screen. */}
       <div
         ref={barRef}
@@ -769,7 +767,7 @@ export default function SessionPlayer({
         aria-label="Practice controls"
         className="@container fixed inset-x-0 bottom-0 z-30 transition-[right] duration-200 ease-out lg:right-(--coach-w) border-t border-border bg-material backdrop-blur-xl backdrop-saturate-150"
       >
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-3 sm:gap-x-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6">
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-3 px-4 pt-3 min-[360px]:gap-x-2 sm:gap-x-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6">
           {shortDone ? (
             // Done with almost nothing on the clock: the question takes the bar's place until it's
             // answered. Keep practicing sits where Done was, so a double tap can't skip anything.
@@ -800,53 +798,11 @@ export default function SessionPlayer({
             </>
           ) : (
             <>
-              <PracticeModule
-                label="Timer"
-                running={running}
-                onToggle={toggleClock}
-                startLabel="Start timer"
-                stopLabel="Pause timer"
-                track={
-                  // Fills toward this item's target time
-                  <div
-                    className="h-1.5 overflow-hidden rounded-full bg-foreground/15"
-                    role="progressbar"
-                    aria-label="Time on this item"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(progress)}
-                  >
-                    <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
-                  </div>
-                }
-              >
-                <div className="flex flex-col sm:min-w-52 sm:flex-row sm:items-baseline sm:gap-2">
-                  {/* Paused is grey, so a stopped clock shows from the stand */}
-                  <span
-                    className={cn(
-                      'text-2xl leading-none font-semibold tabular-nums transition-colors sm:text-4xl sm:leading-none',
-                      !running ? 'text-muted-foreground' : overtime ? 'text-primary' : 'text-foreground'
-                    )}
-                  >
-                    {/* Digits keep one width as they tick; the colon keeps its own narrow one */}
-                    {minutes}
-                    <span className="normal-nums">:</span>
-                    {seconds}
-                  </span>
-                  <span className="text-xs whitespace-nowrap text-muted-foreground max-sm:leading-tight">
-                    {overtime ? `+${formatTimer(elapsedSeconds - targetSeconds)} over` : `of ${current.minutes} min`}
-                  </span>
-                </div>
-              </PracticeModule>
-
-              <div className="h-12 w-px bg-border max-sm:hidden" aria-hidden />
-
               {/* Keyed per item so it resets to that item's Notion settings (or this session's changed tempo) */}
               <Metronome
                 key={current.notionId}
                 // Steps back (still usable) while a recording is the timekeeper
                 className={cn(
-                  'max-sm:min-[360px]:ml-auto',
                   (activeTab === 'tune' || sheetInTune) && 'opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100'
                 )}
                 initialBpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm}
@@ -859,25 +815,29 @@ export default function SessionPlayer({
                 }}
               />
 
-              {/* Navigation — Done is the one primary action. "Previous" (not "Back") so it can't be
-                  mistaken for leaving the session. */}
-              <div className="flex w-full gap-2 @min-[57rem]:ml-auto @min-[57rem]:w-auto">
-                <Button
-                  variant="outline"
-                  onClick={goBack}
-                  disabled={currentIndex === 0}
-                  size="lg"
-                >
-                  <ArrowLeft />
-                  {/* Just the arrow on a phone, where both words don't fit */}
-                  <span className="max-sm:sr-only">Previous</span>
-                </Button>
-                <Button onClick={() => markDone()} size="lg" className="flex-1 @min-[57rem]:flex-none">
-                  <Check />
-                  {isLast ? 'Done — Finish' : 'Done — Next item'}
-                </Button>
-              </div>
+              <div className="h-12 w-px bg-border max-sm:hidden" aria-hidden />
             </>
+          )}
+          {/* Not keyed, and only hidden while Done asks its question: it stays on from item to item */}
+          <NoteReadout className={shortDone ? 'hidden' : 'max-sm:ml-auto'} />
+
+          {!shortDone && (
+            // Navigation, around the clock. Done is the one primary action. "Previous" (not "Back") so it
+            // can't be mistaken for leaving the session. On its own row, the clock is in the middle.
+            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 @min-[66rem]:ml-auto @min-[66rem]:flex @min-[66rem]:w-auto">
+              <Button variant="outline" onClick={goBack} disabled={currentIndex === 0} size="lg">
+                <ArrowLeft />
+                <span className="max-[359px]:sr-only">Previous</span>
+              </Button>
+              <RoundTimer elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
+              <Button onClick={() => markDone()} size="lg">
+                <Check />
+                {/* One word on a phone, where the rest doesn't fit */}
+                <span>
+                  Done<span className="max-sm:sr-only"> — {isLast ? 'Finish' : 'Next item'}</span>
+                </span>
+              </Button>
+            </div>
           )}
         </div>
       </div>
