@@ -39,15 +39,16 @@ async function openPlan(page: Page) {
   return page.getByRole('dialog', { name: 'Session' });
 }
 
-test('@mobile flags what is missing, and shows what each item has', async ({ page, api }) => {
+test('@mobile flags what is missing, on the list and on its card', async ({ page, api }) => {
   setPlan(api);
   const plan = await openPlan(page);
   const missing = plan.getByRole('list', { name: 'Missing for this session' });
   await expect(missing.getByText('Blues licks in F')).toBeVisible();
   await expect(missing.getByRole('button', { name: 'Add sheet music' })).toHaveCount(1);
-  await expect(plan.getByRole('img', { name: 'Notation', exact: true })).toHaveCount(1);
-  await expect(plan.getByRole('img', { name: 'Chord chart' })).toBeVisible();
-  await expect(plan.getByRole('img', { name: 'Recording' })).toBeVisible();
+  // Only the card that lacks something says so
+  const cards = plan.getByRole('group', { name: 'Session items' });
+  await expect(cards.getByRole('img')).toHaveCount(1);
+  await expect(cards.getByRole('img', { name: 'No sheet music' })).toBeVisible();
   await expect(plan.getByRole('button', { name: 'Start session' })).toBeEnabled();
 });
 

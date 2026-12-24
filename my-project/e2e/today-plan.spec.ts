@@ -1,8 +1,8 @@
 // FLOWS.md › 2. Today's plan: it builds itself when you open the app, you adjust it, and it
 // survives a refresh.
 
-import { test, expect } from './support/test';
-import { daysAgoKey, sampleBrief, sampleLog, todayKey } from './support/fixtures';
+import { test, expect, practiseTwoMinutes } from './support/test';
+import { daysAgoKey, logEntry, sampleBrief, sampleLog, todayKey } from './support/fixtures';
 
 const session = (page: import('@playwright/test').Page) => page.getByRole('region', { name: 'Session', exact: true });
 
@@ -13,6 +13,10 @@ test('happy path: the plan builds itself and you can adjust it', async ({ page, 
   await expect(tile.getByText('3 items')).toBeVisible();
   await expect(tile.getByText(/^20\s*min$/)).toBeVisible();
 
+  // The cards only show what's coming; Edit brings the controls
+  await expect(tile.getByRole('button', { name: /^(Remove|Reorder|Increase minutes for) / })).toHaveCount(0);
+  await tile.getByRole('button', { name: 'Edit', exact: true }).click();
+
   // More minutes on one item: the total follows
   await tile.getByRole('button', { name: 'Increase minutes for Long tones' }).click();
   await expect(tile.getByText(/^21\s*min$/)).toBeVisible();
@@ -21,6 +25,9 @@ test('happy path: the plan builds itself and you can adjust it', async ({ page, 
   await tile.getByRole('button', { name: 'Remove Blues licks in F' }).click();
   await expect(tile.getByRole('heading', { name: 'Blues licks in F' })).toHaveCount(0);
   await expect(tile.getByText('2 items')).toBeVisible();
+  await tile.getByRole('button', { name: 'Done editing' }).click();
+  await expect(tile.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+  await expect(tile.getByText('6 min', { exact: true })).toBeVisible();
 
   // The edited plan is kept on refresh, without asking Claude again
   const builds = api.callsTo('GET /api/generate-brief').length;
@@ -140,7 +147,7 @@ test('more items than fit: one row of cards that scrolls sideways and still reor
   await page.goto('/');
   const phone = page.viewportSize()!.width < 640;
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
-  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
+  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('group', { name: 'Session items' });
   const cards = row.getByRole('listitem');
   await expect(cards).toHaveCount(8);
 
@@ -157,6 +164,7 @@ test('more items than fit: one row of cards that scrolls sideways and still reor
 
   // Move the last card one place left with the keyboard (the phone's sheet keeps the arrow keys to itself)
   if (phone) return;
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await row.getByRole('button', { name: /^Reorder Long tones 8/ }).focus();
   await page.keyboard.press('Space');
   await page.waitForTimeout(300);
@@ -173,8 +181,9 @@ test('dragging a card to the edge scrolls the row to its end, not past it @mobil
   await page.goto('/');
   const phone = page.viewportSize()!.width < 640;
   if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
-  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
+  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('group', { name: 'Session items' });
   if (phone) await page.waitForTimeout(500); // the sheet slides up
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const grip = row.getByRole('button', { name: /^Reorder Long tones 1/ });
   await grip.scrollIntoViewIfNeeded();
   const from = (await grip.boundingBox())!;
@@ -218,6 +227,78 @@ test('the time bar has even gaps and even space around it @mobile', async ({ pag
   expect(c.x - (b.x + b.width)).toBeCloseTo(4, 0);
   expect(b.width / a.width).toBeCloseTo(2, 1); // 10 minutes against 5
   const start = await box(root.getByRole('button', { name: 'Start session' }));
-  const card = await box(root.getByRole('list', { name: 'Session items' }).getByRole('listitem').first());
-  expect(a.y - (start.y + start.height)).toBeCloseTo(card.y - (a.y + a.height), 0);
+  const label = await box(root.getByRole('group', { name: 'Session items' }).getByText('Warm-up'));
+  expect(a.y - (start.y + start.height)).toBeCloseTo(label.y - (a.y + a.height), 0);
+});
+
+/** Autumn Leaves with three drills, as a plan for a tune goal comes back. */
+function tunePlan(api: import('./support/mockApi').MockApi) {
+  const drill = { forTune: 'autumn-leaves', source: 'Coach' } as const;
+  api.log = [
+    logEntry('tones', 'Long tones', { timesPracticed: 4, lastPracticed: daysAgoKey(2), selfRating: 3 }),
+    logEntry('scale', 'G aeolian scale – Autumn Leaves', { ...drill, concepts: ['aeolian'], pattern: 'straight' }),
+    logEntry('major', 'Bb major II–V–I – Autumn Leaves', { ...drill, concepts: ['ii-v-i-major'], pattern: 'arpeggios', timesPracticed: 2, lastPracticed: daysAgoKey(1), selfRating: 3 }),
+    logEntry('minor', 'G minor II–V–I – Autumn Leaves', { ...drill, concepts: ['ii-v-i-minor'], pattern: 'arpeggios', timesPracticed: 1, lastPracticed: daysAgoKey(1), selfRating: 2 }),
+    logEntry('blues', 'Blues scale'),
+    logEntry('tune', 'Autumn Leaves', { tune: 'autumn-leaves', timesPracticed: 1, lastPracticed: daysAgoKey(1), selfRating: 1 }),
+  ];
+  const minutes = [5, 3, 3, 4, 3, 10];
+  const items = api.log.map((e, i) => ({
+    notionId: e.id,
+    topic: e.topic,
+    minutes: minutes[i],
+    why: e.id === 'scale' ? 'The home sound, under most of the tune.' : `Why ${e.id}`,
+    isTechnique: !['tones', 'tune'].includes(e.id),
+    part: e.id === 'tones' ? ('warmup' as const) : e.id === 'tune' ? ('new' as const) : ('technique' as const),
+  }));
+  api.on('GET /api/generate-brief', {
+    body: { ...sampleBrief(api.log), items, totalMinutes: 28, tunes: { 'autumn-leaves': { recording: true, chords: true } } },
+  });
+}
+
+test("a tune's drills share one card, and a tap on it shows each one @mobile", async ({ page, api }) => {
+  tunePlan(api);
+  await page.goto('/');
+  const phone = page.viewportSize()!.width < 640;
+  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
+  const root = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true });
+  const cards = root.getByRole('group', { name: 'Session items' });
+  await expect(root.getByText('6 items')).toBeVisible();
+  await expect(cards.getByRole('heading')).toHaveText(['Long tones', 'Autumn Leaves drills', 'Blues scale', 'Autumn Leaves']);
+  await expect(cards.getByText('10 min')).toHaveCount(2); // the three drills together, and the tune
+  await expect(cards.getByRole('list', { name: 'Autumn Leaves drills' }).getByRole('listitem')).toHaveText([/^E aeolian\s*New$/, 'G major II–V–I', 'E minor II–V–I']);
+  // One label per part; ratings and dates wait for a tap
+  await expect(cards.getByText('Technique', { exact: true })).toHaveCount(1);
+  await expect(cards.getByText('Yesterday')).toHaveCount(0);
+
+  await cards.getByRole('button', { name: 'Details for Autumn Leaves drills' }).click();
+  const details = page.getByRole('dialog', { name: 'Autumn Leaves drills' });
+  await expect(details.getByText('The home sound, under most of the tune.')).toBeVisible();
+  await expect(details.getByLabel('Rated 2 of 5')).toBeVisible();
+  await expect(details.getByText(/Yesterday · played once/)).toBeVisible();
+  await details.getByRole('button', { name: 'Close' }).click();
+  await expect(details).toHaveCount(0);
+
+  // Editing takes the drills apart, so each has its own minutes
+  await root.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(cards.getByRole('heading')).toHaveCount(6);
+  await root.getByRole('button', { name: 'Remove G major II–V–I – Autumn Leaves' }).click();
+  await root.getByRole('button', { name: 'Done editing' }).click();
+  await expect(cards.getByRole('list', { name: 'Autumn Leaves drills' }).getByRole('listitem')).toHaveCount(2);
+
+  // They're still played one at a time
+  await root.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.getByText('Item 1 of 5')).toBeVisible();
+});
+
+test('a session in progress has its own copy of the plan, so Edit waits until you start over', async ({ page }) => {
+  await page.goto('/');
+  await session(page).getByRole('button', { name: 'Start session' }).click();
+  await practiseTwoMinutes(page);
+  await page.getByRole('button', { name: 'Done — Next' }).click();
+  await page.reload();
+  await expect(session(page).getByRole('button', { name: 'Resume · item 2 of 3' })).toBeVisible();
+  await expect(session(page).getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+  await session(page).getByRole('button', { name: 'Start over' }).click();
+  await expect(session(page).getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 });

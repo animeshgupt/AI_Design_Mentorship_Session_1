@@ -764,3 +764,11 @@
 
 **Next step:**
 - Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far
+
+## 2026-12-24 — Simpler session cards
+
+- Cards on Today show what to play, the tune and the minutes; a tap shows the rest, and Edit brings the controls
+- A tune's drills are one card, played scale first
+
+**Next step:**
+- Ani tries it on localhost

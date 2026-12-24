@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Segment, Segmented } from '@/components/ui/segmented';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, Disc3, GraduationCap, House, Library, ListChecks, Music, Play, RefreshCw } from 'lucide-react';
+import { BookOpen, Check, Disc3, GraduationCap, House, Library, ListChecks, Music, Pencil, Play, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import FoundationsView from '@/components/FoundationsView';
@@ -230,6 +230,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
   const [savedSession, setSavedSession] = useState<{ at: number; of: number } | null>(null);
   // Phone: the session is a bar at the bottom; this is its sheet with the details
   const [sessionOpen, setSessionOpen] = useState(false);
+  // Changing the plan (minutes, order, removals); off, the cards only show what's coming
+  const [editing, setEditing] = useState(false);
   // The page's large title; when it scrolls under the top bar, the bar shows it small
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const [condensed, setCondensed] = useState(false);
@@ -380,6 +382,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
     setError('');
     setGoalsChanged(false);
     setPendingGoal(null);
+    setEditing(false);
     setMode('plan');
     try {
       const query = [goalId ? `goal=${encodeURIComponent(goalId)}` : '', coachQuery()].filter(Boolean).join('&');
@@ -560,6 +563,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
 
   function startSession() {
     setSessionOpen(false);
+    setEditing(false);
     setMode('playing');
   }
 
@@ -657,7 +661,14 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
                   Start over
                 </Button>
               )}
-              {/* On a phone Regenerate is just its icon, so both fit on one line */}
+              {/* On a phone Edit and Regenerate are just their icons, so all fit on one line. A session in
+                  progress keeps its own copy of the plan, so there's nothing to edit then */}
+              {!savedSession && (
+                <Button size="lg" variant="outline" onClick={() => setEditing(e => !e)} disabled={loading} className="w-12 sm:w-auto">
+                  {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
+                  <span className="sr-only sm:not-sr-only">{editing ? 'Done editing' : 'Edit'}</span>
+                </Button>
+              )}
               <Button
                 size="lg"
                 variant="outline"
@@ -715,6 +726,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             onReorder={reorderItems}
             stats={brief.log}
             materials={check?.byItem}
+            editing={editing && !savedSession}
           />
         </>
       )}

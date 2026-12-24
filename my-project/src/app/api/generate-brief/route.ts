@@ -28,6 +28,7 @@ import { entry, starterInventory, virtualTuneEntry, STARTER_PREFIX } from '@/lib
 import { tunePrep } from '@/lib/tunePrep';
 import { NEW_ITEM_MINUTES, usualNewItemCount, waitingNewItems } from '@/lib/newItems';
 import { expandBreakdowns } from '@/lib/itemBreakdown';
+import { orderTuneDrills } from '@/lib/tuneDrills';
 import {
   computeGoalProgress,
   fetchGoals,
@@ -791,6 +792,9 @@ export const GET = withPlayer(async (req: NextRequest) => {
           .map((i: { minutes: number }) => ({ ...i, part: 'new', minutes: Math.max(10, i.minutes - 2 * otherRecaps.length - drillMinutes) })),
       ];
     } else brief.items.push(...teacherWork, ...(weakCard ? [weakCard] : []), ...drills);
+
+    // A tune's drills one after another, the familiar scale before the progressions
+    brief.items = orderTuneDrills(brief.items, log);
 
     const logById = Object.fromEntries(log.map(e => [e.id, e]));
     brief.items = brief.items.map((item: any) => {

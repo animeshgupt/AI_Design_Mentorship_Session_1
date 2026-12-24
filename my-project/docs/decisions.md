@@ -738,3 +738,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
 - Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
 - Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above
+
+**Decision: A session card shows what, for which tune and how long** (2026-12-24)
+- Alternative: keep number, part, rating, last played, icons, drag bar, minus, plus and remove on every card
+- Reason: Ani asked to cut the cards down. Before playing you want to see what's coming; the rest is for planning or looking back
+- Implication: one label per part above the cards, one Edit button for the whole plan, and a tap on a card for the reason, rating and history. An icon shows only for missing material
+
+**Decision: A tune's drills share one card on Today** (2026-12-24)
+- Alternative: a card per drill, or one real plan item holding them all
+- Reason: Ani noted not knowing how a II-V-I connects to Autumn Leaves, and that the scale should come first
+- Implication: `tuneDrills.ts` orders them (scale, chords, major then minor progression, guide tones) when the plan is built and groups them only on screen. Items, minutes and the log are unchanged, so nothing stored changes. Reordering a drill away from the others gives it its own card

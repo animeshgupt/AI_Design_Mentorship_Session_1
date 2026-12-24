@@ -84,7 +84,7 @@ export function RatingPips({ rating }: { rating: number }) {
   return (
     <span className="flex gap-0.5" aria-label={`Rated ${rating} of 5`}>
       {[1, 2, 3, 4, 5].map(n => (
-        <span key={n} className={cn('h-1.5 w-3 rounded-full', n <= rating ? 'bg-primary' : 'bg-muted')} />
+        <span key={n} className={cn('h-1.5 w-3 rounded-full', n <= rating ? 'bg-primary' : 'bg-foreground/15')} />
       ))}
     </span>
   );

@@ -75,7 +75,7 @@ and are skipped on a deployment.
 
 ## 2. Today's plan · `e2e/today-plan.spec.ts`
 
-Open the app → the plan builds itself (Claude) in the Session tile, under your goals → adjust minutes, remove items, regenerate → it is
+Open the app → the plan builds itself (Claude) in the Session tile, under your goals → Edit to adjust minutes or remove items, or regenerate → it is
 kept for the rest of the day, also after a refresh.
 
 | State | Expected | Test |
@@ -87,9 +87,12 @@ kept for the rest of the day, also after a refresh.
 | Regenerate | A fresh plan is asked for | ✓ |
 | Layout | Goals above the session; Regenerate and Start session side by side, same height (on a phone Regenerate is its icon) | ✓ |
 | Time bar | One segment per item, as wide as its minutes, with the same gap between all of them and the same space above and below | ✓ |
-| Many items | The cards stay in one row that scrolls sideways when they don't fit; dragging a card's top edge or using the arrow keys still reorders. The recap's cards do the same | ✓ (recap not tested) |
+| Many items | The cards stay in one row that scrolls sideways when they don't fit; after Edit, dragging a card's top edge or using the arrow keys reorders. The recap's cards do the same | ✓ (recap not tested) |
 | Check: something missing | An item that needs sheet music, a video or a recording and has none is listed above the cards, with a way to add it; Start still works | ✓ |
-| Check: what's there | Each card has an icon for its notation, sheet music or recording | ✓ |
+| Check: on the card | Only a card that's missing something has an icon for it | ✓ |
+| Cards | Each shows what to play, for which tune and how long, under one label per part; "New" marks what you've never played. A tap opens why it's there, its rating and when you last played it | ✓ |
+| A tune's drills | Side by side in the plan (scale, major II–V–I, minor II–V–I, guide tones) and on one card with their minutes added up; still played and logged one by one | ✓ |
+| Edit | One button brings the minutes, order and remove controls, on a card per item (drills too); Done editing puts them away. Not offered while a session is in progress, which has its own copy of the plan | ✓ |
 | Check: add sheet music | The image is saved on the item, the flag goes, and the session shows it; a failed upload says why | ✓ |
 | Check: Not needed | The flag goes and stays gone after a refresh | ✓ |
 | Loading | A count-in loader with what the coach is doing ("Your coach is reading your recent sessions…") and a placeholder (`aria-busy`); one Opus pass can take 10 to 20 seconds | ✓ |

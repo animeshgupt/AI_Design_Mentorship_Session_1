@@ -30,6 +30,7 @@ test.describe('phone', () => {
     await page.goto('/');
     await details(page).click();
     await expect(sheet(page).getByRole('heading', { name: 'Blues licks in F' })).toBeVisible();
+    await sheet(page).getByRole('button', { name: 'Edit', exact: true }).click();
     await sheet(page).getByRole('button', { name: 'Increase minutes for Long tones' }).click();
     await sheet(page).getByRole('button', { name: 'Close' }).click();
     await expect(sheet(page)).toHaveCount(0);
@@ -76,6 +77,7 @@ test.describe('phone', () => {
   test('@mobile Practise now on a goal asks before replacing an edited plan', async ({ page }) => {
     await page.goto('/');
     await details(page).click();
+    await sheet(page).getByRole('button', { name: 'Edit', exact: true }).click();
     await sheet(page).getByRole('button', { name: 'Increase minutes for Long tones' }).click();
     await sheet(page).getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Options for Major scales in all 12 keys' }).click();
