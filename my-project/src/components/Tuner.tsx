@@ -52,7 +52,7 @@ export default function Tuner() {
   const good = !!shown && isInTune(shown);
 
   return (
-    <section aria-label="Tuner" className="mx-auto flex w-full max-w-[min(40rem,max(17rem,calc((100dvh-var(--practice-bar-h,7rem)-22rem)*1.7)))] flex-col items-center gap-2">
+    <section aria-label="Tuner" className="mx-auto flex w-full max-w-60 flex-col items-center gap-2 sm:max-w-sm">
       <div className="relative w-full">
         <svg
           viewBox="0 0 400 236"
