@@ -80,7 +80,9 @@ test('the note in the practice bar: on every item, on one mic, and it stays on @
   const dial = await startWarmup(page);
   const bar = page.getByRole('region', { name: 'Practice controls' });
   const meter = bar.getByRole('meter', { name: 'Flat or sharp' });
+  await expect(bar.getByText('Mic off')).toBeVisible();
   await bar.getByRole('button', { name: 'Show my note' }).click();
+  await expect(bar.getByText('Play a note')).toBeVisible();
   // The large tuner has the same switch
   await expect(dial.getByText('Play a note')).toBeVisible();
 

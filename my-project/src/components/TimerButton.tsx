@@ -1,21 +1,21 @@
 'use client';
 
-// The item's clock, between Previous and Done: tap to pause or carry on. The ring is the time left and
+// The item's clock, between Previous and Done: tap to pause or carry on. Its border is the time left and
 // empties as you practice; the small numbers under the icon say the same. Paused is grey.
 
 import { Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const R = 30; // in a 64 px circle, for a 4 px ring
-const LENGTH = 2 * Math.PI * R;
+// The border of a 64 px button with rounded-control (12 px) corners, 4 px wide. Clockwise from the top middle.
+const BORDER = 'M 32 2 H 52 A 10 10 0 0 1 62 12 V 52 A 10 10 0 0 1 52 62 H 12 A 10 10 0 0 1 2 52 V 12 A 10 10 0 0 1 12 2 Z';
 
 /** 4:05 */
 function clock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export default function RoundTimer({
+export default function TimerButton({
   elapsed,
   target,
   running,
@@ -34,18 +34,18 @@ export default function RoundTimer({
 
   return (
     <div role="group" aria-label="Timer" className="relative shrink-0">
-      <Button variant="ghost" size="round" aria-label={label} title={label} aria-pressed={running} onClick={onToggle}>
+      <Button variant="ghost" size="tile" aria-label={label} title={label} aria-pressed={running} onClick={onToggle}>
         {running ? <Pause /> : <Play />}
         <span className={cn('text-xs leading-none tabular-nums', running && (over ? 'text-primary' : 'text-foreground'))}>
           {over && '+'}
           {minutes}
-          {/* Ten minutes over and up, the seconds don't fit the ring */}
+          {/* Ten minutes over and up, the seconds don't fit */}
           {over && minutes.length > 1 ? 'm' : <><span className="normal-nums">:</span>{seconds}</>}
         </span>
       </Button>
       <svg
         viewBox="0 0 64 64"
-        className="pointer-events-none absolute inset-0 -rotate-90"
+        className="pointer-events-none absolute inset-0"
         fill="none"
         strokeWidth={4}
         role="progressbar"
@@ -55,16 +55,14 @@ export default function RoundTimer({
         aria-valuenow={Math.round(used * 100)}
         aria-valuetext={over ? `${time} over` : `${time} left of ${clock(target)}`}
       >
-        <circle cx={32} cy={32} r={R} className="stroke-foreground/15" />
+        <path d={BORDER} className="stroke-foreground/15" />
         {used < 1 && (
-          <circle
-            cx={32}
-            cy={32}
-            r={R}
+          <path
+            d={BORDER}
+            pathLength={100}
             strokeLinecap="round"
-            strokeDasharray={LENGTH}
-            // Empties clockwise from the top
-            strokeDashoffset={-LENGTH * used}
+            strokeDasharray={100}
+            strokeDashoffset={-100 * used}
             className={cn('transition-colors', running ? 'stroke-primary' : 'stroke-muted-foreground')}
           />
         )}

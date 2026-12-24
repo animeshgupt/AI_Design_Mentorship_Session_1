@@ -765,10 +765,10 @@
 **Next step:**
 - Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far
 
-## 2026-12-24 — Your note and a round timer in the practice bar
+## 2026-12-24 — Your note and the timer button in the practice bar
 
 - The bar shows the note you're playing and whether it's flat or sharp, on every item
-- The timer is a round button between Previous and Done; its ring is the time left
+- The timer is a button between Previous and Done; its border is the time left
 
 **Next step:**
 - Ani tries it on localhost and says whether the large tuner on warm-ups stays

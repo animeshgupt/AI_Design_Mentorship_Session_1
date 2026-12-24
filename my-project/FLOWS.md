@@ -124,7 +124,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 |---|---|---|
 | Happy | Every item logged once to both places, with its rating | ✓ |
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
-| Timer and metronome | Big enough to read from the stand; the timer is a round button between Previous and Done, whose ring empties as the item's time runs out, with the time left in small numbers; the line under the tempo shows each beat; a paused clock is grey; holding plus or minus keeps going; nothing runs off the screen or under the Coach | ✓ |
+| Timer and metronome | Big enough to read from the stand; the timer is a button between Previous and Done, whose border empties as the item's time runs out, with the time left in small numbers; the line under the tempo shows each beat; a paused clock is grey; holding plus or minus keeps going; nothing runs off the screen or under the Coach | ✓ |
 | Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock", with two choices: skip, or keep practicing | ✓ |
 | Layout | Item number, Coach and Exit session on the top row, then the session strip. Wide: what to do and the controls for playing it on the left; the notes on the right, with whatever changes them (keys, tabs, Replace image) right above, on one screen. The top row stays in view when a long item scrolls. On a phone they stack: the notes come before the explanation, and the metronome and your note share a row | ✓ |
 | Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows, on every card that opens the same tune. On a wide screen a tall page is two halves side by side, with nothing to scroll | ✓ |
@@ -184,7 +184,7 @@ right when you're sharp. Within 5 cents of A = 440 is in tune.
 | Happy | Names the written note; says how many cents flat or sharp, or In tune | ✓ |
 | Quiet | "Play a note" until one is heard; metronome clicks are ignored | ✓ |
 | Next time | Starts by itself on this device until you stop it | ✓ |
-| In the practice bar | On every item: the note you're playing, with a marker left for flat, right for sharp, green in the middle for in tune. It stays on from item to item, and shares one switch and one mic with the large tuner | ✓ |
+| In the practice bar | On every item: the note you're playing, with a marker left for flat, right for sharp, green in the middle for in tune. With no note it rests grey in the middle and says Mic off or Play a note. It stays on from item to item, and shares one switch and one mic with the large tuner | ✓ |
 | No mic | Says so | ✓ |
 | Which items | The large tuner: every warm-up, and long tones you added; nothing else | ✓ |
 

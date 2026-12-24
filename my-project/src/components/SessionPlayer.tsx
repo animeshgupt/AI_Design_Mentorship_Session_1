@@ -11,7 +11,7 @@ import DrillHead from '@/components/DrillHead';
 import AssignmentCoach from '@/components/AssignmentCoach';
 import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
 import NoteReadout from '@/components/NoteReadout';
-import RoundTimer from '@/components/RoundTimer';
+import TimerButton from '@/components/TimerButton';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
 import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
@@ -796,7 +796,7 @@ export default function SessionPlayer({
                 <ArrowLeft />
                 <span className="max-[359px]:sr-only">Previous</span>
               </Button>
-              <RoundTimer elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
+              <TimerButton elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
               <Button onClick={() => markDone()} size="lg">
                 <Check />
                 {/* One word on a phone, where the rest doesn't fit */}
