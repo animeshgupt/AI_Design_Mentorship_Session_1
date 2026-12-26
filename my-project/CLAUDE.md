@@ -38,13 +38,13 @@ One page, `src/app/page.tsx`, renders `PracticeApp`, which switches between ever
 |---|---|
 | Today: goals, session plan, progress tiles | `PracticeApp`, `Goals`, `SessionTimeline`, `HomeWidgets` |
 | Session: one item at a time, with the practice bar | `SessionPlayer`, `PracticeModule`, `Metronome`, `NoteReadout` |
-| Session, by kind of item: skill drill, teacher's work, tune | `PatternCoach`, `AssignmentCoach`, `TunePlayer` |
+| Session, by kind of item: skill drill, teacher's work, tune, lick | `PatternCoach`, `AssignmentCoach`, `TunePlayer`, `LickCoach` |
 | Log screen after a session | `SessionFeedback` |
 | Library: Practice items, Foundations, Tunes | `PracticeItems`, `FoundationsView`, `TunesView` |
 | Quiz | `DailyQuiz`, `QuizViews`, `ReadingDrill` |
 | Coach: a side panel, open from any screen | `ChatOverlay`, `ChatInterface`, `CoachNotes` |
 
-`src/app/api/` has the routes, `src/lib/` the logic (most files open with a comment saying what they own), `data/` the built-in library and tune catalog, `supabase/migrations/` the database.
+`src/app/api/` has the routes, `src/lib/` the logic (most files open with a comment saying what they own), `data/` the built-in library, tune catalog and licks, `supabase/migrations/` the database.
 
 **How a session is made.** `generate-brief` gathers goals, the log, progress and teacher's work. The adaptive coach (`src/lib/coach/`, Opus) picks the items in one pass; if it fails or takes too long, the Haiku planner (`src/lib/prompt.ts`) does. Code owns the rules (which key or tune step is next, review dates, how many new things a day) and checks every proposal against them. `log-session` saves what was played, which feeds the next plan.
 
@@ -61,7 +61,7 @@ One page, `src/app/page.tsx`, renders `PracticeApp`, which switches between ever
 - Keys and chords are stored at concert pitch and shown in the written key for the player's horn. Never show a concert key. `src/lib/player.ts` knows the horn; wrap any route that names keys in `withPlayer()`.
 - `shownTitle()` is for display only. Saving or parsing a shown title transposes it twice.
 - A tune is in the key of the recording it opens with (`recordingKey.ts`).
-- Show sheet music only where it is legal: the melody only for songs in the US public domain, otherwise chords and a guide-tone line.
+- Show sheet music only where it is legal: the melody only for songs in the US public domain, otherwise chords and a guide-tone line. A lick (`data/licks.json`) is a quote of a bar or two from a solo, with its player and tune named.
 
 **Claude**
 - Every call goes through `askClaude()` or `streamClaude()` in `src/lib/spend.ts`, which holds each person's monthly cap.

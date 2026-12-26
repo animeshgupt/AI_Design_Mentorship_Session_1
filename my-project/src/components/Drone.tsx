@@ -15,7 +15,7 @@ function rootMidi(concertKey: string): number {
   return 36 + pc; // C2 up to B2: low, under the horn
 }
 
-export default function Drone({ concertKey }: { concertKey: string }) {
+export default function Drone({ concertKey, main = true }: { concertKey: string; main?: boolean }) {
   const ctxRef = useRef<AudioContext | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const [on, setOn] = useState(false);
@@ -75,7 +75,7 @@ export default function Drone({ concertKey }: { concertKey: string }) {
       Stop drone
     </Button>
   ) : (
-    <Button onClick={start}>
+    <Button variant={main ? 'default' : 'outline'} onClick={start}>
       <AudioLines aria-hidden />
       Start drone
     </Button>

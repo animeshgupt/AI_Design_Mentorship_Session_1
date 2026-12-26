@@ -13,7 +13,6 @@ import Metronome, { DEFAULT_BPM } from '@/components/Metronome';
 import NoteReadout from '@/components/NoteReadout';
 import TimerButton from '@/components/TimerButton';
 import ChatOverlay, { CoachToggle } from '@/components/ChatOverlay';
-import Drone from '@/components/Drone';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { applyPlanChange } from '@/lib/planChange';
@@ -27,6 +26,8 @@ import { hasTuner } from '@/lib/tuner';
 import TunePlayer from '@/components/TunePlayer';
 import Tuner from '@/components/Tuner';
 import TuneListen from '@/components/TuneListen';
+import LickCoach from '@/components/LickCoach';
+import { findLick, type LickCard } from '@/lib/licks';
 import PatternCoach from '@/components/PatternCoach';
 import { canAttachSheet, itemCoach, itemNotation, listenTuneId as listenTuneIdOf, playerTuneId } from '@/lib/materials';
 import { uploadSheetMusic } from '@/lib/sheetUpload';
@@ -58,7 +59,7 @@ type BriefItem = {
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
-  drone?: string; // fun ending: a concert key to drone in while you improvise
+  lick?: LickCard; // the fun part: a lick and today's keys for it
   assignment?: AssignmentCard; // teacher's work: its notes in today's key
   notes?: NotationLine[]; // a quiz weak spot: the notes to play, written pitch
 };
@@ -399,6 +400,7 @@ export default function SessionPlayer({
   // Reference material for this item, shown as tabs (only the ones that exist). Notation opens
   // first when there is one; only the open tab is mounted, so the video loads only when asked for.
   const refTabs = [
+    current.lick && { value: 'lick', label: 'Lick', icon: <Music aria-hidden /> },
     listenTuneId && { value: 'listen', label: 'Listen', icon: <Video aria-hidden /> },
     currentTuneId && { value: 'tune', label: 'Play along', icon: <Disc3 aria-hidden /> },
     coach && { value: 'pattern', label: 'Pattern coach', icon: <Gauge aria-hidden /> },
@@ -408,7 +410,7 @@ export default function SessionPlayer({
     // A tune always has one: yours, or the one the app writes to match the recording
     (currentTuneId || currentSheetUrl || canAddSheet) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
   ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
-  const defaultTab = listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
+  const defaultTab = current.lick ? 'lick' : listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
   const isLast = currentIndex === sessionItems.length - 1;
   const activeTab = refTabs.length === 0 ? null : refTabs.length === 1 ? refTabs[0].value : openTab ?? defaultTab;
   // On a tune the title sits left, beside the tabs, to leave the chart room: it's read from the stand.
@@ -418,8 +420,8 @@ export default function SessionPlayer({
   const sheetInTune = onTune && activeTab === 'sheet';
 
   // Notes sit beside the words from an upright iPad; a page or a video needs more width
-  const besideNotes = activeTab === 'pattern' || activeTab === 'notation';
-  const drilling = activeTab === 'pattern' || (activeTab === 'notation' && !!current.assignment);
+  const besideNotes = activeTab === 'pattern' || activeTab === 'notation' || activeTab === 'lick';
+  const drilling = activeTab === 'pattern' || activeTab === 'lick' || (activeTab === 'notation' && !!current.assignment);
   // The warm-up and other cards with nothing to read or watch are just their words
   const hasMaterial = refTabs.length > 0;
 
@@ -519,7 +521,14 @@ export default function SessionPlayer({
     </>
   );
 
+  const onCoachKey = (key: string, keys: KeyTimes['keys']) => {
+    const id = current.notionId;
+    keyTimes.current[id] = { keys, seconds: keyTimes.current[id]?.seconds ?? {} };
+    setCoachKey({ id, key });
+  };
+
   const refPanels: Record<string, React.ReactNode> = {
+    lick: current.lick && <LickCoach key={current.notionId} card={current.lick} bpm={drillBpm} onKey={onCoachKey} />,
     listen: listenTuneId && (
       <div className={cn(AREA.wideMusic, VIDEO_FIT)}>
         <TuneListen key={current.notionId} tuneId={listenTuneId} />
@@ -550,11 +559,7 @@ export default function SessionPlayer({
         setBpm={setDrillBpm}
         tuneKey={current.tuneKey ?? (currentEntry && tuneKeyOf(currentEntry, isMinor(getConcept(coach.conceptId))))}
         lastPlayed={current.lastPlayed}
-        onKey={(key, keys) => {
-          const id = current.notionId;
-          keyTimes.current[id] = { keys, seconds: keyTimes.current[id]?.seconds ?? {} };
-          setCoachKey({ id, key });
-        }}
+        onKey={onCoachKey}
         startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
     ),
@@ -596,7 +601,14 @@ export default function SessionPlayer({
 
   // What to practice and why. On a drill the why is behind the info button; the pattern coach writes its
   // own, since its title follows the key you're on
-  const header = activeTab === 'pattern' ? null : drilling ? (
+  const lick = current.lick && findLick(current.lick.id);
+  const header = activeTab === 'pattern' ? null : lick ? (
+    <DrillHead
+      title={lick.name}
+      play={current.why}
+      info={<p className="text-base">A lick is a short phrase players borrow from each other. This one comes back for a few sessions, with more keys each time. Nothing is scored.</p>}
+    />
+  ) : drilling ? (
     <>
       <DrillHead title={shownTitle(current.topic)} info={<p className="text-base">{current.why}</p>} />
       {howTo && <div className={AREA.text}>{howTo}</div>}
@@ -610,11 +622,6 @@ export default function SessionPlayer({
       <div className={cn('flex flex-col gap-2', !onTune && (hasMaterial ? AREA.text : 'items-center'))}>
         <p className="max-w-xl text-base text-pretty text-foreground/80">{coach ? withoutKeys(current.why) : current.why}</p>
         {howTo}
-        {current.drone && (
-          <div className="mt-2">
-            <Drone key={current.notionId} concertKey={current.drone} />
-          </div>
-        )}
         {current.isTechnique && current.variation && (
           <p className="flex max-w-xl gap-1.5 text-left text-base text-foreground">
             <CornerDownRight className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
