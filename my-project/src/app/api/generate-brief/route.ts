@@ -319,7 +319,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
     const goalCheck = await checkGoalsNow(allGoals, notionLog);
     const goals = goalCheck.live;
     const progress = goals.length ? await computeGoalProgress(goals, baseLog).catch(() => []) : [];
-    // Your date, not the server's (UTC on Vercel): from 6 PM Central that's already tomorrow
+    // Your date, not the server's (UTC on Vercel): in a US evening that's already tomorrow
     const day = userDay(req);
     const todayKey = day.today;
     const askedFor = req.nextUrl.searchParams.get('goal');

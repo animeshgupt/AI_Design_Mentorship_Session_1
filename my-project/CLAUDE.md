@@ -6,7 +6,7 @@ A jazz saxophone practice coach, used in real practice every day, mostly on an i
 
 Next.js (App Router) · TypeScript · Tailwind and shadcn/ui · Supabase · Claude API · Vercel. The app is in `my-project/`; the rest of the repository is course material.
 
-**This repository is public.** No personal details, practice data or secrets in code, docs, tests or commits.
+**This repository is public.** No personal details, practice data or secrets in code, docs, tests or commits. Write "the owner", never a name, and leave out anyone's job, location, schedule or practice history.
 
 ## Keep This File True
 

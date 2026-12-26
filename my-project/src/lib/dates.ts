@@ -1,6 +1,6 @@
 // "YYYY-MM-DD" for the given moment: in the browser's own time zone, or in `timeZone` when given.
 // Don't use toISOString() for practice dates — that's UTC, which rolls over to tomorrow
-// in the evening (after 6 PM Central), so sessions got logged a day late.
+// in the evening (US time), so sessions got logged a day late.
 // API routes run in UTC on Vercel: use userDay(req) there, not localDateKey() on its own.
 export function localDateKey(d: Date = new Date(), timeZone?: string): string {
   if (timeZone) {

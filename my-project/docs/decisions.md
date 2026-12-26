@@ -14,7 +14,7 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: Inventory built via chat, not a form or bulk import**
 - Alternatives considered: manual form entry, CSV import
-- Reason: the chat interface already exists and `add_practice_topic` tool already works. Conversational inventory building fits how Animesh actually works — he can tell the coach what he's practiced and it writes it to Notion naturally.
+- Reason: the chat interface already exists and `add_practice_topic` tool already works. Conversational inventory building fits how the owner actually works — they can tell the coach what they've practiced and it writes it to Notion naturally.
 
 **Decision: Notion write-back appends to each item's own page**
 - Alternative: write a single session summary page
@@ -211,7 +211,7 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: Stable music facts live in a versioned file in the repo (`data/library/library.json`), not in Notion or Supabase**
 - Alternative: a Notion "Library" database, or Supabase tables loaded by a seed script
-- Reason: the facts (scales, chords, progressions, intervals, patterns and their relations) rarely change and Animesh wants to browse them inside the app, not in Notion. Reading the file directly needs no migration, no loader and no network call
+- Reason: the facts (scales, chords, progressions, intervals, patterns and their relations) rarely change and the owner wants to browse them inside the app, not in Notion. Reading the file directly needs no migration, no loader and no network call
 - Implication: `src/lib/library.ts` types and reads it; Notion keeps only practice items. Practice items will later point at library concept ids (step 2 of the design)
 
 **Decision: The new view is called "Foundations", separate from the existing "Library" (practice items)**
@@ -221,7 +221,7 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: Foundations shows notes in written Eb-alto pitch only, no concert keys**
 - Alternative: a concert-key picker with "Concert C · written A" labels (built first, then replaced the same day)
-- Reason: Animesh thinks in the keys he fingers; concert labels added a translation step he didn't want
+- Reason: the owner thinks in the keys they finger; concert labels added a translation step they didn't want
 - Implication: the key picker lists written keys; the view converts to concert internally only because the spelling helpers in `notation.ts` take a concert root. The session player keeps its own labels unchanged
 
 **Decision: Spell notes from the library's degree formulas at view time, not store notes per key**
@@ -238,7 +238,7 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: The app shows written Eb-alto pitch only, everywhere**
 - Alternative: concert keys, or both
-- Reason: Animesh thinks in the keys he fingers; concert labels were removed from notation labels and tune suggestions
+- Reason: the owner thinks in the keys they finger; concert labels were removed from notation labels and tune suggestions
 - Implication: data stays in concert internally; the only concert-pitch UI left is the chord-entry box, because lead sheets are written in concert
 
 **Decision: The warm-up routine is set by the system, not stored as practice items; no cool-down**
@@ -253,10 +253,10 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: Goals are a tune, a skill or a practice item, in 3 priority slots with a 1, 2, 1, 3 rotation**
 - Alternative: up to 3 unordered active goals, focus = least recently practised
-- Reason: Animesh wants to set priorities explicitly; slot 1 gets about half the sessions
+- Reason: the owner wants to set priorities explicitly; slot 1 gets about half the sessions
 - Implication: priority = `goals.position`; Up next is unlimited; Done keeps finished goals; a goal due within 14 days overrides the rotation; adding happens only from an empty slot; goal progress stays derived
 
-**Decision: The coach suggests practice items for a tune; Animesh picks**
+**Decision: The coach suggests practice items for a tune; the owner picks**
 - Alternative: the coach adds them automatically
 - Reason: keeps ownership with the player; the top 3 are pre-ticked to make the default easy
 - Implication: suggestions come from chord analysis (`tunePrep.ts`), never added without a tick
@@ -278,7 +278,7 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: One new step plus a short recap per session, at most 2 new steps a day; listening is homework**
 - Alternative: run as many rungs as you like in one sitting, with Listen as step one in the session
-- Reason: Ani wants every session action-oriented and the material to consolidate between sessions
+- Reason: the owner wants every session action-oriented and the material to consolidate between sessions
 - Implication: "Got it" asks for a 1–5 rating (1–2 repeats next time, 4–5 offers one more); "Come back tomorrow" with an override; Listen never blocks the ladder
 
 **Decision: Pace comes from the goal date and slot share, never cramming**
@@ -288,12 +288,12 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: Goals live only on Home (no Goals tab)**
 - Alternative: a separate Goals page alongside Home
-- Reason: Ani sees goals on Home already; one place to manage them
+- Reason: the owner sees goals on Home already; one place to manage them
 - Implication: Home's goals tile holds every action (menu, drag, Up next / Done drawer)
 
 **Decision: Apple-like visual language via theme tokens**
 - Alternative: keep the indigo accent, serif headings and uppercase labels
-- Reason: Ani asked for an Apple-like feel
+- Reason: the owner asked for an Apple-like feel
 - Implication: system font stack, system-blue accent, grouped greys / true black, translucent material token, segmented controls; component tweaks limited to ui/button, card, dialog
 
 ## 2026-12-17
@@ -305,12 +305,12 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: "All 12 keys" is learned 2 keys at a time, ramping to 4**
 - Alternative: all 12 keys every session, or a fixed number
-- Reason: Ani asked for a few keys at first, growing over sessions
+- Reason: the owner asked for a few keys at first, growing over sessions
 - Implication: two good sessions in a row add a key, a miss takes one away (2–4); a key is learned only when clean on two different days; learned keys come back at 1/3/7/21 days
 
 **Decision: A skill goal can finish after one pattern**
 - Alternative: every skill goal runs the whole pattern ladder
-- Reason: Ani chose "Done at 12 keys, straight up/down"; harder patterns become a new goal later
+- Reason: the owner chose "Done at 12 keys, straight up/down"; harder patterns become a new goal later
 - Implication: `finish_pattern` on goals; the next goal is suggested, never auto-added
 
 **Decision: Tests run on Node's own test runner with in-memory fakes**
@@ -320,12 +320,12 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: The coach decides pacing; the ladder sets the limits** (2026-12-17)
 - Alternative: keep deterministic pacing only, or let Claude plan freely
-- Reason: Ani chose "Both at once" — keys and tune steps paced together, with guardrails, reasons on the plan and an override
+- Reason: the owner chose "Both at once" — keys and tune steps paced together, with guardrails, reasons on the plan and an override
 - Implication: proposals that break a ladder rule are rejected back to Claude; every applied change is shown with a reason and can be undone for the day; the coach can be switched off and then the old planner runs unchanged
 
 **Decision: First-look tune cards show only a recording** (2026-12-17)
 - Alternative: open the full tune player
-- Reason: Ani: the card asks you to listen, the ladder controls had nothing to do with it
+- Reason: the owner: the card asks you to listen, the ladder controls had nothing to do with it
 - Implication: Listen tab with a recording picker; unplayable recordings are skipped automatically and remembered on the device
 
 **Decision: Quiz cards are multiple choice and made in code** (2026-12-17)
@@ -335,36 +335,36 @@ Append-only. Each entry records a decision, the reasoning behind it, and any alt
 
 **Decision: The quiz gets its own page, in three sections** (2026-12-17)
 - Alternative: keep the quiz as a dialog off the Today tile
-- Reason: Ani wanted notation, ear and sequence questions with room to practise one type at a time
-- Implication: a Quiz top tab (`?view=quiz`) with today's set and practice by type (Notation, Ear, Sequences, Mixed, rounds of 5 or 10). The section comes from the card key, so no new column. Free-practice answers move the spacing but leave `last_seen_on` alone, so they never finish today's set. "Sequences" means "which progression / which scale pattern is this", read or heard (Ani's pick on the decision card), not "what comes next"
+- Reason: the owner wanted notation, ear and sequence questions with room to practise one type at a time
+- Implication: a Quiz top tab (`?view=quiz`) with today's set and practice by type (Notation, Ear, Sequences, Mixed, rounds of 5 or 10). The section comes from the card key, so no new column. Free-practice answers move the spacing but leave `last_seen_on` alone, so they never finish today's set. "Sequences" means "which progression / which scale pattern is this", read or heard (the owner's pick on the decision card), not "what comes next"
 
 **Decision: Drills for hearing and reading notes, answered on the horn through the mic** (2026-12-17)
 - Alternative: borrow other ideas from teoria.com / TrainEar / musictheory.net first (notes against a chord, extended chords, rhythm)
-- Reason: Ani chose naming the note he hears first, said reading speed matters just as much, and will use the mic on iPhone, iPad and Mac. This lifts "audio analysis (pitch)" out of Parked, for note names only: no intonation or tempo scoring
+- Reason: the owner chose naming the note they hear first, said reading speed matters just as much, and will use the mic on iPhone, iPad and Mac. This lifts "audio analysis (pitch)" out of Parked, for note names only: no intonation or tempo scoring
 - Implication: "Name the note" cards (`hear:note:<written key>:<semitones>`: a I–IV–V–I, then one note; 12 written choices named by their role in the key) are spaced like other cards. Reading speed is a timed drill, not spaced cards, with runs kept in `reading_runs`. The mic matches by pitch class (any octave counts) and pauses while the app plays
 
 **Decision: Name the note plays the note on its own** (2026-12-17)
 - Alternative: a I–IV–V–I first, then the note, named by its role in the key
-- Reason: Ani asked for just the note and a guess, no chords
+- Reason: the owner asked for just the note and a guess, no chords
 - Implication: cards are `hear:note:<written note>` (12 in all), answered on the same 12-note pad as reading speed ("C#/Db" style labels). Hearing a note against a key or chord is still on the idea list
 
 **Decision: Ear is single notes only** (2026-12-17)
 - Alternative: keep interval, chord quality, scale and melody ear cards alongside Name the note
-- Reason: Ani: "Name the note and ear should be the same.. do only notes--no chords"
+- Reason: the owner: "Name the note and ear should be the same.. do only notes--no chords"
 - Implication: the Ear tile is the name-the-note round; the separate Name the note drill tile is gone (Drills keeps Reading speed). Old ear cards stay in quiz_cards but are filtered out (`isRetired`), so they never come due or show as weak spots. Goals no longer add ear cards; one note card can join the daily set when a goal is active. Sequences "hear" cards are unchanged
 
 **Decision: Teacher's work is typed in, read by the coach, and confirmed before it's saved** (2026-12-17)
 - Alternative: add the teacher's item straight to the Practice Log as a Notion item (Source = Teacher)
-- Reason: Ani wants the coach to understand what he's asked to do (e.g. "1, 3, flat 5, 6, flat 7 in all scales" = those degrees from all 12 roots), break it into small steps, and share the time out evenly, not just store a row. He picked "let the coach decide each time" for how keys fit: the coach proposes spread (a few keys a day until the lesson) or every key every session, plus minutes per key, and he can change it before saving. Notation in written Eb whenever it's notes
+- Reason: the owner wants the coach to understand what they're asked to do (e.g. "1, 3, flat 5, 6, flat 7 in all scales" = those degrees from all 12 roots), break it into small steps, and share the time out evenly, not just store a row. They picked "let the coach decide each time" for how keys fit: the coach proposes spread (a few keys a day until the lesson) or every key every session, plus minutes per key, and they can change it before saving. Notation in written Eb whenever it's notes
 - Implication: new `assignments` table (not Notion). Each session's Technique gets one card per key (`routine:assignment:<id>:<key>`, logged to session_log only); progress is read back from session_log, never stored. At most 15 minutes of teacher's work a session; missed keys roll forward; once all keys are played it goes round again. The coach (Opus 5.5) only reads the text; `normalizeDraft` checks keys, degrees, minutes and dates. Lifts "Teacher plan integration" out of Parked. The old Notion Source = Teacher items still work
 
 **Decision: One sax sound everywhere** (2026-12-17)
-- Reason: Ani chose it as the first next step; the pattern coach's synth sounded unlike the quiz
+- Reason: the owner chose it as the first next step; the pattern coach's synth sounded unlike the quiz
 - Implication: `src/lib/saxSampler.ts` is shared by the quiz and the pattern coach's Hear it (click track unchanged)
 
 **Decision: The Coach chat breaks practice down too, instead of adding a plain item** (2026-12-17)
 - Alternative: keep add_practice_topic for everything typed in chat
-- Reason: Ani told the Coach chat "1 3b 5 7b 6 and 7b 5 3b 1 6 of all 12 keys" and got a bare Notion item with no notation or key breakdown. He meant this flow when he said "using the coach"
+- Reason: the owner told the Coach chat "1 3b 5 7b 6 and 7b 5 3b 1 6 of all 12 keys" and got a bare Notion item with no notation or key breakdown. They meant this flow when they said "using the coach"
 - Implication: new chat tool `break_down_practice` runs the same reader as the Teacher's work tile and shows the breakdown card in the chat (notation, keys, split, steps), saved only on tap. add_practice_topic is now only for a plain item asked for as is. Degrees may be typed "3b"; a line can end below the root ("-6"); a line is moved an octave when that keeps it on the horn
 
 ## 2026-12-17 · Assignment reader: no forced tool call on Opus 5.5
@@ -372,158 +372,158 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: A goal check runs before every plan; a dead goal is surfaced, never removed on its own** (2026-12-17)
 - Alternative: drop goals whose tune, skill or item disappeared automatically
-- Reason: Ani wants every plan checked against the goals, and to stop planning around goals whose practice item or skill was deleted. Removing a goal is his call, so the plan asks
+- Reason: the owner wants every plan checked against the goals, and to stop planning around goals whose practice item or skill was deleted. Removing a goal is their call, so the plan asks
 - Implication: `src/lib/goalCheck.ts` flags an unfinished goal when its tune is gone from Tunes, its skill from Foundations, or its own practice item from the Practice Log (deleted or archived). A goal under 10 minutes old is not flagged (Notion can lag). Flagged goals are left out of focus, the coach and recaps, and the plan card offers "Put item back" (tunes and Foundations skills) or "Remove goal". `fetchPracticeLog` now reads every page, not just the first 100, so a long log doesn't look deleted
 
 **Decision: New practice items are always in the next plan, and the chat asks if they're a goal** (2026-12-17)
 - Alternative: leave new items to the planner model, which in a goal session never saw them
-- Reason: Ani asked that an item added in the Coach chat reliably reaches the next plan, and that he's asked whether it should be a goal. He chose to ask only for practice items, not for teacher's assignments (those already get their own slot each session until the lesson)
+- Reason: the owner asked that an item added in the Coach chat reliably reaches the next plan, and that they're asked whether it should be a goal. They chose to ask only for practice items, not for teacher's assignments (those already get their own slot each session until the lesson)
 - Implication: an ungrouped item never played yet is "new": up to 2 a session (oldest first, 5 min each, in Technique) are put in by code, the rest come next time. After the chat adds an item, today's plan rebuilds (or asks, if edited) and a card asks "Make it a goal too?"
 
 **Decision: How many new items join a session follows the goals, not a fixed 2** (2026-12-22)
 - Alternative: keep the hard cap of 2 new items a session
-- Reason: Ani asked that the number adjust to his overall goals instead of being fixed
+- Reason: the owner asked that the number adjust to their overall goals instead of being fixed
 - Implication: `src/lib/newItems.ts` sets the usual number: up to 4 with no active goals, 1 when the focus goal is due within 14 days, else 2 (3 when 6 or more are waiting). The adaptive coach sees the waiting items and can propose another number (0 to 4, never more than are waiting) with a reason via `propose_new_items`; it shows on the plan card and "Do it the usual way" undoes it. Weekly review doesn't set it. The decision is saved with no goal (goal_id null)
 
 **Decision: The Practice Log moves from Notion to Supabase** (2026-12-22)
 - Alternative: keep items in Notion and their history in Supabase
-- Reason: Ani chose one source of truth. With two stores, items and goals drifted apart (goals linked in Notion while the goals table was empty)
+- Reason: the owner chose one source of truth. With two stores, items and goals drifted apart (goals linked in Notion while the goals table was empty)
 - Implication: `practice_items` now holds each item's fields (notes, sheet, metronome, concepts, pattern, source, tune link, created/archived) as well as its history. The 20 Notion rows were copied with their Notion page ids as `notion_id`, so session_log, goals and pattern_progress still match. `src/lib/notion.ts` keeps its name and function signatures but reads and writes Supabase; the Notion database is no longer used. Deleting an item sets `archived_at`
 
 **Decision: Teacher's work is added only through the Coach chat (or its Today tile), never as a plain Library item** (2026-12-22)
 - Alternative: let Practice items add an item with source Teacher
-- Reason: Ani wants every assignment broken down by the coach (notation, keys, smaller chunks) and confirmed before it saves; a plain Library item has no key plan
+- Reason: the owner wants every assignment broken down by the coach (notation, keys, smaller chunks) and confirmed before it saves; a plain Library item has no key plan
 - Implication: the Practice items page no longer offers Teacher as a source (older Teacher items keep theirs), and POST /api/inventory refuses one
 
 **Decision: Everything to practise is added in the Coach chat, broken down, and confirmed before it's saved** (2026-12-22)
 - Alternative: keep three ways in (chat breakdown, the Teacher's work tile's box, a plain add in chat) plus Add item on Practice items
-- Reason: Ani asked for one way in: type it in the Coach chat, the coach breaks it down, then it's stored. He chose that his own practice is saved as a Practice Log item that can become a goal, not as teacher's work
+- Reason: the owner asked for one way in: type it in the Coach chat, the coach breaks it down, then it's stored. They chose that their own practice is saved as a Practice Log item that can become a goal, not as teacher's work
 - Implication: the chat's plain `add_practice_topic` tool, the tile's Add box and Practice items' Add item are gone (editing and deleting stay). The breakdown card asks "My own practice" or "From my teacher" (guessed from the words). Teacher's work saves as an assignment as before. Your own saves as an item with `breakdown` (jsonb): when planned it becomes one card per key with notation, at most 3 keys a session, unplayed keys first, and its cards count toward the item when logged. After saving, the chat asks "Make it a goal too?"
 
 **Decision: End-to-end tests run against the Vercel preview with a fake backend in the browser** (2026-12-18)
 - Alternative: let the tests use the preview's real Notion, Supabase and Claude
-- Reason: previews share production's data, so a test that logs a session or adds an item would write into Ani's real Practice Log and streak, and Claude answers differ run to run. Ani asked for every flow to be tested on every PR, before it goes live
+- Reason: previews share production's data, so a test that logs a session or adds an item would write into the owner's real Practice Log and streak, and Claude answers differ run to run. The owner asked for every flow to be tested on every PR, before it goes live
 - Implication: Playwright (`e2e/`) answers every `/api` call from `e2e/support/mockApi.ts`; only sign-in and the 401 checks use the real server, read-only. Flows are listed in `FLOWS.md`. `.github/workflows/e2e.yml` runs on each finished jazzcoach preview (needs the `E2E_APP_PASSWORD` and `VERCEL_AUTOMATION_BYPASS_SECRET` repo secrets). A test fails on any red console error or an API call the fake backend doesn't know
 
 **Decision: One card per broken-down item, not one per key** (2026-12-22)
 - Alternative: one session card per key (12 keys = 12 one-minute cards)
-- Reason: Ani found a plan of 17 cards, 12 of them "1 b3 5 6 b7 · <key>", too much upfront; he asked to consolidate into the practice item
+- Reason: the owner found a plan of 17 cards, 12 of them "1 b3 5 6 b7 · <key>", too much upfront; they asked to consolidate into the practice item
 - Implication: teacher's work and your own breakdowns get one Technique card per item ("1 b3 5 6 b7 · 12 keys", or the key names when 3 or fewer) with today's keys on it. The session player steps through them (Previous/Next key, or tap a key), each with its notation. When logged, the card is written as one play per key (`expandKeyCard`), so key coverage and "missed keys roll forward" work as before. If the session has less room, keys are trimmed off the end and roll forward. Also fixed: notation now shows on these cards (the reference panel had been hidden for app-made cards)
 
 **Decision: Learn tunes from the studio recording; the coach's guesses are about that recording** (2026-12-22)
 - Alternative: keep Haiku guessing the tune's usual key from the video title, whatever the video is
-- Reason: Ani asked for rules so the details match the exact recording, and to find studio recordings where possible
+- Reason: the owner asked for rules so the details match the exact recording, and to find studio recordings where possible
 - Implication: "Add from YouTube" asks Haiku for the key, feel and time signature of that artist's recording (blank if it only knows the usual key) and whether the video is live, a cover or a lesson. Unless the video is a label's studio upload (a "<Artist> - Topic" channel), it searches YouTube for that artist's studio upload of the tune and offers "Use the studio recording". Haiku still can't hear the audio, so its fields stay marked as guesses until you change them
 
 **Decision: No Teacher's work tile on Today; it is listed in Library › Practice items** (2026-12-22)
 - Alternative: keep the tile on Today (without its Add box)
-- Reason: Ani asked for teacher's work to be removed from the home page; every item should be visible in the Library and added only through the Coach chat
+- Reason: the owner asked for teacher's work to be removed from the home page; every item should be visible in the Library and added only through the Coach chat
 - Implication: the list of active assignments (notation, today's keys, Done, Remove) moved below the Practice items list. Today shows only the plan, goals and progress
 
 **Decision: The board's Proposed flows: one planning pass, mic-scored keys, optional rating, weak spots and the weekly review by themselves** (2026-12-22)
 - Alternatives: keep Opus proposing and Haiku picking; keep the 1–5 rating required and Clean/Missed as taps; ask before adding quiz weak spots; run the weekly review only on demand
-- Reason: Ani's answers on the "How the jazz coach works" board. A slower single Opus pass is fine with a loader; the mic should listen whenever Play is on; a key is done at 9 of 10 notes right at goal tempo on two different days; the rating stays but is optional; weak spots go in by themselves; the lesson is Thursday about 5 PM, so the review must be ready by noon
-- Implication: the coach gets `get_practice_items` / `propose_plan` (checked like its other proposals) and plans in its pre-session run (45 s limit; Haiku is only the fallback). Pattern coach Play counts in, listens and scores each run (`src/lib/runScore.ts`); Clean/Missed stay for when the mic can't hear. An unrated item keeps its last rating. The most-missed quiz card (2+ misses) is a 3-minute Technique card. A Vercel cron runs the review Thursday 15:00 UTC (9 AM Ani's time) into `weekly_reviews`; Today shows it for two days. The cron needs a `CRON_SECRET` env var on the jazzcoach project.
+- Reason: the owner's answers on the "How the jazz coach works" board. A slower single Opus pass is fine with a loader; the mic should listen whenever Play is on; a key is done at 9 of 10 notes right at goal tempo on two different days; the rating stays but is optional; weak spots go in by themselves; the review must be ready well before the lesson
+- Implication: the coach gets `get_practice_items` / `propose_plan` (checked like its other proposals) and plans in its pre-session run (45 s limit; Haiku is only the fallback). Pattern coach Play counts in, listens and scores each run (`src/lib/runScore.ts`); Clean/Missed stay for when the mic can't hear. An unrated item keeps its last rating. The most-missed quiz card (2+ misses) is a 3-minute Technique card. A Vercel cron runs the review on the morning of the lesson into `weekly_reviews`; Today shows it for two days. The cron needs a `CRON_SECRET` env var on the jazzcoach project.
 
 **Decision: Schibsted Grotesk throughout, on one five-size scale** (2026-12-22)
 - Alternative: Besley titles with Public Sans text (score cover), Newsreader throughout (concert programme), or keep SF Pro / Inter
-- Reason: Ani asked for type that doesn't look like every AI-made site, compared the three on the real Today and practice screens, and picked this one. Bold, tight titles sit closest to the jazz posters on his mood board
+- Reason: the owner asked for type that doesn't look like every AI-made site, compared the three on the real Today and practice screens, and picked this one. Bold, tight titles sit closest to the jazz posters on their mood board
 - Implication: `globals.css` maps Tailwind's `text-*` names to 14/17/20/24/29 (17px × 1.2) plus 42 for the practice topic and big numbers; `text-sm` and `text-base` are both 17px. Badges are sentence case, not spaced capitals. Secondary text, blue, red, green and orange were darkened in light mode (and button text is ink on blue in dark mode) so text passes 4.5:1. The practice bar is taller so the timer and tempo can be read from the stand
 
 **Decision: A tune's Melody / Backing / Improv stage is a label read off the ladder, not stored** (2026-12-22)
 - Alternative: drop the stage and show only the ladder; or keep storing it separately (in the item's Pattern field)
-- Reason: Ani picked "keep it as a label worked out from the ladder" so the two can't disagree
-- Implication: `stageOf` in tuneLadder.ts: Melody until Sing and Melody by ear are done for every part, Backing until Roots, Guide tones, Arpeggios, Over the recording and Other keys are done, then Improv. Shown on the tune player ("Backing stage · 9 of 22 done") and in the goal's next step ("Melody · Next: …"). The old `/api/tunes/stage` route is unused and marked so; deleting it waits for Ani's OK
-- Follow-up (2026-12-22): Ani OK'd deleting the unused `/api/tunes/stage` route; removed
+- Reason: the owner picked "keep it as a label worked out from the ladder" so the two can't disagree
+- Implication: `stageOf` in tuneLadder.ts: Melody until Sing and Melody by ear are done for every part, Backing until Roots, Guide tones, Arpeggios, Over the recording and Other keys are done, then Improv. Shown on the tune player ("Backing stage · 9 of 22 done") and in the goal's next step ("Melody · Next: …"). The old `/api/tunes/stage` route is unused and marked so; deleting it waits for the owner's OK
+- Follow-up (2026-12-22): the owner OK'd deleting the unused `/api/tunes/stage` route; removed
 
 **Decision: Less text in every widget, and goals as a strip of chips** (2026-12-22)
 - Alternatives: keep the explanations behind an info icon; keep the three wide goal tiles
-- Reason: Ani asked for a cleaner look, then for goals as a thin strip of chips for all goals with smaller thumbnails
+- Reason: the owner asked for a cleaner look, then for goals as a thin strip of chips for all goals with smaller thumbnails
 - Implication: lines that explained a feature, repeated a title or described a picture are gone (rule in `CLAUDE.md` › UI Conventions › Words). Goal chips show the cover, name and progress line; the next step, listening count and full plan are in the goal sheet. The Adaptive coach switch moved from Today to the Coach panel
 
 **Decision: Goals above the session on Today, and the session's actions side by side** (2026-12-22)
 - Alternative: keep the session first with Regenerate as a small link in the tile's corner
-- Reason: Ani asked for goals on top at the same thin size, the tile called just "Session", and Start session and Regenerate next to each other
+- Reason: the owner asked for goals on top at the same thin size, the tile called just "Session", and Start session and Regenerate next to each other
 - Implication: active goals share the strip's width, with a larger cover, a progress count and a tint (no outline) for today's focus. Start is the only filled button; Regenerate is the same height in grey, icon-only on a phone. A half-done session shows Start over in the same row
-- Follow-up (2026-12-22): Ani asked for a max width on each goal; active goals now stop at 320px instead of filling the row
+- Follow-up (2026-12-22): the owner asked for a max width on each goal; active goals now stop at 320px instead of filling the row
 
 **Decision: The login cookie holds a signed token, and wrong guesses are slowed and locked out** (2026-12-18)
 - Alternative: keep storing APP_PASSWORD itself in the cookie with no limit on guesses
-- Reason: a live-app security check found the cookie held the password for a year and nothing stopped repeated guesses; anyone who guessed it could run up the Claude API bill. Ani chose to fix it along with the Next.js upgrade
+- Reason: a live-app security check found the cookie held the password for a year and nothing stopped repeated guesses; anyone who guessed it could run up the Claude API bill. The owner chose to fix it along with the Next.js upgrade
 - Implication: `src/lib/auth.ts` signs a fixed label with the password (HMAC-SHA256) and the middleware compares in constant time. Changing APP_PASSWORD signs everyone out, and the upgrade signs out existing devices once. A wrong password waits 1 s; 5 wrong tries from one IP lock it for the rest of 15 minutes. The count is in server memory, so it is best-effort on Vercel (per instance, reset by a cold start)
 
 **Decision: Set the app font on `<html>` directly, with a fallback inside the variable** (2026-12-22)
 - Alternative: keep only `var(--font-schibsted), system-ui, sans-serif`, and clear `.next` whenever the font looks wrong
-- Reason: Ani's localhost showed Times. After a pull, the Next 16.2.7 dev server can keep serving the old compiled `globals.css`, which names a font variable the new `layout.tsx` no longer defines. CSS then ignores the whole `font-family` line, including `system-ui, sans-serif`
-- Implication: `layout.tsx` puts `className` as well as `variable` on `<html>`, and every use is `var(--font-schibsted, system-ui)`. If other styles look old after a pull, delete `.next` and restart. Familjen Grotesk was tried on a branch and dropped: Ani had only seen the Times fallback, so Schibsted Grotesk stays
+- Reason: the owner's localhost showed Times. After a pull, the Next 16.2.7 dev server can keep serving the old compiled `globals.css`, which names a font variable the new `layout.tsx` no longer defines. CSS then ignores the whole `font-family` line, including `system-ui, sans-serif`
+- Implication: `layout.tsx` puts `className` as well as `variable` on `<html>`, and every use is `var(--font-schibsted, system-ui)`. If other styles look old after a pull, delete `.next` and restart. Familjen Grotesk was tried on a branch and dropped: the owner had only seen the Times fallback, so Schibsted Grotesk stays
 
 **Decision: "Today" on the server is the browser's day, sent as a time-zone cookie** (2026-12-21)
-- Alternatives: fix the app to US Central; have every API call send its date
-- Reason: Vercel runs in UTC, so from 6 PM Central plans, goal focus, key recaps and tune reviews were worked out for tomorrow. A cookie reaches every API route without each call having to remember it, and follows Ani when travelling
+- Alternatives: fix the app to one time zone; have every API call send its date
+- Reason: Vercel runs in UTC, so in the evening, US time, plans, goal focus, key recaps and tune reviews were worked out for tomorrow. A cookie reaches every API route without each call having to remember it, and follows the owner when travelling
 - Implication: API routes use `userDay(req)` from `src/lib/dates.ts`, never `new Date().toISOString()` for a day. Saved timestamps are placed on a day in the same zone. The Thursday review cron has no browser, so it uses UTC; at 15:00 UTC that is the same date in the US
 
 **Decision: Adaptive coaching is always on, with no switch; no Quiz button in the Coach panel** (2026-12-22)
 - Alternative: keep the switch, on Today or in the Coach panel
-- Reason: Ani asked to remove both from the coach chat. Any single coach change can still be undone on the plan card, and Quiz has its own tab
+- Reason: the owner asked to remove both from the coach chat. Any single coach change can still be undone on the plan card, and Quiz has its own tab
 - Implication: a browser that had saved the switch as off now gets the coach too. `?coach=off` stays on the plan route as the baseline the tests compare against
 
 **Decision: On a phone, the session is a bar at the bottom of Today** (2026-12-22)
 - Alternative: keep the full Session tile in the page, under the goals
-- Reason: Ani asked for a bottom bar that starts the session or expands to show the details
+- Reason: the owner asked for a bottom bar that starts the session or expands to show the details
 - Implication: below 640px `SessionBar.tsx` replaces the tile; its sheet renders the same content (`sessionBody` in `PracticeApp.tsx`), so a change to the tile shows in both. iPad and laptop are unchanged
-- Follow-up (2026-12-22): Ani asked for Today, Library and Quiz at the bottom too. On a phone the tabs sit under the session bar on Today, and alone on Library and Quiz; the top bar keeps the name, Coach and theme
-- Follow-up (2026-12-22): Ani sent a screenshot of the Claude app's bottom bar and asked for that styling on mobile: the session is a floating capsule with round buttons, the tabs are icons only with a soft grey pill on the current one, and the page fades out behind instead of a line. The capsule and pill are `rounded-full` on purpose
+- Follow-up (2026-12-22): the owner asked for Today, Library and Quiz at the bottom too. On a phone the tabs sit under the session bar on Today, and alone on Library and Quiz; the top bar keeps the name, Coach and theme
+- Follow-up (2026-12-22): the owner sent a screenshot of the Claude app's bottom bar and asked for that styling on mobile: the session is a floating capsule with round buttons, the tabs are icons only with a soft grey pill on the current one, and the page fades out behind instead of a line. The capsule and pill are `rounded-full` on purpose
 
 **Decision: A tune's cover plays a snippet; the full player opens only in a session** (2026-12-22)
 - Alternative: keep the "Open player" button in the tune's details; or keep the cover on screen with only the sound playing
-- Reason: Ani asked to remove the button and play a snippet from the album art instead. The recordings come from YouTube, whose terms need the video to stay visible, so it takes the cover's place while it plays
+- Reason: the owner asked to remove the button and play a snippet from the album art instead. The recordings come from YouTube, whose terms need the video to stay visible, so it takes the cover's place while it plays
 - Implication: `TuneSnippet.tsx` plays about 30 seconds from the first head (`src/lib/tuneSnippet.ts`), the album's own recording first. Play shows on hover, and always on touch screens. The tune ladder is reached from a session's Play along tab
 
 **Decision: The snippet's Play and Stop sit below the cover, not on it** (2026-12-22)
 - Alternative: Play over the cover on hover (always shown on touch), the first version
-- Reason: Ani asked for both below the album art
+- Reason: the owner asked for both below the album art
 - Implication: one button in `TuneSnippet.tsx` that changes from Play to Stop in place; it is always visible, on every device
 
 **Decision: On phones the covers take the full width** (2026-12-22)
 - Alternative: keep the shelf inside a padded card, and the opened tune's cover at 256 px, as on larger screens
-- Reason: Ani found the album art too small on mobile, with too much padding
+- Reason: the owner found the album art too small on mobile, with too much padding
 - Implication: below 640 px the Tunes shelf has no card around it, and an opened tune's cover fills the sheet, capped by the screen's height so Play stays visible. iPad and laptop are unchanged
 
 **Decision: The mic scores teacher's work and the tune steps whose notes are known** (2026-12-22)
 - Alternative: listen while the YouTube recording plays, and score every tune step
 - Reason: the mic hears the recording's bass and horns as well as the sax, so it would credit notes nobody played. The melody isn't in the data, so Sing, Melody by ear and Over the recording have nothing to compare with
-- Implication: a scored tune run uses the click at the recording's tempo (times the chosen speed) with the video paused. A clean run counts on that part's tempo ladder; "Got it" stays Ani's call. Teacher's work uses the pattern coach's rules (9 of 10, tempo held, two days) in eighths up to 100 BPM, saved in `pattern_progress` under the pattern name "assignment" (Ani's choice: a clean day on one device counts on the others)
+- Implication: a scored tune run uses the click at the recording's tempo (times the chosen speed) with the video paused. A clean run counts on that part's tempo ladder; "Got it" stays the owner's call. Teacher's work uses the pattern coach's rules (9 of 10, tempo held, two days) in eighths up to 100 BPM, saved in `pattern_progress` under the pattern name "assignment" (the owner's choice: a clean day on one device counts on the others)
 
 **Decision: On small screens the Foundations menu is a dropdown on the concept's name** (2026-12-22)
 - Alternative: a panel sliding in from the left, on the laptop too or on small screens only (both built, then dropped)
-- Reason: on a phone the long menu pushed the concept far down the page. Ani wants the page to focus on the content, asked for the change on mobile only, and chose a dropdown after trying the panel
+- Reason: on a phone the long menu pushed the concept far down the page. The owner wants the page to focus on the content, asked for the change on mobile only, and chose a dropdown after trying the panel
 - Implication: below 1024px (phone, upright iPad) the concept's name opens the menu below it (`ui/popover.tsx`), and picking a concept, Escape or a tap outside closes it. From 1024px the menu stays beside the concept
 
 **Decision: The pre-session check flags what's missing and never changes the plan** (2026-12-22)
 - Alternative: swap out items with no notation, sheet music or video, or block Start until they're fixed
-- Reason: Ani asked to know which items need them before the session; an item can still be worth playing from a book on the stand
+- Reason: the owner asked to know which items need them before the session; an item can still be worth playing from a book on the stand
 - Implication: rules in `src/lib/materials.ts`, shared with the session player so the two can't disagree. What an item needs is judged from its concept, tune or name, so "Not needed" clears a wrong flag (remembered in the browser, not the database)
 
 **Decision: Friends sign in with Google, from an invite list, and the database keeps their data apart** (2026-12-22)
 - Alternatives: email links or passwords; filtering by owner in each of the app's queries
-- Reason: Ani approved Google-only sign-in for a few invited friends. Supabase's built-in email only reaches its own team. Rules in the database can't be forgotten by a new query; a filter in the app can
-- Implication: replaces the shared password (`APP_PASSWORD`). `src/lib/supabase.ts` runs each query as the signed-in person; the service role key is only used by the weekly review, for one person at a time. An account is refused unless the email is in `invites`. Ani's existing data moves to their account at first sign-in
-- Goes live in two parts: `20261224_people.sql` before the deploy (the old app keeps working), `20261225_people_required.sql` after Ani has signed in once
+- Reason: the owner approved Google-only sign-in for a few invited friends. Supabase's built-in email only reaches its own team. Rules in the database can't be forgotten by a new query; a filter in the app can
+- Implication: replaces the shared password (`APP_PASSWORD`). `src/lib/supabase.ts` runs each query as the signed-in person; the service role key is only used by the weekly review, for one person at a time. An account is refused unless the email is in `invites`. The owner's existing data moves to their account at first sign-in
+- Goes live in two parts: `20261224_people.sql` before the deploy (the old app keeps working), `20261225_people_required.sql` after the owner has signed in once
 - Uploads are private now, one folder per person, opened through `/api/files`
 
 **Decision: The app is called Blue Bridge everywhere a person can see it** (2026-12-22)
 - Alternative: rename the hidden `jazz-coach:` keys that browsers store too
-- Reason: Ani asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
+- Reason: the owner asked for the new name wherever possible. Nobody sees the stored keys, and changing them would lose saved sessions and settings
 - Implication: package, docs and prompt titles say Blue Bridge. The test workflow accepts previews under the old and new Vercel names; rename the Vercel project only once that is on `main`, or the required check stops running on open pull requests
 
 **Decision: The Coach chat is remembered on the device, one conversation a day** (2026-12-22)
-- Alternative: keep it in the database, so it follows Ani from laptop to iPad
-- Reason: Ani chose per device for now; it needs no change to how data is stored
+- Alternative: keep it in the database, so it follows the owner from laptop to iPad
+- Reason: the owner chose per device for now; it needs no change to how data is stored
 - Implication: `src/lib/chatStore.ts` holds the conversation outside the panel and saves it through `personStorage`
 
 **Decision: The coach's questions come with answers to tap, the last one your own** (2026-12-22)
 - Alternative: let the chat model choose when to offer buttons
-- Reason: Ani asked for buttons. Left to itself the chat model tends to ask in plain text, so when an answer ends in a question the app asks for the likely answers separately
+- Reason: the owner asked for buttons. Left to itself the chat model tends to ask in plain text, so when an answer ends in a question the app asks for the likely answers separately
 - Implication: one more small Claude call after a question. If it fails, the question can still be answered by typing
 
 **Decision: A plan change is checked before the card and again on Accept** (2026-12-22)
@@ -533,52 +533,52 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: The session's cards stay in one row and scroll sideways** (2026-12-22)
 - Alternative: wrap onto a second row (as before)
-- Reason: Ani asked for a horizontal scroll when the items don't fit the screen
+- Reason: the owner asked for a horizontal scroll when the items don't fit the screen
 - Implication: cards share the width down to 13rem each, then the row scrolls. The same in the phone's sheet and in the recap after a session
 
 **Decision: The tune player in a session has three groups: the step, the reference, the controls** (2026-12-22)
 - Alternative: keep the bands (step, chart, recording, transport, form) and only restyle them
-- Reason: Ani found the view unorganized. Play buttons sat in three bands, the loop picker was the furthest from Play, and the chart and recording were apart. Music apps such as Logic keep playback controls in one fixed bar, and Soundslice moved its scattered controls into one always-visible bar. Nielsen Norman Group's advice is to group by closeness first and add borders only where needed
+- Reason: the owner found the view unorganized. Play buttons sat in three bands, the loop picker was the furthest from Play, and the chart and recording were apart. Music apps such as Logic keep playback controls in one fixed bar, and Soundslice moved its scattered controls into one always-visible bar. Nielsen Norman Group's advice is to group by closeness first and add borders only where needed
 - Implication: one controls panel holds the form (as the timeline you loop on), play, speed and mic scoring. From tablet size it stays docked above the practice bar; on phones it comes before the chart. The chart and recording sit side by side when there's room. "Stand view" is gone: the chart is always large, and "Larger video" enlarges the recording. From tablet size the Coach button moves into the practice bar's free space so it doesn't cover the controls
 
 **Decision: The short-timer question takes the place of the practice bar** (2026-12-22)
 - Alternative: keep it as an amber box at the top of the page
-- Reason: Ani asked for it in the bottom bar. It answers a button pressed there, and the box could be off screen after scrolling
+- Reason: the owner asked for it in the bottom bar. It answers a button pressed there, and the box could be off screen after scrolling
 - Implication: while it's open there's no timer, metronome or Done, and a running metronome stops. Keep practicing sits where Done was, so a double tap can't log minutes by accident
 
 **Decision: In the tune view the changes are on the left, and the video and every control on the right** (2026-12-22)
 - Alternative: the controls panel docked along the bottom, with the video beside the chart (built first, the same day)
-- Reason: Ani asked for the video, playback, loop, repeat and section controls together on the right after seeing the docked panel on localhost
+- Reason: the owner asked for the video, playback, loop, repeat and section controls together on the right after seeing the docked panel on localhost
 - Implication: replaces the docked panel from the decision above. The right column stays in view while a long chart scrolls. On an upright iPad the chart has two bars a row, to leave the column room. Phones stack: step, player, chart
 
 **Decision: In the tune view the video is on the left too, and only the controls are on the right** (2026-12-22)
 - Alternative: the video at the top of the right column (built first, the same day)
-- Reason: Ani asked for the video on the left after seeing it on localhost. What you look at is now on one side and what you tap on the other
+- Reason: the owner asked for the video on the left after seeing it on localhost. What you look at is now on one side and what you tap on the other
 - Implication: replaces the video's place in the decision above. With room, the step sits beside the video so the changes start no lower. On an upright iPad they stack: video, step, changes. Without the video, the controls for a synced recording fit an iPad held sideways without scrolling
 
 **Decision: In the tune view the video and its controls are on the left, the step and the changes on the right** (2026-12-22)
 - Alternative: the video on the left with the changes, and only the controls on the right (built first, the same day)
-- Reason: Ani asked for it after seeing that on localhost. The controls sit right under the video they act on, and the instruction sits right above the notes it is about
+- Reason: the owner asked for it after seeing that on localhost. The controls sit right under the video they act on, and the instruction sits right above the notes it is about
 - Implication: replaces the two layouts above. The left side is 3 parts to 5 on a laptop or a sideways iPad, which keeps four bars a row, and half on an upright iPad. The left side stays in view while a long chart scrolls. "Larger video" makes the sides equal
 
 **Decision: The tune player's controls sit on one grid, all one height** (2026-12-22)
 - Alternative: size each button to its label and let rows wrap
-- Reason: Ani said the button sizes looked weird. There were five heights (25 to 40 px), edges that didn't line up, and buttons with no outline that read as plain text
+- Reason: the owner said the button sizes looked weird. There were five heights (25 to 40 px), edges that didn't line up, and buttons with no outline that read as plain text
 - Implication: 40 px high (44 on touch), in halves; the form's parts are equal quarters, so their width no longer shows their length (the bar marks under them do). Play is the only filled button, a mode that is on is grey, and the part you're on is tinted. "Call and response" is shortened to "Call & response" to fit half a phone
 
 **Decision: A tune's cover is the first album on which its artist released it, and its tile names the artist** (2026-12-22)
 - Alternative: the album the app's recording comes from, often a later compilation (before); the composer or key under the title (before)
-- Reason: Ani asked for the debut album, and for the artist's name every time instead of sometimes the scale
+- Reason: the owner asked for the debut album, and for the artist's name every time instead of sometimes the scale
 - Implication: covers in `tunes.json` can be older than the recording that plays (Watermelon Man shows Takin' Off, 1962, and plays the 1973 take). Tunes first out on a 78 show the first album with a cover image, or the 78's label. Composer and key stay in the tune's details. Search finds artists too
 
 **Decision: On a tune, Sheet music takes the chart's place and nothing else moves** (2026-12-22)
 - Alternative: a separate, centred view for the sheet, as other items have
-- Reason: Ani asked for the same layout when moving between Play along and Sheet music
+- Reason: the owner asked for the same layout when moving between Play along and Sheet music
 - Implication: both tabs share one player, so the recording keeps playing while you read. The sheet is as wide as the right column, and a tap opens it as wide as the screen (on every item). On a phone the sheet comes first, so the tab you tapped shows something
 
 **Decision: The sign-in page uses Google's own button design** (2026-12-22)
 - Alternative: the app's blue button; Google's ready-made script button
-- Reason: Ani asked for the approved button. Google's script signs people in another way (a token in the page), which would need more setup and replace the working sign-in
+- Reason: the owner asked for the approved button. Google's script signs people in another way (a token in the page), which would need more setup and replace the working sign-in
 - Implication: `src/app/login/page.tsx` follows Google's branding rules for a custom button instead of the app's style. The logo is loaded from Google, so it stays the current one
 
 **Decision: Each person has one saxophone, and the code asks for it instead of being passed it** (2026-12-22)
@@ -588,8 +588,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: Each friend's use of Claude stops at $5 a calendar month** (2026-12-22)
 - Alternative: daily counts (3 plans, 40 chats), planned earlier
-- Reason: Ani asked for a $5 cap. Counts don't bound the cost, because a chat can cost ten times another
-- Implication: every Claude call goes through `src/lib/spend.ts`, which records its cost in `coach_usage`. At the cap the chat and coach stop with the date they're back, and the plan is built without Claude. Ani's account is recorded, not capped. The record can be added to but not changed or deleted by the person
+- Reason: the owner asked for a $5 cap. Counts don't bound the cost, because a chat can cost ten times another
+- Implication: every Claude call goes through `src/lib/spend.ts`, which records its cost in `coach_usage`. At the cap the chat and coach stop with the date they're back, and the plan is built without Claude. The owner's account is recorded, not capped. The record can be added to but not changed or deleted by the person
 
 **Decision: The weekly review is written before each person's own lesson** (2026-12-22)
 - Alternative: one job at a fixed hour, or a paid Vercel plan with hourly jobs
@@ -598,18 +598,18 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: Settings live in one account menu** (2026-12-22)
 - Alternative: a settings page; dark mode staying in the header
-- Reason: Ani asked for one menu with log out, dark mode, instrument, lesson day and time, and anything else that affects how the app is used
+- Reason: the owner asked for one menu with log out, dark mode, instrument, lesson day and time, and anything else that affects how the app is used
 - Implication: it also has the name and practice days a week. That number was 6 on Today and 5 in goal plans; it is now one number, 6 until changed. Instrument and lesson wait for Save, because a new instrument means a new plan
 
 **Decision: The session's time bar has one gap size and a faint glow** (2026-12-23)
 - Alternative: wider gaps between the four parts than between items in a part (as before)
-- Reason: Ani asked for even padding and a subtle glow that bleeds out from the bar
+- Reason: the owner asked for even padding and a subtle glow that bleeds out from the bar
 - Implication: colour alone marks the parts; the cards below still name them. 4px between segments, 20px around the bar. The glow is a blurred copy of the bar, so it takes each segment's own colour
-- Follow-up (2026-12-23): Ani asked for the glow to be very subtle, so it's at 25% in light mode and 35% in dark
+- Follow-up (2026-12-23): the owner asked for the glow to be very subtle, so it's at 25% in light mode and 35% in dark
 
 **Decision: A tune's video is made ready when the tune opens, not when Play is pressed** (2026-12-23)
 - Alternative: load it on the click, as before; or start it muted
-- Reason: Ani heard nothing on some tunes. Ani uses Safari (the likely cause, not confirmed), which only lets a page start sound from inside the click, and loading took longer than that
+- Reason: the owner heard nothing on some tunes. The owner uses Safari (the likely cause, not confirmed), which only lets a page start sound from inside the click, and loading took longer than that
 - Implication: opening a tune loads YouTube's player under the cover, even if you never press Play. Recordings that only play on YouTube are skipped before the click. Stop makes the same video ready again
 
 **Decision: A snippet that can't start by itself says to press play on the video** (2026-12-23)
@@ -625,32 +625,32 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: The short-timer question offers only Skip and Keep practicing** (2026-12-23)
 - Alternative: keep "Log the planned N min" for a timer that missed your practice
-- Reason: Ani asked for just the two choices in the bottom bar
+- Reason: the owner asked for just the two choices in the bottom bar
 - Implication: an item with under 30 seconds on the clock can't be logged; only time on the timer counts
 
 **Decision: In a session, Coach sits at the top beside Exit session** (2026-12-23)
 - Alternative: the floating button in the bottom bar
-- Reason: Ani asked for it. The bottom bar now holds only practice controls, and Coach is in the same corner as on the main screens
+- Reason: the owner asked for it. The bottom bar now holds only practice controls, and Coach is in the same corner as on the main screens
 - Implication: the button scrolls away with the top of the page on a long item, as Exit session does
 
 **Decision: A session item reads left to right, on one screen** (2026-12-23)
 - Alternative: the centred column, with title, tabs and headings above the notes
-- Reason: Ani: "feels unoptimized", "I don't have to scroll too much". The item number, Coach and Exit session move above the session strip
+- Reason: the owner: "feels unoptimized", "I don't have to scroll too much". The item number, Coach and Exit session move above the session strip
 - Implication: `itemLayout.ts` holds the grid; what to do and the keys go left, the notes and their controls right. A phone still scrolls
 
 **Decision: The drill's controls say who plays, and there is one tempo** (2026-12-23)
 - Alternative: Play, Clean, Missed and Hear it in one row, with a second tempo on the metronome
-- Reason: Ani found them confusing. "Score me" is you playing, "Hear it" is the app; Clean and Missed sit under "Mark it yourself". The metronome shows and clicks the drill's tempo
+- Reason: the owner found them confusing. "Score me" is you playing, "Hear it" is the app; Clean and Missed sit under "Mark it yourself". The metronome shows and clicks the drill's tempo
 - Implication: changing the metronome changes the tempo you're scored at. How a run is scored is unchanged
 
 **Decision: No Notation tab beside the pattern coach** (2026-12-23)
 - Alternative: keep both
-- Reason: the same item twice, and the tab had no sound or scoring. Ani agreed
+- Reason: the same item twice, and the tab had no sound or scoring. The owner agreed
 - Implication: items with only notation, and teacher's work, keep theirs
 
 **Decision: Sheet music only on a teacher's item or a song you added** (2026-12-23)
 - Alternative: on every item
-- Reason: Ani asked. The app writes out the rest
+- Reason: the owner asked. The app writes out the rest
 - Implication: attached sheets still show everywhere; the pre-session check stops asking for sheets elsewhere
 
 **Decision: Titles show the written key, stored titles stay concert** (2026-12-23)
@@ -660,7 +660,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: A tune's practice items start in the tune's key** (2026-12-23)
 - Alternative: the 12 keys easiest first for every item
-- Reason: the Autumn Leaves II–V–I started in C and G; the key the song uses (C# minor on alto) came near the end. Ani agreed
+- Reason: the Autumn Leaves II–V–I started in C and G; the key the song uses (C# minor on alto) came near the end. The owner agreed
 - Implication: the tune's key leads until it's learned, then the others follow as before. Skill goals and other items are unchanged, and so is saved progress
 
 **Decision: Five fixes from the practice-screen critique** (2026-12-23)
@@ -670,13 +670,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: Every drill control sits on the left, only the notes on the right** (2026-12-23)
 - Alternative: the controls under the notes (the first version of the two columns)
-- Reason: Ani asked for it after seeing the first version
+- Reason: the owner asked for it after seeing the first version
 - Implication: `DrillControls` is laid out for a narrow column. Two columns start at an upright iPad; attached pages and videos stay under the words there, for width. Key names in the plan's words are left out beside the pattern coach, which shows them live
 
 **Decision: Every tune gets sheet music written by the app, matched to the recording** (2026-12-23)
 - Alternative: fetch scans or fake-book pages from the web
-- Reason: Ani asked for the sheet closest to the recording. Most standards are still in copyright and friends will use the app, so only songs published in the US by 1930 show their melody (11 of 143, from OpenEWLD). The rest get the recording's chords with a guide-tone line, and a link to a licensed sheet
-- Implication: the sheet follows the chosen recording's key and chords. A page Ani attaches wins, on every card for that tune. Nothing new is stored: melodies live in `data/tunes/melodies.json`. Check a song's publication year before adding one
+- Reason: the owner asked for the sheet closest to the recording. Most standards are still in copyright and friends will use the app, so only songs published in the US by 1930 show their melody (11 of 143, from OpenEWLD). The rest get the recording's chords with a guide-tone line, and a link to a licensed sheet
+- Implication: the sheet follows the chosen recording's key and chords. A page the owner attaches wins, on every card for that tune. Nothing new is stored: melodies live in `data/tunes/melodies.json`. Check a song's publication year before adding one
 
 **Decision: The tunes catalog is in the key of the recording the player opens with** (2026-12-23)
 - Alternative: keep the lead-sheet keys and shift every title, drill and label by a stored amount
@@ -685,8 +685,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: Whatever changes the notes sits right above them** (2026-12-23)
 - Alternative: every control on the left (the version before)
-- Reason: Ani asked for it, with the 12-key switcher as the example
-- Implication: the key switcher, Next key, the Notation/Sheet music tabs and Replace image are at the top of the right column; tempo, Score me, Hear it, loop and Mark it yourself stay left. The tune player keeps the layout Ani chose. `AssignmentCoach` stays mounted from key to key, so the switcher keeps the focus
+- Reason: the owner asked for it, with the 12-key switcher as the example
+- Implication: the key switcher, Next key, the Notation/Sheet music tabs and Replace image are at the top of the right column; tempo, Score me, Hear it, loop and Mark it yourself stay left. The tune player keeps the layout the owner chose. `AssignmentCoach` stays mounted from key to key, so the switcher keeps the focus
 
 **Decision: The Coach reads and says titles in the written key too** (2026-12-23)
 - Alternative: give it the stored concert titles and ask it to convert
@@ -695,95 +695,95 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 
 **Decision: The melody can be written out from an audio file you own** (2026-12-23)
 - Alternative: import parts made in JamReady, or take the sound from the YouTube video (its rules forbid that)
-- Reason: 132 of 143 tunes only had a guide-tone line. Ani chose our own transcriber, from files Ani owns. Two open models (MIT) find the saxophone and its notes; the bar times and chords the app already has put them on the page
+- Reason: 132 of 143 tunes only had a guide-tone line. The owner chose our own transcriber, from files the owner owns. Two open models (MIT) find the saxophone and its notes; the bar times and chords the app already has put them on the page
 - Implication: the models need Python and PyTorch (6 GB installed on Linux, not measured on a Mac), so they run beside the app (`transcriber/`) and `TRANSCRIBER_URL` turns the button on; the live site doesn't have it. The file is read in the browser and only the chosen chorus is sent. Works best where a saxophone plays the melody. Results are a draft to fix, not a finished sheet
-- Not saved: a refresh clears it. Keeping melodies would be new stored data, so Ani decides first
+- Not saved: a refresh clears it. Keeping melodies would be new stored data, so the owner decides first
 
 **Decision: One set of buttons for the whole app** (2026-12-23)
 - Alternative: fix the odd ones screen by screen
-- Reason: Ani asked for a consistent treatment. Second actions were grey in some places and outlined in others, and grey also meant "on". A picked key was black, blue, tinted or grey depending on the screen, and heights ran from 26 to 56 px
+- Reason: the owner asked for a consistent treatment. Second actions were grey in some places and outlined in others, and grey also meant "on". A picked key was black, blue, tinted or grey depending on the screen, and heights ran from 26 to 56 px
 - Implication: four looks (blue, outlined, quiet, red) in three heights, one blue tint for "on", a green check for "done". The grey `secondary` look and the `xs` size are gone. This replaces "a mode that is on is grey" and the solid blue for a learned part in the tune player. The rules are in `button.tsx`; `Segmented` and `Stepper` replace the hand-made copies
 
 **Decision: The timer and metronome are one pair, without boxes** (2026-12-24)
 - Alternative: keep the two bordered boxes and only enlarge the text
-- Reason: Ani asked for both to be better. The numbers were 24px in a box in a bar, the beat was four 6px dots, and the solid blue Pause competed with Done
+- Reason: the owner asked for both to be better. The numbers were 24px in a box in a bar, the beat was four 6px dots, and the solid blue Pause competed with Done
 - Implication: `PracticeModule` is a toggle, a 42px readout and a line under it: time filling up, or one segment per beat. Running is the blue tint, a paused clock is grey. 4/4 isn't written (the segments show it); other time signatures and subdivisions are. Any `Stepper` keeps stepping while you hold it. The bar goes to two rows by its own width, so opening the Coach no longer squeezes it
 
 **Decision: Melodies you write out are saved** (2026-12-23)
 - Alternative: keep them only until a refresh (the first version)
-- Reason: Ani said yes to storing them, since fixing the notes takes work
+- Reason: the owner said yes to storing them, since fixing the notes takes work
 - Implication: new table `tune_melodies` (`20261227_tune_melodies.sql`), one row per person, recording and chorus, visible only to that person. Notes only, never the audio. Every fix saves at once. A saved melody also shows, and can be fixed, on the live site and iPad, where writing one out isn't available
 
 **Decision: A drill shows only what you need at the stand** (2026-12-24)
 - Alternative: keep the reason, the pattern's name, keys learned, best tempos and Clean / Missed always on screen
-- Reason: Ani asked how to cut the content after a design review. Two headings named one drill, "in E" read as E major, and the blue instruction looked like a link
+- Reason: the owner asked how to cut the content after a design review. Two headings named one drill, "in E" read as E major, and the blue instruction looked like a link
 - Implication: `DrillHead` holds the title in the key you're on (`drillTitle`), the tune, and one plain line to play. The why and the keys learned are behind its info button; "New best" shows only after a run that beats it; Clean and Missed open from Mark it yourself, or by themselves without a mic. "Eighths" stays, because the staff draws every note as a quarter. Teacher's work uses the same panel. The planner is asked for instructions of 12 words at most
 
 **Decision: Exit session asks in a pop-up** (2026-12-24)
 - Alternative: the amber notice at the top of the page (the version before)
-- Reason: Ani asked for it
-- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (Ani). The buttons are "Log session" and "Discard session" (Ani). Exit always asks, even with nothing to log yet (then Log session is off): at first it left at once with under 30 seconds practised, and Ani took that for a bug
+- Reason: the owner asked for it
+- Implication: the clock waits while the pop-up is open, since it covers the timer. Closing it any way keeps practicing, so it has no Keep practicing button (the owner). The buttons are "Log session" and "Discard session" (the owner). Exit always asks, even with nothing to log yet (then Log session is off): at first it left at once with under 30 seconds practised, and the owner took that for a bug
 
 **Decision: The weekly review shows only in the Coach panel** (2026-12-24)
 - Alternative: keep it on Today for two days before the lesson, as built on 2026-12-22
-- Reason: Ani saw the first automatic one and asked for it off the homepage
+- Reason: the owner saw the first automatic one and asked for it off the homepage
 - Implication: Today never shows a review. The Coach panel keeps the latest one, with Apply and Skip, for 7 days
 
 **Decision: Every warm-up has a built-in tuner** (2026-12-24)
 - Alternative: a separate tuner app, as the exercise text assumed
-- Reason: Ani asked for the note's name and a graphic for sharp or flat on the long tones screen, then on all warm-ups
+- Reason: the owner asked for the note's name and a graphic for sharp or flat on the long tones screen, then on all warm-ups
 - Implication: the note is the written one for your horn, A = 440, and within 5 cents is in tune. The mic starts with a tap the first time, then by itself on that device. Nothing is recorded or saved
 
 **Decision: Score me shows what the mic hears; you mark a run only when the mic got it wrong** (2026-12-24)
 - Alternative: a one-line "Listening…" with a small level bar, and Clean / Missed always one tap away under Mark it yourself
-- Reason: Ani asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
+- Reason: the owner asked for more visual feedback, only the keys (no Next key), Hear it and Loop at the top right of the notation, and marking only after Score me
 - Implication: `RunView` shows the count-in, the note heard, the sound, and one bar per note (green heard, outlined missed). A run called a miss asks "Mic got it wrong?" and Count as clean takes the miss back; one it couldn't hear asks "How did it go?"; a clean run asks nothing. "Add a key" shows once today's keys are clean. Space marks a run clean only while that question shows. Replaces "Mark it yourself" in the entry above
 
 **Decision: A session card shows what, for which tune and how long** (2026-12-24)
 - Alternative: keep number, part, rating, last played, icons, drag bar, minus, plus and remove on every card
-- Reason: Ani asked to cut the cards down. Before playing you want to see what's coming; the rest is for planning or looking back
+- Reason: the owner asked to cut the cards down. Before playing you want to see what's coming; the rest is for planning or looking back
 - Implication: one label per part above the cards, one Edit button for the whole plan, and a tap on a card for the reason, rating and history. An icon shows only for missing material
 
 **Decision: A tune's drills share one card on Today** (2026-12-24)
 - Alternative: a card per drill, or one real plan item holding them all
-- Reason: Ani noted not knowing how a II-V-I connects to Autumn Leaves, and that the scale should come first
+- Reason: the owner noted not knowing how a II-V-I connects to Autumn Leaves, and that the scale should come first
 - Implication: `tuneDrills.ts` orders them (scale, chords, major then minor progression, guide tones) when the plan is built and groups them only on screen. Items, minutes and the log are unchanged, so nothing stored changes. Reordering a drill away from the others gives it its own card
 
 **Decision: Each session card has its own bar, and Edit keeps the cards as they are** (2026-12-24)
 - Alternative: one bar split by minutes above the row, part labels over the cards, and a card per drill while editing (the version before)
-- Reason: Ani asked for bars that match the cards below them, no labels, and the same cards at the same size in both views
+- Reason: the owner asked for bars that match the cards below them, no labels, and the same cards at the same size in both views
 - Implication: a bar's width no longer shows the minutes (the card says them); its colour still marks the part. A tune's drills are edited as one: minutes go to the shortest and come off the longest, and removing the card removes them all
 
 **Decision: The log keeps the keys you practiced, not the keys on the card** (2026-12-24)
 - Alternative: log every key a card holds, and one key per scale or drill (the version before)
-- Reason: Ani opened a few of 12 keys and the log saved all 12, so the plan never brought back the skipped ones. Ani said yes to one entry per key for scales and drills
+- Reason: the owner opened a few of 12 keys and the log saved all 12, so the plan never brought back the skipped ones. The owner said yes to one entry per key for scales and drills
 - Implication: a key counts once it's been open 10 seconds with the clock running (`keysPlayed.ts`); the log screen shows them picked, to correct, and at least one is needed. `session_log` gets one row per key with the minutes shared out; no schema change. A pattern item still counts once toward its own totals. Today's keys start with the skipped ones, then the longest unpracticed (`lastPlayed` in `patternSession`), so a tune's key leads only until you've practiced it. Teacher's work set to every key every session follows the same order (`todayShare`). Older rows stay as they were saved
 
 **Decision: Log session goes straight to Today** (2026-12-24)
 - Alternative: "Session saved." on the log screen, with a Done button (the version before)
-- Reason: Ani asked for it
+- Reason: the owner asked for it
 - Implication: `LoggedMessage` floats on Today with the items and minutes logged and any pattern step-up, for 7 seconds (12 with a step-up) or until closed. A save that fails stays on the log screen with Retry
 
 **Decision: A tune step shows one task and one main button** (2026-12-24)
 - Alternative: keep every control on screen (recording, chorus, loop, form, speed, clean count, call and response, scoring)
-- Reason: after a real session Ani didn't know what to do on Autumn Leaves, or which control to press to practice
+- Reason: after a real session the owner didn't know what to do on Autumn Leaves, or which control to press to practice
 - Implication: the step's title is the task and one line says how. Only Play is blue, and it names the bars it plays; on Other keys it's Play roots. Speed and Score me stay out; the rest is under More options. "Got it" is now "Mark step done". The recording picker shows on Listen, which needs two recordings
 
 **Decision: A scored run has one clock and one click** (2026-12-24)
 - Alternative: the screen timed by the browser's clock and the sound by the audio's, with the count-in starting before the mic was ready
-- Reason: Ani found the Score me view confusing, and asked for a countdown and a BPM that holds. The click itself never drifted, but the screen could run ahead of it when the audio started late, and the session's metronome could click over it
+- Reason: the owner found the Score me view confusing, and asked for a countdown and a BPM that holds. The click itself never drifted, but the screen could run ahead of it when the audio started late, and the session's metronome could click over it
 - Implication: the count-in waits for the mic, then shows 4, 3, 2, 1. The clicks, the boxes and the times of the notes heard all read the audio clock. The metronome stops and its tempo is locked during a run (`src/lib/micRun.ts`). The line is a box per note with its name instead of bars of different heights. The tempo still steps between runs as before
 
 **Decision: Score me shows one bar and the next, like karaoke** (2026-12-24)
 - Alternative: every note of the line at once, as in the entry above
-- Reason: Ani asked for one bar with the next one coming up, and never more than two
+- Reason: the owner asked for one bar with the next one coming up, and never more than two
 - Implication: the next bar moves up when its turn comes. After a run only the bars with a missed note stay, the two with the most misses if there are more; a clean run shows none. A bar is what the staff draws as one
 
 **Decision: The practice bar names your note, and the timer sits between Previous and Done** (2026-12-24)
 - Alternative: the timer as a 42px readout beside the metronome (the version before), and a tuner only on warm-ups
-- Reason: Ani asked for a very simple note widget like the metronome, and for a round timer button whose border shows the time left, with small numbers, on every practice item
+- Reason: the owner asked for a very simple note widget like the metronome, and for a round timer button whose border shows the time left, with small numbers, on every practice item
 - Implication: `NoteReadout` is a note and one marker (left flat, right sharp, green in tune), with no cents or words. It stays mounted across items, so it keeps listening. `TimerButton` counts down the time left; past it, the border is empty and the numbers show how far over. `useTuner` is one switch for the readout and the large warm-up tuner, and `useMicFrames` opens one mic for everything that listens, because a second one silences the first on iPhone and iPad. The mic also hears a recording played out loud
-- Follow-up (2026-12-24): after trying it, Ani asked for a squarish timer button and a default state for the mic. The timer has the same height and corners as the buttons beside it, with the icon next to the time (Ani), and its border still empties. With no note, the marker rests grey in the middle and small words say "Mic off" or "Play a note"
+- Follow-up (2026-12-24): after trying it, the owner asked for a squarish timer button and a default state for the mic. The timer has the same height and corners as the buttons beside it, with the icon next to the time (the owner), and its border still empties. With no note, the marker rests grey in the middle and small words say "Mic off" or "Play a note"
 
 **Decision: A goal session ends on a lick** (2026-12-26)
 - Alternative: "play something you know", or improvising over a drone (the version before); licks found by the model each day

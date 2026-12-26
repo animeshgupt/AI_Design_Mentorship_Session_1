@@ -1,6 +1,6 @@
 // How a session item's card is laid out. Two columns: everything you read about it and the controls for
 // playing it on the left; on the right the notes, with whatever changes them (keys, tabs, Replace image)
-// right above (Ani). A phone stacks them, with the notes right after the title and the explanation last,
+// right above (the owner). A phone stacks them, with the notes right after the title and the explanation last,
 // so you can play without scrolling. An attached page or a video needs more width, so on an upright
 // iPad it goes under the words (WIDE_GRID).
 // The coaches fill the areas themselves (their wrapper is `contents`), so the card has one grid.

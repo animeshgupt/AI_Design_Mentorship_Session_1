@@ -16,8 +16,7 @@ grant update (name, instrument, lesson_day, lesson_time, time_zone) on public.pe
 create policy "Change your own profile" on public.people for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
--- What the app assumed until now, so the owner isn't asked again
-update public.people set instrument = 'alto', lesson_day = 4, lesson_time = '17:00', time_zone = 'America/Chicago' where is_owner;
+-- The owner's profile was filled in here once. On a new database, Welcome asks for it instead.
 
 -- One row per answer from Claude. Nobody can change or delete theirs, so the monthly cap holds
 create table public.coach_usage (

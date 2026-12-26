@@ -1,4 +1,4 @@
-// Quiz weak spots go into the next plan by themselves (Ani chose this over being asked): the
+// Quiz weak spots go into the next plan by themselves (the owner chose this over being asked): the
 // card missed most often, as a few minutes of practice on the horn in Technique. No I/O here.
 
 import type { NotationLine } from '@/lib/notation';
