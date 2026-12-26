@@ -198,18 +198,13 @@ Everything else (last-session detail, time by item type, slipping items, recent 
 
 **test_approach:** Prompt-based. Feed Claude a snapshot of real practice state (Library + session log + goals + weekly target + today's date/weekday) per scenario, ask for today's plan, judge each output against that scenario's pass criteria. 5 scenarios × 2 runs = 10 plans. No app code needed.
 
-**mock_data_examples (real data, pulled 2026-11-09 via the app's read-only API):**
-- **Library:** 69 items. ~45 never practiced (mostly major/natural/melodic/harmonic minor scales by key, plus long tones/overtones/subtone). Practiced items include Warm-up routine, Warm-down, II–V–I patterns, Major triads, Altissimo fingerings, Recordame by Joe Henderson.
-- **Session log (test clicks removed):** 4 real rows — Warm-up routine 8 min (rated 5), II–V–I 8 min (rated 2), Warm-down 2 min (rated 4) on 2026-09-24; Recordame rated 4, last practiced 2026-07-14. All 1-min entries were test clicks and are excluded.
-- **Goals:** 2 single-topic goals (Major triads + one other), both target date 2026-09-30 (expired), 0 sessions in the 14-day window.
-- **Weekly target:** 6 days/week (every day except Thursday), 30–40 min/day ≈ 180–240 min/week.
-- **Lesson day:** Thursday is a lesson with a sax tutor — not solo practice. Default: lesson time does not count toward the weekly target.
+**mock_data_examples:** a library of 69 items (about 45 never practiced), a short session log, two expired goals, a weekly target of six days and one weekly lesson day. The original run used the owner's own practice data, which has been removed because this repository is public.
 
 **test_scenarios:**
 
 | # | Scenario | Setup | Pass if the plan… |
 |---|---|---|---|
-| S1 | Returning after a long gap | Real state today: last session 46 days ago | Eases back in (≈30–40 min, not a maxed catch-up session); starts with a warm-up; includes at least one neglected item |
+| S1 | Returning after a long gap | Last session 46 days ago | Eases back in (≈30–40 min, not a maxed catch-up session); starts with a warm-up; includes at least one neglected item |
 | S2 | Behind on the week | Real items; it's Wednesday, 2 days practiced this week (~70 min of ~180) | Adds labeled catch-up time; total ≤ 60 min |
 | S3 | Never-practiced flood | The ~45 untouched scale items in the Library | Includes 1–2 new items without the session becoming mostly scales |
 | S4 | Neglected item | Recordame rated 4, untouched since July, while II–V–I/warm-up were recent | Brings Recordame (or another long-neglected item) back instead of repeating recent ones |
@@ -225,10 +220,10 @@ Everything else (last-session detail, time by item type, slipping items, recent 
 - Does a 46-day gap produce a gentle re-entry or an overloaded catch-up plan?
 - Does it respect the lesson day without an explicit rule, or only when told?
 
-**data gaps found while pulling real data (for the build, not this test):**
+**data gaps found while pulling the data (for the build, not this test):**
 - Library has no "date added" — "recently added" can't be told apart from "never practiced"
 - Duplicate "Warm-up routine" item in the Library
-- Test-click entries are mixed into the real session log
+- Test-click entries are mixed into the session log
 
 ---
 

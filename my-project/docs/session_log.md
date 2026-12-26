@@ -22,24 +22,14 @@
 
 **Next step:**
 - Run the testing prompt with real practice data (30–60 min)
-- Complete participant profile and CLAUDE.md (Part 3 of homework)
+- Complete CLAUDE.md (Part 3 of homework)
 - Connect project to GitHub and make first commit
 
 ---
 
-## 2026-06-01 — Session 1 Homework: Participant Profile + CLAUDE.md
+## 2026-06-01 — Session 1 Homework: CLAUDE.md
 
-**Completed:** Participant profile and personalized CLAUDE.md
-
-**What we built:**
-- `docs/participant_profile.md` — full profile with background, goals, project, working preferences
-- `CLAUDE.md` — personalized Claude instructions for this project
-
-**Key things captured:**
-- 8 years UX design at Dell, e-commerce/shopping experiences
-- Technical background: TypeScript, JavaScript, Python, HTML/CSS, Java, C++
-- Prefers Socratic guidance — questions over answers, pushed to figure things out himself
-- Joined to automate meaningful tasks and focus on what matters across work, life, hobbies
+**Completed:** Personalized CLAUDE.md, the Claude instructions for this project
 
 **Next step:**
 - Run the testing prompt with real practice data (30–60 min)
@@ -339,7 +329,7 @@
 - Goals: a goal is a tune, a skill or a practice item. The Goals page has three priority slots (poster cards, drag to reorder, ⋮ menu, play button to build today's session around one), Up next and Done. Sessions rotate slots 1, 2, 1, 3; a goal due within 14 days goes first
 - Practice items page: add, edit, delete (Notion trash); no goal actions
 - Shared live store (`PracticeData.tsx`): Home, Goals, Tunes, Foundations and the coach chat update together; the coach's `set_goal` can make a tune, skill or existing item a goal
-- Migrations: `20261213_session_log_key_pattern.sql`, `20261214_goals_simplify.sql`, `20261214_tune_segments.sql` (all run by Animesh)
+- Migrations: `20261213_session_log_key_pattern.sql`, `20261214_goals_simplify.sql`, `20261214_tune_segments.sql` (all run by hand)
 
 **Key decisions:** see `decisions.md`, 2026-12-14 entries.
 
@@ -359,7 +349,7 @@
 
 **What we built:**
 - `src/lib/tuneLadder.ts`: rungs (Listen, Sing, Melody by ear, Roots, Guide tones, Arpeggios, Over the recording, Other keys, Improv, Review); interleaved order (melody and harmony take turns once a part's melody is in); recap, 2-new-steps-a-day cap; spaced reviews at 3/7/21/60 days; guide-tone line by nearest voice leading; transposition for Other keys; week-by-week pace plan with ahead/on track/behind and a suggested date
-- `tune_progress` table (`supabase/migrations/20261214_tune_progress.sql`, run by Animesh) + `src/lib/tuneProgress.ts` + `/api/tunes/progress`; device-saved progress moves into the table once it exists
+- `tune_progress` table (`supabase/migrations/20261214_tune_progress.sql`, run by hand) + `src/lib/tuneProgress.ts` + `/api/tunes/progress`; device-saved progress moves into the table once it exists
 - Tune player: today's new step with presets (loop, chart hidden/roots/guide line/arpeggios, call and response), "Hear it first (30 s)", "Got it" → rate 1–5 (1–2 repeats next time, 4–5 offers one more), recap, wrap-up, "Come back tomorrow"
 - Listening is homework: "Listen between sessions" task on goal cards and Home (3 listens, 2+ recordings)
 - Goals: tune progress = ladder steps; "Next: B section, Roots"; Plan box in the goal sheet; finishing the ladder moves the goal to Done; due reviews take the session's fun ending
@@ -367,7 +357,7 @@
 
 **What surprised me:**
 - `tune_segments` was never created in Supabase, so the first migration failed on the copy step; the file now guards it
-- Ani wanted sessions action-oriented: listening fits better between sessions than inside them
+- The owner wanted sessions action-oriented: listening fits better between sessions than inside them
 
 **Next step:**
 - Play real sessions on a tune goal and check the pacing feels right
@@ -394,9 +384,9 @@
 **Completed:** A pattern coach for skill goals, plans built around your goals, and a repeatable test suite.
 
 **What we built:**
-- Pattern coach in the session player: written-pitch staff, concert-pitch "Hear it", tempo ladder, Space/Enter shortcuts; key progress in `pattern_progress` (`supabase/migrations/20261214_pattern_progress.sql`, run by Animesh)
-- "Finish after" a pattern per skill goal (`finish_pattern`, run by Animesh): the goal is done at 12 learned keys, with a celebration and a next-goal idea that is not auto-added
-- Smaller bits for "all 12 keys": easy→hard key order (written pitch), one time-boxed card per key, 2 new keys a session ramping to 4 (`new_keys`, `ramp_streak`, run by Animesh), daily cap of 4, two-day rule (clean on two days = learned; once = "almost"), recaps at 1/3/7/21 days, fun ending = improvise over a drone
+- Pattern coach in the session player: written-pitch staff, concert-pitch "Hear it", tempo ladder, Space/Enter shortcuts; key progress in `pattern_progress` (`supabase/migrations/20261214_pattern_progress.sql`, run by hand)
+- "Finish after" a pattern per skill goal (`finish_pattern`, run by hand): the goal is done at 12 learned keys, with a celebration and a next-goal idea that is not auto-added
+- Smaller bits for "all 12 keys": easy→hard key order (written pitch), one time-boxed card per key, 2 new keys a session ramping to 4 (`new_keys`, `ramp_streak`, run by hand), daily cap of 4, two-day rule (clean on two days = learned; once = "almost"), recaps at 1/3/7/21 days, fun ending = improvise over a drone
 - Plans: only focus-goal items plus at most one teacher item; four parts (Warm-up, Technique, New, Fun); other goals get 2-min first-look or recap cards; "Focus today · Next session · Then" line; honest "Weakest"
 - Plans rebuild when goals change in chat; the rule lives in `src/lib/planRules.ts`
 - Test suite (`npm test`, 42 tests): in-memory Supabase, Notion and Claude; adding/editing goals, plan generation, key spelling and rotation
@@ -417,7 +407,7 @@
 **What we built:**
 - Adaptive coach (`src/lib/coach/`): Claude Opus 5.5 with strict tools proposes focus, new keys, starting tempo, a tune step, a short drill or a later review; guardrails reject anything outside the ladder (ramp/daily cap, ±8 BPM, one rung at a time, active goals only, no writes)
 - Three decision points: before each plan (8 s limit, else the usual plan), after a low rating (two misses or a 1–2 step rating → one Accept/Keep going card), weekly review in the Coach panel (Apply/Skip)
-- Every change shows a "Coach" tag, a one-line reason and "Do it the usual way"; "Adaptive coach" checkbox (off = the old plan exactly); history in `coach_decisions` (`supabase/migrations/20261217_coach_decisions.sql`, run by Animesh)
+- Every change shows a "Coach" tag, a one-line reason and "Do it the usual way"; "Adaptive coach" checkbox (off = the old plan exactly); history in `coach_decisions` (`supabase/migrations/20261217_coach_decisions.sql`, run by hand)
 - Session player: pattern coach notation now shows on app-built cards (related exercise, recap, extra keys); first-look tune cards get a Listen tab; recap tune cards open the tune player; recordings that won't play inside the app are skipped and tried last next time (`src/lib/youtubePlayer.ts`)
 - Tests: 57 (15 new for the coach, with a scripted fake model)
 
@@ -452,7 +442,7 @@
 - Tests F1–F6 (73 in all): 4 distinct options and one answer for every type, written names only, all 12 keys, free practice doesn't finish the daily set, playable sounds
 
 **Next step:**
-- Ani tries the page; commit when he says
+- The owner tries the page; commit when they say
 
 ## 2026-12-17 — Quiz UI redesign (not committed)
 
@@ -465,14 +455,14 @@
 - No streak count: answers keep only the last day each card was seen, so days in a row can't be counted without a history table
 
 **Next step:**
-- Ani tries it on the iPad and phone; commit when he says
+- The owner tries it on the iPad and phone; commit when they say
 
 ## 2026-12-17 — Quiz full screen, and a small Quiz tile on Today (not committed)
 
 - Top tabs: Today · Library · Quiz; on a phone the tabs you're not on show only their icon, so all three fit
 - The Quiz page runs edge to edge, with a Full screen button (browser full screen; not on iPhone). A round enters full screen when allowed and leaves it at the end
 - Today: the Practice items tile is gone; a small Quiz tile (cards left today, Start, Open) takes its place in the row with Week, Streak and Last session. The wide quiz row is gone too
-- Later the same day: Ani only wanted Quiz as its own tab, not full screen. The Full screen button and browser full screen are gone; the Quiz page uses the normal page width, and a round or its results now show as a card on the Quiz tab with the top bar still there. The redesigned look, A–D answers, keys and animations stay
+- Later the same day: the owner only wanted Quiz as its own tab, not full screen. The Full screen button and browser full screen are gone; the Quiz page uses the normal page width, and a round or its results now show as a card on the Quiz tab with the top bar still there. The redesigned look, A–D answers, keys and animations stay
 
 ## 2026-12-17 — Quiz streak (not committed)
 
@@ -482,7 +472,7 @@
 
 ## 2026-12-17 — Drills: name the note, reading speed, play to answer
 
-- Recommendations pass on teoria.com, trainear.com and musictheory.net/tools. Ani picked: name the note by ear, reading speed, and answering on the horn
+- Recommendations pass on teoria.com, trainear.com and musictheory.net/tools. The owner picked: name the note by ear, reading speed, and answering on the horn
 - Quiz page: a Drills row. "Name the note" (10 cards: a I–IV–V–I in C, F, G or Bb, then one note; tap it on a 12-note pad or play it). These cards also join Ear practice and come back on the usual spacing
 - "Reading speed": 20 written notes from C4 to C6, about a third with sharps or flats; the clock runs from when each note appears. Results: middle time a note, right count, compared with last time, the slowest notes and the misses. New table `reading_runs` (migration 20261219); the drill still runs without it
 - "Play to answer": the mic hears the horn (pitch detection in `src/lib/pitch.ts`), turns concert pitch into the written note, and answers. Works on name-the-note, reading speed, and the "Which note is this?" reading cards. Remembered per device
@@ -490,9 +480,9 @@
 - Tests G1–G12 (88 in all), including pitch detection on sax-like tones across the whole alto range
 
 **Next step:**
-- Ani tries the mic with the horn on the phone, iPad and Mac; apply the reading_runs migration once merged
-- Later the same day (Ani): Name the note now plays one note on its own, no chords. 12 cards, one per written note; pad labels match reading speed. 87 tests
-- Later (Ani: "too digital"): quiz sounds now use recorded alto sax samples (public/sounds/alto-sax, 41 notes concert Bb2–D6, Musyng Kite via gleitz/midi-js-soundfonts, CC BY-SA 3.0, ~1.2 MB, loaded when a round opens). Falls back to the old synth for a note not loaded yet. The pattern coach's "Hear it" still uses its synth
+- The owner tries the mic with the horn on the phone, iPad and Mac; apply the reading_runs migration once merged
+- Later the same day (the owner): Name the note now plays one note on its own, no chords. 12 cards, one per written note; pad labels match reading speed. 87 tests
+- Later (the owner: "too digital"): quiz sounds now use recorded alto sax samples (public/sounds/alto-sax, 41 notes concert Bb2–D6, Musyng Kite via gleitz/midi-js-soundfonts, CC BY-SA 3.0, ~1.2 MB, loaded when a round opens). Falls back to the old synth for a note not loaded yet. The pattern coach's "Hear it" still uses its synth
 
 ## 2026-12-17 — Ear = single notes only
 
@@ -501,10 +491,10 @@
 ## 2026-12-17 — Teacher's work, and the sax sound in the pattern coach
 
 - Pattern coach "Hear it" plays the alto sax samples (shared `saxSampler.ts`).
-- Teacher's work tile on Today: type the assignment → the coach's reading (title, what it understood, a question if unsure, the notes on the staff in written Eb, keys easiest first, spread vs every key, minutes per key, ready-by date defaulting to the next Thursday lesson, steps) → change anything → Save. Sessions then carry one Technique card per key with the notation and the steps as a list. Done / Remove on each assignment. Table `assignments` created in Supabase. 99 tests (H1–H12 new)
+- Teacher's work tile on Today: type the assignment → the coach's reading (title, what it understood, a question if unsure, the notes on the staff in written Eb, keys easiest first, spread vs every key, minutes per key, ready-by date defaulting to the next lesson, steps) → change anything → Save. Sessions then carry one Technique card per key with the notation and the steps as a list. Done / Remove on each assignment. Table `assignments` created in Supabase. 99 tests (H1–H12 new)
 
 **Next step:**
-- Ani tries it with this week's real assignment; check the coach's reading on a few different kinds (a scale set, a lick, an etude)
+- The owner tries it with this week's real assignment; check the coach's reading on a few different kinds (a scale set, a lick, an etude)
 
 ## 2026-12-17 — Coach chat uses the breakdown
 
@@ -512,7 +502,7 @@
 
 ## 2026-12-17 — Coach chat always offers the breakdown for practice work
 
-- On Ani's Mac the chat model answered in text and never called break_down_practice (4 chats, no tool call, no save). Now a message with 3+ degrees, or about a teacher/assignment/homework, forces the tool (`looksLikePracticeWork`). 101 tests
+- On the owner's Mac the chat model answered in text and never called break_down_practice (4 chats, no tool call, no save). Now a message with 3+ degrees, or about a teacher/assignment/homework, forces the tool (`looksLikePracticeWork`). 101 tests
 
 ## 2026-12-17 · Fix stuck Coach chat breakdown
 - assignmentCoach.ts: beta endpoint, tool_choice auto + strict schema, adaptive thinking, effort low, fallbacks default; logs request failures and missing tool calls.
@@ -524,7 +514,7 @@
 - Every plan now checks each goal against the inventory first. A goal whose tune, skill or practice item was deleted or archived is left out and shown on the plan card with "Put item back" / "Remove goal" / "Not now". Items added in the Coach chat (or Practice items) that haven't been played are always in the next plan (2 a session), and the chat asks whether a new item should be a goal. 111 tests (G1–G10 new)
 
 **Next step:**
-- Ani adds an item in the chat and checks it lands in the plan; tries the goal question
+- The owner adds an item in the chat and checks it lands in the plan; tries the goal question
 
 ## 2026-12-18 — Flows written down, end-to-end tests on every PR
 
@@ -533,7 +523,7 @@
 - Bugs the tests found and fixed: sign-in followed `?next=` to other sites (open redirect); the redirect to sign-in dropped `?view=…`; a chat server error left an empty bubble; the Coach button had no screen-reader name on a phone.
 
 **Next step:**
-- Ani adds the two repo secrets and makes the check required for main
+- The owner adds the two repo secrets and makes the check required for main
 
 ## 2026-12-18 — Live-app health check and security fixes
 - Checked Supabase advisors and logs and Vercel runtime errors: no crashes, no DB errors, RLS on everywhere (info notes only). Only warning is a library's `url.parse` deprecation.
@@ -542,15 +532,15 @@
 - `tune_segments` is never created, on purpose: only the old tune player wrote it, and `tuneProgress.ts` reads it once to carry old marks over; a missing table is handled.
 
 **Next step:**
-- Ani signs in again on each device after the deploy; decide on Sentry (needs a Sentry account first)
+- The owner signs in again on each device after the deploy; decide on Sentry (needs a Sentry account first)
 
 ## 2026-12-21 — Evening plans use today's date
-- From 6 PM Central the server (UTC) planned for tomorrow. The browser now sends its time zone and the plan, goal focus, key recaps, tune reviews, coach and logging all use that day.
+- In the evening, US time, the server (UTC) planned for tomorrow. The browser now sends its time zone and the plan, goal focus, key recaps, tune reviews, coach and logging all use that day.
 - Also fixed: goals due in 14 days across a clock change, evening recordings filed under tomorrow, and the date under "Today" flashing tomorrow's while the page loads.
-- `tests/evening.test.ts` pins the clock to 7 PM Central; one browser test checks the time zone is sent.
+- `tests/evening.test.ts` pins the clock to 7 PM US time; one browser test checks the time zone is sent.
 
 **Next step:**
-- Ani opens the app one evening and checks the plan and teacher's work keys look right
+- The owner opens the app one evening and checks the plan and teacher's work keys look right
 
 ## 2026-12-22 — Play a snippet from a tune's cover
 
@@ -558,7 +548,7 @@
 - Fixed: opening a tune from its link on a laptop left an invisible layer that blocked every click
 
 **Next step:**
-- Ani checks on the iPad that one tap starts the sound (Safari may ask for a second tap on the video)
+- The owner checks on the iPad that one tap starts the sound (Safari may ask for a second tap on the video)
 
 ## 2026-12-22 — Snippet Play and Stop below the cover
 
@@ -566,7 +556,7 @@
 - Phones: covers are larger in the Tunes grid and in an opened tune, with less padding around them
 
 **Next step:**
-- Ani looks at it on localhost and checks the sound starts on the iPad
+- The owner looks at it on localhost and checks the sound starts on the iPad
 
 ## 2026-12-22 — Mic scoring for tunes and teacher's work
 
@@ -575,14 +565,14 @@
 - The pattern coach's sound, mic run and result line are now shared (`usePatternAudio`, `useScoredRun`, `RunFeedback`)
 
 **Next step:**
-- Ani tries it with the horn on localhost
+- The owner tries it with the horn on localhost
 
 ## 2026-12-22 — Foundations menu as a dropdown on mobile
 
 - Library → Foundations on a phone or an upright iPad: the concept comes first; its name is a dropdown that opens the menu, and a pick closes it. The laptop is unchanged
 
 **Next step:**
-- Ani tries it on the phone from the preview link
+- The owner tries it on the phone from the preview link
 
 ## 2026-12-22 — Weekly review reads as plain text
 
@@ -592,7 +582,7 @@
 - Coach chat: the empty message box is gone, the review and the messages scroll together, and the input is a capsule with a round Send button
 
 **Next step:**
-- Ani looks at it on localhost before Thursday's first automatic review
+- The owner looks at it on localhost before the first automatic review
 
 ## 2026-12-22 — Pre-session check
 
@@ -601,7 +591,7 @@
 - A sheet music upload that fails to save now says so
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-22 — Accounts, on a test copy
 
@@ -610,7 +600,7 @@
 - `npm run e2e` now starts a stand-in for Supabase, so it needs no account and no network
 
 **Next step:**
-- Ani sets up Google sign-in on the test project and tries it on localhost
+- The owner sets up Google sign-in on the test project and tries it on localhost
 
 ## 2026-12-22 — Accounts, on the live database
 
@@ -619,7 +609,7 @@
 - "Not needed" in the pre-session check and teacher's work kept on the device are now remembered per person
 
 **Next step:**
-- Ani signs in once on the live app, then run `20261225_people_required.sql`
+- The owner signs in once on the live app, then run `20261225_people_required.sql`
 
 ## 2026-12-22 — Coach chat remembers, sees the card, and asks with buttons
 
@@ -629,7 +619,7 @@
 - The coach's questions, in the chat and on the breakdown card, have answers to tap; the last is "My own answer"
 
 **Next step:**
-- Ani tries it on localhost with the real coach (the tests use a stand-in for Claude)
+- The owner tries it on localhost with the real coach (the tests use a stand-in for Claude)
 
 ## 2026-12-22 — Tune view in a session, reorganized
 
@@ -640,7 +630,7 @@
 - Two-bar rows on phones, so chords no longer overlap
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-22 — Tune covers and artist names
 
@@ -648,7 +638,7 @@
 - The line under each title is always the artist; search also finds artists
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-22 — Sheet music keeps the tune layout
 
@@ -656,7 +646,7 @@
 - Tap a sheet to see it as wide as the screen
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-22 — Profiles, tenor, the monthly cap and the account menu
 
@@ -666,24 +656,24 @@
 - `20261226_profiles_and_coach_usage.sql` is on the test copy and, after a backup, on the live database
 
 **Next step:**
-- Ani tries it on localhost. PR 39 also holds PRs 41 (album covers), 43 (snippets) and 44 (package security fixes)
+- The owner tries it on localhost. PR 39 also holds PRs 41 (album covers), 43 (snippets) and 44 (package security fixes)
 
 ## 2026-12-23 — Snippets that don't start
 
 - All 376 recordings checked in YouTube's player; Manteca is the only tune with nothing playable
 - A tune's video is ready before Play is pressed, so Safari lets the click start it
 - A snippet the browser won't start now says to press play on the video; other YouTube errors are shown
-- Not reproduced: Ani's failures on Autumn Leaves and Blues for Alice, whose videos play on Ani's Mac in the Claude app's browser
+- Not reproduced: the owner's failures on Autumn Leaves and Blues for Alice, whose videos play on the owner's Mac in the Claude app's browser
 
 **Next step:**
-- Ani tries both tunes on localhost
+- The owner tries both tunes on localhost
 
 ## 2026-12-23 — Manteca plays
 
 - Its blocked recording is replaced with RCA's own upload; every tune with a recording now has one that plays
 
 **Next step:**
-- Ani listens to it on localhost
+- The owner listens to it on localhost
 
 ## 2026-12-23 — Simpler bottom bar in a session
 
@@ -697,7 +687,7 @@
 - The key switcher, tabs and Replace image moved right above the notes
 
 **Next step:**
-- Ani tries it on localhost
+- The owner tries it on localhost
 
 ## 2026-12-23 — Melody written out from your own recording
 
@@ -705,7 +695,7 @@
 - Runs on localhost only, with the transcriber beside the app (`transcriber/README.md`)
 
 **Next step:**
-- Ani tries it with a file where a saxophone plays the melody, then decides whether melodies are kept
+- The owner tries it with a file where a saxophone plays the melody, then decides whether melodies are kept
 
 ## 2026-12-23 — Consistent buttons
 
@@ -718,7 +708,7 @@
 - New table `tune_melodies`, already in the live database and the test copy
 
 **Next step:**
-- Ani tries it on localhost
+- The owner tries it on localhost
 
 ## 2026-12-24 — Timer and metronome
 
@@ -726,14 +716,14 @@
 - On a phone, Previous is just the arrow, so Done no longer runs off the edge
 
 **Next step:**
-- Ani tries it on localhost
+- The owner tries it on localhost
 
 ## 2026-12-23 — The log screen fits a phone
 
 - Each item stacks on a phone, so the whole 1 to 5 rating is on screen
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-24 — Simpler drill panel
 
@@ -741,14 +731,14 @@
 - Score me shows the note heard, the sound and a bar per note; marking by hand only after a run the mic missed. Hear it and Loop sit at the top right of the notes; the keys are the only key buttons
 
 **Next step:**
-- Ani tries it on localhost
+- The owner tries it on localhost
 
 ## 2026-12-24 — Exit options in a pop-up
 
 - Exit session opens a pop-up: Log session or Discard session; closing it keeps practicing. On a phone it slides up from the bottom
 
 **Next step:**
-- Ani tries it on localhost, together with the drill panel and the timer and metronome
+- The owner tries it on localhost, together with the drill panel and the timer and metronome
 
 ## 2026-12-24 — Shorter Last session tile
 
@@ -756,14 +746,14 @@
 - Rows saved together now come back in a fixed order, last item first
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-24 — A tuner on every warm-up
 
 - Warm-ups (and long tones you add) listen through the mic: the written note you hold, large, with a dial for flat and sharp
 
 **Next step:**
-- Ani tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far
+- The owner tries it on localhost with the horn; the mic has only heard recorded and made-up saxophones so far
 
 ## 2026-12-24 — Simpler session cards
 
@@ -771,28 +761,28 @@
 - A tune's drills are one card, played scale first
 
 **Next step:**
-- Ani tries it on localhost
+- The owner tries it on localhost
 
 ## 2026-12-24 — Session cards, second round
 
 - One bar per card, no part labels, Edit and Regenerate as icons, drills as comma-separated text, and the same cards while editing
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-24 — The session's top line
 
 - Title, minutes, items and buttons share one line on Today, so the cards sit higher
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-24 — Only the minutes beside the title
 
 - The item count and tune are gone from the Session's top line; the cards already show both
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-24 — The log keeps the keys you practiced
 
@@ -802,7 +792,7 @@
 - Log session goes straight back to Today, with a "Session logged" message
 
 **Next step:**
-- Ani tries it on localhost
+- The owner tries it on localhost
 
 ## 2026-12-24 — One task and one button on every tune
 
@@ -810,7 +800,7 @@
 - Call and response leaves a gap after the last phrase of a loop too
 
 **Next step:**
-- Ani tries it on localhost with the horn
+- The owner tries it on localhost with the horn
 
 ## 2026-12-24 — Score me: countdown and a steady beat
 
@@ -819,7 +809,7 @@
 - The session's metronome is quiet during a scored run
 
 **Next step:**
-- Ani tries it on localhost with the horn
+- The owner tries it on localhost with the horn
 
 ## 2026-12-24 — Score me, one bar at a time
 
@@ -831,7 +821,7 @@
 - The Coach panel no longer covers Done on a sideways tablet (the new practice bar fixed it); a test now guards that
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
 
 ## 2026-12-24 — Your note and a round timer in the practice bar
 
@@ -839,14 +829,14 @@
 - The timer is a round button between Previous and Done; its ring is the time left
 
 **Next step:**
-- Ani tries it on localhost and says whether the large tuner on warm-ups stays
+- The owner tries it on localhost and says whether the large tuner on warm-ups stays
 
 ## 2026-12-24 — PRs 58 to 63 merged together
 
-- Ani approved everything on localhost: goal names in full, the log's keys, the Score me countdown, the one-task tune screen, the session cards, and the practice bar's note and round timer
+- The owner approved everything on localhost: goal names in full, the log's keys, the Score me countdown, the one-task tune screen, the session cards, and the practice bar's note and round timer
 
 **Next step:**
-- Ani practices with it
+- The owner practices with it
 
 ## 2026-12-24 — Timer button and the mic's resting state
 
@@ -854,4 +844,12 @@
 - With no note, the bar says "Mic off" or "Play a note" instead of a dash
 
 **Next step:**
-- Ani looks at it on localhost
+- The owner looks at it on localhost
+
+## 2026-12-24 — Personal details removed from the repository
+
+- The repository is public, so the course's participant profile is gone, and names, job details, the lesson time and real practice history are out of the docs, comments and test prompt. Past entries were edited for this, as an exception
+- The migration that adds profiles no longer fills in the owner's; a new database asks for it at first sign-in. Databases that already ran it are unaffected
+
+**Next step:**
+- None

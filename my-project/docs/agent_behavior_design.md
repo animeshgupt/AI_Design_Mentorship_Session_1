@@ -9,7 +9,7 @@ Main path: `PracticeApp.tsx` → `/api/generate-brief` (Notion inventory + Supab
 
 **deviations_from_spec:**
 - The carried-forward quality risk shifted from **repetition** (the original evaluation set) to **session structure** (sequencing, variation, inventory visibility) per user research. `prompt.ts` now has an explicit sequencing rule (rule 9: warm-up → technique/repertoire in priority order → cool-down) and per-item technique variations (rule 3) that weren't in the original spec's test cases.
-- Inventory visibility is closed by the `InventoryTable` tab — confirmed with Animesh.
+- Inventory visibility is closed by the `InventoryTable` tab — confirmed with the owner.
 - The repetition risk itself was never re-verified after this pivot — it's a separate, still-live risk from the one currently being designed for.
 
 **where_quality_risk_shows_up:**

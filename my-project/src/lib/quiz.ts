@@ -7,7 +7,7 @@
 // A card is identified by its key, and the same key always makes the same card.
 //   Notation:  note:<note><octave> · ivl:<root>:<interval>:<m|h> · name:<concept>:<root>
 //              spell:<concept>:<root> · wrong:<concept>:<root>:<position> · keysig:<key>
-//   Ear:       hear:note:<written note>  (one note on its own: which is it? Ani: ear is notes only, no chords)
+//   Ear:       hear:note:<written note>  (one note on its own: which is it? the owner: ear is notes only, no chords)
 //   Sequences: seqp:read|hear:<progression>:<key> · seqp:tune:<tune>:<chord index>
 //              seqs:read|hear:<scale>:<pattern>:<root> · connect:prog|fit|bar:…
 //
@@ -168,7 +168,7 @@ function nearMisses(names: string[]): string[] {
 export const NOTE_PAD = ['C', 'C#/Db', 'D', 'D#/Eb', 'E', 'F', 'F#/Gb', 'G', 'G#/Ab', 'A', 'A#/Bb', 'B'];
 
 /**
- * Name the note: one note on its own, no chords first (Ani's call). You name it in written pitch
+ * Name the note: one note on its own, no chords first (the owner's call). You name it in written pitch
  * on the 12-note pad, or play it on the horn.
  */
 function singleNote(writtenName: string): Body | null {
@@ -425,7 +425,7 @@ function buildBody(key: string, tunes: Record<string, TuneForQuiz>): Body | null
 
   // ── Ear ──
   if (kind === 'hear') {
-    // Ear is single notes only (Ani, 2026-12-17). Older interval, chord, scale and melody cards
+    // Ear is single notes only (the owner, 2026-12-17). Older interval, chord, scale and melody cards
     // still saved in quiz_cards build nothing, so they drop out of rounds.
     if (a === 'note') return c === undefined ? singleNote(b) : null;
     if (a === 'cadence') return buildBody(`seqp:hear:${b}:C`, tunes); // older key for the same question

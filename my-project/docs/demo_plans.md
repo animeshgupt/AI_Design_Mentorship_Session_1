@@ -4,7 +4,7 @@
 
 ## audience_focus
 
-**Audience:** Portfolio site (also relevant to hiring managers and coworkers, but portfolio is primary)
+**Audience:** Portfolio site
 
 **Key achievement:** How the understanding of the problem evolved — starting from "what should I practice today" (decision fatigue, defaulting to comfortable material) into "how do I actually run a good practice session" (structure, sequencing, time-boxing, variation, freshness) — and how that shift drove the **session brief** as the product's central artifact, with Notion, Supabase, the metronome, auto-generated notation, and weak-item surfacing all built specifically to feed and support it.
 

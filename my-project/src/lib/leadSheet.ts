@@ -289,7 +289,7 @@ export function leadSheet(
 }
 
 // Where to get the melody of a song that's still in copyright: licensed alto sax sheets for the tunes
-// in Ani's sessions, a search for the rest.
+// in the owner's sessions, a search for the rest.
 const ALTO_SHEETS: Record<string, string> = {
   'autumn-leaves': 'https://www.sheetmusicdirect.com/en-US/se/ID_No/170821/Product.aspx',
   'all-the-things-you-are': 'https://www.sheetmusicdirect.com/en-US/se/ID_No/114543/Product.aspx',
