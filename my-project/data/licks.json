@@ -1,0 +1,118 @@
+{
+  "_about": "Short phrases for the end of a session, at concert pitch, easiest first. Pitches and rhythms are from the Weimar Jazz Database (jazzomat.hfm-weimar.de, ODbL), evened out to straight eighths, with the last note held and the barlines placed by ear for the phrase; 'the-lick' follows its Wikipedia entry. `key` is the major key it's spelled in, `on` the chord it's named by.",
+  "licks": [
+    {
+      "id": "the-lick",
+      "name": "The Lick",
+      "about": "The one everybody quotes. It fits any minor chord.",
+      "listen": "The Lick jazz compilation",
+      "key": "C",
+      "on": "D:min7",
+      "chords": ["D:min7", ""],
+      "bars": ["D4/8 E4/8 F4/8 G4/8 E4/q C4/8 D4/8~", "D4/h r/h"]
+    },
+    {
+      "id": "blues-run",
+      "name": "Joshua Redman's blues run",
+      "about": "Straight down the blues scale, in triplets.",
+      "artist": "Joshua Redman",
+      "tune": "Blues on Sunday",
+      "key": "Ab",
+      "on": "Eb:7",
+      "chords": ["Eb:7"],
+      "bars": ["Eb5/8t Db5/8t Bb4/8t Bbb4/8t Ab4/8t Gb4/8t Eb4/h"]
+    },
+    {
+      "id": "impressions",
+      "name": "John Coltrane on Impressions",
+      "about": "A minor line that leans on the 6th before it comes home.",
+      "artist": "John Coltrane",
+      "tune": "Impressions",
+      "key": "C",
+      "on": "D:min7",
+      "chords": ["D:min7", ""],
+      "pickup": "E4/8",
+      "bars": ["F4/8 A4/8 C5/8 B4/q. A4/8 F4/8", "D4/h r/h"]
+    },
+    {
+      "id": "star-eyes",
+      "name": "Cannonball Adderley on Star Eyes",
+      "about": "The major scale with passing notes, from the root down to the 3rd.",
+      "artist": "Cannonball Adderley",
+      "tune": "Star Eyes",
+      "key": "Eb",
+      "on": "Eb:maj7",
+      "chords": ["Eb:maj7", ""],
+      "bars": ["Eb5/8 D5/8 C5/8 B4/8 Bb4/8 A4/8 Ab4/8 G4/8~", "G4/h r/h"]
+    },
+    {
+      "id": "ko-ko",
+      "name": "Charlie Parker on Ko-Ko",
+      "about": "The bebop scale: one passing note between the root and the 7th keeps the chord tones on the beat.",
+      "artist": "Charlie Parker",
+      "tune": "Ko-Ko",
+      "key": "F",
+      "on": "C:7",
+      "chords": ["C:7", ""],
+      "pickup": "D4/8 F4/8 G4/8 A4/8 C5/8",
+      "bars": ["B4/8 Bb4/8 A4/8 G4/8 F4/8 E4/8 C4/8 D4/8~", "D4/h r/h"]
+    },
+    {
+      "id": "be-bop",
+      "name": "Dizzy Gillespie on Be-Bop",
+      "about": "A minor II–V–I. The flat 9 falls into the 5th of the minor chord.",
+      "artist": "Dizzy Gillespie",
+      "tune": "Be-Bop",
+      "key": "Ab",
+      "on": "F:min",
+      "chords": ["G:hdim7 C:7(b9)", "F:min"],
+      "bars": ["G4/8 Ab4/8 Bb4/8 Ab4/8 G4/8 F4/8 E4/8 G4/8", "Bb4/8 Db5/8 C5/8 Bb4/8 Ab4/h"]
+    },
+    {
+      "id": "yardbird-suite",
+      "name": "Charlie Parker on Yardbird Suite",
+      "about": "The back door home: IVm to flat VII7, landing on the 3rd.",
+      "artist": "Charlie Parker",
+      "tune": "Yardbird Suite",
+      "key": "C",
+      "on": "C:7",
+      "chords": ["F:min7 Bb:7", "C:7"],
+      "pickup": "A4/8",
+      "bars": ["Bb4/8 A4/8 Ab4/8 F4/8 Eb4/8 C4/8 G4/8 F4/8", "E4/h r/h"]
+    },
+    {
+      "id": "donna-lee",
+      "name": "Charlie Parker on Donna Lee",
+      "about": "Up the 3rd, 5th, 7th and flat 9 of one chord, then down into the next.",
+      "artist": "Charlie Parker",
+      "tune": "Donna Lee",
+      "key": "Eb",
+      "on": "Bb:7",
+      "chords": ["Bb:7", ""],
+      "pickup": "C4/8 G4/8 F4/8 Eb4/8 Db4/8",
+      "bars": ["C4/8 Bb3/8 A3/8 C4/8 Eb4/8 Gb4/8 F4/8 Eb4/8", "D4/h r/h"]
+    },
+    {
+      "id": "stompin-at-the-savoy",
+      "name": "Clifford Brown on Stompin' at the Savoy",
+      "about": "Down the chord, up to the 9th, and a chromatic slide into the next one.",
+      "artist": "Clifford Brown",
+      "tune": "Stompin' at the Savoy",
+      "key": "Db",
+      "on": "Db:7",
+      "chords": ["Db:maj6", "Db:7", "Gb:7"],
+      "bars": ["r/8 Db5/8 C5/8 Db5/8 Ab4/8 F4/8 Eb4/8 Db4/8", "C4/8 Db4/8 F4/8 Ab4/8 C5/8 Eb5/8 Db5/8 Cb5/8", "Ab4/8 A4/8 Bb4/q r/h"]
+    },
+    {
+      "id": "giant-steps",
+      "name": "John Coltrane on Giant Steps",
+      "about": "The 1 2 3 5 shape on each chord, as the key jumps down a major 3rd.",
+      "artist": "John Coltrane",
+      "tune": "Giant Steps",
+      "key": "G",
+      "on": "G:maj7",
+      "chords": ["B:maj7 D:7", "G:maj7"],
+      "bars": ["B3/8 C#4/8 D#4/8 F#4/8 D4/8 E4/8 F#4/8 A4/8", "D4/h r/h"]
+    }
+  ]
+}

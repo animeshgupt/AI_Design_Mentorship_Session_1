@@ -29,6 +29,7 @@ import { entry, starterInventory, virtualTuneEntry, STARTER_PREFIX } from '@/lib
 import { tunePrep } from '@/lib/tunePrep';
 import { NEW_ITEM_MINUTES, usualNewItemCount, waitingNewItems } from '@/lib/newItems';
 import { expandBreakdowns } from '@/lib/itemBreakdown';
+import { lickItem } from '@/lib/licks';
 import { orderTuneDrills } from '@/lib/tuneDrills';
 import {
   computeGoalProgress,
@@ -130,8 +131,7 @@ async function fetchYouTubeLink(topic: string): Promise<{ url: string; title: st
   }
 }
 
-// The fun ending that closes a goal session (the video's 4th part): a tune you already know,
-// chosen in code — the best-rated other tune item — else the goal tune's learned parts.
+// The fun ending that closes a goal session (the video's 4th part): a tune due for review, else a lick.
 const FUN_ENDING_MINUTES = 5;
 
 // The goal tune's item gets about half the session; take the difference from the other items.
@@ -538,7 +538,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
     // A skill goal with a pattern coach: the whole session is built here, in four parts.
     //   Warm-up · Technique (a spaced recap of a learned key, a related foundation exercise in
     //   today's keys, one ungrouped teacher item if any, the other goals' recaps) · New (one
-    //   time-boxed card per new key) · Fun (improvise with the skill over a drone).
+    //   time-boxed card per new key) · Fun (a lick).
     // Freshness comes from the keys moving on, so no model call is needed.
     const coached = goalItem ? patternToday[goalItem.id] : undefined;
     if (focus?.kind === 'skill' && goalItem && coached && !coached.session.done) {
@@ -657,18 +657,8 @@ export const GET = withPlayer(async (req: NextRequest) => {
           coach: coach(goalItem.id, coached.conceptId, coached.pattern, null, [k], { index: i, total: newKeys.length }),
         });
       });
-      // Fun: play with what you're learning, over a drone in one of today's keys
-      const droneKey = newKeys[newKeys.length - 1];
-      items.push({
-        notionId: routineId('fun-ending'),
-        topic: `Fun ending: improvise with ${concept.name} over a drone in ${writtenNames([droneKey], minor)[0]}`,
-        minutes: FUN_ENDING_MINUTES,
-        why: 'Start the drone and make up lines with the scale: no wrong notes, just listen. Or play something you know.',
-        isTechnique: false,
-        routine: true,
-        part: 'fun',
-        drone: droneKey,
-      });
+      // Fun: a new lick, or a few more keys of the last one
+      items.push(lickItem(recentSessionRows, todayKey, FUN_ENDING_MINUTES));
       // Items you broke down in the Coach chat: one card per key, with notation
       const planned = expandBreakdowns(items, log, recentSessionRows, todayKey);
       return NextResponse.json({
@@ -864,23 +854,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
         routine: !reviewItem,
       });
     } else if (goal) {
-      // Something you know: a tune from a finished goal, else your best-rated other tune item
-      const doneTunes = new Set(progress.filter(g => g.status === 'done' && g.tuneId).map(g => g.tuneId));
-      const tuneItems = log.filter(e => e.tune && e.id !== goal.mainItemId);
-      const known =
-        tuneItems.find(e => doneTunes.has(e.tune)) ??
-        tuneItems.filter(e => e.selfRating >= 3).sort((a, b) => b.selfRating - a.selfRating)[0];
-      const learnedParts = goal.kind === 'tune' ? `, or the parts of ${goal.title} you've learned along with the recording` : '';
-      brief.items.push({
-        notionId: routineId('fun-ending'),
-        topic: 'Fun ending: play something you know',
-        minutes: FUN_ENDING_MINUTES,
-        why: known
-          ? `Play ${known.topic} for fun${learnedParts}. Record yourself if you like.`
-          : `Play anything you know by heart${learnedParts}. Record yourself if you like.`,
-        isTechnique: false,
-        routine: true,
-      });
+      brief.items.push(lickItem(recentSessionRows, todayKey, FUN_ENDING_MINUTES));
     }
     brief.totalMinutes = brief.items.reduce((s: number, i: any) => s + i.minutes, 0);
     brief.weakestTopic = honestWeakest(brief.weakestTopic, brief.items, logById);
