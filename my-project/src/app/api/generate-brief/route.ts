@@ -15,6 +15,7 @@ import { fetchPatternProgress } from '@/lib/patternProgress';
 import {
   isMinor,
   relatedExercise,
+  storedKey,
   recapDays,
   patternLine,
   patternSession,
@@ -29,7 +30,8 @@ import { entry, starterInventory, virtualTuneEntry, STARTER_PREFIX } from '@/lib
 import { tunePrep } from '@/lib/tunePrep';
 import { NEW_ITEM_MINUTES, usualNewItemCount, waitingNewItems } from '@/lib/newItems';
 import { expandBreakdowns } from '@/lib/itemBreakdown';
-import { lickItem } from '@/lib/licks';
+import { knownLick, newLick } from '@/lib/licks';
+import { fitMinutes, limitNewKeys, NEW_THINGS_MAX, newShare, SESSION_MAX, SESSION_MIN } from '@/lib/sessionLoad';
 import { orderTuneDrills } from '@/lib/tuneDrills';
 import {
   computeGoalProgress,
@@ -85,10 +87,10 @@ async function tunesDueForReview(rows: ProgressRow[], day: UserDay): Promise<{ t
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 
-// Haiku doesn't reliably hit the 30-40 min target it's asked for in the
+// Haiku doesn't reliably hit the 30-35 min target it's asked for in the
 // prompt — scale item minutes toward the midpoint deterministically instead
 // of trusting the model's arithmetic.
-function normalizeMinutes(items: any[], min = 30, max = 40, target = 35): any[] {
+function normalizeMinutes(items: any[], min: number, max: number, target: number): any[] {
   if (!items.length) return items;
   const sum = items.reduce((s, i) => s + i.minutes, 0);
   if (sum >= min && sum <= max) return items;
@@ -131,8 +133,30 @@ async function fetchYouTubeLink(topic: string): Promise<{ url: string; title: st
   }
 }
 
-// The fun ending that closes a goal session (the video's 4th part): a tune due for review, else a lick.
+// The fun ending that closes a goal session (the video's 4th part): a tune due for review, else a lick
+// you know, else something you know. Never anything new.
+// Left out on a day with a new lick: the lick is the fun part (the owner). Its minutes stay free, so
+// that session is shorter rather than fuller.
 const FUN_ENDING_MINUTES = 5;
+const NEW_LICK_MINUTES = 5;
+// The goal tune's time: about half of what's planned, within these
+const GOAL_MINUTES = { min: 10, max: 17 };
+
+/** Without a lick to repeat yet: a tune from a finished goal, else your best-rated other one. */
+function somethingYouKnow(log: PracticeLogEntry[], progress: GoalProgress[], mainItemId: string, learnedTune?: string): BuiltItem {
+  const done = new Set(progress.filter(g => g.status === 'done' && g.tuneId).map(g => g.tuneId));
+  const tunes = log.filter(e => e.tune && e.id !== mainItemId);
+  const known = tunes.find(e => done.has(e.tune)) ?? tunes.filter(e => e.selfRating >= 3).sort((a, b) => b.selfRating - a.selfRating)[0];
+  return {
+    notionId: routineId('fun-ending'),
+    topic: 'Fun ending: play something you know',
+    minutes: FUN_ENDING_MINUTES,
+    why: `Play ${known?.topic ?? 'anything you know by heart'}${learnedTune ? `, or the parts of ${learnedTune} you've learned` : ''}, just for fun.`,
+    isTechnique: false,
+    routine: true,
+    part: 'fun',
+  };
+}
 
 // The goal tune's item gets about half the session; take the difference from the other items.
 function giveGoalItemHalf<T extends { notionId: string; minutes: number }>(items: T[], goalItemId: string, goalMinutes: number): T[] {
@@ -153,7 +177,8 @@ function giveGoalItemHalf<T extends { notionId: string; minutes: number }>(items
  * at most one ungrouped teacher item (the least recently played) and today's new items.
  */
 function plannable(log: PracticeLogEntry[], focusItems: PracticeLogEntry[] | null, activeRefs: Set<string>, newCount: number): PracticeLogEntry[] {
-  const free = log.filter(e => !e.forTune || activeRefs.has(e.forTune));
+  const tooNew = new Set(waitingNewItems(log).slice(newCount).map(e => e.id));
+  const free = log.filter(e => (!e.forTune || activeRefs.has(e.forTune)) && !tooNew.has(e.id));
   if (!focusItems) return free;
   const ids = new Set(focusItems.map(e => e.id));
   const fresh = waitingNewItems(free).slice(0, newCount).filter(e => !ids.has(e.id));
@@ -310,6 +335,11 @@ export const GET = withPlayer(async (req: NextRequest) => {
     // that haven't been practiced (and thus written to Supabase) yet.
     const states = await fetchPracticeItemStates();
     const baseLog = starting ? starterInventory() : notionLog;
+    // Your items with what's in Supabase (last rating, times, minutes)
+    const withState = (e: PracticeLogEntry): PracticeLogEntry => {
+      const st = states[e.id];
+      return st ? { ...e, selfRating: st.lastRating, lastPracticed: st.lastPracticed, timesPracticed: st.timesPracticed, totalMinutes: st.totalMinutes } : e;
+    };
 
     // Today's focus: one active goal (due soon, else practiced longest ago). The session is
     // built around it; the other active goals get their turn in later sessions.
@@ -332,26 +362,46 @@ export const GET = withPlayer(async (req: NextRequest) => {
 
     // Teacher's work: today's share of each active assignment, one card holding today's keys, in
     // Technique. Capped at MAX_BLOCK_MINUTES in all; keys that don't fit roll over (they weren't played).
+    // New things share one limit (sessionLoad.ts): the goal has half, teacher's keys and items you
+    // added have the rest.
+    const hasGoal = goals.some(g => g.status === 'active');
+    const waiting = waitingNewItems(baseLog.map(withState)).length;
+    const { room, teacherKeys } = newShare({ hasGoal, waiting });
+    let teacherNew = 0;
     const teacherWork: ReturnType<typeof assignmentItems> = [];
     for (const a of (await fetchAssignments().catch(() => ({ assignments: [] as Assignment[] }))).assignments) {
       if (a.status !== 'active') continue;
-      for (const card of assignmentItems(a, todayShare(a, playsOf(recentSessionRows, a.id), todayKey))) {
-        const fits = trimKeyCard(card, MAX_BLOCK_MINUTES - teacherWork.reduce((t, c) => t + c.minutes, 0));
-        if (fits) teacherWork.push(fits);
+      const plays = playsOf(recentSessionRows, a.id).filter(p => p.day < todayKey);
+      const share = todayShare(a, plays, todayKey, Math.max(0, teacherKeys - teacherNew));
+      if (!share.keys.length) continue; // only new keys left, and no room for them today
+      for (const card of assignmentItems(a, share)) {
+        const left = (hasGoal ? 10 : MAX_BLOCK_MINUTES) - teacherWork.reduce((t, c) => t + c.minutes, 0);
+        // Work without keys can't lose some of them, so it gets shorter instead
+        const fits = card.assignment.keys ? trimKeyCard(card, left) : left >= 3 || card.minutes <= left ? { ...card, minutes: Math.min(card.minutes, left) } : null;
+        if (!fits) continue;
+        teacherWork.push(fits);
+        const keys = fits.assignment.keys ?? [fits.key ?? null];
+        teacherNew += keys.filter(k => !plays.some(p => p.key === k)).length;
       }
     }
     const teacherMinutes = teacherWork.reduce((t, c) => t + c.minutes, 0);
 
     // Quiz weak spots go into the plan by themselves: the most-missed card, a few minutes on the horn
     const { spots: quizWeak, notes: weakNotes } = await quizWeakPlan().catch(() => ({ spots: [] as { topic: string; misses: number }[], notes: null }));
-    const weakCard = quizWeakCard(quizWeak[0], weakNotes);
+    // Room for added items; at least one, so what you add is always on its way in
+    const newItemsMax = Math.max(waiting ? 1 : 0, room - teacherNew);
+    // A new lick takes a new key's place. It waits while an item you added does, and until you've
+    // started on a goal: a first drill comes before a first lick.
+    const activeRefSet = new Set(goals.filter(g => g.status === 'active').flatMap(g => [goalRef(g), ...(g.tuneId ? [g.tuneId] : [])]));
+    const started = baseLog.map(withState).some(e => (activeRefSet.has(e.forTune) || activeRefSet.has(e.tune)) && !e.tune && !!e.lastPracticed);
+    const lick = started && !waiting ? newLick(recentSessionRows, todayKey, NEW_LICK_MINUTES) : null;
+    const lickMinutes = lick ? NEW_LICK_MINUTES : 0;
+    // Untouched keys a skill goal may start today
+    const newKeysMax = Math.max(1, NEW_THINGS_MAX - teacherNew - (waiting ? 1 : 0) - (lick ? 1 : 0));
+    // The quiz's weak spot only joins when the rest leaves room for it
+    const taken = routine.warmup.minutes + teacherMinutes + lickMinutes + Math.min(waiting, newItemsMax) * NEW_ITEM_MINUTES + (hasGoal ? FUN_ENDING_MINUTES + 2 * GOAL_MINUTES.min : 0);
+    const weakCard = taken + QUIZ_WEAK_MINUTES <= SESSION_MAX ? quizWeakCard(quizWeak[0], weakNotes) : null;
     const weakMinutes = weakCard ? QUIZ_WEAK_MINUTES : 0;
-
-    // Your items with what's in Supabase (last rating, times, minutes), for the coach's planning pass
-    const withState = (e: PracticeLogEntry): PracticeLogEntry => {
-      const st = states[e.id];
-      return st ? { ...e, selfRating: st.lastRating, lastPracticed: st.lastPracticed, timesPracticed: st.timesPracticed, totalMinutes: st.totalMinutes } : e;
-    };
 
     // Adaptive coach: before the plan is built, it may change today's focus, a skill goal's new
     // keys or starting tempo, a tune goal's step, or add a short drill, within the ladders' rules.
@@ -376,13 +426,15 @@ export const GET = withPlayer(async (req: NextRequest) => {
               decisions: await recentDecisions(14),
               quizWeak,
             });
+            coachCtx.newItemsMax = newItemsMax;
+            coachCtx.newKeysMax = newKeysMax;
             const activeIds = goals.filter(g => g.status === 'active').map(g => g.id);
             if (activeIds.some(id => !coachCtx!.skills[id])) {
-              const reservedNow = routine.warmup.minutes + FUN_ENDING_MINUTES + teacherMinutes + weakMinutes;
+              const reservedNow = routine.warmup.minutes + FUN_ENDING_MINUTES + teacherMinutes + weakMinutes + lickMinutes;
               coachCtx.plan = {
                 items: planCandidates(baseLog.map(withState), goals, await tuneProgressFor(baseLog, ladderRows, day), todayKey),
-                minMinutes: Math.max(5, 30 - reservedNow),
-                maxMinutes: 40 - reservedNow,
+                minMinutes: Math.max(5, SESSION_MIN - reservedNow),
+                maxMinutes: SESSION_MAX - reservedNow,
               };
             }
             return preSession(coachCtx);
@@ -442,9 +494,9 @@ export const GET = withPlayer(async (req: NextRequest) => {
     const log = baseLog.map(withState);
 
     // New items today: as many as your goals leave room for (see newItems.ts), or the coach's number
-    const waiting = waitingNewItems(log).length;
     const newCount = Math.min(
       waiting,
+      newItemsMax,
       decided(decisions, 'new_items')?.count ??
         usualNewItemCount({ waiting, activeGoals: progress.filter(g => g.status === 'active').length, focusTargetDate: focus?.targetDate, today: todayKey })
     );
@@ -453,6 +505,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
     // keys (the tune's own key first, then easiest first; as many as its goal's ramp allows). The brief's key for the item
     // becomes the first of them.
     const patternToday: Record<string, { session: PatternSession; minor: boolean; conceptId: string; pattern: string; tuneKey?: string; lastPlayed: Record<string, string> }> = {};
+    const untouchedKey: Record<string, (k: string) => boolean> = {};
     const tuneById = new Map((await allTunes()).map(t => [t.id, t]));
     for (const e of log) {
       const pattern = currentPattern(e);
@@ -473,8 +526,12 @@ export const GET = withPlayer(async (req: NextRequest) => {
       });
       // The coach's new keys for this goal, if it picked them (already checked against the ramp)
       const coachKeys = owner ? decided(decisions, 'keys', owner.id) : undefined;
+      const untouched = (k: string) => !lastPlayed[k] && !patternRows.rows.some(r => r.itemId === e.id && r.pattern === pattern && r.writtenKey === storedKey(k));
+      untouchedKey[e.id] = untouched;
+      const wanted = coachKeys ? coachKeys.keys : usual.newKeys;
+      const isFocus = focus?.kind === 'skill' && owner?.id === focus.id;
       patternToday[e.id] = {
-        session: coachKeys ? { ...usual, newKeys: coachKeys.keys } : usual,
+        session: { ...usual, newKeys: isFocus ? limitNewKeys(wanted, untouched, newKeysMax) : wanted },
         minor,
         conceptId,
         pattern,
@@ -504,11 +561,11 @@ export const GET = withPlayer(async (req: NextRequest) => {
         ]
       : [];
 
-    // The model plans what's left of the 30–40 minute session after the warm-up (and, in a goal
+    // The model plans what's left of the session after the warm-up (and, in a goal
     // session, the fun ending).
-    const reserved = warmupMinutes + (focus ? FUN_ENDING_MINUTES : 0) + teacherMinutes + weakMinutes;
-    const planMin = Math.max(5, 30 - reserved);
-    const planMax = 40 - reserved;
+    const reserved = warmupMinutes + (focus ? FUN_ENDING_MINUTES : 0) + teacherMinutes + weakMinutes + lickMinutes;
+    const planMin = Math.max(5, SESSION_MIN - reserved);
+    const planMax = SESSION_MAX - reserved;
     // The goal's main item gets the new-material half: the tune itself, or the skill's item
     const goalItem = focus
       ? goalTune
@@ -522,23 +579,26 @@ export const GET = withPlayer(async (req: NextRequest) => {
             ref: goalRef(focus),
             title: goalTune?.title ?? focus.label,
             mainItemId: goalItem.id,
-            mainMinutes: 17,
+            mainMinutes: Math.min(GOAL_MINUTES.max, Math.max(GOAL_MINUTES.min, Math.round(planMax / 2))),
             otherRefs: progress.filter(g => g.status === 'active' && g.id !== focus.id).map(goalRef),
           }
         : undefined;
 
     // A 2-minute recap for each other active goal, at the end of Technique: a skill's most
     // overdue learned key, a tune's last finished step. Goals with nothing learned yet are skipped.
+    // A first look at one of them is a new thing too: one at most, when there's room.
+    const goalNew = focus?.kind === 'skill' && goalItem ? (patternToday[goalItem.id]?.session.newKeys ?? []).filter(k => untouchedKey[goalItem.id]?.(k)).length : 2;
+    let firstLooks = Math.min(1, Math.max(0, NEW_THINGS_MAX - goalNew - teacherNew - newCount - (lick ? 1 : 0)));
     const otherRecaps: BuiltItem[] = [];
     for (const g of progress.filter(g => g.status === 'active' && g.id !== focus?.id)) {
       const card = await goalRecapCard(g, log, patternToday, ladderRows);
-      if (card) otherRecaps.push(card);
+      if (card && (!card.topic.startsWith('First look') || firstLooks-- > 0)) otherRecaps.push(card);
     }
 
     // A skill goal with a pattern coach: the whole session is built here, in four parts.
     //   Warm-up · Technique (a spaced recap of a learned key, a related foundation exercise in
     //   today's keys, one ungrouped teacher item if any, the other goals' recaps) · New (one
-    //   time-boxed card per new key) · Fun (a lick).
+    //   time-boxed card per new key, after a new lick if one's due) · teacher's work · Fun.
     // Freshness comes from the keys moving on, so no model call is needed.
     const coached = goalItem ? patternToday[goalItem.id] : undefined;
     if (focus?.kind === 'skill' && goalItem && coached && !coached.session.done) {
@@ -551,7 +611,6 @@ export const GET = withPlayer(async (req: NextRequest) => {
       const related = relatedExercise(coached.conceptId, newKeys[0]);
       const fresh = waitingNewItems(log).slice(0, newCount).filter(e => e.id !== goalItem.id);
       const teacher = plannable(log, [goalItem], new Set(), newCount).find(e => e.id !== goalItem.id && !fresh.includes(e));
-      const freshMinutes = fresh.length * NEW_ITEM_MINUTES;
       const tempo = decided(decisions, 'tempo', focus.id);
       const coach = (itemId: string, conceptId: string, pattern: string, recap: string | null, keys: string[], of?: { index: number; total: number }) => ({
         itemId,
@@ -595,7 +654,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
         items.push({
           notionId: routineId(`related:${related.conceptId}:${related.pattern}`),
           topic: `${rc.name}, ${rp.toLowerCase()}, in ${names.join(', ')}`,
-          minutes: teacherWork.length ? 3 : teacher ? 5 : 6,
+          minutes: teacherWork.length || lick ? 3 : teacher ? 5 : 6,
           why: `Gets today's keys under your fingers before the ${concept.type} itself.`,
           isTechnique: true,
           routine: true,
@@ -628,12 +687,12 @@ export const GET = withPlayer(async (req: NextRequest) => {
           pattern: currentPattern(e) ?? undefined,
         });
       }
-      items.push(...teacherWork, ...(weakCard ? [weakCard] : []), ...otherRecaps, ...drills);
-      // New: one time-boxed card per key, the goal's half shared evenly (less 2 min per other
-      // recap and the coach's drills).
+      items.push(...(weakCard ? [weakCard] : []), ...otherRecaps, ...drills, ...(lick ? [lick] : []));
+      // New: one time-boxed card per key, sharing what the rest of the session leaves.
       // The first card is the goal's own item (its rating goes to Notion); the rest are logged
       // to session_log only. A key not clean when its time is up comes first next session.
-      const newMinutes = Math.max(10, 17 - 2 * otherRecaps.length - drillMinutes - teacherMinutes - freshMinutes - weakMinutes);
+      const left = SESSION_MAX - FUN_ENDING_MINUTES - teacherMinutes - items.reduce((t, i) => t + i.minutes, 0);
+      const newMinutes = Math.min(GOAL_MINUTES.max, Math.max(GOAL_MINUTES.min, 3 * newKeys.length, left));
       newKeys.forEach((k, i) => {
         const minutes = Math.floor(newMinutes / newKeys.length) + (i < newMinutes % newKeys.length ? 1 : 0);
         const status = s.almost.includes(k) ? 'clean once already: clean again today to learn it' : '';
@@ -657,10 +716,13 @@ export const GET = withPlayer(async (req: NextRequest) => {
           coach: coach(goalItem.id, coached.conceptId, coached.pattern, null, [k], { index: i, total: newKeys.length }),
         });
       });
-      // Fun: a new lick, or a few more keys of the last one
-      items.push(lickItem(recentSessionRows, todayKey, FUN_ENDING_MINUTES));
+      // Teacher's work after the new keys, while those are fresh, then an ending you know
+      const ending = lick ? [] : [knownLick(recentSessionRows, todayKey, FUN_ENDING_MINUTES) ?? somethingYouKnow(log, progress, goalItem.id)];
+      items.push(...teacherWork, ...ending);
+      const fixed = new Set<string>([routineId(warmup.id), ...ending.map(i => i.notionId), ...teacherWork.map(c => c.notionId)]);
+      const fitted = fitMinutes(items, SESSION_MAX, i => (fixed.has(i.notionId) ? i.minutes : i.part === 'new' ? 3 : 2));
       // Items you broke down in the Coach chat: one card per key, with notation
-      const planned = expandBreakdowns(items, log, recentSessionRows, todayKey);
+      const planned = expandBreakdowns(fitted, log, recentSessionRows, todayKey);
       return NextResponse.json({
         items: planned,
         totalMinutes: planned.reduce((t, i) => t + i.minutes, 0),
@@ -752,6 +814,34 @@ export const GET = withPlayer(async (req: NextRequest) => {
       if (brief.items.some((i: { notionId: string }) => i.notionId === e.id)) continue;
       brief.items.push({ notionId: e.id, topic: e.topic, minutes: NEW_ITEM_MINUTES, why: 'New: you added it, so it gets its first go today.', isTechnique: true });
     }
+    // One untouched drill or key across the goal's drills, and none on a new lick's day. A drill you
+    // haven't started comes before another key of one you have. The rest wait for a later session.
+    let newDrills = lick ? 0 : 1;
+    const drillsIn: PracticeLogEntry[] = orderTuneDrills<{ notionId: string }>(brief.items, log).flatMap(i => log.find(e => e.id === i.notionId && !!e.forTune && e.id !== goal?.mainItemId) ?? []);
+    const unstarted = drillsIn.filter(e => !e.lastPracticed && !patternRows.rows.some(r => r.itemId === e.id));
+    const keepOne = unstarted.length === drillsIn.length ? 1 : 0;
+    const dropped = new Set(unstarted.slice(Math.max(newDrills, keepOne)).map(e => e.id));
+    newDrills = Math.max(0, newDrills - (unstarted.length - dropped.size));
+    for (const e of drillsIn) {
+      const p = patternToday[e.id];
+      if (!p || dropped.has(e.id)) continue;
+      const before = p.session.newKeys;
+      const mine = unstarted.includes(e) ? 1 : newDrills;
+      const newKeys = limitNewKeys(before, untouchedKey[e.id], mine);
+      if (!unstarted.includes(e)) newDrills -= newKeys.filter(untouchedKey[e.id]).length;
+      // Played, but not in today's keys: the first one anyway, a drill needs a key
+      p.session = { ...p.session, newKeys: newKeys.length ? newKeys : before.slice(0, 1) };
+    }
+    brief.items = brief.items.filter((i: { notionId: string }) => !dropped.has(i.notionId));
+    // Fewer items rather than a minute or two each: the one you played last sits this one out
+    if (goal) {
+      const fits = Math.max(1, Math.floor((planMax - GOAL_MINUTES.min) / 3));
+      const lastPlayed = (id: string) => log.find(e => e.id === id)?.lastPracticed ?? '';
+      const rest = brief.items.map((i: { notionId: string }) => i.notionId).filter((id: string) => id !== goal.mainItemId);
+      // Never played first (an added item always gets its turn), then the longest unplayed
+      const kept = new Set([goal.mainItemId, ...rest.sort((a: string, b: string) => lastPlayed(a).localeCompare(lastPlayed(b))).slice(0, fits)]);
+      brief.items = brief.items.filter((i: { notionId: string }) => kept.has(i.notionId));
+    }
     brief.items = normalizeMinutes(
       brief.items.filter(
         (i: { notionId?: string; topic?: string }) => !isRoutineId(i.notionId) && !/\b(warm[- ]?up|warm[- ]?down|cool[- ]?down)\b/i.test(i.topic ?? '')
@@ -765,7 +855,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
       if (!brief.items.some((i: { notionId: string }) => i.notionId === goal.mainItemId)) {
         // The model left it out: fit the rest into what's left, then add it
         const mid = Math.round((planMin + planMax) / 2);
-        brief.items = normalizeMinutes(brief.items, planMin - goal.mainMinutes, planMax - goal.mainMinutes, mid - goal.mainMinutes);
+        brief.items = normalizeMinutes(brief.items, Math.max(0, planMin - goal.mainMinutes), Math.max(3, planMax - goal.mainMinutes), Math.max(3, mid - goal.mainMinutes));
         brief.items.push({
           notionId: goal.mainItemId,
           topic: goalItem!.topic,
@@ -777,15 +867,23 @@ export const GET = withPlayer(async (req: NextRequest) => {
       brief.items = giveGoalItemHalf(brief.items, goal.mainItemId, goal.mainMinutes);
       brief.items = [
         ...brief.items.filter((i: { notionId: string }) => i.notionId !== goal.mainItemId),
-        ...teacherWork,
         ...(weakCard ? [weakCard] : []),
         ...otherRecaps,
         ...drills,
+        ...(lick ? [lick] : []),
         ...brief.items
           .filter((i: { notionId: string }) => i.notionId === goal.mainItemId)
-          .map((i: { minutes: number }) => ({ ...i, part: 'new', minutes: Math.max(10, i.minutes - 2 * otherRecaps.length - drillMinutes) })),
+          .map((i: { minutes: number }) => ({ ...i, part: 'new', minutes: Math.max(GOAL_MINUTES.min, i.minutes - 2 * otherRecaps.length - drillMinutes) })),
+        // After the new material, so that comes while you're fresh
+        ...teacherWork,
       ];
     } else brief.items.push(...teacherWork, ...(weakCard ? [weakCard] : []), ...drills);
+
+    // Whatever was added on the way, the session keeps its length
+    const teacherIds = new Set(teacherWork.map(c => c.notionId));
+    brief.items = fitMinutes(brief.items as BuiltItem[], SESSION_MAX - warmupMinutes - (goal ? FUN_ENDING_MINUTES : 0), i =>
+      teacherIds.has(i.notionId as (typeof teacherWork)[number]['notionId']) ? i.minutes : i.notionId === goal?.mainItemId ? GOAL_MINUTES.min : 2
+    );
 
     // A tune's drills one after another, the familiar scale before the progressions
     brief.items = orderTuneDrills(brief.items, log);
@@ -812,7 +910,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
         ...item,
         key,
         ...(coached?.tuneKey ? { tuneKey: coached.tuneKey } : {}),
-        ...(coached ? { lastPlayed: coached.lastPlayed } : {}),
+        ...(coached ? { lastPlayed: coached.lastPlayed, todayKeys: coached.session.newKeys } : {}),
         // The app names today's keys itself, in written pitch, so they match the staff
         why: [fillKey(item.why), coached && todayKeysText(coached.session, coached.minor) && `Today: ${todayKeysText(coached.session, coached.minor)}.`]
           .filter(Boolean)
@@ -853,8 +951,10 @@ export const GET = withPlayer(async (req: NextRequest) => {
         isTechnique: false,
         routine: !reviewItem,
       });
-    } else if (goal) {
-      brief.items.push(lickItem(recentSessionRows, todayKey, FUN_ENDING_MINUTES));
+    } else if (goal && !lick) {
+      brief.items.push(
+        knownLick(recentSessionRows, todayKey, FUN_ENDING_MINUTES) ?? somethingYouKnow(log, progress, goal.mainItemId, goal.kind === 'tune' ? goal.title : undefined)
+      );
     }
     brief.totalMinutes = brief.items.reduce((s: number, i: any) => s + i.minutes, 0);
     brief.weakestTopic = honestWeakest(brief.weakestTopic, brief.items, logById);

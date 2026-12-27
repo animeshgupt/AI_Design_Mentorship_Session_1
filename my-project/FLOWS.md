@@ -81,6 +81,7 @@ kept for the rest of the day, also after a refresh.
 | State | Expected | Test |
 |---|---|---|
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
+| How much is new | At most 35 minutes and four new things, counted together: the tune's next step, one new drill key, two new keys of teacher's work (four keys a session), items you added. A day with a new lick stops at 30 minutes. The tune comes before teacher's work; the quiz's weak spot joins only when there's room | ✓ unit |
 | Coach used up for the month | A friend past $5 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | When it's already tomorrow in UTC, the plan is still for today: the browser sends its time zone | ✓ |
@@ -128,7 +129,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 |---|---|---|
 | Happy | Every item logged once to both places, with its rating | ✓ |
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
-| Timer and metronome | Big enough to read from the stand; the timer is a button between Previous and Done, whose border empties as the item's time runs out, with the time left beside the icon; the line under the tempo shows each beat; a paused clock is grey; holding plus or minus keeps going; nothing runs off the screen or under the Coach | ✓ |
+| Timer and metronome | Big enough to read from the stand; the timer is a button between Back and Done, whose border empties as the item's time runs out, with the time left beside the icon; the line under the tempo shows each beat; a paused clock is grey; holding plus or minus keeps going; nothing runs off the screen or under the Coach | ✓ |
 | Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock", with two choices: skip, or keep practicing | ✓ |
 | Layout | Item number, Coach and Exit session on the top row, then the session strip. Wide: what to do and the controls for playing it on the left; the notes on the right, with whatever changes them (keys, tabs, Replace image) right above, on one screen. The top row stays in view when a long item scrolls. On a phone they stack: the notes come before the explanation, and the metronome and your note share a row | ✓ |
 | Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows, on every card that opens the same tune. On a wide screen a tall page is two halves side by side, with nothing to scroll | ✓ |
@@ -140,7 +141,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | A card holding several keys | Step through the keys on one card (tap a key). The log screen has the keys you stayed on for 10 seconds or more picked, to correct; each picked key is logged as its own play | ✓ |
 | Keys you skipped | They come first next session, on scales, drills and teacher's work alike | ✓ unit |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
-| Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
+| Mobile | Start on iPad and phone; Done is on screen | ✓ |
 
 ### 3b. Scored runs in a session · `e2e/mic-scoring.spec.ts`
 
@@ -172,7 +173,8 @@ step as one task, and the chart. On a phone they stack: step, video, controls, c
 | State | Expected | Test |
 |---|---|---|
 | What to press | The step says one thing to do and how. Only Play is blue; recording, bars and ways to practice wait behind More options | ✓ |
-| Call and response | The recording stops after every 2 bars, the last ones in the loop too, and says when it's your turn | ✓ |
+| Keeps playing | On every step the recording plays the whole part without stopping, then starts again | ✓ |
+| Call and response | Off until you turn it on. The recording stops after each phrase (4 bars, or 2 on a slow tune), the last one in the loop too, and says when it's your turn | ✓ |
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Sheet music | Switching tabs moves nothing and the recording keeps playing; the sheet (or Add sheet music) takes the chart's place, and a tap enlarges it. Phone: the sheet comes right under the tabs | ✓ |
 | Sheet music, written by the app | A tune with no page attached opens a sheet in the recording's key, with its chords: the melody when the song is out of copyright, a guide-tone line and a Buy the melody link otherwise. The bar that's playing is marked; Use my own replaces it | ✓ |
@@ -183,9 +185,9 @@ step as one task, and the chart. On a phone they stack: step, video, controls, c
 | Larger video | The video grows, and stays larger after a refresh | ✓ |
 | Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
 
-### 3d. The tuner on warm-ups · `e2e/tuner.spec.ts`
+### 3d. Warm-ups: notes and tuner · `e2e/tuner.spec.ts`
 
-Start tuner → hold a note → its written name shows large, with a needle that leans left when you're flat and
+Every warm-up has its notes written out (`data/routine.json`), with Hear it. Start tuner → hold a note → its written name shows large, with a needle that leans left when you're flat and
 right when you're sharp. Within 5 cents of A = 440 is in tune.
 
 | State | Expected | Test |
@@ -195,18 +197,21 @@ right when you're sharp. Within 5 cents of A = 440 is in tune.
 | Next time | Starts by itself on this device until you stop it | ✓ |
 | In the practice bar | On every item: the note you're playing, with a marker left for flat, right for sharp, green in the middle for in tune. With no note it rests grey in the middle and says Mic off or Play a note. It stays on from item to item, and shares one switch and one mic with the large tuner | ✓ |
 | No mic | Says so | ✓ |
+| Notes | Whole notes, eighths and sixteenths as they're played, within low Bb to high F, so they fit alto and tenor. iPad and laptop: notes on the right, words, Hear it and the tuner on the left, on one screen. Phone: the notes first | ✓ |
 | Which items | The large tuner: every warm-up, and long tones you added; nothing else | ✓ |
 
-### 3e. The lick that closes a session · `e2e/licks.spec.ts`
+### 3e. Licks · `e2e/licks.spec.ts`
 
-A session with a goal ends on a lick by a famous player, or one everybody knows: hear it, read it, play it back.
-It stays for three sessions with more keys each time (1, 3, 5), then the next one comes.
+A session with a goal has a lick by a famous player, or one everybody knows: hear it, read it, play it back. A new one comes
+before the goal's main item, in one key. That day has no separate fun ending. After that it closes
+the next sessions, in the keys you've played, and after three sessions the next one comes.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | The lick in its own rhythm, Hear it with Loop at the metronome's tempo, a link to find the recording, a drone to improvise over. Nothing is scored | ✓ |
 | Keys | Today's keys sit above the notes, named by the lick's chord in the written key. The log has each key you stayed on | ✓ |
-| Which lick | The first one you've had fewer than three sessions with; after the last one, the one played longest ago | ✓ unit |
+| A new lick | Once the last one has had three sessions. It takes the place of that day's new drill key, and waits while an item you added does, or until the goal's first drill is started | ✓ unit |
+| The ending | None on the day a new lick comes, unless a tune is due for review. Otherwise the lick you're on, in the keys you've played; else the known one played longest ago; else "play something you know" | ✓ unit |
 | A tune is due for review | The review takes the lick's place | ✓ unit |
 | A lick that was removed | Says so | ✓ |
 | Mobile | iPad: beside the words. Phone: a bar a line, and nothing runs off the side | ✓ |
@@ -349,7 +354,7 @@ Fixed while writing these: a server error from the chat left an empty bubble wit
 | Names | Every top button has a name a screen reader can say | ✓ |
 | Layout | Nothing on Today is wider than the screen | ✓ |
 | Tap size | Start session and the tabs are at least 44 px tall on touch screens | ✓ |
-| Session | A session starts and Done — Next is on screen | ✓ |
+| Session | A session starts and Done is on screen | ✓ |
 
 Fixed while writing these: on a phone the Coach button had no name for screen readers (its word
 is hidden at that size).

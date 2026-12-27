@@ -9,7 +9,7 @@ async function playThrough(page: Page, topics: string[]) {
   for (const [i, topic] of topics.entries()) {
     await expect(page.getByRole('heading', { name: topic, level: 2 })).toBeVisible();
     await practiseTwoMinutes(page);
-    await page.getByRole('button', { name: i === topics.length - 1 ? 'Done — Finish' : 'Done — Next' }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
   }
 }
 
@@ -71,7 +71,7 @@ test('leaving mid-session asks in a pop-up before throwing work away @mobile', a
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   await practiseTwoMinutes(page);
-  await page.getByRole('button', { name: 'Done — Next' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   const exit = page.getByRole('button', { name: 'Exit session' });
   const popup = page.getByRole('dialog', { name: 'Exit this session?' });
   const item = page.getByRole('heading', { name: 'Major scales – all 12 keys', level: 2 });
@@ -138,9 +138,9 @@ test('Done with an empty clock: the question takes the place of the bottom bar @
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   const bar = page.getByRole('region', { name: 'Practice controls' });
-  await bar.getByRole('button', { name: 'Done — Next' }).click();
+  await bar.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(bar.getByRole('alert')).toHaveText(/^Only 00:\d\d on the clock$/);
-  await expect(bar.getByRole('button', { name: 'Done — Next' })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Done', exact: true })).toHaveCount(0);
   await expect(bar.getByRole('button', { name: 'Start metronome' })).toHaveCount(0);
   await expect(bar.getByRole('button')).toHaveCount(2);
   for (const name of ['Skip this item', 'Keep practicing']) {
@@ -151,10 +151,10 @@ test('Done with an empty clock: the question takes the place of the bottom bar @
   await expect(bar.getByRole('button', { name: 'Pause timer' })).toBeVisible();
   await expect(page.getByText('Item 1 of 3')).toBeVisible();
   // Skip: on to the next
-  await bar.getByRole('button', { name: 'Done — Next' }).click();
+  await bar.getByRole('button', { name: 'Done', exact: true }).click();
   await bar.getByRole('button', { name: 'Skip this item' }).click();
   await expect(page.getByText('Item 2 of 3')).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Done — Next' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
 });
 
 test('with the Coach open on a sideways tablet, Done stays clear of the panel', async ({ page }) => {
@@ -165,7 +165,7 @@ test('with the Coach open on a sideways tablet, Done stays clear of the panel', 
   const coach = page.getByRole('complementary', { name: 'Music Coach' });
   await expect(coach).toBeInViewport({ ratio: 1 }); // done sliding in
   const edge = (await coach.boundingBox())!.x;
-  const done = page.getByRole('button', { name: 'Done — Next item' });
+  const done = page.getByRole('button', { name: 'Done', exact: true });
   await expect.poll(async () => { const b = (await done.boundingBox())!; return b.x + b.width; }).toBeLessThanOrEqual(edge);
   await done.click({ trial: true });
 });
@@ -175,13 +175,13 @@ test('the practice bar: fits the screen, holds a tempo, and shows the beat and a
   await page.getByRole('button', { name: 'Start session' }).click();
   const bar = page.getByRole('region', { name: 'Practice controls' });
   const right = async () => (await bar.boundingBox())!.x + (await bar.boundingBox())!.width;
-  for (const name of ['Pause timer', 'Start metronome', 'Increase tempo', 'Show my note', 'Previous', 'Done — Next item']) {
+  for (const name of ['Pause timer', 'Start metronome', 'Increase tempo', 'Show my note', 'Back', 'Done']) {
     const b = (await bar.getByRole('button', { name }).boundingBox())!;
     expect(b.x + b.width, name).toBeLessThanOrEqual(await right());
   }
-  // The clock sits between Previous and Done, and says how much time is left
+  // The clock sits between Back and Done, and says how much time is left
   const [previous, clock, done] = await Promise.all(
-    ['Previous', 'Pause timer', 'Done — Next item'].map(async name => (await bar.getByRole('button', { name }).boundingBox())!)
+    ['Back', 'Pause timer', 'Done'].map(async name => (await bar.getByRole('button', { name, exact: true }).boundingBox())!)
   );
   expect(clock.x).toBeGreaterThanOrEqual(previous.x + previous.width);
   expect(done.x).toBeGreaterThanOrEqual(clock.x + clock.width);
@@ -213,7 +213,7 @@ test('the practice bar: fits the screen, holds a tempo, and shows the beat and a
   if (page.viewportSize()!.width < 1024) return;
   await page.getByRole('button', { name: 'Coach', exact: true }).click();
   await expect.poll(async () => {
-    const done = (await bar.getByRole('button', { name: 'Done — Next item' }).boundingBox())!;
+    const done = (await bar.getByRole('button', { name: 'Done', exact: true }).boundingBox())!;
     return done.x + done.width <= (await right());
   }).toBe(true);
 });
@@ -238,7 +238,7 @@ test('a refresh mid-session offers to resume where you were', async ({ page }) =
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   await practiseTwoMinutes(page);
-  await page.getByRole('button', { name: 'Done — Next' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByText('Item 2 of 3')).toBeVisible();
   await page.reload();
   const resume = page.getByRole('button', { name: 'Resume · item 2 of 3' });
@@ -253,7 +253,7 @@ test('keyboard only: start and move through the session without a mouse', async 
   await start.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText('Item 1 of 3')).toBeVisible();
-  await page.getByRole('button', { name: 'Done — Next' }).focus();
+  await page.getByRole('button', { name: 'Done', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Skip this item' }).focus();
   await page.keyboard.press('Space');
@@ -281,7 +281,7 @@ test("a card holding several keys: the log has the ones you practiced, to correc
   await expect(second).toHaveAttribute('aria-pressed', 'true');
   await expect(second).toBeFocused(); // the switcher stays put from key to key
   await practiseTwoMinutes(page);
-  await page.getByRole('button', { name: 'Done — Finish' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   // Only F was open long enough; the first key was just passed through
   const keys = page.getByRole('group', { name: `Keys practiced on ${set.topic}` });
   const picked = keys.locator('[aria-pressed=true]');
@@ -324,7 +324,7 @@ test('a scale in two keys: each key you practiced is in the history, and the ite
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(/in E$/);
   await page.clock.setFixedTime((await page.evaluate(() => Date.now())) + 2 * 60_000);
   await expect(page.getByRole('progressbar', { name: 'Time on this item' })).toHaveAttribute('aria-valuenow', /^6\d$/); // 4 of 6 min
-  await page.getByRole('button', { name: 'Done — Finish' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('group', { name: /^Keys practiced on/ }).locator('[aria-pressed=true]')).toHaveText(['C', 'E']);
   await page.getByRole('button', { name: 'Log session' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
@@ -370,7 +370,7 @@ test('a quiz weak spot shows its notes, and an attached page fits the screen it 
   const bar = (await page.getByRole('region', { name: 'Practice controls' }).boundingBox())!;
   expect(bar.height).toBeLessThan(height / 4);
 
-  await page.getByRole('button', { name: 'Done — Next item' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('button', { name: 'Skip this item' }).click();
   const box = (await page.getByRole('button', { name: 'Enlarge the sheet music' }).boundingBox())!;
   if (width > height) {

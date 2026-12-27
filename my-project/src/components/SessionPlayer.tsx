@@ -55,11 +55,12 @@ type BriefItem = {
   sheetMusicUrl?: string;
   key?: string; // concert key the brief picked for today — used when the topic names none
   tuneKey?: string; // concert key a tune's practice item starts in (the pattern coach's first key)
+  todayKeys?: string[]; // the new keys a pattern item has room for today
   lastPlayed?: Record<string, string>; // when each key of a pattern item was last practiced
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
-  lick?: LickCard; // the fun part: a lick and today's keys for it
+  lick?: LickCard; // a lick and today's keys for it
   assignment?: AssignmentCard; // teacher's work: its notes in today's key
   notes?: NotationLine[]; // a quiz weak spot: the notes to play, written pitch
 };
@@ -112,7 +113,7 @@ export default function SessionPlayer({
   const [currentIndex, setCurrentIndex] = useState(() =>
     resumed ? Math.min(resumed.currentIndex, resumed.items.length - 1) : 0
   );
-  // Time is kept per item, so Previous and back again resumes the clock instead of resetting it.
+  // Time is kept per item, so Back and forward again resumes the clock instead of resetting it.
   // The running stretch is measured from a timestamp (not counted ticks), so it stays right even
   // when the browser slows timers in a background tab.
   const [elapsedByItem, setElapsedByItem] = useState<Record<string, number>>(resumed?.elapsedByItem ?? {});
@@ -411,7 +412,6 @@ export default function SessionPlayer({
     (currentTuneId || currentSheetUrl || canAddSheet) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
   ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
   const defaultTab = current.lick ? 'lick' : listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
-  const isLast = currentIndex === sessionItems.length - 1;
   const activeTab = refTabs.length === 0 ? null : refTabs.length === 1 ? refTabs[0].value : openTab ?? defaultTab;
   // On a tune the title sits left, beside the tabs, to leave the chart room: it's read from the stand.
   // That holds for every tab, so nothing moves when you switch.
@@ -422,7 +422,7 @@ export default function SessionPlayer({
   // Notes sit beside the words from an upright iPad; a page or a video needs more width
   const besideNotes = activeTab === 'pattern' || activeTab === 'notation' || activeTab === 'lick';
   const drilling = activeTab === 'pattern' || activeTab === 'lick' || (activeTab === 'notation' && !!current.assignment);
-  // The warm-up and other cards with nothing to read or watch are just their words
+  // Cards with nothing to read or watch are just their words
   const hasMaterial = refTabs.length > 0;
 
   // One card, many keys. They change the notes, so they sit right above them
@@ -527,6 +527,9 @@ export default function SessionPlayer({
     setCoachKey({ id, key });
   };
 
+  // With notes to play it sits beside them, under Hear it; otherwise below the words
+  const tuner = hasTuner(current) && !onTune && <Tuner key={current.notionId} />;
+
   const refPanels: Record<string, React.ReactNode> = {
     lick: current.lick && <LickCoach key={current.notionId} card={current.lick} bpm={drillBpm} onKey={onCoachKey} />,
     listen: listenTuneId && (
@@ -559,6 +562,7 @@ export default function SessionPlayer({
         setBpm={setDrillBpm}
         tuneKey={current.tuneKey ?? (currentEntry && tuneKeyOf(currentEntry, isMinor(getConcept(coach.conceptId))))}
         lastPlayed={current.lastPlayed}
+        todayKeys={current.todayKeys}
         onKey={onCoachKey}
         startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
@@ -567,7 +571,7 @@ export default function SessionPlayer({
       (current.assignment && playKey ? (
         <AssignmentCoach key={current.notionId} keys={keyPicker} card={current.assignment} concertKey={playKey} notation={notationData} bpm={drillBpm} setBpm={setDrillBpm} />
       ) : (
-        <NotesToPlay key={current.notionId} keys={keyPicker} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} />
+        <NotesToPlay key={current.notionId} keys={keyPicker} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} tuner={tuner} />
       )),
     video: embedUrl && (
       <div className={cn(AREA.wideMusic, VIDEO_FIT)}>
@@ -606,7 +610,7 @@ export default function SessionPlayer({
     <DrillHead
       title={lick.name}
       play={current.why}
-      info={<p className="text-base">A lick is a short phrase players borrow from each other. This one comes back for a few sessions, with more keys each time. Nothing is scored.</p>}
+      info={<p className="text-base">A lick is a short phrase players borrow from each other. Once you&apos;ve learned one, it closes your next few sessions. Nothing is scored.</p>}
     />
   ) : drilling ? (
     <>
@@ -763,11 +767,11 @@ export default function SessionPlayer({
               {keyPicker}
             </>
           )}
-          {hasTuner(current) && !onTune && <Tuner key={current.notionId} />}
+          {activeTab !== 'notation' && tuner}
         </div>
       </div>
 
-      {/* Practice bar — fixed to the bottom so the metronome, your note, the timer and Previous / Done are always
+      {/* Practice bar — fixed to the bottom so the metronome, your note, the timer and Back / Done are always
           in reach. Left: the two tools, each with its own toggle. Right: navigation, on its own row when the
           bar itself is narrow (upright iPad, or the Coach panel open), not just the screen. */}
       <div
@@ -831,21 +835,18 @@ export default function SessionPlayer({
           <NoteReadout className={shortDone ? 'hidden' : 'max-sm:ml-auto'} />
 
           {!shortDone && (
-            // Navigation, around the clock. Done is the one primary action. "Previous" (not "Back") so it
-            // can't be mistaken for leaving the session. On its own row, the clock is in the middle.
+            // Navigation, around the clock. Done is the one primary action, and Back is the item
+            // before; leaving is Exit session, at the top. On its own row, the clock is in the middle.
             <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 @min-[70rem]:ml-auto @min-[70rem]:flex @min-[70rem]:w-auto">
               <Button variant="outline" onClick={goBack} disabled={currentIndex === 0} size="lg" className="max-sm:px-3">
                 <ArrowLeft />
                 {/* Just the arrow on a phone, so the clock stays in the middle */}
-                <span className="max-sm:sr-only">Previous</span>
+                <span className="max-sm:sr-only">Back</span>
               </Button>
               <TimerButton elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
               <Button onClick={() => markDone()} size="lg">
                 <Check />
-                {/* One word on a phone, where the rest doesn't fit */}
-                <span>
-                  Done<span className="max-sm:sr-only"> — {isLast ? 'Finish' : 'Next item'}</span>
-                </span>
+                Done
               </Button>
             </div>
           )}

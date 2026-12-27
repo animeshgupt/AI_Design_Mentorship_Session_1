@@ -32,7 +32,7 @@ test('the lick: hear it, change key, and the log has the keys you stayed on @mob
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'nothing runs off the side').toBe(true);
 
   await practiseTwoMinutes(page);
-  await page.getByRole('button', { name: 'Done — Finish' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('button', { name: 'Log session' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Session logged' })).toBeVisible();
   const [history] = api.callsTo('POST /api/session-log');

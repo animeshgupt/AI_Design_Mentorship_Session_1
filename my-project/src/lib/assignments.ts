@@ -15,6 +15,9 @@ import { routineId } from './routine';
 /** The most teacher's work one session holds, so it never crowds out the goal. */
 export const MAX_BLOCK_MINUTES = 15;
 export const MAX_MINUTES_PER_KEY = 10;
+/** Keys in one session, and how many of them you haven't played yet. */
+export const KEYS_PER_SESSION = 4;
+export const NEW_KEYS_PER_SESSION = 2;
 export const MAX_STEPS = 4;
 
 export type Split = 'spread' | 'all';
@@ -28,7 +31,7 @@ export type AssignmentDraft = {
   formula: string | null; // degrees to write out in every key, e.g. "1 3 b5 6 b7"; null when it isn't notes
   shape: Shape; // how the staff shows it: the set up and back down, or the line exactly as written
   keys: string[]; // concert keys, in playing order; [] = not key-based (one card a session)
-  split: Split; // spread the keys over the days until the lesson, or every key every session
+  split: Split; // spread the keys over the days until the lesson, or keep going round them
   minutesPerKey: number;
   howTo: string[]; // the small steps, in order, for each key
   due: string; // YYYY-MM-DD: the next lesson
@@ -184,10 +187,11 @@ export type TodayShare = {
 /**
  * Today's keys and minutes. Spread: the keys not played yet, shared evenly over the days left
  * before the lesson (missed ones roll forward; once all are done it goes round again, longest
- * unplayed first). All: every key, every session, the ones you skipped first. Today's own plays don't count, so the plan
+ * unplayed first). All: round and round the keys, the ones you skipped first. Either way at most
+ * KEYS_PER_SESSION, with `maxNew` you haven't played. Today's own plays don't count, so the plan
  * stays the same if you open it twice in a day.
  */
-export function todayShare(a: Pick<AssignmentDraft, 'keys' | 'split' | 'minutesPerKey' | 'due'>, plays: AssignmentPlay[], today: string): TodayShare {
+export function todayShare(a: Pick<AssignmentDraft, 'keys' | 'split' | 'minutesPerKey' | 'due'>, plays: AssignmentPlay[], today: string, maxNew = NEW_KEYS_PER_SESSION): TodayShare {
   const before = plays.filter(p => p.day < today);
   if (!a.keys.length) return { keys: [null], minutesEach: a.minutesPerKey, covered: before.length ? 1 : 0, total: 1, round: 1 };
 
@@ -210,7 +214,9 @@ export function todayShare(a: Pick<AssignmentDraft, 'keys' | 'split' | 'minutesP
     const n = round === 1 ? Math.ceil(remaining.length / daysLeft) : Math.max(1, Math.ceil(a.keys.length / Math.max(daysLeft, 1)));
     keys = remaining.slice(0, Math.max(1, n));
   }
-  const minutesEach = Math.max(1, Math.min(a.minutesPerKey, Math.floor(MAX_BLOCK_MINUTES / keys.length)));
+  let fresh = 0;
+  keys = keys.filter(k => last[k] || ++fresh <= maxNew).slice(0, KEYS_PER_SESSION);
+  const minutesEach = Math.max(1, Math.min(a.minutesPerKey, Math.floor(MAX_BLOCK_MINUTES / Math.max(1, keys.length))));
   return { keys, minutesEach, covered, total: a.keys.length, round };
 }
 

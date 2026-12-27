@@ -57,7 +57,7 @@ test.describe('phone', () => {
     await page.goto('/');
     await bar(page).getByRole('button', { name: 'Start session' }).click();
     await practiseTwoMinutes(page);
-    await page.getByRole('button', { name: 'Done — Next' }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(page.getByText('Item 2 of 3')).toBeVisible();
     await page.reload();
     await expect(bar(page).getByText('Item 2 of 3')).toBeVisible();

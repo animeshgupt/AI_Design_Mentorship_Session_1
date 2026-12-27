@@ -6,7 +6,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { COACH_MODEL } from './coach/agent';
 import { horn, player } from './player';
 import { askClaude, CapReachedError } from './spend';
-import { MAX_BLOCK_MINUTES, MAX_STEPS, nextLesson, normalizeDraft, type AssignmentDraft } from './assignments';
+import { KEYS_PER_SESSION, MAX_BLOCK_MINUTES, MAX_STEPS, nextLesson, normalizeDraft, type AssignmentDraft } from './assignments';
 
 /** The part of the SDK client used here (tests pass a fake). */
 export type AssignmentClient = {
@@ -47,7 +47,7 @@ const TOOL = {
       split: {
         type: 'string',
         enum: ['spread', 'all'],
-        description: `"spread": share the keys over the days until the lesson (a few keys a day). "all": every key every session (only for short material, all keys must fit in ${MAX_BLOCK_MINUTES} minutes).`,
+        description: `"spread": share the keys over the days until the lesson (a few keys a day). "all": keep going round the keys, ${KEYS_PER_SESSION} a session (only for short material).`,
       },
       minutesPerKey: { type: 'integer', description: 'Minutes for each key (or for the whole thing when keys do not apply).' },
       howTo: {
@@ -69,11 +69,11 @@ const TOOL = {
 };
 
 const system = (today: string) => `You read a jazz teacher's weekly assignment for ${player().name}, who plays ${horn().short} saxophone, and turn it into practice. Always answer by calling record_assignment, never in plain text.
-- Today is ${today}. ${player().lessonDay === null ? `They have no fixed lesson: aim for ${nextLesson(today)}.` : `Their next lesson is ${nextLesson(today)}.`} Sessions are 30–40 minutes, about one a day; teacher's work gets at most ${MAX_BLOCK_MINUTES} minutes of a session.
+- Today is ${today}. ${player().lessonDay === null ? `They have no fixed lesson: aim for ${nextLesson(today)}.` : `Their next lesson is ${nextLesson(today)}.`} Sessions are 30–35 minutes, about one a day; teacher's work gets at most ${MAX_BLOCK_MINUTES} minutes of a session.
 - Keys are written (${horn().short}) pitch. Never concert pitch.
 - Work out what they're really asked to do. "In all scales" or "in all keys" for a set of degrees usually means the same degrees from all 12 roots; if it could mean something else, take the likely reading and ask in "question".
-- Degrees: "flat 5" or "5b" is b5, "sharp 9" is #9, "7b" is b7. Keep their order. A sequence they list in a set order (e.g. "1 b3 5 b7 6 and b7 5 b3 1 6") is a line: shape asWritten, the whole line as one formula, and a note that falls below the root after coming down (the last 6 there) is "-6".
-- Choose the split: spread keys over the days left for anything that needs real time per key; every key every session only when each key takes a minute or two.
+- Degrees: "flat 5" or "5b" is b5, "sharp 9" is #9, "7b" is b7. Keep their order. A sequence they list in a set order (e.g. "1 b3 5 b7 6 and b7 5 b3 1 6") is a line: shape asWritten, the whole line as one formula, and every note at or above the root: a last 6 after coming down is "6". Use "-6" only when they say it's below the root.
+- Choose the split: spread keys over the days left for anything that needs real time per key; keep going round them (all) only when each key takes a minute or two.
 - Whenever it can be written as notes, give the formula so they get notation in every key: a set of tones, or a line or lick as degrees in order.
 - Break it into small steps that build up, so each key's time has a clear shape.
 - Always answer with the record_assignment tool.`;

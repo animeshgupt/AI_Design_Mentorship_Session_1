@@ -132,27 +132,33 @@ test('H5 · spread: 12 keys over 7 days is 2 a day; played keys move on, missed 
   const day2 = todayShare(d, plays, '2026-12-18');
   assert.deepEqual(day2.keys, ALL_KEYS.slice(2, 4));
   assert.equal(day2.covered, 2);
-  // Skipped three days: the 10 left share the 3 days still to go, so 4 today
+  // Skipped three days: 10 left, but still only two you haven't played in one session
   const late = todayShare(d, plays, '2026-12-21');
-  assert.deepEqual(late.keys, ALL_KEYS.slice(2, 6));
+  assert.deepEqual(late.keys, ALL_KEYS.slice(2, 4));
+  assert.deepEqual(todayShare(d, plays, '2026-12-21', 1).keys, ALL_KEYS.slice(2, 3), 'fewer when the session has less room');
   // Today's own plays don't change today's plan
   assert.deepEqual(todayShare(d, [...plays, { key: ALL_KEYS[2], day: '2026-12-18' }], '2026-12-18').keys, day2.keys);
-  // The day before the lesson with 10 left: all of them, squeezed to fit 15 minutes
-  const last = todayShare(d, plays, '2026-12-23');
-  assert.equal(last.keys.length, 10);
-  assert.equal(last.minutesEach, 1);
 });
 
-test('H6 · all done before the lesson: round again, longest unplayed first; split "all" plays every key', () => {
+test('H6 · all done before the lesson: round again, longest unplayed first; split "all" keeps going round, 4 at a time', () => {
   const d = draft();
   const plays = ALL_KEYS.map((key, i) => ({ key, day: i < 6 ? '2026-12-18' : '2026-12-19' }));
   const again = todayShare(d, plays, '2026-12-20');
   assert.equal(again.round, 2);
   assert.equal(again.covered, 12);
   assert.deepEqual(again.keys, ALL_KEYS.slice(0, 3));
-  const every = todayShare(draft({ split: 'all', minutesPerKey: 1 }), [], T);
-  assert.deepEqual(every.keys, ALL_KEYS);
-  assert.equal(every.minutesEach, 1);
+  // 8 played, 4 not: two of each, then the rest; three sessions cover all 12
+  const all = draft({ split: 'all', minutesPerKey: 1 });
+  const log = ALL_KEYS.slice(0, 8).map(key => ({ key, day: '2026-12-16' }));
+  const sessions = ['2026-12-18', '2026-12-19', '2026-12-20'].map(day => {
+    const { keys: today, minutesEach } = todayShare(all, log, day);
+    assert.equal(minutesEach, 1);
+    assert.ok(today.filter(k => !log.some(p => p.key === k)).length <= 2);
+    log.push(...today.map(k => ({ key: k!, day })));
+    return today;
+  });
+  assert.deepEqual(sessions.map(s => s.length), [4, 4, 4]);
+  assert.equal(new Set(sessions.flat()).size, 12);
 });
 
 // ─── Notation ─────────────────────────────────────────────────────────────────
@@ -221,7 +227,7 @@ test("H11 · today's plan: one Technique card holding today's keys, notes attach
   scriptedCoach(reading);
   const t = today();
   const { draft: d } = await json(await route.POST(req('POST', { text: 'x', today: t })));
-  // Due in 2 days from the plan's date: 12 keys → 6 today, squeezed to 2 min each (15 min max)
+  // Due in 2 days: still only 2 keys you haven't played
   await route.POST(req('POST', { draft: { ...d, due: daysAgo(-2) }, today: t }));
   const p = await plan();
   assert.equal(p.status, 200);
@@ -229,14 +235,14 @@ test("H11 · today's plan: one Technique card holding today's keys, notes attach
   assert.equal(cards.length, 1, 'one card, not one per key');
   const card = cards[0] as typeof cards[0] & { assignment?: { formula: string; keys?: string[] } };
   const keys = card.assignment?.keys ?? [];
-  assert.ok(keys.length >= 5 && keys.length <= 7, `got ${keys.length} keys`);
+  assert.equal(keys.length, 2);
   assert.equal(card.part, 'technique');
-  assert.equal(card.minutes, keys.length * 2);
+  assert.equal(card.minutes, keys.length * 3);
   assert.ok(card.minutes <= 15);
   assert.equal(card.key, keys[0], 'starts on the first key');
-  assert.match(card.why, / C G /, 'names the keys, in written pitch');
+  assert.match(card.why, / C G\./, 'names the keys, in written pitch');
   assert.equal(card.assignment?.formula, '1 3 b5 6 b7');
-  assert.match(card.topic, new RegExp(`^1 3 b5 6 b7 · ${keys.length} keys$`));
+  assert.match(card.topic, /^1 3 b5 6 b7 · C, G$/);
 
   const id = db.assignments!.rows[0].id as string;
   await route.PATCH(req('PATCH', { id, status: 'done' }));

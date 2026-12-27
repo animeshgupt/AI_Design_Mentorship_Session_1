@@ -32,7 +32,7 @@ test('L1 · Autumn Leaves follows the key of the recording: Bill Evans, then Nat
   assert.equal(evans.kind, 'guides'); // still in copyright: no melody
   assert.equal(evans.key, 'E minor'); // G minor concert
   assert.deepEqual(evans.bars.slice(0, 3).map(symbols), ['Am7', 'D7', 'Gmaj7']);
-  assert.equal(evans.offset, 1); // that head is marked a bar out: its first bar is the form's second
+  assert.equal(evans.offset, 0); // its first bar is the form's first
   const cole = leadSheet(tune, recorded('autumn-leaves', 'YVedK1VUfLM'))!;
   assert.equal(cole.key, 'B minor'); // D minor concert
   // No timings: the catalog's key, which is Bill Evans's

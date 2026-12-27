@@ -3,8 +3,9 @@
 // How many join one session isn't fixed: it follows your goals (no pure I/O here, client-safe).
 //   - No active goals: nothing competes for the time, so up to NEW_ITEMS_MAX.
 //   - The focus goal is due within DEADLINE_DAYS: 1, so the goal keeps the session.
-//   - Otherwise 2, or 3 when a backlog of BACKLOG or more is waiting.
-// The adaptive coach can pick another number (0 to NEW_ITEMS_MAX) with a reason, which you can undo.
+//   - Otherwise 2.
+// They share the session's limit on new things (sessionLoad.ts), so teacher's work with new keys leaves
+// room for fewer. The adaptive coach can pick another number within it, with a reason, which you can undo.
 
 import type { PracticeLogEntry } from '@/lib/notion';
 import { STARTER_PREFIX } from '@/lib/starter';
@@ -12,7 +13,6 @@ import { STARTER_PREFIX } from '@/lib/starter';
 export const NEW_ITEMS_MAX = 4;
 export const NEW_ITEM_MINUTES = 5;
 export const DEADLINE_DAYS = 14;
-export const BACKLOG = 6;
 
 /** Every new item waiting for its first go, oldest first. */
 export function waitingNewItems(log: PracticeLogEntry[]): PracticeLogEntry[] {
@@ -30,8 +30,6 @@ export function usualNewItemCount(s: { waiting: number; activeGoals: number; foc
       ? NEW_ITEMS_MAX
       : s.focusTargetDate && daysBetween(s.today, s.focusTargetDate) <= DEADLINE_DAYS
         ? 1
-        : s.waiting >= BACKLOG
-          ? 3
-          : 2;
+        : 2;
   return Math.min(s.waiting, want);
 }

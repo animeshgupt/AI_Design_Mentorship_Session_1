@@ -2,6 +2,7 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { routine, routineId } from '@/lib/routine';
 import { resetAll } from './fakes';
 import { goals, plan } from './helpers';
 import { canAttachSheet, checkPlan, materialKey, materialsFor, tuneFacts, type MaterialItem, type TuneFacts } from '@/lib/materials';
@@ -31,10 +32,11 @@ test("M2 · sheet music: asked for on a teacher's item only, and shown wherever 
   assert.deepEqual(show(item('Blues licks in F'), entry('Blues licks in F', { sheetMusicUrl: 'https://x/a.png' })), ['Sheet music: yes']);
 });
 
-test('M3 · video for what you learn by watching; nothing for sound work and the warm-up', () => {
+test('M3 · video for what you learn by watching; nothing for sound work of your own; every warm-up has notes', () => {
   assert.deepEqual(show(item('Vibrato')), ['Video: no']);
   assert.deepEqual(show(item('Vibrato'), undefined, { video: true }), ['Video: yes']);
   assert.deepEqual(show(item('Long tones')), []);
+  for (const ex of routine.warmup.pool) assert.deepEqual(show(item(ex.name, { notionId: routineId(ex.id), isTechnique: false })), ['Notation: yes']);
   assert.deepEqual(show(item('Fun ending: play something you know', { notionId: 'routine:fun-ending', isTechnique: false })), []);
 });
 

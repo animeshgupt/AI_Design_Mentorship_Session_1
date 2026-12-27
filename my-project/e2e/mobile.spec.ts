@@ -37,7 +37,7 @@ test('@mobile start a session and reach the first item', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   await expect(page.getByRole('heading', { name: 'Long tones', level: 2 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Done — Next' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeInViewport();
 });
 
 test('@mobile the main buttons are big enough to tap (44 px)', async ({ page, isMobile }) => {
@@ -54,7 +54,7 @@ test('@mobile the whole rating fits on the log screen', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start session' }).click();
   await practiseTwoMinutes(page);
-  await page.getByRole('button', { name: 'Done — Next' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('button', { name: 'Exit session' }).click();
   await page.getByRole('button', { name: 'Log session' }).click();
   const rate = page.getByRole('group', { name: 'Rate Long tones' });

@@ -38,7 +38,11 @@ function key(itemId: string, written: string, state: 'learned' | 'almost' | 'sta
   });
 }
 
-const newCards = (items: PlanItem[]) => items.filter(i => i.part === 'new');
+/** A lick you're on, so today has no new one. */
+const pastLick = (days = 1) =>
+  db.session_log!.rows.push({ notion_id: 'routine:lick:the-lick', topic: 'The Lick', minutes_practiced: 5, self_rating: 0, practiced_at: daysAgo(days), created_at: isoDaysAgo(days), key: 'F', pattern: null });
+
+const newCards = (items: PlanItem[]) => items.filter(i => i.part === 'new' && !i.lick);
 const writtenOf = (i: PlanItem) => / · (\S+)$/.exec(i.topic)?.[1];
 
 // ─── Starting out ─────────────────────────────────────────────────────────────
@@ -53,7 +57,7 @@ test('C1 · no goals and an empty Practice Log: a starter plan', async () => {
 
 // ─── One skill goal ───────────────────────────────────────────────────────────
 
-test('C2 · one skill goal at 0 keys: warm-up · maj7 in C, G · C and G cards · a lick', async () => {
+test('C2 · one skill goal at 0 keys: warm-up · maj7 in C, G · C and G cards · something you know', async () => {
   await majorGoal();
   const p = await plan();
   assert.equal(p.status, 200, p.error);
@@ -63,9 +67,8 @@ test('C2 · one skill goal at 0 keys: warm-up · maj7 in C, G · C and G cards �
   assert.deepEqual(newCards(p.items).map(writtenOf), ['C', 'G']);
   assert.deepEqual(newCards(p.items).map(i => i.key), [concert('C'), concert('G')]);
   assert.match(newCards(p.items)[0].why, /2 new keys today \(ramping up\)/);
-  assert.deepEqual(p.items[4].lick, { id: 'the-lick', keys: [concert('C')] });
-  assert.equal(p.items[4].topic, 'The Lick');
-  assert.ok(total(p.items) >= 30 && total(p.items) <= 40, `total ${total(p.items)}`);
+  assert.equal(p.items[4].topic, 'Fun ending: play something you know');
+  assert.ok(total(p.items) >= 30 && total(p.items) <= 35, `total ${total(p.items)}`);
 });
 
 test('C3 · mid-way: almost and started keys first, a learned key due for its recap', async () => {
@@ -206,7 +209,8 @@ test('C10 · tune goal at the start: listening is homework, the tune is New, its
   assert.doesNotMatch(line, /short recap/, 'nothing to recap yet');
   assert.ok(p.items.filter(i => partOf(i) === 'technique').length >= 1);
   assert.equal(parts(p.items).at(-1), 'fun');
-  assert.equal(p.items.at(-1)!.lick?.id, 'the-lick');
+  assert.match(p.items.at(-1)!.topic, /something you know/);
+  assert.ok(!p.items.some(i => i.lick), 'a first drill comes before a first lick');
 });
 
 test('C11 · tune goal mid-ladder: one new step plus a recap of the last', async () => {
@@ -232,6 +236,91 @@ test('C13 · a tune goal with no chords still plans', async () => {
   assert.ok(p.items.some(i => i.topic === 'Test Tune Without Chords' && partOf(i) === 'new'));
 });
 
+// ─── How much a session holds ─────────────────────────────────────────────────
+
+test('C20 · a full day: 35 minutes, one new drill key, two new keys of teacher\'s work, the tune before it, an ending you know', async () => {
+  const { tune, tuneItemId } = await tuneGoal('autumn-leaves', 3);
+  tuneSteps(tune.id, tune.chordChanges, 1);
+  // Three drills, each played in the tune's key only
+  const drills = items().filter(r => r.tune === `for:${tune.id}`);
+  assert.equal(drills.length, 3);
+  const played = (id: string, k: string | null, pattern: string | null, days = 2) =>
+    db.session_log!.rows.push({ notion_id: id, topic: 'x', minutes_practiced: 3, self_rating: 3, practiced_at: daysAgo(days), created_at: isoDaysAgo(days), key: k, pattern });
+  const first = (await plan()).items;
+  for (const d of drills) {
+    Object.assign(d, { last_practiced: daysAgo(2), times_practiced: 1, last_rating: 3 });
+    played(String(d.notion_id), String(d.topic).split(' ')[0], String(d.pattern));
+  }
+  assert.equal(first.filter(i => drills.some(d => d.notion_id === i.notionId)).length, 1, 'day one starts one drill, not three');
+  const twelve = ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb', 'E', 'Ab', 'B', 'Db', 'F#'].map(concert);
+  db.assignments!.rows.push({
+    id: 'a1', created_at: isoDaysAgo(9), raw: 'x', title: '1 b3 5', understood: 'x', formula: '1 b3 5', shape: 'upDown',
+    keys: twelve, split: 'all', minutes_per_key: 1, how_to: [], due: daysAgo(2), question: null, status: 'active',
+  });
+  twelve.slice(0, 8).forEach(k => played(`routine:assignment:a1:${k}`, k, null));
+  db.quiz_cards!.rows.push({ card_key: 'keysig:D', kind: 'keysig', due_on: today(), interval_days: 1, ease: 2.3, last_result: 'wrong', reps: 3, lapses: 3, introduced_on: daysAgo(9), last_seen_on: daysAgo(1) });
+  pastLick();
+
+  type Full = PlanItem & { todayKeys?: string[]; assignment?: { keys?: string[] } };
+  const check = (p: { items: PlanItem[] }, most = 35) => {
+    assert.ok(total(p.items) <= most && total(p.items) >= most - 5, `total ${total(p.items)}`);
+    const plan = p.items as Full[];
+    const newKeys = plan.flatMap(i => {
+      const d = drills.find(r => r.notion_id === i.notionId);
+      return d ? i.todayKeys!.filter(k => k !== cycleKey(String(d.topic).split(' ')[0])) : [];
+    });
+    const teacher = plan.find(i => i.assignment)!;
+    assert.equal(teacher.assignment!.keys!.length, 4);
+    assert.equal(teacher.assignment!.keys!.filter(k => twelve.indexOf(k) >= 8).length, 2);
+    assert.ok(plan.findIndex(i => i.notionId === tuneItemId) < plan.indexOf(teacher), 'the tune first');
+    assert.ok(!plan.some(i => i.topic.startsWith('Quiz weak spot')), 'no room for the quiz');
+    return newKeys.length;
+  };
+  let p = await plan();
+  assert.equal(p.status, 200, p.error);
+  assert.equal(check(p), 1, 'one new key across the drills');
+  assert.deepEqual([p.items.at(-1)!.lick?.id, p.items.at(-1)!.part], ['the-lick', 'fun']);
+
+  // The lick has had its three sessions: the next one takes the new key's place, before the tune.
+  // It's the day's fun part, so nothing is added at the end and the session is 5 minutes shorter
+  pastLick(2);
+  pastLick(3);
+  p = await plan();
+  assert.equal(check(p, 30), 0);
+  const lick = p.items.findIndex(i => i.lick && i.part === 'new');
+  assert.ok(lick > 0 && lick < p.items.findIndex(i => i.notionId === tuneItemId));
+  assert.notEqual(p.items[lick].lick!.id, 'the-lick');
+  assert.ok(p.items.every(i => i.minutes >= 3), 'fewer drills, not shorter ones');
+  assert.ok(!p.items.some(i => partOf(i) === 'fun'), 'no fun ending');
+});
+
+test('C22 · a skill goal: no fun ending on the day a new lick comes', async () => {
+  const { itemId } = await majorGoal();
+  key(itemId, 'C', 'learned', 3);
+  Object.assign(items().find(r => r.notion_id === itemId)!, { last_practiced: daysAgo(3), times_practiced: 1 });
+  let p = await plan();
+  assert.ok(p.items.some(i => i.lick && i.part === 'new'));
+  assert.ok(!p.items.some(i => partOf(i) === 'fun'));
+  pastLick();
+  p = await plan();
+  assert.deepEqual([p.items.at(-1)!.lick?.id, p.items.at(-1)!.part], ['the-lick', 'fun']);
+});
+
+test('C21 · an added item waits its turn with the rest: teacher\'s work brings one new key, no new lick', async () => {
+  await tuneGoal();
+  for (const r of items()) Object.assign(r, { last_practiced: daysAgo(2), times_practiced: 1 });
+  const added = practiceItem({ topic: 'Overtones on low Bb' });
+  db.assignments!.rows.push({
+    id: 'a1', created_at: isoDaysAgo(9), raw: 'x', title: '1 b3 5', understood: 'x', formula: '1 b3 5', shape: 'upDown',
+    keys: ['C', 'F', 'G', 'D', 'A'], split: 'all', minutes_per_key: 1, how_to: [], due: daysAgo(2), question: null, status: 'active',
+  });
+  const p = await plan();
+  assert.ok(p.items.some(i => i.notionId === added));
+  assert.ok(!p.items.some(i => i.lick));
+  assert.match(p.items.find(i => i.notionId.startsWith('routine:assignment:a1'))!.topic, /^1 b3 5 · A$/);
+  assert.ok(total(p.items) <= 35, `total ${total(p.items)}`);
+});
+
 // ─── Several goals ────────────────────────────────────────────────────────────
 
 test('C14 · 2 goals: focus line, a first look for the new tune, total in budget', async () => {
@@ -242,7 +331,7 @@ test('C14 · 2 goals: focus line, a first look for the new tune, total in budget
   const look = p.items.find(i => i.topic === 'First look: Autumn Leaves');
   assert.ok(look, 'first look card');
   assert.equal(partOf(look!), 'technique');
-  assert.ok(total(p.items) >= 30 && total(p.items) <= 40, `total ${total(p.items)}`);
+  assert.ok(total(p.items) >= 30 && total(p.items) <= 35, `total ${total(p.items)}`);
 });
 
 test('C15 · 3 goals: recaps for goals with learned keys, first looks for new ones', async () => {
@@ -254,7 +343,7 @@ test('C15 · 3 goals: recaps for goals with learned keys, first looks for new on
   const p = await plan();
   assert.ok(p.items.some(i => /^Recap: Dorian.*in C$/.test(i.topic) && i.minutes === 2), 'recap for dorian');
   assert.ok(p.items.some(i => i.topic === 'First look: Autumn Leaves'));
-  assert.ok(total(p.items) >= 30 && total(p.items) <= 40, `total ${total(p.items)}`);
+  assert.ok(total(p.items) >= 30 && total(p.items) <= 35, `total ${total(p.items)}`);
   assert.ok(dorian.id);
 });
 
@@ -301,6 +390,8 @@ test('C18 · "Weakest" only when it is the lowest of at least two rated items', 
   const { tune } = await tuneGoal();
   let p = await plan();
   assert.equal(p.weakestTopic, undefined, 'nothing rated');
+  for (const r of items()) Object.assign(r, { last_practiced: daysAgo(2), times_practiced: 1 });
+  pastLick();
   for (const r of items()) r.last_rating = String(r.tune).includes(`for:${tune.id}`) ? 2 : 4;
   p = await plan();
   assert.ok(p.weakestTopic && /Autumn Leaves/.test(p.weakestTopic));

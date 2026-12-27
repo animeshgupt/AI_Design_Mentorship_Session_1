@@ -861,3 +861,43 @@
 
 **Next step:**
 - The owner tries it on localhost
+
+## 2026-12-27 — The recording stops less on tune steps
+
+- Sing and Melody by ear play the whole part without stopping; call and response is off until turned on, and takes longer phrases
+- Autumn Leaves (Bill Evans) and Sophisticated Lady (Duke Ellington) start on the right bar
+
+**Next step:**
+- The owner tries it on localhost, and says whether to build step-by-step guidance for learning a tune
+
+## 2026-12-27 — Lighter sessions
+
+- A session is at most 35 minutes, with one limit on everything new in it; the last five minutes are always familiar
+- Teacher's work is four keys a session, and comes after the goal's main item
+
+**Next step:**
+- The owner tries it on localhost
+
+## 2026-12-27 — Notes for the warm-ups
+
+- All six warm-ups show what to play, with Hear it, beside the tuner
+- A day with a new lick has no separate fun ending, and stops at 30 minutes
+
+**Next step:**
+- The owner tries it on localhost
+
+## 2026-12-27 — Quiz cards in the right first key
+
+- A skill with nothing played this week now gets quiz cards in written C, the first key on the ladder. It used the concert name as if it were written, so alto got Eb and tenor Bb
+- The evening tests no longer stop the clock for the other test files, which made a quiz test fail depending on the date and time zone
+
+**Next step:**
+- None
+
+## 2026-12-27 — PRs 67, 68 and 69 merged together
+
+- The owner approved the lighter sessions with warm-up notes, the tune steps that keep playing, and the quiz cards that start on written C
+- The session's bottom bar says Back and Done
+
+**Next step:**
+- The owner says whether to build step-by-step guidance for learning a tune

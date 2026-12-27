@@ -98,7 +98,7 @@ test('G8 · with a goal, two new items join one session; the rest wait for the n
   assert.equal(p.items.filter(i => ids.includes(i.notionId)).length, 2);
 });
 
-test('G8b · the number of new items follows the goals: none active, a goal due soon, a backlog', async () => {
+test('G8b · the number of new items follows the goals: none active, a goal due soon, many waiting', async () => {
   // No active goals: nothing competes for the time, so 4 are in for sure (the planner may add more)
   const five = ['A', 'B', 'C', 'D', 'E'].map(topic => practiceItem({ topic }));
   let p = await plan();
@@ -112,19 +112,19 @@ test('G8b · the number of new items follows the goals: none active, a goal due 
   p = await plan();
   assert.equal(p.items.filter(i => three.includes(i.notionId)).length, 1);
 
-  // Six or more waiting and no deadline: 3, to work through the backlog
+  // Six waiting and no deadline: still 2
   resetAll();
   await majorGoal();
   const six = ['A', 'B', 'C', 'D', 'E', 'F'].map(topic => practiceItem({ topic }));
   p = await plan();
-  assert.equal(p.items.filter(i => six.includes(i.notionId)).length, 3);
+  assert.equal(p.items.filter(i => six.includes(i.notionId)).length, 2);
 });
 
 test('G8c · usualNewItemCount never asks for more than are waiting', () => {
   const today = '2026-12-22';
   assert.equal(usualNewItemCount({ waiting: 1, activeGoals: 0, today }), 1);
   assert.equal(usualNewItemCount({ waiting: 0, activeGoals: 2, today }), 0);
-  assert.equal(usualNewItemCount({ waiting: 9, activeGoals: 1, focusTargetDate: '2027-03-01', today }), 3);
+  assert.equal(usualNewItemCount({ waiting: 9, activeGoals: 1, focusTargetDate: '2027-03-01', today }), 2);
   assert.equal(usualNewItemCount({ waiting: 9, activeGoals: 1, focusTargetDate: '2027-01-04', today }), 1);
 });
 

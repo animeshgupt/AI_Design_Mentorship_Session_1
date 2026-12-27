@@ -6,8 +6,8 @@
 //
 // Each rung presets the tools: which bars loop (a part, the whole form, or the whole recording
 // for Listen), whether the chart is shown (hidden for the by-ear and memory rungs) and what it
-// shows (chords, roots, a guide-tone line, arpeggios), and call and response (two bars, then
-// two bars of space for you). A session does one NEW step, then a short RECAP of the last one
+// shows (chords, roots, a guide-tone line, arpeggios). The recording keeps playing: call and response (a phrase, then the same
+// time for you) is off until you turn it on. A session does one NEW step, then a short RECAP of the last one
 // finished before today; at most 2 new steps a day. "Mark step done" asks how it went: 1–2 keeps the
 // step for next time, 4–5 offers one more. Listening is homework between sessions. The
 // form strip shows each part's progress; tap a part or drag across bars to loop something else.
@@ -85,20 +85,20 @@ const halves = 'grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2
 type ChartMode = 'chords' | 'roots' | 'guides' | 'arpeggios';
 
 // What each rung asks for and how it sets up the tools
-const RUNG_SETUP: Record<RungId | 'review', { chart: ChartMode | 'hidden'; callResponse: boolean; loop: 'part' | 'form' | 'none' }> = {
-  listen: { chart: 'chords', callResponse: false, loop: 'none' },
-  sing: { chart: 'chords', callResponse: true, loop: 'part' },
-  melody: { chart: 'hidden', callResponse: true, loop: 'part' },
-  roots: { chart: 'roots', callResponse: false, loop: 'part' },
-  guides: { chart: 'guides', callResponse: false, loop: 'part' },
-  arpeggios: { chart: 'arpeggios', callResponse: false, loop: 'part' },
-  recording: { chart: 'hidden', callResponse: false, loop: 'form' },
-  keys: { chart: 'roots', callResponse: false, loop: 'form' },
-  improv: { chart: 'guides', callResponse: false, loop: 'part' },
-  review: { chart: 'hidden', callResponse: false, loop: 'form' },
+const RUNG_SETUP: Record<RungId | 'review', { chart: ChartMode | 'hidden'; loop: 'part' | 'form' | 'none' }> = {
+  listen: { chart: 'chords', loop: 'none' },
+  sing: { chart: 'chords', loop: 'part' },
+  melody: { chart: 'hidden', loop: 'part' },
+  roots: { chart: 'roots', loop: 'part' },
+  guides: { chart: 'guides', loop: 'part' },
+  arpeggios: { chart: 'arpeggios', loop: 'part' },
+  recording: { chart: 'hidden', loop: 'form' },
+  keys: { chart: 'roots', loop: 'form' },
+  improv: { chart: 'guides', loop: 'part' },
+  review: { chart: 'hidden', loop: 'form' },
 };
 
-/** The step as one task: what to do, and how. `gaps`: the recording stops for you every 2 bars. */
+/** The step as one task: what to do, and how. `gaps`: you turned on call and response. */
 function task(rung: RungId | 'review', part: Span | null, gaps: boolean): { title: string; how: string } {
   const where = part ? barsText(part) : 'the tune';
   switch (rung) {
@@ -107,12 +107,12 @@ function task(rung: RungId | 'review', part: Span | null, gaps: boolean): { titl
     case 'sing':
       return {
         title: `Sing ${where}`,
-        how: gaps ? 'Press Play. The recording stops every 2 bars: sing them back.' : 'Press Play and sing along until you know it by heart.',
+        how: gaps ? 'Press Play. After each phrase the recording stops: sing it back.' : 'Press Play and sing along until you know it by heart. It repeats until you stop it.',
       };
     case 'melody':
       return {
         title: `Play ${where} by ear`,
-        how: gaps ? 'Press Play. The recording stops every 2 bars: play them back on your horn.' : 'Press Play and find the melody on your horn, along with the recording.',
+        how: gaps ? 'Press Play. After each phrase the recording stops: play it back on your horn.' : 'Press Play and find the melody on your horn, along with the recording. It repeats until you stop it.',
       };
     case 'roots':
       return { title: `Play the roots of ${where}`, how: 'Press Play and hold the root of each chord, in half notes, along with the recording.' };
@@ -217,7 +217,8 @@ export default function TunePlayer({
 
   const playerRef = useRef<YTPlayer | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
-  const crNext = useRef<number | null>(null); // form bar where call and response next pauses
+  const phraseFrom = useRef<number | null>(null); // call and response: the form bar this phrase starts on
+  const jumpedAt = useRef(0); // when the loop last went back to its start
   const crTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const endedRef = useRef<string | null>(null); // the recording whose end was last counted
   const listensRef = useRef<string[]>(listens); // latest listens, for the polling loop
@@ -508,6 +509,11 @@ export default function TunePlayer({
     if (ready) playerRef.current?.setPlaybackRate(rate);
   }, [rate, ready]);
 
+  // Call and response takes a phrase at a time: 4 bars, or 2 where those last 4 seconds. Two bars of
+  // a fast tune are over in 2 or 3 seconds, too short to hear what to play back.
+  const twoBars = timing && loop ? (timeOfFormBar(loop.startBar + 2) ?? 0) - (timeOfFormBar(loop.startBar) ?? 0) : 0;
+  const phraseBars = twoBars / rate >= 4 ? 2 : 4;
+
   // Poll the playhead: keep the loop, run call and response, light the current bar.
   useEffect(() => {
     if (!ready) return;
@@ -525,8 +531,8 @@ export default function TunePlayer({
       if (p.getPlayerState() !== 1) return;
       if (crTimer.current) return; // your turn: the player can take a moment to pause
       if (callResponse && timing && loop && loopTimes) {
-        const from = (crNext.current ??= loop.startBar + 2) - 2;
-        const next = Math.min(from + 2, loop.endBar + 1);
+        const from = (phraseFrom.current ??= loop.startBar);
+        const next = Math.min(from + phraseBars, loop.endBar + 1);
         const pauseAt = timeOfFormBar(next);
         const phraseStart = timeOfFormBar(from);
         if (pauseAt !== null && phraseStart !== null && t >= pauseAt - 0.03 && t < loopTimes.b + 1) {
@@ -536,7 +542,7 @@ export default function TunePlayer({
           crTimer.current = setTimeout(() => {
             crTimer.current = null;
             const again = next > loop.endBar; // that was the last phrase: back to the first
-            crNext.current = again ? loop.startBar + 2 : next + 2;
+            phraseFrom.current = again ? loop.startBar : next;
             setWaiting(false);
             if (again) playerRef.current?.seekTo(loopTimes.a, true);
             playerRef.current?.playVideo();
@@ -544,13 +550,16 @@ export default function TunePlayer({
           return;
         }
       }
-      if (loopTimes && (t >= loopTimes.b - 0.03 || t < loopTimes.a - 1)) {
+      // Once per time round: until the video has moved it still gives the old time, and asking
+      // again would make it load again
+      if (loopTimes && (t >= loopTimes.b - 0.03 || t < loopTimes.a - 1) && Date.now() - jumpedAt.current > 1000) {
+        jumpedAt.current = Date.now();
         p.seekTo(loopTimes.a, true);
-        crNext.current = loop ? loop.startBar + 2 : null;
+        phraseFrom.current = null;
       }
     }, 80);
     return () => clearInterval(id);
-  }, [ready, loopTimes, callResponse, timing, loop, timeOfFormBar, rate, videoId]);
+  }, [ready, loopTimes, callResponse, phraseBars, timing, loop, timeOfFormBar, rate, videoId]);
 
   function stopWaiting() {
     if (crTimer.current) clearTimeout(crTimer.current);
@@ -559,7 +568,7 @@ export default function TunePlayer({
   }
   // Changing the loop or turning call and response off resets the phrase counter
   function resetCallResponse() {
-    crNext.current = null;
+    phraseFrom.current = null;
     stopWaiting();
   }
   useEffect(() => () => {
@@ -570,7 +579,7 @@ export default function TunePlayer({
     const p = playerRef.current;
     if (!p) return;
     if (loopTimes) p.seekTo(loopTimes.a, true);
-    crNext.current = null;
+    phraseFrom.current = null;
     p.playVideo();
   }
 
@@ -665,7 +674,6 @@ export default function TunePlayer({
     setPartChoice(null);
     setFocus(null);
     setPeek(false);
-    setCallResponse(RUNG_SETUP[rung].callResponse);
     resetCallResponse();
   }
   // The code's next step: forget the pick so the ladder chooses
@@ -676,15 +684,6 @@ export default function TunePlayer({
     setPeek(false);
     resetCallResponse();
   }
-  // Tools follow the rung on first load too
-  const presetFor = useRef<string | null>(null);
-  useEffect(() => {
-    const k = `${rungId}:${stepPart ? partKey(stepPart) : ''}`;
-    if (presetFor.current === k || !tune) return;
-    presetFor.current = k;
-    setCallResponse(RUNG_SETUP[rungId].callResponse);
-  }, [rungId, stepPart, tune]);
-
   async function saveRung(rung: string, span: Span, done: boolean) {
     setSaving(true);
     const row: ProgressRow = { tuneId, startBar: span.startBar, endBar: span.endBar, rung, completedAt: new Date().toISOString() };
@@ -744,17 +743,6 @@ export default function TunePlayer({
     followLadder();
     setOverride(o => o || (ladder?.newToday ?? 0) >= NEW_STEPS_PER_DAY);
     setFlow('new');
-  }
-  // Hear the part before playing it: about 30 seconds, then straight to playing
-  function hearFirst() {
-    const wasOn = callResponse;
-    setCallResponse(false);
-    resetCallResponse();
-    playFromLoopStart();
-    setTimeout(() => {
-      playerRef.current?.pauseVideo();
-      setCallResponse(wasOn);
-    }, 30_000);
   }
   function undoStep() {
     if (stepDoneKey && rungId !== 'review') saveRung(rungId, rungScope === 'tune' ? WHOLE : stepPart ?? WHOLE, false);
@@ -1238,7 +1226,7 @@ export default function TunePlayer({
           {/* There before you press Play too, so nothing moves when you do */}
           {callResponse && timing && loop && (
             <p className={cn('rounded-inset px-3 py-2 text-base font-medium', waiting ? 'bg-primary/10 text-primary' : 'bg-muted/60 text-muted-foreground')} role="status">
-              {waiting ? `Your turn: ${rungId === 'sing' ? 'sing' : 'play'} those 2 bars back.` : playing ? 'Listen…' : "Listen first, then it's your turn."}
+              {waiting ? `Your turn: ${rungId === 'sing' ? 'sing' : 'play'} it back.` : playing ? 'Listen…' : "Listen first, then it's your turn."}
             </p>
           )}
           <div className={halves}>
@@ -1480,12 +1468,6 @@ export default function TunePlayer({
               >
                 <Repeat aria-hidden />
                 Call &amp; response
-              </Button>
-            )}
-            {flow !== 'wrap' && setup.loop === 'part' && timing && (
-              <Button variant="outline" disabled={!ready} onClick={hearFirst} title="Hear it first, then play">
-                <Headphones aria-hidden />
-                Hear 30 s
               </Button>
             )}
             {part &&

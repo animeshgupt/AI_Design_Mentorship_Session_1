@@ -36,6 +36,20 @@ test('K1 · every tune is in the key of the recording the player opens with', ()
   for (const id of UNSURE) assert.ok(match(getTune(id)!)!.fit < 0.5, id);
 });
 
+test('K1b · the head starts on the right bar, so loops and the chart are not one bar late', () => {
+  const off: string[] = [];
+  for (const t of tunes.filter(x => x.chordChanges.length))
+    for (const r of t.recordings.filter(x => x.annotated)) {
+      const file = path.join(root, `data/tunes/timings/${r.youtubeId}.json`);
+      if (!fs.existsSync(file)) continue;
+      const d = JSON.parse(fs.readFileSync(file, 'utf8')) as { sections: { name: string; bar: number }[]; chords: string[] };
+      const from = (d.sections.find(s => /head/i.test(s.name)) ?? d.sections[0])?.bar ?? 0;
+      const m = matchRecording(t.chordChanges, t.chordChanges.map((_, i) => d.chords[from + i] ?? ''));
+      if (m.offset && m.fit >= 0.7) off.push(`${t.id} ${r.youtubeId} ${m.offset} ${m.fit}`);
+    }
+  assert.deepEqual(off, []);
+});
+
 test('K2 · title, first drill key and recording agree', () => {
   const onAlto = { 'autumn-leaves': 'E minor', 'all-the-things-you-are': 'F major', recordame: 'F# minor' };
   for (const [id, key] of Object.entries(onAlto)) {

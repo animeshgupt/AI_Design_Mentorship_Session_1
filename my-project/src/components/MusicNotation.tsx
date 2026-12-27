@@ -58,7 +58,7 @@ export default function MusicNotation({ data, compact = false, caption = !compac
       return vexflow;
     };
 
-    loadVexFlow().then(({ Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Annotation, BarNote }) => {
+    loadVexFlow().then(({ Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Annotation, BarNote, Beam }) => {
       if (cancelled || !container) return;
       container.innerHTML = '';
 
@@ -114,8 +114,10 @@ export default function MusicNotation({ data, compact = false, caption = !compac
           return;
         }
 
+        const drawn: InstanceType<typeof StaveNote>[] = [];
         const tickables = line.notes.flatMap((n, i) => {
-          const note = new StaveNote({ keys: [n.key], duration: 'q', clef: 'treble' });
+          const note = new StaveNote({ keys: [n.key], duration: line.value ?? 'q', clef: 'treble', autoStem: true });
+          drawn.push(note);
           const glyph = ACCIDENTAL_GLYPH[n.accidental];
           if (glyph) note.addModifier(new Accidental(glyph), 0);
           if (n.chordSymbol) {
@@ -132,8 +134,11 @@ export default function MusicNotation({ data, compact = false, caption = !compac
 
         const voice = new Voice({ numBeats: line.notes.length, beatValue: 4 }).setStrict(false);
         voice.addTickables(tickables);
+        // Eighths and sixteenths are joined in fours
+        const beams = line.value === '8' || line.value === '16' ? Array.from({ length: Math.ceil(drawn.length / 4) }, (_, i) => new Beam(drawn.slice(i * 4, i * 4 + 4), true)) : [];
         new Formatter().joinVoices([voice]).format([voice], width - 70);
         voice.draw(context, stave);
+        beams.forEach(b => b.setContext(context).draw());
 
         if (line.label) {
           context.save();

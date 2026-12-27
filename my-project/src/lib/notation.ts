@@ -353,10 +353,13 @@ export type NotationNote = {
   chordSymbol?: string; // printed above this note — marks the start of a chord
 };
 
+export type NoteValue = 'w' | '8' | '16';
+
 export type NotationLine = {
   label?: string; // e.g. "Major" / "Minor" when one item has several lines
   notes: NotationNote[];
   barEvery?: number; // draw a barline after every N notes (one chord per bar)
+  value?: NoteValue; // how long each note is; a quarter if not set
   stacked?: boolean; // all the notes sound together: one chord, stacked on the staff
   keySignature?: string; // a major key's signature at the start, e.g. "D" (written)
   chords?: NotationNote[][]; // stacked chords, one a bar (used instead of notes)
@@ -454,6 +457,28 @@ function spellNote(letterIndex: number, absolute: number): NotationNote {
  *  (12 × octave + pitch class, written). Used by the pattern coach. */
 export function noteAt(letterIndex: number, absolute: number): NotationNote {
   return spellNote(letterIndex, absolute);
+}
+
+/** "Bb3" or "F#5" as a note on the staff. */
+export function writtenNote(name: string): NotationNote {
+  const [, pitch, octave] = /^([A-G][#b]?)(\d)$/.exec(name)!;
+  return { key: `${pitch.toLowerCase()}/${octave}`, accidental: pitch.endsWith('#') ? 1 : pitch.endsWith('b') ? -1 : 0 };
+}
+
+const BEATS: Record<NoteValue, number> = { w: 4, '8': 0.5, '16': 0.25 };
+
+/** When each note starts and how long it lasts, in beats; undefined when they're all quarters. */
+export function lineRhythm({ lines }: NotationData): { notes: { at: number; beats: number }[]; beats: number } | undefined {
+  if (!lines.some(l => l.value)) return undefined;
+  let at = 0;
+  const notes = lines.flatMap(l =>
+    l.notes.map(() => {
+      const beats = l.value ? BEATS[l.value] : 1;
+      at += beats;
+      return { at: at - beats, beats };
+    })
+  );
+  return { notes, beats: at };
 }
 
 /** A written note's absolute pitch (12 × octave + pitch class) and letter index (C = 0). */

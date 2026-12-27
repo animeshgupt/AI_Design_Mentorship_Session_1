@@ -2,7 +2,7 @@
 // 7 PM in Chicago: already Tuesday 22 Dec in UTC, which is the day Vercel's servers are on.
 // The browser's time zone reaches the API in a cookie (rememberTimeZone in src/lib/dates.ts).
 
-import { test, beforeEach, afterEach, mock } from 'node:test';
+import { test as nodeTest, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { db, resetAll } from './fakes';
@@ -22,11 +22,18 @@ const KEY_ORDER = keyOrder();
 const EVENING = new Date('2026-12-22T01:00:00Z');
 const CHICAGO = { today: '2026-12-21', timeZone: 'America/Chicago' };
 
-beforeEach(() => {
-  resetAll();
-  mock.timers.enable({ apis: ['Date'], now: EVENING });
-});
-afterEach(() => mock.timers.reset());
+// Pinned inside each test, not in a beforeEach: all test files run together, so a hook here would
+// stop the clock for the other files too
+const test = (name: string, fn: () => void | Promise<void>) =>
+  nodeTest(name, async () => {
+    resetAll();
+    mock.timers.enable({ apis: ['Date'], now: EVENING });
+    try {
+      await fn();
+    } finally {
+      mock.timers.reset();
+    }
+  });
 
 const req = (path: string, zone: string | null = 'America/Chicago', body?: unknown) =>
   new NextRequest(new URL(path, 'http://app.test'), {
@@ -67,14 +74,14 @@ test('T3 · date sums hold across a clock change', () => {
 test("T4 · an evening plan shares teacher's work over the days really left", async () => {
   db.assignments!.rows.push({
     id: 'a1', created_at: '2026-12-20T18:00:00Z', raw: 'x', title: '1 3 b5', understood: 'x', formula: '1 3 b5',
-    shape: 'upDown', keys: [...KEY_ORDER], split: 'spread', minutes_per_key: 3, how_to: [], due: '2026-12-24', question: null, status: 'active',
+    shape: 'upDown', keys: KEY_ORDER.slice(0, 3), split: 'spread', minutes_per_key: 3, how_to: [], due: '2026-12-24', question: null, status: 'active',
   });
   const keysFor = async (zone: string) => {
     const brief = await (await briefRoute.GET(req('/api/generate-brief', zone))).json();
-    return brief.items.find((i: { notionId: string }) => i.notionId.startsWith('routine:assignment:')).assignment.keys.length;
+    return brief.items.find((i: { notionId: string }) => i.notionId.startsWith('routine:assignment:')).assignment.keys?.length ?? 1;
   };
-  assert.equal(await keysFor('America/Chicago'), 4, '12 keys over 3 days');
-  assert.equal(await keysFor('UTC'), 6, 'as if it were already Tuesday');
+  assert.equal(await keysFor('America/Chicago'), 1, '3 keys over 3 days');
+  assert.equal(await keysFor('UTC'), 2, 'as if it were already Tuesday');
   const list = await (await assignmentsRoute.GET(req('/api/assignments'))).json();
   assert.equal(list.today, '2026-12-21');
 });

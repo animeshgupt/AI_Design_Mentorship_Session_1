@@ -145,16 +145,32 @@ function fromJaah(rec) {
   return { beatsPerBar, bars, end: round(a.duration ?? bars.at(-1) + 2), chords, sections: named };
 }
 
+// Recordings whose first bar has no downbeat in the data, so every bar was one out: the bar is
+// put back one bar's length earlier, and takes its share of the chords that had piled up in the next.
+const MISSING_FIRST_BAR = { C1mMsz2I1c8: 1, IRBxSrtwbuc: 1 }; // how many of those chords are its own
+function withFirstBar(t, own) {
+  const gaps = t.bars.slice(1, 9).map((b, i) => b - t.bars[i]).sort((a, b) => a - b);
+  const [first, ...rest] = t.chords;
+  const piled = first.split(' ');
+  return {
+    ...t,
+    bars: [round(t.bars[0] - gaps[gaps.length >> 1]), ...t.bars],
+    chords: [piled.slice(0, own).join(' '), piled.slice(own).join(' '), ...rest],
+    sections: t.sections.map(s => ({ ...s, bar: s.bar ? s.bar + 1 : 0 })),
+  };
+}
+
 let written = 0;
 let skipped = [];
 for (const tune of catalog.tunes) {
   for (const rec of tune.recordings) {
     if (!rec.annotated || !rec.youtubeId) continue;
-    const timing = rec.source === 'jaah' ? fromJaah(rec) : fromJsir(rec, tune);
+    let timing = rec.source === 'jaah' ? fromJaah(rec) : fromJsir(rec, tune);
     if (!timing) {
       skipped.push(`${tune.title} / ${rec.artist}`);
       continue;
     }
+    if (MISSING_FIRST_BAR[rec.youtubeId]) timing = withFirstBar(timing, MISSING_FIRST_BAR[rec.youtubeId]);
     fs.writeFileSync(path.join(OUT, `${rec.youtubeId}.json`), JSON.stringify({ tuneId: tune.id, ...timing }));
     written++;
   }

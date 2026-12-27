@@ -2,9 +2,11 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { resetAll } from './fakes';
+import { daysAgo, items, resetAll } from './fakes';
 import { goals, plan } from './helpers';
 import { itemToAdjust, orderTuneDrills, planCards, splitTitle } from '@/lib/tuneDrills';
+import { findTune } from '@/lib/tunesStore';
+import { tunePrep } from '@/lib/tunePrep';
 
 beforeEach(() => resetAll());
 
@@ -60,7 +62,9 @@ test('a title splits into what to play, in the written key, and its tune', () =>
 });
 
 test('a generated plan for a tune goal has its drills in that order, on one card', async () => {
-  await goals.add({ tuneId: 'autumn-leaves', items: [] });
+  await goals.add({ tuneId: 'autumn-leaves', items: tunePrep((await findTune('autumn-leaves'))!).suggestions.slice(0, 3).map(s => s.id) });
+  // Started ones: a goal's untouched drills come one session at a time
+  for (const r of items()) if (String(r.tune).startsWith('for:')) Object.assign(r, { last_practiced: daysAgo(1), times_practiced: 1 });
   const p = await plan(undefined, 'coach=off');
   assert.equal(p.status, 200, p.error);
   const { log: planLog } = p as unknown as { log: typeof log };
