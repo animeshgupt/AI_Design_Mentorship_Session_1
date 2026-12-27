@@ -1,13 +1,13 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
-import { ArrowRight, CalendarDays, Clock, Flame, GraduationCap, Library, Music } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
+import { ArrowRight, CalendarDays, Clock, GraduationCap, Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
-import type { DayTune } from '@/lib/dayTunes';
+import type { DayItem, DayTune } from '@/lib/dayTunes';
 import { latestItems } from '@/lib/lastSession';
 import { usePracticeDays } from '@/components/usePracticeDays';
 import { player } from '@/lib/player';
@@ -26,6 +26,7 @@ export type HomeData = {
   lastSession: SessionRow[];
   library: PracticeLogEntry[];
   dayTunes: Record<string, DayTune>; // practice date → the tune on that day's sticker
+  dayItems: Record<string, DayItem[]>; // practice date → what was played, for the last month or so
 };
 
 // Local date, same as StreakCalendar and what's stored in session_log, so all agree on "which day".
@@ -215,106 +216,6 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
       </div>
 
     </Widget>
-  );
-}
-
-// ─── Streak ───────────────────────────────────────────────────────────────────
-
-export function StreakWidget({ data, className }: { data: HomeData; className?: string }) {
-  const practiced = new Set(data.practicedDates);
-  const cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-  if (!practiced.has(toDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
-  let streak = 0;
-  while (practiced.has(toDateKey(cursor))) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  // This month in whole weeks from Monday, with the neighbouring months' days faded
-  const now = new Date();
-  const [year, month, today] = [now.getFullYear(), now.getMonth(), now.getDate()];
-  const lead = (new Date(year, month, 1).getDay() + 6) % 7;
-  const dayCount = new Date(year, month + 1, 0).getDate();
-  const cells = Array.from({ length: Math.ceil((lead + dayCount) / 7) * 7 }, (_, i) => new Date(year, month, i + 1 - lead));
-
-  return (
-    <Widget
-      icon={<Flame />}
-      label="Streak"
-      className={className}
-      action={
-        <p className="text-3xl font-semibold tabular-nums leading-none">
-          {streak}
-          <span className="ml-1 text-sm font-normal text-muted-foreground">day{streak === 1 ? '' : 's'}</span>
-        </p>
-      }
-    >
-      {!data.practicedDates.length && <p className="text-sm text-muted-foreground">No sessions yet</p>}
-      <div className="@container isolate flex flex-col gap-2">
-        <div className="grid grid-cols-7 text-center text-xs text-muted-foreground" aria-hidden>
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d}>{d}</span>)}
-        </div>
-        <ol
-          className="grid grid-cols-7 gap-y-1 text-center text-sm font-medium tabular-nums"
-          aria-label={now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-        >
-          {cells.map(date => {
-            const key = toDateKey(date);
-            const day = date.getDate();
-            if (date.getMonth() !== month) {
-              return <li key={key} aria-hidden className="grid h-10.5 place-items-center opacity-30">{day}</li>;
-            }
-            const isToday = day === today;
-            return (
-              <li key={key} aria-current={isToday ? 'date' : undefined} className="relative grid h-10.5 place-items-center">
-                {practiced.has(key) ? (
-                  <>
-                    <DaySticker day={day} tune={data.dayTunes[key]} />
-                    <span
-                      className={cn(
-                        // Above the next day's sticker, which it can touch in a narrow tile
-                        'absolute top-5.5 left-1/2 z-1 min-w-5 @min-[17.5rem]:top-6 @min-[17.5rem]:left-[calc(50%+3px)] rounded-[7px] px-0.5 text-xs leading-4.5 font-semibold tracking-tight shadow-[0_1px_3px_rgb(0_0_0/0.25)]',
-                        isToday ? 'bg-primary text-primary-foreground' : 'bg-white dark:bg-neutral-700'
-                      )}
-                    >
-                      {day}
-                    </span>
-                  </>
-                ) : (
-                  <span className={cn(isToday && 'grid size-9 place-items-center rounded-full bg-primary/10 text-primary')}>{day}</span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </Widget>
-  );
-}
-
-// Degrees; neighbouring days lean different ways, as if stuck on by hand
-const TILTS = [-5, 4, -4, 6, -6, 5];
-
-/** A practiced day's sticker, slightly askew in its date's place: the tune's cover, or a note when
- *  there was no tune. It stays light paper in dark mode, like a real sticker. */
-function DaySticker({ day, tune }: { day: number; tune?: DayTune }) {
-  const [failed, setFailed] = useState(0);
-  const cover = tune?.covers[failed];
-  // Narrow tiles (four in a row on a laptop) get a smaller sticker
-  const look = 'size-7 rounded-[8px] @min-[17.5rem]:size-8.5 @min-[17.5rem]:rounded-[9px] bg-white shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2),0_4px_9px_rgb(0_0_0/0.2)]';
-  const tilt = { rotate: `${TILTS[day % TILTS.length]}deg` };
-  const label = tune ? `Practiced ${tune.title}` : 'Practiced';
-  if (!cover) {
-    return (
-      <span role="img" aria-label={label} style={tilt} className={cn(look, 'grid place-items-center text-neutral-900')}>
-        <Music className="size-[65%] [&_circle]:fill-current" strokeWidth={2.4} aria-hidden />
-      </span>
-    );
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- remote covers at fixed sizes, as in TunesView
-    <img key={cover} src={cover} alt={label} loading="lazy" onError={() => setFailed(f => f + 1)} style={tilt} className={cn(look, 'object-cover')} />
   );
 }
 

@@ -906,6 +906,7 @@
 
 - The Streak tile shows this month's dates, with the cover of the day's main tune stuck on each practiced day, and the streak on the right of the title
 - Redone from the owner's reference: the sticker takes the date's place, with the date in a small badge
+- Today's sticker drops into place after the day's first logged session, and tapping any sticker shows that day. The tile now lives in `StreakWidget.tsx`
 
 **Next step:**
 - The owner looks at it on localhost

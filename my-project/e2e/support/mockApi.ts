@@ -93,6 +93,7 @@ export class MockApi {
       dailyMinutes,
       lastSession: this.sessions.filter(s => s.practicedAt === last),
       dayTunes: this.dayTunes,
+      dayItems: Object.fromEntries(practicedDates.map(d => [d, this.sessions.filter(s => s.practicedAt === d).map(s => ({ topic: s.topic, minutes: s.minutesPracticed }))])),
     };
   }
 

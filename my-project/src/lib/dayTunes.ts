@@ -1,9 +1,11 @@
-// The tune whose cover stands for each day practiced (the stickers on Today's streak calendar).
+// What stands for each day practiced on Today's streak calendar: the tune whose cover is the day's
+// sticker, and the items its card lists.
 
 import type { SessionLogRow } from './sessionLog';
 import { thumbnailUrl, type Tune } from './tunes';
 
 export type DayTune = { title: string; covers: string[] }; // images to try, best first
+export type DayItem = { topic: string; minutes: number };
 
 /** Tune id behind a session_log id: the tune itself, or an item that prepares it. `itemTunes` maps
  *  practice item id → the item's tune field ("autumn-leaves", "for:autumn-leaves", "for:skill:major"). */
@@ -33,4 +35,19 @@ export function dayTunes(rows: Pick<SessionLogRow, 'notion_id' | 'minutes_practi
       return [date, { title: tune.title, covers: [tune.albumArt?.url, video && thumbnailUrl(video)].filter((u): u is string => !!u) }];
     })
   );
+}
+
+/** Per practice date from `since` on, what was played, most minutes first. An item played in several
+ *  keys is logged once per key: it becomes one line. */
+export function dayItems(rows: Pick<SessionLogRow, 'topic' | 'minutes_practiced' | 'practiced_at'>[], since: string): Record<string, DayItem[]> {
+  const days: Record<string, DayItem[]> = {};
+  for (const r of rows) {
+    if (r.practiced_at < since) continue;
+    const day = (days[r.practiced_at] ??= []);
+    const seen = day.find(i => i.topic === r.topic);
+    if (seen) seen.minutes += r.minutes_practiced;
+    else day.push({ topic: r.topic, minutes: r.minutes_practiced });
+  }
+  for (const day of Object.values(days)) day.sort((a, b) => b.minutes - a.minutes);
+  return days;
 }

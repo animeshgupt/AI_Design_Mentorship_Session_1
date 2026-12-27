@@ -144,11 +144,20 @@ test('Streak is this month as a calendar, with a sticker on each practiced day',
   await expect(tile.locator('[aria-current="date"]')).toContainText('27');
   // A cover, a fallback for one that won't load, and a note when nothing loads or there was no tune
   await tile.scrollIntoViewIfNeeded();
-  await expect(days.nth(21).getByRole('img', { name: 'Practiced Autumn Leaves' })).toHaveAttribute('src', svg);
-  await expect(days.nth(25).getByRole('img', { name: 'Practiced Recordame' })).toHaveAttribute('src', svg);
-  await expect(days.nth(26).getByRole('img', { name: 'Practiced Airegin' }).locator('svg')).toBeVisible();
-  await expect(days.nth(22).getByRole('img', { name: 'Practiced', exact: true }).locator('svg')).toBeVisible();
-  await expect(days.nth(24).getByRole('img')).toHaveCount(0);
+  const sticker = (name: string) => days.getByRole('button', { name, exact: true });
+  await expect(sticker('December 22, practiced Autumn Leaves').locator('img')).toHaveAttribute('src', svg);
+  await expect(sticker('December 26, practiced Recordame').locator('img')).toHaveAttribute('src', svg);
+  await expect(sticker('December 27, practiced Airegin').locator('svg')).toBeVisible();
+  await expect(sticker('December 23, practiced').locator('svg')).toBeVisible();
+  await expect(days.getByRole('button')).toHaveCount(5);
+
+  // Tapping a sticker shows that day
+  await sticker('December 22, practiced Autumn Leaves').click();
+  const card = page.getByRole('dialog', { name: 'December 22' });
+  await expect(card).toContainText('5 min');
+  await expect(card.getByRole('listitem')).toHaveText([/^x\s*5m$/]);
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
 });
 
 test.describe('in the evening, west of UTC', () => {

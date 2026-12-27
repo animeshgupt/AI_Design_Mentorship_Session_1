@@ -834,3 +834,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a smaller white-edged sticker over the corner of a big date (the version before)
 - Reason: the owner sent a reference image and picked this from pictures
 - Implication: stickers have no white edge and lean both ways. The date sits in a small badge at the sticker's corner, solid blue for today. The weeks are filled out with the neighbouring months' days, faded and without stickers
+
+**Decision: Streak stickers move in three ways** (2026-12-27)
+- Alternative: a still calendar; also left out: sound, confetti, and animating the whole month on every visit
+- Reason: the owner tried a demo of the three and liked it
+- Implication: the day's first logged session drops today's sticker into place and rolls the streak up, once, when today's square is on screen. Tapping a sticker lifts it and opens a card with that day's items and minutes. Stickers push down under a finger and rise under a mouse. With reduced motion everything simply appears. `GET /api/session-log` also returns `dayItems` for the last month; nothing new is stored

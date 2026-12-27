@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchSessionLog, insertSessionLog } from '@/lib/sessionLog';
 import { fetchItemTunes } from '@/lib/notion';
-import { dayTunes } from '@/lib/dayTunes';
+import { dayItems, dayTunes } from '@/lib/dayTunes';
 import { allTunes } from '@/lib/tunesStore';
 import { withPlayer } from '@/lib/playerServer';
-import { parseDateKey, userDay } from '@/lib/dates';
+import { addDays, parseDateKey, userDay } from '@/lib/dates';
 
-export const GET = withPlayer(async () => {
+export const GET = withPlayer(async (req: NextRequest) => {
   try {
     // A wide window, not the calendar's visible range — computeStreak() needs
     // the full history to avoid truncating a real stretch at the fetch boundary.
@@ -31,7 +31,15 @@ export const GET = withPlayer(async () => {
       .filter(r => r.practiced_at === lastDate)
       .map(r => ({ topic: r.topic, minutesPracticed: r.minutes_practiced, selfRating: r.self_rating, practicedAt: r.practiced_at }));
 
-    return NextResponse.json({ configured, practicedDates, recent, dailyMinutes, lastSession, dayTunes: dayTunes(rows, itemTunes, tunes) });
+    return NextResponse.json({
+      configured,
+      practicedDates,
+      recent,
+      dailyMinutes,
+      lastSession,
+      dayTunes: dayTunes(rows, itemTunes, tunes),
+      dayItems: dayItems(rows, addDays(userDay(req).today, -31)), // covers the month on screen
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
