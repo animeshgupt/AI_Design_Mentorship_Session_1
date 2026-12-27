@@ -597,8 +597,9 @@ function interleave(lists: string[][]): string[] {
   return out;
 }
 
-/** Cards for free practice: general theory and ear cards in a section, beyond your goals. */
-export function generalKeys(section: QuizSection, keys: string[] = keyOrder().slice(0, 6)): string[] {
+/** Cards for free practice: general theory and ear cards in a section, beyond your goals,
+ *  in the six easiest written keys. */
+export function generalKeys(section: QuizSection, keys: string[] = keyOrder().slice(0, 6).map(storedKey)): string[] {
   const out: string[] = [];
   if (section === 'notation') {
     for (const oct of [4, 5]) for (const l of 'CDEFGAB') out.push(`note:${l}${oct}`);

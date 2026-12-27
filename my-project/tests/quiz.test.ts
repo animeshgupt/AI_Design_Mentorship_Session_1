@@ -11,7 +11,7 @@ import * as quizRoute from '@/app/api/quiz/route';
 import * as weeklyRoute from '@/app/api/coach/weekly/route';
 import { loadCoachContext } from '@/lib/coach/decisions';
 import { runTool } from '@/lib/coach/tools';
-import { addDays, afterAnswer, buildCard, candidateKeys, dailyMix, INTERVALS, type QuizRow } from '@/lib/quiz';
+import { addDays, afterAnswer, buildCard, candidateKeys, dailyMix, generalKeys, INTERVALS, type QuizRow } from '@/lib/quiz';
 import { concertNameFor } from '@/lib/notation';
 import { cycleKey, storedKey } from '@/lib/patternCoach';
 import { writtenChord } from '@/lib/chords';
@@ -204,6 +204,20 @@ test('E9b · nothing played this week: the skill\'s cards start on written C, on
       const keys = candidateKeys({ goals: [goal], keysThisWeek: {}, barsThisWeek: {}, tunes: {} }).filter(k => !k.startsWith('hear:note:'));
       assert.ok(keys.includes('spell:major:C'), instrument);
       assert.deepEqual(keys.filter(k => !k.split(':').includes('C')), [], instrument);
+    }
+  } finally {
+    setPlayer(null);
+  }
+});
+
+test('E9c · free practice uses the six easiest written keys, on alto and tenor', () => {
+  try {
+    for (const instrument of ['alto', 'tenor'] as const) {
+      setPlayer({ ...player(), instrument });
+      const spelled = generalKeys('notation').filter(k => k.startsWith('spell:major:')).map(k => k.split(':')[2]);
+      assert.deepEqual(spelled, ['C', 'G', 'F', 'D', 'Bb', 'A'], instrument);
+      const played = generalKeys('sequences').filter(k => k.startsWith('seqp:read:ii-v-i-major:')).map(k => k.split(':')[3]);
+      assert.deepEqual(played, ['C', 'G', 'F', 'D', 'Bb', 'A'], instrument);
     }
   } finally {
     setPlayer(null);
