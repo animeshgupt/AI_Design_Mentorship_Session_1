@@ -231,10 +231,12 @@ export function StreakWidget({ data, className }: { data: HomeData; className?: 
     cursor.setDate(cursor.getDate() - 1);
   }
 
+  // This month in whole weeks from Monday, with the neighbouring months' days faded
   const now = new Date();
-  const today = now.getDate();
-  const dayCount = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const firstColumn = ((new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7) + 1; // weeks start on Monday
+  const [year, month, today] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  const lead = (new Date(year, month, 1).getDay() + 6) % 7;
+  const dayCount = new Date(year, month + 1, 0).getDate();
+  const cells = Array.from({ length: Math.ceil((lead + dayCount) / 7) * 7 }, (_, i) => new Date(year, month, i + 1 - lead));
 
   return (
     <Widget
@@ -249,32 +251,39 @@ export function StreakWidget({ data, className }: { data: HomeData; className?: 
       }
     >
       {!data.practicedDates.length && <p className="text-sm text-muted-foreground">No sessions yet</p>}
-      <div className="@container flex flex-col gap-3">
+      <div className="@container isolate flex flex-col gap-2">
         <div className="grid grid-cols-7 text-center text-xs text-muted-foreground" aria-hidden>
-          {[...'MTWTFSS'].map((d, i) => <span key={i}>{d}</span>)}
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d}>{d}</span>)}
         </div>
         <ol
-          className="grid grid-cols-7 justify-items-center gap-y-2"
+          className="grid grid-cols-7 gap-y-1 text-center text-sm font-medium tabular-nums"
           aria-label={now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
         >
-          {Array.from({ length: dayCount }, (_, i) => i + 1).map(day => {
-            const key = toDateKey(new Date(now.getFullYear(), now.getMonth(), day));
+          {cells.map(date => {
+            const key = toDateKey(date);
+            const day = date.getDate();
+            if (date.getMonth() !== month) {
+              return <li key={key} aria-hidden className="grid h-10.5 place-items-center opacity-30">{day}</li>;
+            }
+            const isToday = day === today;
             return (
-              <li
-                key={day}
-                style={day === 1 ? { gridColumnStart: firstColumn } : undefined}
-                aria-current={day === today ? 'date' : undefined}
-                className={cn(
-                  // Narrow tiles (four in a row on a laptop) get a smaller day
-                  'relative size-8 text-center text-lg leading-none font-semibold tracking-tight tabular-nums @min-[17.5rem]:size-10 @min-[17.5rem]:text-xl @min-[17.5rem]:leading-none',
-                  day === today ? 'text-primary' : day > today ? 'text-muted-foreground/50' : 'text-muted-foreground'
+              <li key={key} aria-current={isToday ? 'date' : undefined} className="relative grid h-10.5 place-items-center">
+                {practiced.has(key) ? (
+                  <>
+                    <DaySticker day={day} tune={data.dayTunes[key]} />
+                    <span
+                      className={cn(
+                        // Above the next day's sticker, which it can touch in a narrow tile
+                        'absolute top-5.5 left-1/2 z-1 min-w-5 @min-[17.5rem]:top-6 @min-[17.5rem]:left-[calc(50%+3px)] rounded-[7px] px-0.5 text-xs leading-4.5 font-semibold tracking-tight shadow-[0_1px_3px_rgb(0_0_0/0.25)]',
+                        isToday ? 'bg-primary text-primary-foreground' : 'bg-white dark:bg-neutral-700'
+                      )}
+                    >
+                      {day}
+                    </span>
+                  </>
+                ) : (
+                  <span className={cn(isToday && 'grid size-9 place-items-center rounded-full bg-primary/10 text-primary')}>{day}</span>
                 )}
-              >
-                {day === today && (
-                  <span className="absolute top-[0.42em] left-1/2 size-[1.55em] -translate-1/2 rounded-full bg-primary/10" aria-hidden />
-                )}
-                <span className="relative -top-0.5">{day}</span>
-                {practiced.has(key) && <DaySticker day={day} tune={data.dayTunes[key]} />}
               </li>
             );
           })}
@@ -284,25 +293,28 @@ export function StreakWidget({ data, className }: { data: HomeData; className?: 
   );
 }
 
-/** A practiced day's sticker, slightly askew over its date: the tune's cover, or a note when there was
- *  no tune. It keeps its white edge and light paper in dark mode, like a real sticker. */
+// Degrees; neighbouring days lean different ways, as if stuck on by hand
+const TILTS = [-5, 4, -4, 6, -6, 5];
+
+/** A practiced day's sticker, slightly askew in its date's place: the tune's cover, or a note when
+ *  there was no tune. It stays light paper in dark mode, like a real sticker. */
 function DaySticker({ day, tune }: { day: number; tune?: DayTune }) {
   const [failed, setFailed] = useState(0);
   const cover = tune?.covers[failed];
-  // The corner is a share of its size, so both sizes keep the same shape
-  const look = 'absolute -right-[7%] bottom-0 size-[67%] rounded-[30%] border-2 border-white shadow-[0_1px_2px_rgb(0_0_0/0.28),0_2px_5px_rgb(0_0_0/0.2)]';
-  const tilt = { rotate: `${5 + (day % 3)}deg` };
+  // Narrow tiles (four in a row on a laptop) get a smaller sticker
+  const look = 'size-7 rounded-[8px] @min-[17.5rem]:size-8.5 @min-[17.5rem]:rounded-[9px] bg-white shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2),0_4px_9px_rgb(0_0_0/0.2)]';
+  const tilt = { rotate: `${TILTS[day % TILTS.length]}deg` };
   const label = tune ? `Practiced ${tune.title}` : 'Practiced';
   if (!cover) {
     return (
-      <span role="img" aria-label={label} style={tilt} className={cn(look, 'grid place-items-center bg-neutral-200 text-neutral-900')}>
-        <Music className="size-[70%] [&_circle]:fill-current" strokeWidth={2.5} aria-hidden />
+      <span role="img" aria-label={label} style={tilt} className={cn(look, 'grid place-items-center text-neutral-900')}>
+        <Music className="size-[65%] [&_circle]:fill-current" strokeWidth={2.4} aria-hidden />
       </span>
     );
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- remote covers at fixed sizes, as in TunesView
-    <img key={cover} src={cover} alt={label} loading="lazy" onError={() => setFailed(f => f + 1)} style={tilt} className={cn(look, 'bg-white object-cover')} />
+    <img key={cover} src={cover} alt={label} loading="lazy" onError={() => setFailed(f => f + 1)} style={tilt} className={cn(look, 'object-cover')} />
   );
 }
 

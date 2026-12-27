@@ -829,3 +829,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: blue squares for the last 28 days (the version before)
 - Reason: the owner wants to see which tunes filled the month, and picked each detail from pictures
 - Implication: only the sticker shows practice; every past date looks the same and blue means today. One sticker a day, the tune with the most minutes, counting the drills that prepare it; a day without a tune gets a music note. It's worked out from the log and each item's tune when Today loads, so nothing new is stored, and deleted items still count. The month starts empty on the 1st, while the streak number carries on
+
+**Decision: The Streak sticker takes the date's place, with the date in a badge** (2026-12-27)
+- Alternative: a smaller white-edged sticker over the corner of a big date (the version before)
+- Reason: the owner sent a reference image and picked this from pictures
+- Implication: stickers have no white edge and lean both ways. The date sits in a small badge at the sticker's corner, solid blue for today. The weeks are filled out with the neighbouring months' days, faded and without stickers
