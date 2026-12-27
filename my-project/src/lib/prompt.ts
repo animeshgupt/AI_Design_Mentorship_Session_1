@@ -4,6 +4,7 @@ import { horn } from './player';
 import { daysBetween, localDateKey } from './dates';
 import { currentPattern, patternStep } from './progression';
 import type { RoutineExercise } from './routine';
+import { SESSION_MAX, SESSION_MIN } from './sessionLoad';
 
 // How an item's concepts and today's pattern read to the model, e.g.
 // "concepts: Melodic minor (scale) | pattern today: In 3rds — Skip a note each time … (step 2 of 7)".
@@ -28,7 +29,7 @@ export function buildBriefPrompt(
   log: PracticeLogEntry[],
   previousTopics: string[] = [],
   // The warm-up the app has already put first (chosen by rotation in code), and the minutes
-  // left for the items the model plans. Without a warm-up the model plans the full 30–40.
+  // left for the items the model plans. Without a warm-up the model plans the full session.
   opts: {
     warmup?: RoutineExercise;
     warmupMinutes?: number;
@@ -47,8 +48,8 @@ export function buildBriefPrompt(
   } = {}
 ): string {
   const today = opts.today ?? localDateKey();
-  const minMinutes = opts.minMinutes ?? 30;
-  const maxMinutes = opts.maxMinutes ?? 40;
+  const minMinutes = opts.minMinutes ?? SESSION_MIN;
+  const maxMinutes = opts.maxMinutes ?? SESSION_MAX;
 
   const rows = log
     .map(e => {
@@ -79,8 +80,8 @@ export function buildBriefPrompt(
   const g = opts.goal;
   const goalNote = g
     ? `\n\nGOAL SESSION. Today's focus is the player's goal: ${g.kind === 'tune' ? `learning the tune "${g.title}"` : `the skill "${g.title}"`}. Build the session around it, in this order (the app already adds the warm-up before and a short "play something you know" ending after — do NOT output those):
-- Technique tied to the goal: 1–3 items marked "serves today's goal", at their "pattern today". Prefer the lowest-rated or least-practiced of them.${g.kind === 'skill' ? ' If there are none, pick 1–2 technique items from the inventory whose concepts lead into the skill.' : ''} Skip items marked "another goal's item" unless neglected 7+ days. Only add an unmarked item if it is neglected (rule 2) and time allows.
-- New material: ${g.kind === 'tune' ? `the goal tune item (id ${g.mainItemId}) for about ${g.mainMinutes} minutes — half the session — as the LAST item, working on its "learning ladder" next step.` : `the skill item (id ${g.mainItemId}) for about ${g.mainMinutes} minutes — half the session — as the LAST item, in a key it hasn't had recently, at its "pattern today".`}
+- Technique tied to the goal: 1–3 items marked "serves today's goal", at their "pattern today". Prefer the lowest-rated or least-practiced of them.${g.kind === 'skill' ? ' If there are none, pick 1–2 technique items from the inventory whose concepts lead into the skill.' : ''} Skip items marked "another goal's item" unless neglected 7+ days. At most one technique item that was never played. Only add an unmarked item if it is neglected (rule 2) and time allows.
+- New material: ${g.kind === 'tune' ? `the goal tune item (id ${g.mainItemId}) for about ${g.mainMinutes} minutes — as the LAST item, working on its "learning ladder" next step.` : `the skill item (id ${g.mainItemId}) for about ${g.mainMinutes} minutes — as the LAST item, in a key it hasn't had recently, at its "pattern today".`}
 In each technique item's why, say how it serves ${g.title}${g.kind === 'tune' ? ' and which part, if its topic or concepts make that clear (e.g. "the B section\'s II–V–I")' : ''}. These goal rules override rules 1–2 where they conflict.`
     : '';
 

@@ -22,7 +22,7 @@ import {
 import { addDays } from '@/lib/dates';
 import { NEW_STEPS_PER_DAY } from '@/lib/tuneLadder';
 import { NOTE_MAX, type SessionLogRow } from '@/lib/sessionLog';
-import { BACKLOG, DEADLINE_DAYS, NEW_ITEM_MINUTES, NEW_ITEMS_MAX } from '@/lib/newItems';
+import { DEADLINE_DAYS, NEW_ITEM_MINUTES, NEW_ITEMS_MAX } from '@/lib/newItems';
 
 // ─── What the coach can see ───────────────────────────────────────────────────
 
@@ -71,6 +71,8 @@ export type CoachContext = {
   decisions: { kind: string; goalId: string | null; reason: string; status: string; createdAt: string }[];
   skip: Set<string>; // "kind:goalId" you put back to the usual way today
   quizWeak?: { topic: string; misses: number }[]; // daily-quiz cards missed twice or more
+  newItemsMax?: number; // how many of them the session has room for
+  newKeysMax?: number; // how many untouched keys a skill goal may start today
   newItems?: { topic: string; added: string }[]; // items added but never played, oldest first
   // The single planning pass: the items the coach may pick from for today's plan, and the
   // minutes it has for them. Absent when the app builds the session in code (a pattern skill).
@@ -162,7 +164,7 @@ export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
   ),
   tool(
     'propose_plan',
-    `Today's items, in the order they're played (technique first, the focus goal's main item last), up to ${PLAN_MAX_ITEMS}. The app adds the warm-up, teacher's work, recaps and the fun ending itself: don't. With a focus goal, only that goal's items, at most one teacher item that isn't tied to a goal, and new (never played) items are kept; with no goals, pick by need: low ratings, long gaps (5+ days is neglected), new items. Minutes must add up to the range get_practice_items gives. why: one sentence on why it was picked today, no instructions. variation (technique only): one way to play it today in at most 12 words (it is read from the music stand), using the item's pattern today when it has one; never name a key or note letter, write {key} and scale degrees instead. key (technique only): the CONCERT key to play, one of ${['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].join(', ')}, varied from day to day; empty for tunes.`,
+    `Today's items, in the order they're played (technique first, the focus goal's main item last), up to ${PLAN_MAX_ITEMS}. The app adds the warm-up, teacher's work, recaps and the fun ending itself: don't. With a focus goal, only that goal's items, at most one teacher item that isn't tied to a goal, and new (never played) items are kept; with no goals, pick by need: low ratings, long gaps (5+ days is neglected), new items. Minutes must add up to the range get_practice_items gives: at least 3 each, so pick fewer items when it's short. At most one drill that was never played; the app drops the others. why: one sentence on why it was picked today, no instructions. variation (technique only): one way to play it today in at most 12 words (it is read from the music stand), using the item's pattern today when it has one; never name a key or note letter, write {key} and scale degrees instead. key (technique only): the CONCERT key to play, one of ${['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].join(', ')}, varied from day to day; empty for tunes.`,
     {
       goal_id: str("Today's focus goal id, or empty when there are no active goals."),
       items: {
@@ -186,7 +188,7 @@ export const COACH_TOOLS: Anthropic.Beta.BetaTool[] = [
   ),
   tool(
     'propose_new_items',
-    `How many new items (added but never played, see get_goals → new_items) join today's session, 0 to ${NEW_ITEMS_MAX}, ${NEW_ITEM_MINUTES} min each. The usual: up to ${NEW_ITEMS_MAX} with no active goals, 1 when the focus goal is due within ${DEADLINE_DAYS} days, else 2 (3 with ${BACKLOG}+ waiting). Propose another number when the goals call for it, e.g. more when an item feeds an active goal, fewer when a goal needs the time.`,
+    `How many new items (added but never played, see get_goals → new_items) join today's session, 0 to ${NEW_ITEMS_MAX}, ${NEW_ITEM_MINUTES} min each. The usual: up to ${NEW_ITEMS_MAX} with no active goals, 1 when the focus goal is due within ${DEADLINE_DAYS} days, else 2. get_goals gives today's limit (new_items_max). Propose another number when the goals call for it, e.g. more when an item feeds an active goal, fewer when a goal needs the time.`,
     { count: { type: 'integer' }, reason }
   ),
 ];
@@ -228,8 +230,9 @@ export function check(p: Proposal, ctx: CoachContext, accepted: Proposal[]): { o
     if (p.reason.length > REASON_MAX) return fail(`Keep the reason under ${REASON_MAX} characters.`);
     if (ctx.skip.has('new_items:')) return fail('The player chose the usual way for this today. Leave it.');
     const waiting = ctx.newItems?.length ?? 0;
-    if (!Number.isInteger(p.count) || p.count < 0 || p.count > Math.min(NEW_ITEMS_MAX, waiting))
-      return fail(`Pick 0 to ${Math.min(NEW_ITEMS_MAX, waiting)}: ${waiting} new item${waiting === 1 ? ' is' : 's are'} waiting, at most ${NEW_ITEMS_MAX} a session.`);
+    const max = Math.min(ctx.newItemsMax ?? NEW_ITEMS_MAX, waiting);
+    if (!Number.isInteger(p.count) || p.count < 0 || p.count > max)
+      return fail(`Pick 0 to ${max}: ${waiting} new item${waiting === 1 ? ' is' : 's are'} waiting, and today has room for ${max}.`);
     return { ok: true, proposal: { ...p, goalId: '' } };
   }
   const goal = ctx.goals.find(g => g.id === p.goalId);
@@ -275,6 +278,8 @@ export function check(p: Proposal, ctx: CoachContext, accepted: Proposal[]): { o
         if (keys.includes(k)) return fail(`${w} is listed twice.`);
         keys.push(k);
       }
+      const fresh = keys.filter(k => keyStatus(s.rows.find(r => r.writtenKey === storedKey(k)), s.targetBpm) === 'new').length;
+      if (fresh > (ctx.newKeysMax ?? NEW_KEYS_MAX)) return fail(`Today has room for ${ctx.newKeysMax} untouched key${ctx.newKeysMax === 1 ? '' : 's'}. Pick started ones for the rest, or fewer.`);
       return { ok: true, proposal: { ...p, keys } };
     }
 
@@ -367,6 +372,7 @@ function readGoals(ctx: CoachContext) {
     goals: ctx.goals.map(g => ({ id: g.id, kind: g.kind, name: g.name, status: g.status, slot: g.slot, target_date: g.targetDate })),
     recent_coach_decisions: ctx.decisions.slice(0, 10),
     new_items: ctx.newItems ?? [],
+    ...(ctx.newItemsMax === undefined ? {} : { new_items_max: ctx.newItemsMax }),
   };
 }
 

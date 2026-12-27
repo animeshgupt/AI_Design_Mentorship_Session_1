@@ -71,6 +71,7 @@ export default function PatternCoach({
   startBpm,
   tuneKey,
   lastPlayed,
+  todayKeys,
   onKey,
   bpm,
   setBpm,
@@ -85,6 +86,7 @@ export default function PatternCoach({
   startBpm?: number | null; // the item's tempo
   tuneKey?: string; // concert key to start in: the tune's own, for an item that prepares one
   lastPlayed?: Record<string, string>; // concert key → the day you last practiced it, before today
+  todayKeys?: string[]; // the new keys the plan has room for today (concert)
   // The key on screen, and today's keys with the names you read: the session times each one
   onKey?: (key: string, keys: { key: string; name: string }[]) => void;
   // The tempo you're at, shared with the session's metronome
@@ -111,7 +113,7 @@ export default function PatternCoach({
     setInDb(db);
     const forPattern = all.filter(r => r.pattern === patternId);
     const live = patternSession(forPattern, { pattern: patternId, first: tuneKey, lastPlayed });
-    const p = fixedKeys ? { ...live, recap: fixedKeys.recap, newKeys: fixedKeys.newKeys } : live;
+    const p = fixedKeys ? { ...live, recap: fixedKeys.recap, newKeys: fixedKeys.newKeys } : todayKeys ? { ...live, newKeys: todayKeys } : live;
     setPlan(p);
     const first = p.recap ?? p.newKeys[0];
     const best = forPattern.find(r => first && r.writtenKey === storedKey(first))?.bestBpm ?? 0;
@@ -144,7 +146,10 @@ export default function PatternCoach({
   const mine = useMemo(() => rows.filter(r => r.pattern === patternId), [rows, patternId]);
   // Today's keys are planned once, when progress loads, so the list doesn't reshuffle as keys
   // are learned mid-session; `session` stays live for the counts.
-  const session = useMemo(() => patternSession(mine, { pattern: patternId, first: tuneKey, lastPlayed }), [mine, patternId, tuneKey, lastPlayed]);
+  const session = useMemo(() => {
+    const s = patternSession(mine, { pattern: patternId, first: tuneKey, lastPlayed });
+    return todayKeys && !plan ? { ...s, newKeys: todayKeys } : s;
+  }, [mine, patternId, tuneKey, lastPlayed, todayKeys, plan]);
   const fixedRecap = fixedKeys?.recap ?? null;
   const fixedNew = fixedKeys?.newKeys.join(',');
   const today = useMemo(

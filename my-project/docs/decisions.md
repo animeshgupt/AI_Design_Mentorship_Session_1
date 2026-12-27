@@ -794,3 +794,28 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: call and response on by default for Sing and Melody by ear, stopping after every 2 bars (the version before)
 - Reason: the owner said the video stopped so often that it never gave a full idea of what to practice. On a fast recording 2 bars last about 2.4 seconds
 - Implication: the part plays whole and starts again. Call and response is under More options, off until turned on, and stops after 4 bars, or 2 where those last 4 seconds. "Hear 30 s" is gone, since Play now does that. Two recordings had their first bar missing from the data, so every loop and the chart were one bar late: `scripts/build-timings.mjs` puts it back, and a test checks every recording for it
+
+**Decision: A session has one limit on new things, and stops at 35 minutes** (2026-12-27)
+- Alternative: a limit per kind of new thing (keys per drill, added items, teacher's keys) and 30–40 minutes, with the goal's time added on top (the version before)
+- Reason: the owner felt worn out by the end of a session. Each limit held, but together they let in about ten new things and 45 minutes. The owner agreed to a lighter mix
+- Implication: four new things (`sessionLoad.ts`): the goal has half (a tune's step and one new key across its drills, or a skill's new keys), teacher's keys and added items share the rest. The warm-up isn't counted. Teacher's work is four keys a session, two of them unplayed, so work set to every key goes round in three sessions, and a late assignment no longer catches up in one day. The goal's main item comes before teacher's work. The quiz's weak spot joins only when there's room. A backlog of added items no longer raises their number
+
+**Decision: The ending is always something you know** (2026-12-27)
+- Alternative: every session ends on the lick being learned, with 1, 3, then 5 keys (the entry of 2026-12-26)
+- Reason: a new lick at the end lands where the owner is most tired
+- Implication: a new lick comes before the goal's main item, in one key, in place of that day's new drill key. It then closes the next sessions, in the keys already played, so licks no longer gain keys by themselves. With no lick known yet, the ending is "play something you know"
+
+**Decision: A last 6 in a line stays above the root** (2026-12-27)
+- Alternative: read the last 6 of "7 5 3 1 6" as the one below the root (the version before)
+- Reason: the owner said it's the one above
+- Implication: "-6" is only for a note said to be below the root
+
+**Decision: No fun ending on the day a new lick comes** (2026-12-27)
+- Alternative: always end on something you know (the entry above); or move the new lick to the end
+- Reason: the owner liked the lick where it was, and didn't need a second fun item that day
+- Implication: that session stops at 30 minutes and ends on the goal's main item or teacher's work. The free minutes aren't filled, since the point is a lighter session. A tune due for review still closes it. On other days the lick you know is the ending, as before
+
+**Decision: Every warm-up has written notes** (2026-12-27)
+- Alternative: a line of words and the tuner (the version before)
+- Reason: the owner wants to be told which notes to play
+- Implication: the notes are fixed, two lines each, in `data/routine.json`, and looked up by the warm-up's id, so nothing is stored and plans made earlier have them. They're written pitch between low Bb and high F, the same for alto and tenor. `NotationLine.value` draws whole notes, eighths and sixteenths, and Hear it follows it. The tuner moves under Hear it, on the left

@@ -4,9 +4,11 @@
 // under the id "routine:<exercise id>". Client-safe: no server imports.
 
 import raw from '../../data/routine.json';
+import { writtenNote, type NotationLine, type NoteValue } from './notation';
 import type { PracticeLogEntry } from './notion';
 
-export type RoutineExercise = { id: string; name: string; description: string };
+/** `lines`: what to play, as written on either horn, within low Bb to high F. No `value` means quarter notes. */
+export type RoutineExercise = { id: string; name: string; description: string; lines: { value?: NoteValue; notes: string }[] };
 
 export type Routine = { warmup: { minutes: number; pool: RoutineExercise[] } };
 
@@ -18,6 +20,15 @@ export const routineId = (exerciseId: string) => `${PREFIX}${exerciseId}`;
 
 /** True for session items that come from the routine, not from the Notion inventory. */
 export const isRoutineId = (id: string | undefined) => !!id?.startsWith(PREFIX);
+
+const PER_BAR = { w: 1, '8': 8, '16': 16 };
+
+/** A warm-up's notes. Looked up by id, so a plan made earlier has them too. */
+export function warmupLines(id: string): NotationLine[] | null {
+  const exercise = routine.warmup.pool.find(ex => routineId(ex.id) === id);
+  if (!exercise) return null;
+  return exercise.lines.map(({ value, notes }) => ({ notes: notes.split(' ').map(writtenNote), barEvery: value ? PER_BAR[value] : 4, value }));
+}
 
 /**
  * True for any session item with no Notion page: the warm-up ("routine:") and the starter

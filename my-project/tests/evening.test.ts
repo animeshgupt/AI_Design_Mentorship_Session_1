@@ -67,14 +67,14 @@ test('T3 · date sums hold across a clock change', () => {
 test("T4 · an evening plan shares teacher's work over the days really left", async () => {
   db.assignments!.rows.push({
     id: 'a1', created_at: '2026-12-20T18:00:00Z', raw: 'x', title: '1 3 b5', understood: 'x', formula: '1 3 b5',
-    shape: 'upDown', keys: [...KEY_ORDER], split: 'spread', minutes_per_key: 3, how_to: [], due: '2026-12-24', question: null, status: 'active',
+    shape: 'upDown', keys: KEY_ORDER.slice(0, 3), split: 'spread', minutes_per_key: 3, how_to: [], due: '2026-12-24', question: null, status: 'active',
   });
   const keysFor = async (zone: string) => {
     const brief = await (await briefRoute.GET(req('/api/generate-brief', zone))).json();
-    return brief.items.find((i: { notionId: string }) => i.notionId.startsWith('routine:assignment:')).assignment.keys.length;
+    return brief.items.find((i: { notionId: string }) => i.notionId.startsWith('routine:assignment:')).assignment.keys?.length ?? 1;
   };
-  assert.equal(await keysFor('America/Chicago'), 4, '12 keys over 3 days');
-  assert.equal(await keysFor('UTC'), 6, 'as if it were already Tuesday');
+  assert.equal(await keysFor('America/Chicago'), 1, '3 keys over 3 days');
+  assert.equal(await keysFor('UTC'), 2, 'as if it were already Tuesday');
   const list = await (await assignmentsRoute.GET(req('/api/assignments'))).json();
   assert.equal(list.today, '2026-12-21');
 });

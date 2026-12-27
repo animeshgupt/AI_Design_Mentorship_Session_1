@@ -1,7 +1,6 @@
 'use client';
 
-// The lick at the end of a session: hear it, read it, play it back, in one key and then a few more.
-// Not scored: this part is for fun.
+// A lick: hear it, read it, play it back. Not scored: this part is for fun.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, Headphones, Repeat, Square } from 'lucide-react';

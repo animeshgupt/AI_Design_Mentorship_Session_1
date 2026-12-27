@@ -7,7 +7,7 @@ import { generateNotation, parseTechniqueItem, shownTitle, type NotationData, ty
 import type { PracticeLogEntry } from '@/lib/notion';
 import { patternLine, type PatternCoachPlan } from '@/lib/patternCoach';
 import { currentPattern } from '@/lib/progression';
-import { isRoutineId, isVirtualId } from '@/lib/routine';
+import { isRoutineId, isVirtualId, warmupLines } from '@/lib/routine';
 import type { Tune } from '@/lib/tunes';
 
 export type MaterialItem = {
@@ -68,7 +68,8 @@ export function itemNotation(item: MaterialItem, key: string | undefined = item.
     const { formula, shape } = item.assignment;
     return formula && key ? assignmentNotation(formula, key, shape) : null;
   }
-  if (item.notes?.length) return { lines: item.notes, concertLabel: '', writtenLabel: '' };
+  const lines = item.notes?.length ? item.notes : warmupLines(item.notionId);
+  if (lines) return { lines, concertLabel: '', writtenLabel: '' };
   if (!item.isTechnique) return null;
   const parsed = parseTechniqueItem(item.topic, item.key);
   return parsed ? generateNotation(parsed) : null;
@@ -102,7 +103,7 @@ export function materialsFor(item: MaterialItem, entry?: PracticeLogEntry, ctx: 
 
   if (itemCoach(item, entry) || itemNotation(item)) return [{ kind: 'notation', label: 'Notation', ready: true }, ...sheet, ...video];
   if (item.assignment) return [{ kind: 'notation', label: 'Notation', ready: false }];
-  if (isRoutineId(item.notionId)) return []; // the warm-up, the fun ending, a drill: the card says it all
+  if (isRoutineId(item.notionId)) return []; // the fun ending, a drill: the card says it all
   if (sheet.length || video.length) return [...sheet, ...video];
   if (NEEDS_VIDEO.test(item.topic)) return [{ kind: 'video', label: 'Video', ready: false }];
   if (NEEDS_NOTHING.test(item.topic)) return [];

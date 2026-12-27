@@ -869,3 +869,19 @@
 
 **Next step:**
 - The owner tries it on localhost, and says whether to build step-by-step guidance for learning a tune
+
+## 2026-12-27 — Lighter sessions
+
+- A session is at most 35 minutes, with one limit on everything new in it; the last five minutes are always familiar
+- Teacher's work is four keys a session, and comes after the goal's main item
+
+**Next step:**
+- The owner tries it on localhost
+
+## 2026-12-27 — Notes for the warm-ups
+
+- All six warm-ups show what to play, with Hear it, beside the tuner
+- A day with a new lick has no separate fun ending, and stops at 30 minutes
+
+**Next step:**
+- The owner tries it on localhost
