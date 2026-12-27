@@ -101,6 +101,7 @@ kept for the rest of the day, also after a refresh.
 | Error: network | Same message, not a blank tile | ✓ |
 | Empty | New user: Streak "No sessions yet", Last session "Nothing logged yet.", goal slots to add | ✓ |
 | Already practised today | Shows the recap, doesn't build a plan | ✓ |
+| Streak | The streak in days, and this month as a calendar with today in blue. Each practiced day has a sticker: the cover of the tune with the most minutes, or a note when there was no tune | ✓ |
 | Last session | Lists the latest five items, last played first; an item played in many keys is one row with its minutes added up | ✓ |
 
 **On a phone** (`e2e/session-bar.spec.ts`) the Session tile is a bar at the bottom of Today, above the tabs:

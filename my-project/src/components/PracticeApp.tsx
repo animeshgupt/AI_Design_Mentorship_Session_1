@@ -326,6 +326,7 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
           practicedDates: configured ? logJson.practicedDates ?? [] : [],
           dailyMinutes: configured ? logJson.dailyMinutes ?? {} : {},
           lastSession,
+          dayTunes: configured ? logJson.dayTunes ?? {} : {},
         });
         const practicedToday = configured ? lastSession.filter(r => r.practicedAt === today) : [];
         setTodayItems(practicedToday);

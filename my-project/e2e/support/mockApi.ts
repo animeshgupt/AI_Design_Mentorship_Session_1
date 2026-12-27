@@ -21,6 +21,7 @@ export class MockApi {
   log: PracticeLogEntry[] = sampleLog();
   goals: GoalProgress[] = [sampleGoal()];
   sessions: { topic: string; minutesPracticed: number; selfRating: number; practicedAt: string }[] = [];
+  dayTunes: Record<string, { title: string; covers: string[] }> = {};
   quizCards = sampleQuizCards();
   quizDone = false;
   assignments: unknown[] = [];
@@ -91,6 +92,7 @@ export class MockApi {
       recent: this.sessions.slice(0, 8),
       dailyMinutes,
       lastSession: this.sessions.filter(s => s.practicedAt === last),
+      dayTunes: this.dayTunes,
     };
   }
 

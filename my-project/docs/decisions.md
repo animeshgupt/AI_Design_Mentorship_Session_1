@@ -824,3 +824,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: "Previous" and "Done — Next item" or "Done — Finish" (the version before)
 - Reason: the owner asked for the shorter words
 - Implication: the last item's button reads the same as the others. Leaving the session is still "Exit session", at the top
+
+**Decision: Streak is a calendar of this month with stickers** (2026-12-27)
+- Alternative: blue squares for the last 28 days (the version before)
+- Reason: the owner wants to see which tunes filled the month, and picked each detail from pictures
+- Implication: only the sticker shows practice; every past date looks the same and blue means today. One sticker a day, the tune with the most minutes, counting the drills that prepare it; a day without a tune gets a music note. It's worked out from the log and each item's tune when Today loads, so nothing new is stored, and deleted items still count. The month starts empty on the 1st, while the streak number carries on

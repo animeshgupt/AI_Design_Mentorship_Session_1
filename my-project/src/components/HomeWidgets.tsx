@@ -1,12 +1,13 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
-import { ArrowRight, CalendarDays, Clock, Flame, GraduationCap, Library } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { ArrowRight, CalendarDays, Clock, Flame, GraduationCap, Library, Music } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
+import type { DayTune } from '@/lib/dayTunes';
 import { latestItems } from '@/lib/lastSession';
 import { usePracticeDays } from '@/components/usePracticeDays';
 import { player } from '@/lib/player';
@@ -24,6 +25,7 @@ export type HomeData = {
   dailyMinutes: Record<string, number>;
   lastSession: SessionRow[];
   library: PracticeLogEntry[];
+  dayTunes: Record<string, DayTune>; // practice date → the tune on that day's sticker
 };
 
 // Local date, same as StreakCalendar and what's stored in session_log, so all agree on "which day".
@@ -229,33 +231,78 @@ export function StreakWidget({ data, className }: { data: HomeData; className?: 
     cursor.setDate(cursor.getDate() - 1);
   }
 
-  // Last 28 days as a compact heat strip, oldest first.
-  const strip = Array.from({ length: 28 }, (_, i) => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - (27 - i));
-    return practiced.has(toDateKey(d));
-  });
+  const now = new Date();
+  const today = now.getDate();
+  const dayCount = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const firstColumn = ((new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7) + 1; // weeks start on Monday
 
   return (
-    <Widget icon={<Flame />} label="Streak" className={className}>
-      <div>
+    <Widget
+      icon={<Flame />}
+      label="Streak"
+      className={className}
+      action={
         <p className="text-3xl font-semibold tabular-nums leading-none">
           {streak}
           <span className="ml-1 text-sm font-normal text-muted-foreground">day{streak === 1 ? '' : 's'}</span>
         </p>
-        {!data.practicedDates.length && <p className="mt-1.5 text-sm text-muted-foreground">No sessions yet</p>}
-      </div>
-      <div
-        className="grid grid-cols-7 gap-1"
-        role="img"
-        aria-label={`Practiced ${strip.filter(Boolean).length} of the last 28 days`}
-      >
-        {strip.map((on, i) => (
-          <span key={i} className={cn('aspect-square rounded-sm', on ? 'bg-primary' : 'bg-muted')} />
-        ))}
+      }
+    >
+      {!data.practicedDates.length && <p className="text-sm text-muted-foreground">No sessions yet</p>}
+      <div className="@container flex flex-col gap-3">
+        <div className="grid grid-cols-7 text-center text-xs text-muted-foreground" aria-hidden>
+          {[...'MTWTFSS'].map((d, i) => <span key={i}>{d}</span>)}
+        </div>
+        <ol
+          className="grid grid-cols-7 justify-items-center gap-y-2"
+          aria-label={now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+        >
+          {Array.from({ length: dayCount }, (_, i) => i + 1).map(day => {
+            const key = toDateKey(new Date(now.getFullYear(), now.getMonth(), day));
+            return (
+              <li
+                key={day}
+                style={day === 1 ? { gridColumnStart: firstColumn } : undefined}
+                aria-current={day === today ? 'date' : undefined}
+                className={cn(
+                  // Narrow tiles (four in a row on a laptop) get a smaller day
+                  'relative size-8 text-center text-lg leading-none font-semibold tracking-tight tabular-nums @min-[17.5rem]:size-10 @min-[17.5rem]:text-xl @min-[17.5rem]:leading-none',
+                  day === today ? 'text-primary' : day > today ? 'text-muted-foreground/50' : 'text-muted-foreground'
+                )}
+              >
+                {day === today && (
+                  <span className="absolute top-[0.42em] left-1/2 size-[1.55em] -translate-1/2 rounded-full bg-primary/10" aria-hidden />
+                )}
+                <span className="relative -top-0.5">{day}</span>
+                {practiced.has(key) && <DaySticker day={day} tune={data.dayTunes[key]} />}
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </Widget>
+  );
+}
+
+/** A practiced day's sticker, slightly askew over its date: the tune's cover, or a note when there was
+ *  no tune. It keeps its white edge and light paper in dark mode, like a real sticker. */
+function DaySticker({ day, tune }: { day: number; tune?: DayTune }) {
+  const [failed, setFailed] = useState(0);
+  const cover = tune?.covers[failed];
+  // The corner is a share of its size, so both sizes keep the same shape
+  const look = 'absolute -right-[7%] bottom-0 size-[67%] rounded-[30%] border-2 border-white shadow-[0_1px_2px_rgb(0_0_0/0.28),0_2px_5px_rgb(0_0_0/0.2)]';
+  const tilt = { rotate: `${5 + (day % 3)}deg` };
+  const label = tune ? `Practiced ${tune.title}` : 'Practiced';
+  if (!cover) {
+    return (
+      <span role="img" aria-label={label} style={tilt} className={cn(look, 'grid place-items-center bg-neutral-200 text-neutral-900')}>
+        <Music className="size-[70%] [&_circle]:fill-current" strokeWidth={2.5} aria-hidden />
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- remote covers at fixed sizes, as in TunesView
+    <img key={cover} src={cover} alt={label} loading="lazy" onError={() => setFailed(f => f + 1)} style={tilt} className={cn(look, 'bg-white object-cover')} />
   );
 }
 

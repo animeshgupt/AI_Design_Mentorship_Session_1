@@ -901,3 +901,10 @@
 
 **Next step:**
 - The owner says whether to build step-by-step guidance for learning a tune
+
+## 2026-12-27 — Streak calendar with album stickers
+
+- The Streak tile shows this month's dates, with the cover of the day's main tune stuck on each practiced day, and the streak on the right of the title
+
+**Next step:**
+- The owner looks at it on localhost
