@@ -3,7 +3,7 @@
 import { test, expect } from './support/test';
 import { installHorn } from './support/horn';
 import { sampleBrief } from './support/fixtures';
-import { routine, routineId } from '@/lib/routine';
+import { routine, routineId, warmupLines } from '@/lib/routine';
 import type { Page } from '@playwright/test';
 
 /** Holds a concert pitch (fractions are cents) for `length` seconds. */
@@ -56,13 +56,17 @@ test('only on warm-ups, and it says when the mic is blocked', async ({ page }) =
   await expect(tuner).toHaveCount(0);
 });
 
-test('every warm-up has it', async ({ page, api }) => {
+test('every warm-up has it, beside its notes and on one screen @mobile', async ({ page, api }) => {
   const items = routine.warmup.pool.map(ex => ({ notionId: routineId(ex.id), topic: ex.name, minutes: 5, why: ex.description, isTechnique: false, part: 'warmup' as const }));
   api.on('GET /api/generate-brief', { body: { ...sampleBrief([]), items } });
   const tuner = await startWarmup(page);
   for (const [i, item] of items.entries()) {
     await expect(page.getByRole('heading', { level: 2, name: item.topic })).toBeVisible();
     await expect(tuner.getByRole('button', { name: 'Start tuner' })).toBeVisible();
+    await expect(page.locator('.vf-stavenote')).toHaveCount(warmupLines(item.notionId)!.flatMap(l => l.notes).length);
+    await expect(page.getByRole('button', { name: 'Hear it' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (page.viewportSize()!.width >= 640) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), item.topic).toBeLessThanOrEqual(0);
     if (i === items.length - 1) break;
     await page.getByRole('button', { name: /^Done/ }).click();
     await page.getByRole('button', { name: 'Skip this item' }).click();

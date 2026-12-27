@@ -2,12 +2,60 @@
   "warmup": {
     "minutes": 5,
     "pool": [
-      { "id": "long-tones", "name": "Long tones", "description": "Long tones pp → ff with steady pitch; crescendo/decrescendo with a tuner" },
-      { "id": "overtones", "name": "Overtones", "description": "Overtone series for voicing control" },
-      { "id": "subtone", "name": "Subtone", "description": "Subtone, low-register control" },
-      { "id": "articulation-legato", "name": "Legato articulation", "description": "Legato tonguing, doo/too" },
-      { "id": "articulation-single", "name": "Single-tongue articulation", "description": "Single-tongue 8ths/16ths" },
-      { "id": "general", "name": "General warm-up", "description": "Gentle long tones, major/minor scales at moderate tempo, articulation basics" }
+      {
+        "id": "long-tones",
+        "name": "Long tones",
+        "description": "One full breath on each note: start pp, grow to ff, come back to pp. Keep the needle in the middle.",
+        "lines": [
+          { "value": "w", "notes": "B4 A4 G4 F4" },
+          { "value": "w", "notes": "E4 D4 C4 Bb3" }
+        ]
+      },
+      {
+        "id": "overtones",
+        "name": "Overtones",
+        "description": "Keep the low note's fingering for the whole bar, with no octave key. Reach the three notes above it with your throat and air.",
+        "lines": [
+          { "notes": "Bb3 Bb4 F5 Bb5 B3 B4 F#5 B5" },
+          { "notes": "C4 C5 G5 C6 C#4 C#5 G#5 C#6" }
+        ]
+      },
+      {
+        "id": "subtone",
+        "name": "Subtone",
+        "description": "Soft and airy, with a loose jaw. Hold each note for a full breath, all the way down to low Bb.",
+        "lines": [
+          { "value": "w", "notes": "A4 G4 F4 E4" },
+          { "value": "w", "notes": "D4 C4 B3 Bb3" }
+        ]
+      },
+      {
+        "id": "articulation-legato",
+        "name": "Legato articulation",
+        "description": "Touch each note lightly with a \"doo\" tongue, and let the air run through the whole line.",
+        "lines": [
+          { "notes": "G4 A4 B4 C5 D5 E5 F#5 G5" },
+          { "notes": "G5 F#5 E5 D5 C5 B4 A4 G4" }
+        ]
+      },
+      {
+        "id": "articulation-single",
+        "name": "Single-tongue articulation",
+        "description": "Short and even, with a light \"too\" tongue. Start slowly, and speed up only while the 16ths stay clean.",
+        "lines": [
+          { "value": "8", "notes": "G4 G4 G4 G4 A4 A4 A4 A4 B4 B4 B4 B4 C5 C5 C5 C5" },
+          { "value": "16", "notes": "C5 C5 C5 C5 B4 B4 B4 B4 A4 A4 A4 A4 G4 G4 G4 G4" }
+        ]
+      },
+      {
+        "id": "general",
+        "name": "General warm-up",
+        "description": "Hold the long notes softly. Then play the scale, up in G major and down in G minor: once slurred, once tongued.",
+        "lines": [
+          { "value": "w", "notes": "G4 B4 D5 G4" },
+          { "value": "8", "notes": "G4 A4 B4 C5 D5 E5 F#5 G5 G5 F5 Eb5 D5 C5 Bb4 A4 G4" }
+        ]
+      }
     ]
   }
 }

@@ -423,7 +423,7 @@ export default function SessionPlayer({
   // Notes sit beside the words from an upright iPad; a page or a video needs more width
   const besideNotes = activeTab === 'pattern' || activeTab === 'notation' || activeTab === 'lick';
   const drilling = activeTab === 'pattern' || activeTab === 'lick' || (activeTab === 'notation' && !!current.assignment);
-  // The warm-up and other cards with nothing to read or watch are just their words
+  // Cards with nothing to read or watch are just their words
   const hasMaterial = refTabs.length > 0;
 
   // One card, many keys. They change the notes, so they sit right above them
@@ -528,6 +528,9 @@ export default function SessionPlayer({
     setCoachKey({ id, key });
   };
 
+  // With notes to play it sits beside them, under Hear it; otherwise below the words
+  const tuner = hasTuner(current) && !onTune && <Tuner key={current.notionId} />;
+
   const refPanels: Record<string, React.ReactNode> = {
     lick: current.lick && <LickCoach key={current.notionId} card={current.lick} bpm={drillBpm} onKey={onCoachKey} />,
     listen: listenTuneId && (
@@ -569,7 +572,7 @@ export default function SessionPlayer({
       (current.assignment && playKey ? (
         <AssignmentCoach key={current.notionId} keys={keyPicker} card={current.assignment} concertKey={playKey} notation={notationData} bpm={drillBpm} setBpm={setDrillBpm} />
       ) : (
-        <NotesToPlay key={current.notionId} keys={keyPicker} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} />
+        <NotesToPlay key={current.notionId} keys={keyPicker} notation={notationData} bpm={changedTempos[current.notionId] ?? currentEntry?.tempoBpm ?? DEFAULT_BPM} tuner={tuner} />
       )),
     video: embedUrl && (
       <div className={cn(AREA.wideMusic, VIDEO_FIT)}>
@@ -765,7 +768,7 @@ export default function SessionPlayer({
               {keyPicker}
             </>
           )}
-          {hasTuner(current) && !onTune && <Tuner key={current.notionId} />}
+          {activeTab !== 'notation' && tuner}
         </div>
       </div>
 

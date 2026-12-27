@@ -1,6 +1,6 @@
 // The licks (data/licks.json): which one is up today and in which keys, and one written out and timed
-// for the player's horn. A new one comes early in the session; it then closes the next few, since the
-// ending is always something you know. That's worked out from session_log; nothing else is stored. Client-safe.
+// for the player's horn. A new one comes early in the session, and is that day's fun part;
+// it then closes the next few. That's worked out from session_log; nothing else is stored. Client-safe.
 
 import raw from '../../data/licks.json';
 import { writtenChord } from './chords';

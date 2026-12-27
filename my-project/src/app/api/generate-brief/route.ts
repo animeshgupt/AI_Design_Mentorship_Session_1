@@ -135,6 +135,8 @@ async function fetchYouTubeLink(topic: string): Promise<{ url: string; title: st
 
 // The fun ending that closes a goal session (the video's 4th part): a tune due for review, else a lick
 // you know, else something you know. Never anything new.
+// Left out on a day with a new lick: the lick is the fun part (the owner). Its minutes stay free, so
+// that session is shorter rather than fuller.
 const FUN_ENDING_MINUTES = 5;
 const NEW_LICK_MINUTES = 5;
 // The goal tune's time: about half of what's planned, within these
@@ -715,8 +717,9 @@ export const GET = withPlayer(async (req: NextRequest) => {
         });
       });
       // Teacher's work after the new keys, while those are fresh, then an ending you know
-      items.push(...teacherWork, knownLick(recentSessionRows, todayKey, FUN_ENDING_MINUTES) ?? somethingYouKnow(log, progress, goalItem.id));
-      const fixed = new Set<string>([routineId(warmup.id), items.at(-1)!.notionId, ...teacherWork.map(c => c.notionId)]);
+      const ending = lick ? [] : [knownLick(recentSessionRows, todayKey, FUN_ENDING_MINUTES) ?? somethingYouKnow(log, progress, goalItem.id)];
+      items.push(...teacherWork, ...ending);
+      const fixed = new Set<string>([routineId(warmup.id), ...ending.map(i => i.notionId), ...teacherWork.map(c => c.notionId)]);
       const fitted = fitMinutes(items, SESSION_MAX, i => (fixed.has(i.notionId) ? i.minutes : i.part === 'new' ? 3 : 2));
       // Items you broke down in the Coach chat: one card per key, with notation
       const planned = expandBreakdowns(fitted, log, recentSessionRows, todayKey);
@@ -948,7 +951,7 @@ export const GET = withPlayer(async (req: NextRequest) => {
         isTechnique: false,
         routine: !reviewItem,
       });
-    } else if (goal) {
+    } else if (goal && !lick) {
       brief.items.push(
         knownLick(recentSessionRows, todayKey, FUN_ENDING_MINUTES) ?? somethingYouKnow(log, progress, goal.mainItemId, goal.kind === 'tune' ? goal.title : undefined)
       );

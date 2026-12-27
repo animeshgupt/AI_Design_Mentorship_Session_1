@@ -869,3 +869,11 @@
 
 **Next step:**
 - The owner tries it on localhost
+
+## 2026-12-27 — Notes for the warm-ups
+
+- All six warm-ups show what to play, with Hear it, beside the tuner
+- A day with a new lick has no separate fun ending, and stops at 30 minutes
+
+**Next step:**
+- The owner tries it on localhost

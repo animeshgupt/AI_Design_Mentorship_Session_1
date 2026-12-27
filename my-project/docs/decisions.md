@@ -804,3 +804,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: read the last 6 of "7 5 3 1 6" as the one below the root (the version before)
 - Reason: the owner said it's the one above
 - Implication: "-6" is only for a note said to be below the root
+
+**Decision: No fun ending on the day a new lick comes** (2026-12-27)
+- Alternative: always end on something you know (the entry above); or move the new lick to the end
+- Reason: the owner liked the lick where it was, and didn't need a second fun item that day
+- Implication: that session stops at 30 minutes and ends on the goal's main item or teacher's work. The free minutes aren't filled, since the point is a lighter session. A tune due for review still closes it. On other days the lick you know is the ending, as before
+
+**Decision: Every warm-up has written notes** (2026-12-27)
+- Alternative: a line of words and the tuner (the version before)
+- Reason: the owner wants to be told which notes to play
+- Implication: the notes are fixed, two lines each, in `data/routine.json`, and looked up by the warm-up's id, so nothing is stored and plans made earlier have them. They're written pitch between low Bb and high F, the same for alto and tenor. `NotationLine.value` draws whole notes, eighths and sixteenths, and Hear it follows it. The tuner moves under Hear it, on the left

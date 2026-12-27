@@ -262,8 +262,8 @@ test('C20 · a full day: 35 minutes, one new drill key, two new keys of teacher\
   pastLick();
 
   type Full = PlanItem & { todayKeys?: string[]; assignment?: { keys?: string[] } };
-  const check = (p: { items: PlanItem[] }) => {
-    assert.ok(total(p.items) <= 35 && total(p.items) >= 30, `total ${total(p.items)}`);
+  const check = (p: { items: PlanItem[] }, most = 35) => {
+    assert.ok(total(p.items) <= most && total(p.items) >= most - 5, `total ${total(p.items)}`);
     const plan = p.items as Full[];
     const newKeys = plan.flatMap(i => {
       const d = drills.find(r => r.notion_id === i.notionId);
@@ -281,16 +281,29 @@ test('C20 · a full day: 35 minutes, one new drill key, two new keys of teacher\
   assert.equal(check(p), 1, 'one new key across the drills');
   assert.deepEqual([p.items.at(-1)!.lick?.id, p.items.at(-1)!.part], ['the-lick', 'fun']);
 
-  // The lick has had its three sessions: the next one takes the new key's place, before the tune
+  // The lick has had its three sessions: the next one takes the new key's place, before the tune.
+  // It's the day's fun part, so nothing is added at the end and the session is 5 minutes shorter
   pastLick(2);
   pastLick(3);
   p = await plan();
-  assert.equal(check(p), 0);
+  assert.equal(check(p, 30), 0);
   const lick = p.items.findIndex(i => i.lick && i.part === 'new');
   assert.ok(lick > 0 && lick < p.items.findIndex(i => i.notionId === tuneItemId));
   assert.notEqual(p.items[lick].lick!.id, 'the-lick');
   assert.ok(p.items.every(i => i.minutes >= 3), 'fewer drills, not shorter ones');
-  assert.equal(p.items.at(-1)!.lick?.id, 'the-lick', 'and the ending is the one you know');
+  assert.ok(!p.items.some(i => partOf(i) === 'fun'), 'no fun ending');
+});
+
+test('C22 · a skill goal: no fun ending on the day a new lick comes', async () => {
+  const { itemId } = await majorGoal();
+  key(itemId, 'C', 'learned', 3);
+  Object.assign(items().find(r => r.notion_id === itemId)!, { last_practiced: daysAgo(3), times_practiced: 1 });
+  let p = await plan();
+  assert.ok(p.items.some(i => i.lick && i.part === 'new'));
+  assert.ok(!p.items.some(i => partOf(i) === 'fun'));
+  pastLick();
+  p = await plan();
+  assert.deepEqual([p.items.at(-1)!.lick?.id, p.items.at(-1)!.part], ['the-lick', 'fun']);
 });
 
 test('C21 · an added item waits its turn with the rest: teacher\'s work brings one new key, no new lick', async () => {

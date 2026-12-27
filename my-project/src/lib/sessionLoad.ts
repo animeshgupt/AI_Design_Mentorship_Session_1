@@ -4,7 +4,8 @@
 //   - A new lick, which takes the place of a new key.
 //   - Teacher's work: keys not played yet.
 //   - Items you've just added.
-// The warm-up isn't counted, and the fun ending never has anything new.
+// The warm-up isn't counted, and the fun ending never has anything new. A day with a new lick has
+// no fun ending, and is that much shorter.
 
 export const SESSION_MIN = 30;
 export const SESSION_MAX = 35;

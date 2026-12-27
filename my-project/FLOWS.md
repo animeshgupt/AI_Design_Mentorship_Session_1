@@ -81,7 +81,7 @@ kept for the rest of the day, also after a refresh.
 | State | Expected | Test |
 |---|---|---|
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
-| How much is new | At most 35 minutes and four new things, counted together: the tune's next step, one new drill key, two new keys of teacher's work (four keys a session), items you added. The tune comes before teacher's work; the quiz's weak spot joins only when there's room | ✓ unit |
+| How much is new | At most 35 minutes and four new things, counted together: the tune's next step, one new drill key, two new keys of teacher's work (four keys a session), items you added. A day with a new lick stops at 30 minutes. The tune comes before teacher's work; the quiz's weak spot joins only when there's room | ✓ unit |
 | Coach used up for the month | A friend past $5 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | When it's already tomorrow in UTC, the plan is still for today: the browser sends its time zone | ✓ |
@@ -184,9 +184,9 @@ step as one task, and the chart. On a phone they stack: step, video, controls, c
 | Larger video | The video grows, and stays larger after a refresh | ✓ |
 | Mobile | iPad: the video and its controls are left of the step and chart, with Play on screen from the start. Phone: it comes before the chart, and nothing runs off the side | ✓ |
 
-### 3d. The tuner on warm-ups · `e2e/tuner.spec.ts`
+### 3d. Warm-ups: notes and tuner · `e2e/tuner.spec.ts`
 
-Start tuner → hold a note → its written name shows large, with a needle that leans left when you're flat and
+Every warm-up has its notes written out (`data/routine.json`), with Hear it. Start tuner → hold a note → its written name shows large, with a needle that leans left when you're flat and
 right when you're sharp. Within 5 cents of A = 440 is in tune.
 
 | State | Expected | Test |
@@ -196,20 +196,21 @@ right when you're sharp. Within 5 cents of A = 440 is in tune.
 | Next time | Starts by itself on this device until you stop it | ✓ |
 | In the practice bar | On every item: the note you're playing, with a marker left for flat, right for sharp, green in the middle for in tune. With no note it rests grey in the middle and says Mic off or Play a note. It stays on from item to item, and shares one switch and one mic with the large tuner | ✓ |
 | No mic | Says so | ✓ |
+| Notes | Whole notes, eighths and sixteenths as they're played, within low Bb to high F, so they fit alto and tenor. iPad and laptop: notes on the right, words, Hear it and the tuner on the left, on one screen. Phone: the notes first | ✓ |
 | Which items | The large tuner: every warm-up, and long tones you added; nothing else | ✓ |
 
 ### 3e. Licks · `e2e/licks.spec.ts`
 
 A session with a goal has a lick by a famous player, or one everybody knows: hear it, read it, play it back. A new one comes
-before the goal's main item, in one key. After that it closes the next sessions, so the ending is always something you know.
-It stays for three sessions with more keys each time (1, 3, 5), then the next one comes.
+before the goal's main item, in one key. That day has no separate fun ending. After that it closes
+the next sessions, in the keys you've played, and after three sessions the next one comes.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | The lick in its own rhythm, Hear it with Loop at the metronome's tempo, a link to find the recording, a drone to improvise over. Nothing is scored | ✓ |
 | Keys | Today's keys sit above the notes, named by the lick's chord in the written key. The log has each key you stayed on | ✓ |
 | A new lick | Once the last one has had three sessions. It takes the place of that day's new drill key, and waits while an item you added does, or until the goal's first drill is started | ✓ unit |
-| The ending | The lick you're on, in the keys you've played; else the known one played longest ago; else "play something you know" | ✓ unit |
+| The ending | None on the day a new lick comes, unless a tune is due for review. Otherwise the lick you're on, in the keys you've played; else the known one played longest ago; else "play something you know" | ✓ unit |
 | A tune is due for review | The review takes the lick's place | ✓ unit |
 | A lick that was removed | Says so | ✓ |
 | Mobile | iPad: beside the words. Phone: a bar a line, and nothing runs off the side | ✓ |
