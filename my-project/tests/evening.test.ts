@@ -2,7 +2,7 @@
 // 7 PM in Chicago: already Tuesday 22 Dec in UTC, which is the day Vercel's servers are on.
 // The browser's time zone reaches the API in a cookie (rememberTimeZone in src/lib/dates.ts).
 
-import { test, beforeEach, afterEach, mock } from 'node:test';
+import { test as nodeTest, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { db, resetAll } from './fakes';
@@ -22,11 +22,18 @@ const KEY_ORDER = keyOrder();
 const EVENING = new Date('2026-12-22T01:00:00Z');
 const CHICAGO = { today: '2026-12-21', timeZone: 'America/Chicago' };
 
-beforeEach(() => {
-  resetAll();
-  mock.timers.enable({ apis: ['Date'], now: EVENING });
-});
-afterEach(() => mock.timers.reset());
+// Pinned inside each test, not in a beforeEach: all test files run together, so a hook here would
+// stop the clock for the other files too
+const test = (name: string, fn: () => void | Promise<void>) =>
+  nodeTest(name, async () => {
+    resetAll();
+    mock.timers.enable({ apis: ['Date'], now: EVENING });
+    try {
+      await fn();
+    } finally {
+      mock.timers.reset();
+    }
+  });
 
 const req = (path: string, zone: string | null = 'America/Chicago', body?: unknown) =>
   new NextRequest(new URL(path, 'http://app.test'), {

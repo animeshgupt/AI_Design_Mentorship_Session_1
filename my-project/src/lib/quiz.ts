@@ -17,7 +17,7 @@ import { getConcept, library } from './library';
 import { horn, soundingMidi } from './player';
 import { concertNameFor, noteAt, notePosition, progressionRoots, spellFormula, type NotationLine, type NotationNote } from './notation';
 import { writtenChord } from './chords';
-import { keyOrder, patternLine } from './patternCoach';
+import { keyOrder, patternLine, storedKey } from './patternCoach';
 import { pcOfName } from './pitch';
 import { addDays } from './dates';
 
@@ -540,7 +540,7 @@ function goalKeys(g: QuizGoal, w: Week): string[] {
   if (g.kind === 'skill' && g.conceptId) {
     const c = getConcept(g.conceptId);
     if (!c) return out;
-    const keys = w.keysThisWeek[g.id]?.length ? w.keysThisWeek[g.id] : [keyOrder()[0]];
+    const keys = w.keysThisWeek[g.id]?.length ? w.keysThisWeek[g.id] : [storedKey(keyOrder()[0])]; // the ladder is concert keys, cards are written
     const patterns = w.patternsThisWeek?.[g.id]?.filter(p => SEQ_PATTERNS.includes(p)) ?? [];
     for (const k of keys) {
       if (c.type === 'progression') {
