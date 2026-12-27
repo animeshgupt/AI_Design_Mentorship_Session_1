@@ -16,6 +16,7 @@ import { concertNameFor } from '@/lib/notation';
 import { cycleKey, storedKey } from '@/lib/patternCoach';
 import { writtenChord } from '@/lib/chords';
 import { findTune } from '@/lib/tunesStore';
+import { player, setPlayer } from '@/lib/player';
 
 beforeEach(() => resetAll());
 
@@ -193,6 +194,20 @@ test('E9 · new cards come from active goals and this week\'s keys only', async 
   assert.deepEqual(none, []);
   const after = await json(await quizRoute.GET(req(`/api/quiz?today=${T}`)));
   assert.deepEqual(after.cards, []);
+});
+
+test('E9b · nothing played this week: the skill\'s cards start on written C, on alto and tenor', () => {
+  const goal = { id: 'g', kind: 'skill' as const, status: 'active', conceptId: 'major', tuneId: null };
+  try {
+    for (const instrument of ['alto', 'tenor'] as const) {
+      setPlayer({ ...player(), instrument });
+      const keys = candidateKeys({ goals: [goal], keysThisWeek: {}, barsThisWeek: {}, tunes: {} }).filter(k => !k.startsWith('hear:note:'));
+      assert.ok(keys.includes('spell:major:C'), instrument);
+      assert.deepEqual(keys.filter(k => !k.split(':').includes('C')), [], instrument);
+    }
+  } finally {
+    setPlayer(null);
+  }
 });
 
 test('E10 · finishing the quiz: the tile says done; without the quiz_cards table it still runs', async () => {

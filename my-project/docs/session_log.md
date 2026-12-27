@@ -861,3 +861,11 @@
 
 **Next step:**
 - The owner tries it on localhost
+
+## 2026-12-27 — Quiz cards in the right first key
+
+- A skill with nothing played this week now gets quiz cards in written C, the first key on the ladder. It used the concert name as if it were written, so alto got Eb and tenor Bb
+- The evening tests no longer stop the clock for the other test files, which made a quiz test fail depending on the date and time zone
+
+**Next step:**
+- None
