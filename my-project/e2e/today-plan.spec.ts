@@ -126,6 +126,40 @@ test('Last session lists the latest five items, with an item in many keys as one
   await expect(tile.getByText('26')).toBeVisible();
 });
 
+test('Streak is this month as a calendar, with a sticker on each practiced day', async ({ page, api }) => {
+  await page.clock.setFixedTime(new Date('2026-12-27T12:00:00'));
+  const played = (day: number) => ({ topic: 'x', minutesPracticed: 5, selfRating: 0, practicedAt: `2026-12-${day}` });
+  api.sessions = [22, 23, 24, 26, 27].map(played);
+  const svg = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="tomato"/></svg>';
+  api.dayTunes = {
+    '2026-12-22': { title: 'Autumn Leaves', covers: [svg] },
+    '2026-12-26': { title: 'Recordame', covers: ['https://covers.test/missing.jpg', svg] },
+    '2026-12-27': { title: 'Airegin', covers: ['https://covers.test/missing.jpg'] },
+  };
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'Streak' });
+  await expect(tile.getByText(/^2\s*days$/)).toBeVisible();
+  const days = tile.getByRole('list', { name: 'December 2026' }).getByRole('listitem');
+  await expect(days).toHaveCount(31);
+  await expect(tile.locator('[aria-current="date"]')).toContainText('27');
+  // A cover, a fallback for one that won't load, and a note when nothing loads or there was no tune
+  await tile.scrollIntoViewIfNeeded();
+  const sticker = (name: string) => days.getByRole('button', { name, exact: true });
+  await expect(sticker('December 22, practiced Autumn Leaves').locator('img')).toHaveAttribute('src', svg);
+  await expect(sticker('December 26, practiced Recordame').locator('img')).toHaveAttribute('src', svg);
+  await expect(sticker('December 27, practiced Airegin').locator('svg')).toBeVisible();
+  await expect(sticker('December 23, practiced').locator('svg')).toBeVisible();
+  await expect(days.getByRole('button')).toHaveCount(5);
+
+  // Tapping a sticker shows that day
+  await sticker('December 22, practiced Autumn Leaves').click();
+  const card = page.getByRole('dialog', { name: 'December 22' });
+  await expect(card).toContainText('5 min');
+  await expect(card.getByRole('listitem')).toHaveText([/^x\s*5m$/]);
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+});
+
 test.describe('in the evening, west of UTC', () => {
   test.use({ timezoneId: 'America/Chicago' });
 

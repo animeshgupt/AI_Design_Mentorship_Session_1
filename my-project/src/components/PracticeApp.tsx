@@ -37,11 +37,11 @@ import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
 import {
   LastSessionWidget,
-  StreakWidget,
   WeekWidget,
   Widget,
   type HomeData,
 } from '@/components/HomeWidgets';
+import { StreakWidget } from '@/components/StreakWidget';
 import { DailyQuizTile, QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
@@ -326,6 +326,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
           practicedDates: configured ? logJson.practicedDates ?? [] : [],
           dailyMinutes: configured ? logJson.dailyMinutes ?? {} : {},
           lastSession,
+          dayTunes: configured ? logJson.dayTunes ?? {} : {},
+          dayItems: configured ? logJson.dayItems ?? {} : {},
         });
         const practicedToday = configured ? lastSession.filter(r => r.practicedAt === today) : [];
         setTodayItems(practicedToday);

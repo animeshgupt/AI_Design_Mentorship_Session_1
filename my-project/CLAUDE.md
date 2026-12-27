@@ -36,7 +36,7 @@ One page, `src/app/page.tsx`, renders `PracticeApp`, which switches between ever
 
 | Screen | Main files in `src/components/` |
 |---|---|
-| Today: goals, session plan, progress tiles | `PracticeApp`, `Goals`, `SessionTimeline`, `HomeWidgets` |
+| Today: goals, session plan, progress tiles | `PracticeApp`, `Goals`, `SessionTimeline`, `HomeWidgets`, `StreakWidget` |
 | Session: one item at a time, with the practice bar | `SessionPlayer`, `PracticeModule`, `Metronome`, `NoteReadout` |
 | Session, by kind of item: skill drill, teacher's work, tune, lick | `PatternCoach`, `AssignmentCoach`, `TunePlayer`, `LickCoach` |
 | Log screen after a session | `SessionFeedback` |

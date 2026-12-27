@@ -1,12 +1,13 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { ArrowRight, CalendarDays, Clock, Flame, GraduationCap, Library } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock, GraduationCap, Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
+import type { DayItem, DayTune } from '@/lib/dayTunes';
 import { latestItems } from '@/lib/lastSession';
 import { usePracticeDays } from '@/components/usePracticeDays';
 import { player } from '@/lib/player';
@@ -24,6 +25,8 @@ export type HomeData = {
   dailyMinutes: Record<string, number>;
   lastSession: SessionRow[];
   library: PracticeLogEntry[];
+  dayTunes: Record<string, DayTune>; // practice date → the tune on that day's sticker
+  dayItems: Record<string, DayItem[]>; // practice date → what was played, for the last month or so
 };
 
 // Local date, same as StreakCalendar and what's stored in session_log, so all agree on "which day".
@@ -212,49 +215,6 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
         </div>
       </div>
 
-    </Widget>
-  );
-}
-
-// ─── Streak ───────────────────────────────────────────────────────────────────
-
-export function StreakWidget({ data, className }: { data: HomeData; className?: string }) {
-  const practiced = new Set(data.practicedDates);
-  const cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-  if (!practiced.has(toDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
-  let streak = 0;
-  while (practiced.has(toDateKey(cursor))) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  // Last 28 days as a compact heat strip, oldest first.
-  const strip = Array.from({ length: 28 }, (_, i) => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - (27 - i));
-    return practiced.has(toDateKey(d));
-  });
-
-  return (
-    <Widget icon={<Flame />} label="Streak" className={className}>
-      <div>
-        <p className="text-3xl font-semibold tabular-nums leading-none">
-          {streak}
-          <span className="ml-1 text-sm font-normal text-muted-foreground">day{streak === 1 ? '' : 's'}</span>
-        </p>
-        {!data.practicedDates.length && <p className="mt-1.5 text-sm text-muted-foreground">No sessions yet</p>}
-      </div>
-      <div
-        className="grid grid-cols-7 gap-1"
-        role="img"
-        aria-label={`Practiced ${strip.filter(Boolean).length} of the last 28 days`}
-      >
-        {strip.map((on, i) => (
-          <span key={i} className={cn('aspect-square rounded-sm', on ? 'bg-primary' : 'bg-muted')} />
-        ))}
-      </div>
     </Widget>
   );
 }
