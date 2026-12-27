@@ -172,7 +172,8 @@ step as one task, and the chart. On a phone they stack: step, video, controls, c
 | State | Expected | Test |
 |---|---|---|
 | What to press | The step says one thing to do and how. Only Play is blue; recording, bars and ways to practice wait behind More options | ✓ |
-| Call and response | The recording stops after every 2 bars, the last ones in the loop too, and says when it's your turn | ✓ |
+| Keeps playing | On every step the recording plays the whole part without stopping, then starts again | ✓ |
+| Call and response | Off until you turn it on. The recording stops after each phrase (4 bars, or 2 on a slow tune), the last one in the loop too, and says when it's your turn | ✓ |
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Sheet music | Switching tabs moves nothing and the recording keeps playing; the sheet (or Add sheet music) takes the chart's place, and a tap enlarges it. Phone: the sheet comes right under the tabs | ✓ |
 | Sheet music, written by the app | A tune with no page attached opens a sheet in the recording's key, with its chords: the melody when the song is out of copyright, a guide-tone line and a Buy the melody link otherwise. The bar that's playing is marked; Use my own replaces it | ✓ |

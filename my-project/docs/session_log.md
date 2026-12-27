@@ -853,3 +853,11 @@
 
 **Next step:**
 - None
+
+## 2026-12-27 — The recording stops less on tune steps
+
+- Sing and Melody by ear play the whole part without stopping; call and response is off until turned on, and takes longer phrases
+- Autumn Leaves (Bill Evans) and Sophisticated Lady (Duke Ellington) start on the right bar
+
+**Next step:**
+- The owner tries it on localhost, and says whether to build step-by-step guidance for learning a tune

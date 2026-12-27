@@ -91,18 +91,45 @@ test('one main button and one task: the other controls wait behind More options 
   const controls = await openTune(page, api);
   const step = page.getByRole('region', { name: "Today's step" });
   await expect(step.getByRole('heading', { name: 'Sing bars 1–8' })).toBeVisible();
-  await expect(step.getByText('The recording stops every 2 bars: sing them back.')).toBeVisible();
+  await expect(step.getByText('Press Play and sing along until you know it by heart. It repeats until you stop it.')).toBeVisible();
   await expect(controls.getByRole('button', { name: 'Play bars 1–8' })).toBeEnabled();
   expect(await controls.locator('button:visible, select:visible').allTextContents()).toEqual(['Play bars 1–8', '0.5×', '0.75×', '1×', 'More options']);
   await moreOptions(page);
   await expect(controls.getByLabel('Which chorus of the recording')).toBeVisible();
-  await expect(controls.getByRole('button', { name: 'Call & response' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(controls.getByRole('button', { name: 'Call & response' })).toHaveAttribute('aria-pressed', 'false');
   await moreOptions(page);
   await expect(controls.getByRole('button', { name: 'Call & response' })).toHaveCount(0);
 });
 
-test('call and response leaves room after every phrase, the last one too', async ({ page, api }) => {
+test('the recording plays the whole part without stopping, then starts again', async ({ page, api }) => {
   const controls = await openTune(page, api);
+  await controls.getByRole('button', { name: 'Play bars 1–8' }).click();
+  await page.evaluate(() => {
+    const w = window as unknown as { __yt: { time: number; pauseVideo(): void; seekTo(t: number): void }; stops: number; jumps: number[] };
+    w.stops = 0;
+    w.jumps = [];
+    w.__yt.pauseVideo = () => void w.stops++;
+    // Like the real player: the old time for a moment after a jump
+    w.__yt.seekTo = t => {
+      w.jumps.push(t);
+      setTimeout(() => (w.__yt.time = t), 400);
+    };
+  });
+  const playTo = (t: number) => page.evaluate(time => ((window as unknown as { __yt: { time: number } }).__yt.time = time), t);
+  for (const t of [14, 18, 22, 25.5]) {
+    await playTo(t);
+    await page.waitForTimeout(200);
+  }
+  await playTo(26);
+  await expect.poll(async () => (await yt(page)).time).toBe(10);
+  expect(await page.evaluate(() => { const w = window as unknown as { stops: number; jumps: number[] }; return [w.stops, w.jumps]; })).toEqual([0, [10]]);
+  expect((await yt(page)).state).toBe(1);
+});
+
+test('call and response, when you turn it on, leaves room after every phrase, the last one too', async ({ page, api }) => {
+  const controls = await openTune(page, api);
+  await moreOptions(page);
+  await controls.getByRole('button', { name: 'Call & response' }).click();
   await expect(controls.getByRole('status')).toHaveText("Listen first, then it's your turn.");
   const height = (await controls.boundingBox())!.height;
   await controls.getByRole('button', { name: 'Play bars 1–8' }).click();
@@ -112,7 +139,7 @@ test('call and response leaves room after every phrase, the last one too', async
   // Two bars are 4 seconds here; the loop is bars 1 to 8, from 10 to 26 seconds
   for (const [end, then] of [[14, 14], [18, 18], [22, 22], [26, 10]]) {
     await playTo(end);
-    await expect(controls.getByRole('status')).toHaveText('Your turn: sing those 2 bars back.');
+    await expect(controls.getByRole('status')).toHaveText('Your turn: sing it back.');
     expect((await yt(page)).state).toBe(2);
     await expect(controls.getByRole('status')).toHaveText('Listen…');
     expect(await yt(page)).toMatchObject({ time: then, state: 1 });
