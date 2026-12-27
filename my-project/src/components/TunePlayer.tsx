@@ -16,11 +16,12 @@
 // with a manual A–B loop.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, CircleDashed, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Pause, Play, Repeat, RotateCcw, Square, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, CircleDashed, ExternalLink, Eye, EyeOff, Headphones, Maximize2, Mic, Pause, Play, Repeat, RotateCcw, Square, X } from 'lucide-react';
 import { Button, textLink } from '@/components/ui/button';
 import { Segment, Segmented } from '@/components/ui/segmented';
 import { Stepper } from '@/components/ui/stepper';
 import { cn } from '@/lib/utils';
+import { guideStages } from '@/lib/tuneGuide';
 import { writtenChord } from '@/lib/chords';
 import { readableLabel, writtenKey, type Tune } from '@/lib/tunes';
 import { formParts, type FormPart } from '@/lib/tuneStage';
@@ -173,6 +174,7 @@ export default function TunePlayer({
   const [picked, setPicked] = useState<{ rung: RungId | 'review'; part: Span | null } | null>(
     startStep && rungOf(startStep.rung) ? { rung: startStep.rung as RungId, part: startStep.part } : null
   );
+  const [stageIndex, setStageIndex] = useState(0); // where you are in the step's guided stages
   const [peek, setPeek] = useState(false); // show a hidden chart anyway
   // The video small beside the step, or large (remembered on this device)
   // (The player only renders after a tap — never in the server HTML — so it can read storage here.)
@@ -218,6 +220,7 @@ export default function TunePlayer({
   const playerRef = useRef<YTPlayer | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const phraseFrom = useRef<number | null>(null); // call and response: the form bar this phrase starts on
+  const fromTop = useRef(false); // a new stage: Play starts at its first bar
   const jumpedAt = useRef(0); // when the loop last went back to its start
   const crTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const endedRef = useRef<string | null>(null); // the recording whose end was last counted
@@ -426,10 +429,14 @@ export default function TunePlayer({
   const wholeForm: Span | null = formBars ? { startBar: 1, endBar: formBars } : null;
   const stepSpan: Span | null = setup.loop === 'part' ? stepPart : setup.loop === 'form' ? wholeForm : null;
   const part = partChoice ?? stepSpan; // the bars shown and looped (a drag in the form strip overrides)
-  const loop = focus ?? part;
   const stepDoneKey =
     rungId === 'review' ? null : progressKey(rungId, rungScope === 'tune' ? WHOLE : stepPart ?? WHOLE);
   const stepDone = !!stepDoneKey && doneKeys.has(stepDoneKey);
+  // Sing and Melody by ear go through a few short stages. Bars you chose yourself are yours to play.
+  const guided = flow === 'new' && !stepDone && !capped && !partChoice && !!timing;
+  const stages = useMemo(() => (guided ? guideStages(rungId, stepPart) : []), [guided, rungId, stepPart]);
+  const stage = stages[Math.min(stageIndex, stages.length - 1)] ?? null;
+  const loop = focus ?? stage?.bars ?? part;
   const chartShown = setup.chart !== 'hidden' || peek || rungId === 'keys';
   const chartMode: ChartMode = setup.chart === 'hidden' ? 'chords' : setup.chart;
 
@@ -579,6 +586,7 @@ export default function TunePlayer({
     const p = playerRef.current;
     if (!p) return;
     if (loopTimes) p.seekTo(loopTimes.a, true);
+    fromTop.current = false;
     phraseFrom.current = null;
     p.playVideo();
   }
@@ -590,7 +598,7 @@ export default function TunePlayer({
     if (playing || waiting) {
       stopWaiting();
       p.pauseVideo();
-    } else if (loopTimes && (now < loopTimes.a || now >= loopTimes.b)) playFromLoopStart();
+    } else if (loopTimes && (fromTop.current || now < loopTimes.a || now >= loopTimes.b)) playFromLoopStart();
     else p.playVideo();
   }
 
@@ -668,12 +676,28 @@ export default function TunePlayer({
   const listenRecordings = new Set(listens).size;
   const listenedEnough = listens.length >= LISTENS_NEEDED && listenRecordings >= RECORDINGS_NEEDED;
 
+  // Another stage: its bars and speed, paused, so you can read it and pick up your horn
+  function goToStage(i: number) {
+    setStageIndex(i);
+    setRate(stages[i].rate);
+    setFocus(null);
+    resetCallResponse();
+    playerRef.current?.pauseVideo();
+    fromTop.current = true;
+  }
+  // Another step starts at its first stage, and at full speed if a stage had slowed it down
+  function resetStages() {
+    if (stage && stage.rate !== 1) setRate(1);
+    setStageIndex(0);
+  }
+
   // Move to a rung (and part): resets the loop and presets the tools for it
   function goTo(rung: RungId | 'review', p: Span | null) {
     setPicked({ rung, part: p });
     setPartChoice(null);
     setFocus(null);
     setPeek(false);
+    resetStages();
     resetCallResponse();
   }
   // The code's next step: forget the pick so the ladder chooses
@@ -682,6 +706,7 @@ export default function TunePlayer({
     setPartChoice(null);
     setFocus(null);
     setPeek(false);
+    resetStages();
     resetCallResponse();
   }
   async function saveRung(rung: string, span: Span, done: boolean) {
@@ -1033,7 +1058,10 @@ export default function TunePlayer({
                 </Button>
                 {!progressInDb && <small className="text-muted-foreground">saved on this device</small>}
               </div>
-              <p className="text-base text-pretty">{today.how}</p>
+              <p className="text-base text-pretty">
+                {stage && <span className="mr-2 text-muted-foreground tabular-nums">{stages.indexOf(stage) + 1} of {stages.length}</span>}
+                {stage?.how ?? today.how}
+              </p>
             </div>
             <div>
           {flow === 'rate' ? (
@@ -1094,6 +1122,11 @@ export default function TunePlayer({
                     Do one more anyway
                   </Button>
                 </>
+              ) : stage && stage !== stages.at(-1) ? (
+                <Button variant="outline" onClick={() => goToStage(stages.indexOf(stage) + 1)}>
+                  Next
+                  <ArrowRight aria-hidden />
+                </Button>
               ) : (
                 <Button
                   variant="outline"
@@ -1104,7 +1137,13 @@ export default function TunePlayer({
                   Mark step done
                 </Button>
               )}
-              {picked && (
+              {stage && stage !== stages[0] && (
+                <Button variant="ghost" onClick={() => goToStage(stages.indexOf(stage) - 1)}>
+                  Go back
+                </Button>
+              )}
+              {/* One way back at a time: partway through, it's the stage before */}
+              {picked && (!stage || stage === stages[0]) && (
                 <Button variant="ghost" onClick={followLadder}>
                   Back to today&apos;s step
                 </Button>
@@ -1582,6 +1621,7 @@ export default function TunePlayer({
                       'min-h-24',
                       b.formBar === (runBar ?? currentFormBar) ? 'border-primary bg-primary/10' : 'border-border',
                       inFocus && 'ring-2 ring-ring',
+                      !focus && stage && (b.formBar < stage.bars.startBar || b.formBar > stage.bars.endBar) && 'opacity-50',
                       timing && 'hover:bg-muted'
                     )}
                   >

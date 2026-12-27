@@ -174,6 +174,7 @@ step as one task, and the chart. On a phone they stack: step, video, controls, c
 |---|---|---|
 | What to press | The step says one thing to do and how. Only Play is blue; recording, bars and ways to practice wait behind More options | ✓ |
 | Keeps playing | On every step the recording plays the whole part without stopping, then starts again | ✓ |
+| Guided stages | Sing and Melody by ear go one short task at a time (listen, sing or find each half, then the whole part). Next pauses the video and sets the bars and speed; Mark step done comes at the last one | ✓ |
 | Call and response | Off until you turn it on. The recording stops after each phrase (4 bars, or 2 on a slow tune), the last one in the loop too, and says when it's your turn | ✓ |
 | Happy | Loop, play, pause, speed, another part, two bars from the chart and Score me all work from the player | ✓ |
 | Sheet music | Switching tabs moves nothing and the recording keeps playing; the sheet (or Add sheet music) takes the chart's place, and a tap enlarges it. Phone: the sheet comes right under the tabs | ✓ |

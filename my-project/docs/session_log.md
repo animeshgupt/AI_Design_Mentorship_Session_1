@@ -901,3 +901,10 @@
 
 **Next step:**
 - The owner says whether to build step-by-step guidance for learning a tune
+
+## 2026-12-27 — Guided stages on the first tune steps
+
+- Sing and Melody by ear go one short task at a time, with the bars and speed set for each
+
+**Next step:**
+- The owner tries it on localhost

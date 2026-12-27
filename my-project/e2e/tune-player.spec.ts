@@ -91,7 +91,7 @@ test('one main button and one task: the other controls wait behind More options 
   const controls = await openTune(page, api);
   const step = page.getByRole('region', { name: "Today's step" });
   await expect(step.getByRole('heading', { name: 'Sing bars 1–8' })).toBeVisible();
-  await expect(step.getByText('Press Play and sing along until you know it by heart. It repeats until you stop it.')).toBeVisible();
+  await expect(step.getByText('Listen to bars 1–8 twice, horn down.')).toBeVisible();
   await expect(controls.getByRole('button', { name: 'Play bars 1–8' })).toBeEnabled();
   expect(await controls.locator('button:visible, select:visible').allTextContents()).toEqual(['Play bars 1–8', '0.5×', '0.75×', '1×', 'More options']);
   await moreOptions(page);
@@ -124,6 +124,47 @@ test('the recording plays the whole part without stopping, then starts again', a
   await expect.poll(async () => (await yt(page)).time).toBe(10);
   expect(await page.evaluate(() => { const w = window as unknown as { stops: number; jumps: number[] }; return [w.stops, w.jumps]; })).toEqual([0, [10]]);
   expect((await yt(page)).state).toBe(1);
+});
+
+test('a step is guided: one short task at a time, with its bars and speed set @mobile', async ({ page, api }) => {
+  const controls = await openTune(page, api);
+  const step = page.getByRole('region', { name: "Today's step" });
+  const next = step.getByRole('button', { name: 'Next', exact: true });
+  await expect(step.getByText('Listen to bars 1–8 twice, horn down.')).toBeVisible();
+  await expect(step.getByRole('button', { name: 'Mark step done' })).toHaveCount(0);
+  await controls.getByRole('button', { name: 'Play bars 1–8' }).click();
+  await page.evaluate(() => ((window as unknown as { __yt: { time: number } }).__yt.time = 13));
+
+  // The next stage waits for you, then plays its own bars from the top
+  await next.click();
+  await expect(step.getByText('Sing bars 1–4 with the recording, 3 times.')).toBeVisible();
+  expect((await yt(page)).state).toBe(2);
+  await controls.getByRole('button', { name: 'Play bars 1–4' }).click();
+  expect(await yt(page)).toMatchObject({ time: 10, state: 1 });
+  await page.evaluate(() => ((window as unknown as { __yt: { time: number } }).__yt.time = 18));
+  await expect.poll(async () => (await yt(page)).time).toBe(10);
+
+  await next.click();
+  await expect(controls.getByRole('button', { name: 'Play bars 5–8' })).toBeVisible();
+  await step.getByRole('button', { name: 'Go back' }).click();
+  await expect(controls.getByRole('button', { name: 'Play bars 1–4' })).toBeVisible();
+  await next.click();
+  await next.click();
+  await expect(step.getByText('Sing bars 1–8 all the way through.')).toBeVisible();
+  await expect(next).toHaveCount(0);
+  await expect(step.getByRole('button', { name: 'Mark step done' })).toBeVisible();
+
+  // Melody by ear slows down where you look for the notes, and the next step is back at full speed
+  await step.getByRole('button', { name: /^Step \d+ of 10$/ }).click();
+  await step.getByRole('button', { name: /^Step 3 of 10/ }).click();
+  await next.click();
+  await next.click();
+  await expect(step.getByText('Find bars 1–4 on your horn, at half speed.')).toBeVisible();
+  await expect.poll(async () => (await yt(page)).rate).toBe(0.5);
+  await step.getByRole('button', { name: /^Step \d+ of 10$/ }).click();
+  await step.getByRole('button', { name: /^Step 4 of 10/ }).click();
+  await expect.poll(async () => (await yt(page)).rate).toBe(1);
+  await expect(step.getByRole('button', { name: 'Mark step done' })).toBeVisible();
 });
 
 test('call and response, when you turn it on, leaves room after every phrase, the last one too', async ({ page, api }) => {
