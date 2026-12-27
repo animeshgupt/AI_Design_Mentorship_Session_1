@@ -17,6 +17,7 @@ import {
   allKeys,
   assignmentNotation,
   keyLabel,
+  KEYS_PER_SESSION,
   MAX_BLOCK_MINUTES,
   MAX_MINUTES_PER_KEY,
   todayShare,
@@ -347,7 +348,7 @@ function DraftReview({
             {(
               [
                 ['spread', 'A few keys a day until the lesson'],
-                ['all', 'Every key, every session'],
+                ['all', draft.keys.length > KEYS_PER_SESSION ? `Keep going round, ${KEYS_PER_SESSION} keys a session` : 'Every key, every session'],
               ] as [Split, string][]
             ).map(([v, label]) => (
               <Segment

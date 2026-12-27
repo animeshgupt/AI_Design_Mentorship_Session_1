@@ -81,6 +81,7 @@ kept for the rest of the day, also after a refresh.
 | State | Expected | Test |
 |---|---|---|
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
+| How much is new | At most 35 minutes and four new things, counted together: the tune's next step, one new drill key, two new keys of teacher's work (four keys a session), items you added. The tune comes before teacher's work; the quiz's weak spot joins only when there's room | ✓ unit |
 | Coach used up for the month | A friend past $5 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | When it's already tomorrow in UTC, the plan is still for today: the browser sends its time zone | ✓ |
@@ -197,16 +198,18 @@ right when you're sharp. Within 5 cents of A = 440 is in tune.
 | No mic | Says so | ✓ |
 | Which items | The large tuner: every warm-up, and long tones you added; nothing else | ✓ |
 
-### 3e. The lick that closes a session · `e2e/licks.spec.ts`
+### 3e. Licks · `e2e/licks.spec.ts`
 
-A session with a goal ends on a lick by a famous player, or one everybody knows: hear it, read it, play it back.
+A session with a goal has a lick by a famous player, or one everybody knows: hear it, read it, play it back. A new one comes
+before the goal's main item, in one key. After that it closes the next sessions, so the ending is always something you know.
 It stays for three sessions with more keys each time (1, 3, 5), then the next one comes.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | The lick in its own rhythm, Hear it with Loop at the metronome's tempo, a link to find the recording, a drone to improvise over. Nothing is scored | ✓ |
 | Keys | Today's keys sit above the notes, named by the lick's chord in the written key. The log has each key you stayed on | ✓ |
-| Which lick | The first one you've had fewer than three sessions with; after the last one, the one played longest ago | ✓ unit |
+| A new lick | Once the last one has had three sessions. It takes the place of that day's new drill key, and waits while an item you added does, or until the goal's first drill is started | ✓ unit |
+| The ending | The lick you're on, in the keys you've played; else the known one played longest ago; else "play something you know" | ✓ unit |
 | A tune is due for review | The review takes the lick's place | ✓ unit |
 | A lick that was removed | Says so | ✓ |
 | Mobile | iPad: beside the words. Phone: a bar a line, and nothing runs off the side | ✓ |

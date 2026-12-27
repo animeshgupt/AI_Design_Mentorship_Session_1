@@ -861,3 +861,11 @@
 
 **Next step:**
 - The owner tries it on localhost
+
+## 2026-12-27 — Lighter sessions
+
+- A session is at most 35 minutes, with one limit on everything new in it; the last five minutes are always familiar
+- Teacher's work is four keys a session, and comes after the goal's main item
+
+**Next step:**
+- The owner tries it on localhost

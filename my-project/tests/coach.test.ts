@@ -190,15 +190,16 @@ test('D8b · the coach can change how many new items join today, within what is 
   assert.deepEqual(ctx.newItems?.map(n => n.topic), ['One', 'Two', 'Three']);
   const n = (count: number) => check({ kind: 'new_items', goalId: '', count, reason: 'r' }, ctx, []);
   assert.ok(n(3).ok);
+  assert.match((check({ kind: 'new_items', goalId: '', count: 3, reason: 'r' }, { ...ctx, newItemsMax: 2 }, []) as { error: string }).error, /room for 2/);
   assert.ok(n(0).ok);
   assert.match((n(4) as { error: string }).error, /Pick 0 to 3/);
   assert.match((n(1.5) as { error: string }).error, /Pick 0 to 3/);
 
-  coach.script = [toolUse(['propose_new_items', { count: 3, reason: 'All three feed the major scale goal.' }]), endTurn()];
+  coach.script = [toolUse(['propose_new_items', { count: 1, reason: 'The major scale needs the time.' }]), endTurn()];
   const p = await plan();
   assert.equal(p.status, 200, p.error);
-  assert.equal(p.items.filter(i => ids.includes(i.notionId)).length, 3);
-  assert.deepEqual(p.coach!.decisions.map(d => [d.kind, d.goalId, d.label]), [['new_items', '', '3 new items today']]);
+  assert.equal(p.items.filter(i => ids.includes(i.notionId)).length, 1);
+  assert.deepEqual(p.coach!.decisions.map(d => [d.kind, d.goalId, d.label]), [['new_items', '', '1 new item today']]);
   assert.equal(rows('coach_decisions')[0].goal_id, null);
   assert.ok(goalId);
 });

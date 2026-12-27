@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beatsOf, findLick, licks, lickChord, lickItem, lickSheet, lickSound } from '@/lib/licks';
+import { beatsOf, findLick, licks, knownLick, lickChord, lickSheet, lickSound, newLick } from '@/lib/licks';
 import { noteName, notePosition } from '@/lib/notation';
 import { keyOrder } from '@/lib/patternCoach';
 import type { SheetNote } from '@/lib/leadSheet';
@@ -50,13 +50,24 @@ test('the sound follows the rhythm: a pickup at the end of a bar, late off-beats
   near(triplets[1].at, 1 / 3, 'a triplet');
 });
 
-test('a lick stays for three sessions with more keys each time, then the next one', () => {
-  const at = (rows: ReturnType<typeof log>) => lickItem(rows, '2026-01-10', 5).lick;
-  assert.deepEqual(at([]), { id: 'the-lick', keys: keyOrder().slice(0, 1) });
-  assert.deepEqual(at(log('the-lick', '2026-01-10')), at([]), "today's own session doesn't count");
-  // A row per key on the same day is one session
-  assert.deepEqual(at(log('the-lick', '2026-01-08', '2026-01-09', '2026-01-09')), { id: 'the-lick', keys: keyOrder().slice(0, 5) });
-  assert.equal(at(log('the-lick', '2026-01-07', '2026-01-08', '2026-01-09')).id, licks[1].id);
+test('a new lick comes in one key; it then closes the next sessions in the keys played, and the next one follows', () => {
+  const T = '2026-01-10';
+  const fresh = (rows: ReturnType<typeof log>) => newLick(rows, T, 5);
+  const known = (rows: Parameters<typeof knownLick>[0]) => knownLick(rows, T, 5);
+  assert.deepEqual([fresh([])!.lick, fresh([])!.part], [{ id: 'the-lick', keys: keyOrder().slice(0, 1) }, 'new']);
+  assert.equal(known([]), null, 'nothing to end on yet');
+  assert.deepEqual(fresh(log('the-lick', T)), fresh([]), "today's own session doesn't count");
+  // Two sessions in (a row per key on the same day is one): it closes, nothing new
+  const two = log('the-lick', '2026-01-08', '2026-01-09', '2026-01-09');
+  assert.equal(fresh(two), null);
+  assert.deepEqual([known(two)!.lick.id, known(two)!.part], ['the-lick', 'fun']);
+  const second = lickChord(licks[0], keyOrder()[1]).key;
+  assert.deepEqual(known([{ ...two[0], key: second }])!.lick.keys, [keyOrder()[1]], 'only keys you have played');
+  // Three sessions: the next one, ending on the first
+  const three = log('the-lick', '2026-01-07', '2026-01-08', '2026-01-09');
+  assert.equal(fresh(three)!.lick.id, licks[1].id);
+  assert.equal(known(three)!.lick.id, 'the-lick');
   const all = licks.flatMap((l, i) => log(l.id, '2025-01-01', '2025-01-02', `2025-02-${10 + ((i + 5) % licks.length)}`));
-  assert.equal(at(all).id, licks[5].id, 'once all are learned, the one played longest ago');
+  assert.equal(fresh(all), null);
+  assert.equal(known(all)!.lick.id, licks[5].id, 'once all are learned, the one played longest ago');
 });

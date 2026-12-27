@@ -51,13 +51,13 @@ test('taking the key out of an instruction leaves a whole sentence', () => {
   assert.equal(withoutKeys('Picked today. Today: new keys C, G.'), 'Picked today.');
 });
 
-test('every key, every session: the ones you skipped lead', () => {
+test('going round the keys: the ones you skipped lead, two at most, then the longest unplayed', () => {
   const keys = ['Eb', 'Bb', 'Ab', 'G', 'B'];
   const share = (plays: { key: string; day: string }[]) =>
     todayShare({ keys, split: 'all', minutesPerKey: 1, due: '2026-12-31' }, plays, '2026-12-25').keys;
   const played = (ks: string[], day = '2026-12-24') => ks.map(key => ({ key, day }));
-  assert.deepEqual(share([]), keys);
-  assert.deepEqual(share(played(['Eb', 'Bb', 'Ab'])), ['G', 'B', 'Eb', 'Bb', 'Ab']);
-  assert.deepEqual(share(played(keys)), keys, 'all played: the usual order');
+  assert.deepEqual(share([]), ['Eb', 'Bb']);
+  assert.deepEqual(share(played(['Eb', 'Bb', 'Ab'])), ['G', 'B', 'Eb', 'Bb']);
+  assert.deepEqual(share(played(keys)), ['Eb', 'Bb', 'Ab', 'G'], 'all played: the usual order');
   assert.deepEqual(keys, ['Eb', 'Bb', 'Ab', 'G', 'B'], 'the assignment itself is left alone');
 });

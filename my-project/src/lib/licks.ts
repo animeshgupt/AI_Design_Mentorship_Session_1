@@ -1,6 +1,6 @@
-// The licks that close a session (data/licks.json): which one is up today and in which keys, and one
-// written out and timed for the player's horn. A lick stays for a few sessions, with more keys each
-// time, then the next one comes. That's worked out from session_log; nothing else is stored. Client-safe.
+// The licks (data/licks.json): which one is up today and in which keys, and one written out and timed
+// for the player's horn. A new one comes early in the session; it then closes the next few, since the
+// ending is always something you know. That's worked out from session_log; nothing else is stored. Client-safe.
 
 import raw from '../../data/licks.json';
 import { writtenChord } from './chords';
@@ -32,17 +32,16 @@ export const licks = raw.licks as Lick[];
 export const findLick = (id: string) => licks.find(l => l.id === id);
 
 const BEATS = 4;
-/** How many keys each session with a lick has; after the last one, the next lick. */
-const KEYS_BY_SESSION = [1, 3, 5];
+/** A lick closes this many sessions, counting the one it was new in, before the next one comes. */
+const SESSIONS = 3;
 const lickId = (l: Lick) => routineId(`lick:${l.id}`);
 
-/** Today's lick: the first one you haven't had enough sessions with, else the one you last played longest ago. */
-export function lickItem(rows: { notion_id: string; practiced_at: string }[], today: string, minutes: number) {
-  const days = (l: Lick) => [...new Set(rows.filter(r => r.notion_id === lickId(l) && r.practiced_at < today).map(r => r.practiced_at))].sort();
-  const last = (l: Lick) => days(l).at(-1) ?? '';
-  const lick = licks.find(l => days(l).length < KEYS_BY_SESSION.length) ?? licks.reduce((a, b) => (last(b) < last(a) ? b : a));
-  const keys = KEYS_BY_SESSION[Math.min(days(lick).length, KEYS_BY_SESSION.length - 1)];
-  const card: LickCard = { id: lick.id, keys: keyOrder().slice(0, keys) };
+type Row = { notion_id: string; practiced_at: string; key?: string | null };
+
+const daysOf = (l: Lick, rows: Row[], today: string) =>
+  [...new Set(rows.filter(r => r.notion_id === lickId(l) && r.practiced_at < today).map(r => r.practiced_at))].sort();
+
+function item(lick: Lick, keys: string[], part: 'new' | 'fun', minutes: number) {
   return {
     notionId: lickId(lick),
     topic: lick.artist ? `Lick: ${lick.name}` : lick.name,
@@ -50,9 +49,27 @@ export function lickItem(rows: { notion_id: string; practiced_at: string }[], to
     why: lick.about,
     isTechnique: false,
     routine: true,
-    part: 'fun' as const,
-    lick: card,
+    part,
+    lick: { id: lick.id, keys } satisfies LickCard,
   };
+}
+
+/** The next lick to learn, in one key, once the last one has had its sessions. Null while it hasn't, or when all are learned. */
+export function newLick(rows: Row[], today: string, minutes: number) {
+  const days = licks.map(l => daysOf(l, rows, today).length);
+  if (days.some(n => n > 0 && n < SESSIONS)) return null;
+  const next = licks[days.indexOf(0)];
+  return next ? item(next, keyOrder().slice(0, 1), 'new', minutes) : null;
+}
+
+/** The lick to end on: one you know, in the keys you've played. The one you're on, else the one you last played longest ago. */
+export function knownLick(rows: Row[], today: string, minutes: number) {
+  const known = licks.map(lick => ({ lick, days: daysOf(lick, rows, today) })).filter(k => k.days.length);
+  if (!known.length) return null;
+  const { lick } = known.find(k => k.days.length < SESSIONS) ?? known.reduce((a, b) => (b.days.at(-1)! < a.days.at(-1)! ? b : a));
+  const played = new Set(rows.filter(r => r.notion_id === lickId(lick) && r.practiced_at < today && r.key).map(r => pcOfName(r.key!)));
+  const keys = keyOrder().filter(k => played.has(pcOfName(lickChord(lick, k).key)));
+  return item(lick, keys.length ? keys : keyOrder().slice(0, 1), 'fun', minutes);
 }
 
 const shiftTo = (lick: Lick, key: string) => pcOfName(key)! - pcOfName(lick.key)!;

@@ -46,7 +46,7 @@ One page, `src/app/page.tsx`, renders `PracticeApp`, which switches between ever
 
 `src/app/api/` has the routes, `src/lib/` the logic (most files open with a comment saying what they own), `data/` the built-in library, tune catalog and licks, `supabase/migrations/` the database.
 
-**How a session is made.** `generate-brief` gathers goals, the log, progress and teacher's work. The adaptive coach (`src/lib/coach/`, Opus) picks the items in one pass; if it fails or takes too long, the Haiku planner (`src/lib/prompt.ts`) does. Code owns the rules (which key or tune step is next, review dates, how many new things a day) and checks every proposal against them. `log-session` saves what was played, which feeds the next plan.
+**How a session is made.** `generate-brief` gathers goals, the log, progress and teacher's work. The adaptive coach (`src/lib/coach/`, Opus) picks the items in one pass; if it fails or takes too long, the Haiku planner (`src/lib/prompt.ts`) does. Code owns the rules (which key or tune step is next, review dates, how long a session is and how many new things it holds: `sessionLoad.ts`) and checks every proposal against them. `log-session` saves what was played, which feeds the next plan.
 
 ## Rules in the Code
 

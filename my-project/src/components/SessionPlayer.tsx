@@ -55,11 +55,12 @@ type BriefItem = {
   sheetMusicUrl?: string;
   key?: string; // concert key the brief picked for today — used when the topic names none
   tuneKey?: string; // concert key a tune's practice item starts in (the pattern coach's first key)
+  todayKeys?: string[]; // the new keys a pattern item has room for today
   lastPlayed?: Record<string, string>; // when each key of a pattern item was last practiced
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
-  lick?: LickCard; // the fun part: a lick and today's keys for it
+  lick?: LickCard; // a lick and today's keys for it
   assignment?: AssignmentCard; // teacher's work: its notes in today's key
   notes?: NotationLine[]; // a quiz weak spot: the notes to play, written pitch
 };
@@ -559,6 +560,7 @@ export default function SessionPlayer({
         setBpm={setDrillBpm}
         tuneKey={current.tuneKey ?? (currentEntry && tuneKeyOf(currentEntry, isMinor(getConcept(coach.conceptId))))}
         lastPlayed={current.lastPlayed}
+        todayKeys={current.todayKeys}
         onKey={onCoachKey}
         startBpm={changedTempos[current.notionId] ?? current.coach?.bpm ?? currentEntry?.tempoBpm}
       />
@@ -606,7 +608,7 @@ export default function SessionPlayer({
     <DrillHead
       title={lick.name}
       play={current.why}
-      info={<p className="text-base">A lick is a short phrase players borrow from each other. This one comes back for a few sessions, with more keys each time. Nothing is scored.</p>}
+      info={<p className="text-base">A lick is a short phrase players borrow from each other. Once you&apos;ve learned one, it closes your next few sessions. Nothing is scored.</p>}
     />
   ) : drilling ? (
     <>

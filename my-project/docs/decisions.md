@@ -789,3 +789,18 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: "play something you know", or improvising over a drone (the version before); licks found by the model each day
 - Reason: the owner wants the fun part to teach a new lick by a famous player, or a must-know one. A fixed list has notes that were checked; a model would make some up
 - Implication: ten licks in `data/licks.json`, easiest first. The notes come from the Weimar Jazz Database's transcriptions (ODbL), with rhythms evened out to straight eighths and barlines placed by ear; "The Lick" is anonymous. Each is a quote of one to three bars. A lick stays for three sessions with 1, 3 and 5 keys. Which one is up is worked out from `session_log`, so nothing new is stored. A tune due for review still takes the slot. The drone moved onto the lick's card. Nothing is scored: the scorer expects notes of equal length
+
+**Decision: A session has one limit on new things, and stops at 35 minutes** (2026-12-27)
+- Alternative: a limit per kind of new thing (keys per drill, added items, teacher's keys) and 30–40 minutes, with the goal's time added on top (the version before)
+- Reason: the owner felt worn out by the end of a session. Each limit held, but together they let in about ten new things and 45 minutes. The owner agreed to a lighter mix
+- Implication: four new things (`sessionLoad.ts`): the goal has half (a tune's step and one new key across its drills, or a skill's new keys), teacher's keys and added items share the rest. The warm-up isn't counted. Teacher's work is four keys a session, two of them unplayed, so work set to every key goes round in three sessions, and a late assignment no longer catches up in one day. The goal's main item comes before teacher's work. The quiz's weak spot joins only when there's room. A backlog of added items no longer raises their number
+
+**Decision: The ending is always something you know** (2026-12-27)
+- Alternative: every session ends on the lick being learned, with 1, 3, then 5 keys (the entry of 2026-12-26)
+- Reason: a new lick at the end lands where the owner is most tired
+- Implication: a new lick comes before the goal's main item, in one key, in place of that day's new drill key. It then closes the next sessions, in the keys already played, so licks no longer gain keys by themselves. With no lick known yet, the ending is "play something you know"
+
+**Decision: A last 6 in a line stays above the root** (2026-12-27)
+- Alternative: read the last 6 of "7 5 3 1 6" as the one below the root (the version before)
+- Reason: the owner said it's the one above
+- Implication: "-6" is only for a note said to be below the root
