@@ -39,7 +39,7 @@ export function buildBriefPrompt(
     // "learning ladder: next step B section, Roots (7 of 19 steps done)"
     tuneProgress?: Record<string, string>;
     // The goal tune: the session is built around it (the video's 4-part shape). The app adds
-    // the warm-up first and the fun ending last; the model plans technique + new material.
+    // the warm-up first and the fun ending (a lick, or a tune's review) last; the model plans technique + new material.
     // Today's focus goal: a tune or a skill. ref is how its items point at it (Tune field
     // "for:<ref>"); otherRefs are the other active goals, which get their turn another day.
     goal?: { kind: 'tune' | 'skill'; ref: string; title: string; mainItemId: string; mainMinutes: number; otherRefs: string[] };

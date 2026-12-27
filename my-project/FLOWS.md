@@ -197,6 +197,20 @@ right when you're sharp. Within 5 cents of A = 440 is in tune.
 | No mic | Says so | ✓ |
 | Which items | The large tuner: every warm-up, and long tones you added; nothing else | ✓ |
 
+### 3e. The lick that closes a session · `e2e/licks.spec.ts`
+
+A session with a goal ends on a lick by a famous player, or one everybody knows: hear it, read it, play it back.
+It stays for three sessions with more keys each time (1, 3, 5), then the next one comes.
+
+| State | Expected | Test |
+|---|---|---|
+| Happy | The lick in its own rhythm, Hear it with Loop at the metronome's tempo, a link to find the recording, a drone to improvise over. Nothing is scored | ✓ |
+| Keys | Today's keys sit above the notes, named by the lick's chord in the written key. The log has each key you stayed on | ✓ |
+| Which lick | The first one you've had fewer than three sessions with; after the last one, the one played longest ago | ✓ unit |
+| A tune is due for review | The review takes the lick's place | ✓ unit |
+| A lick that was removed | Says so | ✓ |
+| Mobile | iPad: beside the words. Phone: a bar a line, and nothing runs off the side | ✓ |
+
 ## 4. Goals · `e2e/goals.spec.ts`
 
 Today opens with goals, one strip of chips above the session: active goals in rank order share the width,
