@@ -32,7 +32,7 @@ export type PlanItem = {
   part?: import('@/lib/sessionParts').SessionPart;
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null };
   key?: string;
-  drone?: string;
+  lick?: import('@/lib/licks').LickCard;
   coach?: { itemId: string; conceptId: string; pattern: string; recap: string | null; newKeys: string[]; of?: { index: number; total: number }; bpm?: number };
 };
 

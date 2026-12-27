@@ -854,6 +854,14 @@
 **Next step:**
 - None
 
+## 2026-12-26 — A lick to close the session
+
+- The fun part of a goal session teaches a lick: ten of them, with the real rhythm on the staff, Hear it, Loop, more keys each session, and a link to find the recording
+- The staff drawing, the transposing and Hear it are shared with the tunes' sheet music and the drills
+
+**Next step:**
+- The owner tries it on localhost
+
 ## 2026-12-27 — The recording stops less on tune steps
 
 - Sing and Melody by ear play the whole part without stopping; call and response is off until turned on, and takes longer phrases

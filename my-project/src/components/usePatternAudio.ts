@@ -8,6 +8,9 @@ import { loadSax, playSaxNote } from '@/lib/saxSampler';
 
 // ─── Playback: sax samples and a click, scheduled with Web Audio ─────────────
 
+/** A line with a rhythm of its own: when each note starts and how long it lasts, in beats, and the whole length. */
+export type Rhythm = { notes: { at: number; beats: number }[]; beats: number };
+
 /** `samples: false` for clicks only: the sax samples aren't fetched. */
 export function usePatternAudio({ samples = true } = {}) {
   const ctxRef = useRef<AudioContext | null>(null);
@@ -42,7 +45,7 @@ export function usePatternAudio({ samples = true } = {}) {
   }, [stop, samples]);
 
   const play = useCallback(
-    (midi: number[], bpm: number, feel: 'eighths' | 'quarters', loop: boolean) => {
+    (midi: number[], bpm: number, feel: 'eighths' | 'quarters', loop: boolean, rhythm?: Rhythm) => {
       stop();
       const ctx = (ctxRef.current ??= new AudioContext());
       void ctx.resume();
@@ -54,12 +57,13 @@ export function usePatternAudio({ samples = true } = {}) {
 
       const schedule = (t0: number) => {
         midi.forEach((m, i) => {
-          const t = t0 + i * step;
+          const own = rhythm?.notes[i]; // else every note is as long as the next
+          const t = t0 + (own ? own.at * beat : i * step);
           // Slightly detached, like tonguing each note
-          nodes.current.push(playSaxNote(ctx, out, m, t, step * 0.92));
+          nodes.current.push(playSaxNote(ctx, out, m, t, (own ? own.beats * beat : step) * 0.92));
         });
         // Click on every beat, accent on the bar
-        const beats = Math.ceil((midi.length * step) / beat);
+        const beats = rhythm?.beats ?? Math.ceil((midi.length * step) / beat);
         for (let b = 0; b < beats; b++) {
           const t = t0 + b * beat;
           const o = ctx.createOscillator();

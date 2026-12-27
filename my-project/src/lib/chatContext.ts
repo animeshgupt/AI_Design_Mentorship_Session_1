@@ -6,7 +6,8 @@ import { keyLabel } from '@/lib/assignments';
 import type { GoalProgress } from '@/lib/goals';
 import { horn } from '@/lib/player';
 import { rungOf } from '@/lib/tuneLadder';
-import { shownTitle } from '@/lib/notation';
+import { noteName, shownTitle } from '@/lib/notation';
+import { findLick, lickChord, lickSheet, type LickCard } from '@/lib/licks';
 
 type OnScreen = {
   topic: string;
@@ -15,7 +16,17 @@ type OnScreen = {
   variation?: string;
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null };
   assignment?: AssignmentCard;
+  lick?: LickCard;
 };
+
+/** A lick's notes in its first key today; the other keys are the same shape. */
+function lickText({ id, keys }: LickCard): string {
+  const lick = findLick(id);
+  if (!lick) return '';
+  const sheet = lickSheet(lick, keys[0]);
+  const notes = [...(sheet.pickup ? [sheet.pickup] : []), ...sheet.bars].flatMap(b => b.notes).flatMap(n => (n.note ? [noteName(n.note)] : []));
+  return `Notes on ${lickChord(lick, keys[0]).name}: ${notes.join(' ')}. Today's keys: ${keys.map(k => lickChord(lick, k).name).join(', ')}.`;
+}
 
 /** The card on screen during a session, in words. Keys are written for the player's horn. */
 export function cardText(item: OnScreen, at: { index: number; of: number; seconds: number; concertKey?: string }): string {
@@ -27,6 +38,7 @@ export function cardText(item: OnScreen, at: { index: number; of: number; second
     step && `Step: ${rungOf(step.rung)?.name ?? step.rung}${bars}.`,
     item.assignment?.formula && `Notes: ${item.assignment.formula}.`,
     item.assignment?.howTo.length && `Steps for each key: ${item.assignment.howTo.join('; ')}.`,
+    item.lick && lickText(item.lick),
     item.variation && `Try: ${item.variation}`,
     `Why it's in the plan: ${item.why}`,
   ]

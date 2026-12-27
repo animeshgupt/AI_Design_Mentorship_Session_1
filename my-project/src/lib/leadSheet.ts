@@ -65,12 +65,32 @@ function moved(name: string, octave: number, letters: number, semitones: number)
   return Math.abs(note.accidental) > 1 ? noteAt(letter + Math.sign(note.accidental), from.absolute + semitones) : note;
 }
 
-function parseBar(bar: string, move: (name: string, octave: number) => NotationNote): SheetNote[] {
+export function parseBar(bar: string, move: (name: string, octave: number) => NotationNote): SheetNote[] {
   return bar.split(' ').map(token => {
     const m = /^(?:r|([A-G][#b]*)(\d))\/(w|h|q|8|16)(\.*)(t?)(~?)$/.exec(token);
     if (!m) throw new Error(`Can't read the note "${token}"`);
     return { note: m[1] ? move(m[1], Number(m[2])) : null, duration: m[3], dots: m[4].length, triplet: !!m[5], tied: !!m[6] };
   });
+}
+
+/** Moves bars spelled in one major or minor key to another, in the octave that sits best on the horn. */
+export function moverTo(from: string, written: string, bars: string[]): (name: string, octave: number) => NotationNote {
+  const letters = LETTERS.indexOf(written[0]) - LETTERS.indexOf(from[0]);
+  const letterUp = ((letters % 7) + 7) % 7;
+  // G to Gb is no letters and a semitone down, not eleven up
+  const away = mod12(pcOfName(written)! - pcOfName(from)!);
+  const plain = [0, 2, 4, 5, 7, 9, 11][letterUp];
+  const semitones = away - plain > 6 ? away - 12 : plain - away > 6 ? away + 12 : away;
+  // The octave: as high as the horn's easy range allows, so the low notes stay on it
+  const all = bars.flatMap(b => (b ? parseBar(b, (n, o) => moved(n, o, letterUp, semitones)) : []));
+  const heights = all.flatMap(n => (n.note ? [notePosition(n.note).absolute] : []));
+  const octaves = [-2, -1, 0, 1, 2].map(o => {
+    const out = Math.max(0, LOWEST - (Math.min(...heights) + o * 12)) + Math.max(0, Math.max(...heights) + o * 12 - HIGHEST);
+    const centre = heights.reduce((a, b) => a + b, 0) / heights.length + o * 12;
+    return { o, cost: out * 100 + Math.abs(centre - (4 * 12 + 11)) }; // B4, the middle line
+  });
+  const { o } = octaves.reduce((a, b) => (b.cost < a.cost ? b : a));
+  return (n: string, octave: number) => moved(n, octave + o, letterUp, semitones);
 }
 
 /** Lengths in beats → the notes that fill them, longest first (tied together when it takes two). */
@@ -222,23 +242,7 @@ export function leadSheet(
   }
 
   if (melody && written) {
-    const from = KEY.exec(melody.key)![1];
-    const letters = LETTERS.indexOf(written[0]) - LETTERS.indexOf(from[0]);
-    const letterUp = ((letters % 7) + 7) % 7;
-    // G to Gb is no letters and a semitone down, not eleven up
-    const away = mod12(pcOfName(written)! - pcOfName(from)!);
-    const plain = [0, 2, 4, 5, 7, 9, 11][letterUp];
-    const semitones = away - plain > 6 ? away - 12 : plain - away > 6 ? away + 12 : away;
-    // The octave: as high as the horn's easy range allows, so the low notes stay on it
-    const all = [melody.pickup ?? '', ...melody.bars].flatMap(b => (b ? parseBar(b, (n, o) => moved(n, o, letterUp, semitones)) : []));
-    const heights = all.flatMap(n => (n.note ? [notePosition(n.note).absolute] : []));
-    const octaves = [-2, -1, 0, 1, 2].map(o => {
-      const out = Math.max(0, LOWEST - (Math.min(...heights) + o * 12)) + Math.max(0, Math.max(...heights) + o * 12 - HIGHEST);
-      const centre = heights.reduce((a, b) => a + b, 0) / heights.length + o * 12;
-      return { o, cost: out * 100 + Math.abs(centre - (4 * 12 + 11)) }; // B4, the middle line
-    });
-    const { o } = octaves.reduce((a, b) => (b.cost < a.cost ? b : a));
-    const move = (n: string, octave: number) => moved(n, octave + o, letterUp, semitones);
+    const move = moverTo(KEY.exec(melody.key)![1], written, [melody.pickup ?? '', ...melody.bars]);
     return {
       kind: 'melody',
       ...shared,

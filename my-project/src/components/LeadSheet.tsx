@@ -24,7 +24,8 @@ const ROW = 124; // one row of music, before scaling
 const STAVE_TOP = 28; // VexFlow leaves its own room above the staff, where the chords go
 const MARGIN = 4;
 
-function Staves({ sheet, parts, currentBar, label, picking }: { sheet: LeadSheetData; parts: FormPart[]; currentBar: number | null; label: string; picking?: Picking }) {
+/** `phrase`: a few bars on their own (a lick), drawn large and without bar numbers. */
+export function Staves({ sheet, parts, currentBar, label, picking, phrase = false }: { sheet: LeadSheetData; parts: FormPart[]; currentBar: number | null; label: string; picking?: Picking; phrase?: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const drawRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -52,12 +53,22 @@ function Staves({ sheet, parts, currentBar, label, picking }: { sheet: LeadSheet
       const { Accidental, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveNote, StaveTie, Tuplet, Voice } = VF;
       host.innerHTML = '';
 
-      const perRow = width >= 520 ? 4 : 2;
-      const scale = width >= 1000 ? 1.35 : width >= 760 ? 1.1 : perRow === 4 || sheet.kind !== 'guides' ? 0.9 : 1;
+      // Busy bars get more room, but no bar less than a fair part of the row. A short last row keeps its
+      // bars' size. A note that needs an accidental takes half as much again.
+      const weight = (b: SheetBar) => {
+        const size = b.notes.reduce((n, x) => n + (x.note?.accidental ? 1.5 : 1), 0);
+        return b.bar === 0 ? 1 + size : Math.max(6, 2 + size);
+      };
+      // A phrase of a few bars is one row, as large as fits (a bar a row on a phone)
+      const perRow = phrase ? (width >= 520 ? sheet.bars.length : 1) : width >= 520 ? 4 : 2;
+      const busiest = Math.max(...sheet.bars.map((b, i) => (perRow === 1 ? weight(b) + (i === 0 && sheet.pickup ? weight(sheet.pickup) : 0) : 0)), perRow === 1 ? 0 : [sheet.pickup, ...sheet.bars].reduce((n, b) => n + (b ? weight(b) : 0), 0));
+      const scale = phrase ? Math.min(1.6, Math.max(0.8, width / (60 + busiest * 22))) : width >= 1000 ? 1.35 : width >= 760 ? 1.1 : perRow === 4 || sheet.kind !== 'guides' ? 0.9 : 1;
       const full = width / scale;
       const rows = Array.from({ length: Math.ceil(sheet.bars.length / perRow) }, (_, r) => sheet.bars.slice(r * perRow, (r + 1) * perRow));
       const renderer = new Renderer(host, Renderer.Backends.SVG);
-      renderer.resize(width, (rows.length * ROW + 8) * scale);
+      // A triplet's 3 can hang under the last row's beams
+      const below = phrase && sheet.bars.some(b => b.notes.some(n => n.triplet)) ? 24 : 8;
+      renderer.resize(width, (rows.length * ROW + below) * scale);
       const context = renderer.getContext();
       context.scale(scale, scale);
       context.setFillStyle('var(--foreground)');
@@ -86,12 +97,6 @@ function Staves({ sheet, parts, currentBar, label, picking }: { sheet: LeadSheet
         const measures: SheetBar[] = r === 0 && sheet.pickup ? [sheet.pickup, ...bars] : bars;
         const head = new Stave(MARGIN, top + STAVE_TOP, 200).addClef('treble').addKeySignature(sheet.keySignature);
         const lead = head.getNoteStartX() - MARGIN;
-        // Busy bars get more room, but no bar less than a fair part of the row. A short last row keeps its
-        // bars' size. A note that needs an accidental takes half as much again.
-        const weight = (b: SheetBar) => {
-          const size = b.notes.reduce((n, x) => n + (x.note?.accidental ? 1.5 : 1), 0);
-          return b.bar === 0 ? 1 + size : Math.max(6, 2 + size);
-        };
         const total = measures.reduce((n, b) => n + weight(b), 0) * (bars.length < perRow ? perRow / bars.length : 1);
         const unit = (full - 2 * MARGIN - lead) / total;
 
@@ -160,6 +165,7 @@ function Staves({ sheet, parts, currentBar, label, picking }: { sheet: LeadSheet
         });
 
         // The part's letter, else the bar number, over the clef
+        if (phrase) return;
         const first = bars[0].bar;
         const part = parts.find(p => sheet.lined && p.startBar === first && /^[A-Z]$/.test(p.label));
         context.save();
@@ -190,7 +196,7 @@ function Staves({ sheet, parts, currentBar, label, picking }: { sheet: LeadSheet
     return () => {
       cancelled = true;
     };
-  }, [sheet, parts, width]);
+  }, [sheet, parts, width, phrase]);
 
   const here = currentBar === null ? undefined : boxes.find(b => b.bar === currentBar + sheet.offset);
   return (

@@ -1,6 +1,7 @@
 'use client';
 
 import { shownTitle } from '@/lib/notation';
+import type { LickCard } from '@/lib/licks';
 import type { AssignmentCard } from '@/lib/assignments';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
@@ -114,6 +115,7 @@ type BriefItem = {
   part?: SessionPart; // which of the four parts, when the brief sets it
   coach?: PatternCoachPlan; // pattern coach: which item's progress, and today's keys
   tuneStep?: { rung: string; part: { startBar: number; endBar: number } | null }; // the adaptive coach's step for a tune
+  lick?: LickCard; // the fun part: a lick and today's keys for it
   assignment?: AssignmentCard; // teacher's work or your own breakdown (its keys when one card holds several)
 };
 

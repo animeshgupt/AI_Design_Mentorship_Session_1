@@ -53,7 +53,7 @@ test('C1 · no goals and an empty Practice Log: a starter plan', async () => {
 
 // ─── One skill goal ───────────────────────────────────────────────────────────
 
-test('C2 · one skill goal at 0 keys: warm-up · maj7 in C, G · C and G cards · drone', async () => {
+test('C2 · one skill goal at 0 keys: warm-up · maj7 in C, G · C and G cards · a lick', async () => {
   await majorGoal();
   const p = await plan();
   assert.equal(p.status, 200, p.error);
@@ -63,8 +63,8 @@ test('C2 · one skill goal at 0 keys: warm-up · maj7 in C, G · C and G cards �
   assert.deepEqual(newCards(p.items).map(writtenOf), ['C', 'G']);
   assert.deepEqual(newCards(p.items).map(i => i.key), [concert('C'), concert('G')]);
   assert.match(newCards(p.items)[0].why, /2 new keys today \(ramping up\)/);
-  assert.equal(p.items[4].drone, concert('G'));
-  assert.match(p.items[4].topic, /drone in G/);
+  assert.deepEqual(p.items[4].lick, { id: 'the-lick', keys: [concert('C')] });
+  assert.equal(p.items[4].topic, 'The Lick');
   assert.ok(total(p.items) >= 30 && total(p.items) <= 40, `total ${total(p.items)}`);
 });
 
@@ -206,6 +206,7 @@ test('C10 · tune goal at the start: listening is homework, the tune is New, its
   assert.doesNotMatch(line, /short recap/, 'nothing to recap yet');
   assert.ok(p.items.filter(i => partOf(i) === 'technique').length >= 1);
   assert.equal(parts(p.items).at(-1), 'fun');
+  assert.equal(p.items.at(-1)!.lick?.id, 'the-lick');
 });
 
 test('C11 · tune goal mid-ladder: one new step plus a recap of the last', async () => {
