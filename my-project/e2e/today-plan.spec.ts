@@ -335,7 +335,7 @@ test('a session in progress has its own copy of the plan, so Edit waits until yo
   await page.goto('/');
   await session(page).getByRole('button', { name: 'Start session' }).click();
   await practiseTwoMinutes(page);
-  await page.getByRole('button', { name: 'Done — Next' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.reload();
   await expect(session(page).getByRole('button', { name: 'Resume · item 2 of 3' })).toBeVisible();
   await expect(session(page).getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);

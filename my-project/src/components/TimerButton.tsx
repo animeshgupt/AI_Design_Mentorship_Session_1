@@ -1,6 +1,6 @@
 'use client';
 
-// The item's clock, between Previous and Done: tap to pause or carry on. Its border is the time left and
+// The item's clock, between Back and Done: tap to pause or carry on. Its border is the time left and
 // empties as you practice; the numbers beside the icon say the same. Paused is grey.
 
 import { Pause, Play } from 'lucide-react';

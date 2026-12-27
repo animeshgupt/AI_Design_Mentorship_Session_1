@@ -893,3 +893,11 @@
 
 **Next step:**
 - None
+
+## 2026-12-27 — PRs 67, 68 and 69 merged together
+
+- The owner approved the lighter sessions with warm-up notes, the tune steps that keep playing, and the quiz cards that start on written C
+- The session's bottom bar says Back and Done
+
+**Next step:**
+- The owner says whether to build step-by-step guidance for learning a tune

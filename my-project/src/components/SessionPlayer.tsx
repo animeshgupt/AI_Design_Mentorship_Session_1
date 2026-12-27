@@ -113,7 +113,7 @@ export default function SessionPlayer({
   const [currentIndex, setCurrentIndex] = useState(() =>
     resumed ? Math.min(resumed.currentIndex, resumed.items.length - 1) : 0
   );
-  // Time is kept per item, so Previous and back again resumes the clock instead of resetting it.
+  // Time is kept per item, so Back and forward again resumes the clock instead of resetting it.
   // The running stretch is measured from a timestamp (not counted ticks), so it stays right even
   // when the browser slows timers in a background tab.
   const [elapsedByItem, setElapsedByItem] = useState<Record<string, number>>(resumed?.elapsedByItem ?? {});
@@ -412,7 +412,6 @@ export default function SessionPlayer({
     (currentTuneId || currentSheetUrl || canAddSheet) && { value: 'sheet', label: 'Sheet music', icon: <ImageIcon aria-hidden /> },
   ].filter(Boolean) as { value: string; label: string; icon: React.ReactNode }[];
   const defaultTab = current.lick ? 'lick' : listenTuneId ? 'listen' : currentTuneId ? 'tune' : coach ? 'pattern' : notationData ? 'notation' : currentSheetUrl ? 'sheet' : embedUrl ? 'video' : 'sheet';
-  const isLast = currentIndex === sessionItems.length - 1;
   const activeTab = refTabs.length === 0 ? null : refTabs.length === 1 ? refTabs[0].value : openTab ?? defaultTab;
   // On a tune the title sits left, beside the tabs, to leave the chart room: it's read from the stand.
   // That holds for every tab, so nothing moves when you switch.
@@ -772,7 +771,7 @@ export default function SessionPlayer({
         </div>
       </div>
 
-      {/* Practice bar — fixed to the bottom so the metronome, your note, the timer and Previous / Done are always
+      {/* Practice bar — fixed to the bottom so the metronome, your note, the timer and Back / Done are always
           in reach. Left: the two tools, each with its own toggle. Right: navigation, on its own row when the
           bar itself is narrow (upright iPad, or the Coach panel open), not just the screen. */}
       <div
@@ -836,21 +835,18 @@ export default function SessionPlayer({
           <NoteReadout className={shortDone ? 'hidden' : 'max-sm:ml-auto'} />
 
           {!shortDone && (
-            // Navigation, around the clock. Done is the one primary action. "Previous" (not "Back") so it
-            // can't be mistaken for leaving the session. On its own row, the clock is in the middle.
+            // Navigation, around the clock. Done is the one primary action, and Back is the item
+            // before; leaving is Exit session, at the top. On its own row, the clock is in the middle.
             <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 @min-[70rem]:ml-auto @min-[70rem]:flex @min-[70rem]:w-auto">
               <Button variant="outline" onClick={goBack} disabled={currentIndex === 0} size="lg" className="max-sm:px-3">
                 <ArrowLeft />
                 {/* Just the arrow on a phone, so the clock stays in the middle */}
-                <span className="max-sm:sr-only">Previous</span>
+                <span className="max-sm:sr-only">Back</span>
               </Button>
               <TimerButton elapsed={elapsedSeconds} target={targetSeconds} running={running} onToggle={toggleClock} />
               <Button onClick={() => markDone()} size="lg">
                 <Check />
-                {/* One word on a phone, where the rest doesn't fit */}
-                <span>
-                  Done<span className="max-sm:sr-only"> — {isLast ? 'Finish' : 'Next item'}</span>
-                </span>
+                Done
               </Button>
             </div>
           )}

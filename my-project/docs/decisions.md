@@ -819,3 +819,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a line of words and the tuner (the version before)
 - Reason: the owner wants to be told which notes to play
 - Implication: the notes are fixed, two lines each, in `data/routine.json`, and looked up by the warm-up's id, so nothing is stored and plans made earlier have them. They're written pitch between low Bb and high F, the same for alto and tenor. `NotationLine.value` draws whole notes, eighths and sixteenths, and Hear it follows it. The tuner moves under Hear it, on the left
+
+**Decision: The session's buttons say Back and Done** (2026-12-27)
+- Alternative: "Previous" and "Done — Next item" or "Done — Finish" (the version before)
+- Reason: the owner asked for the shorter words
+- Implication: the last item's button reads the same as the others. Leaving the session is still "Exit session", at the top

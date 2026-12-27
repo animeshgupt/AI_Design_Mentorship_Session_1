@@ -129,7 +129,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 |---|---|---|
 | Happy | Every item logged once to both places, with its rating | ✓ |
 | No rating | The rating is optional: Log session works without one, and the last rating is kept | ✓ |
-| Timer and metronome | Big enough to read from the stand; the timer is a button between Previous and Done, whose border empties as the item's time runs out, with the time left beside the icon; the line under the tempo shows each beat; a paused clock is grey; holding plus or minus keeps going; nothing runs off the screen or under the Coach | ✓ |
+| Timer and metronome | Big enough to read from the stand; the timer is a button between Back and Done, whose border empties as the item's time runs out, with the time left beside the icon; the line under the tempo shows each beat; a paused clock is grey; holding plus or minus keeps going; nothing runs off the screen or under the Coach | ✓ |
 | Short timer | The question takes the place of the bottom bar, "Only 00:01 on the clock", with two choices: skip, or keep practicing | ✓ |
 | Layout | Item number, Coach and Exit session on the top row, then the session strip. Wide: what to do and the controls for playing it on the left; the notes on the right, with whatever changes them (keys, tabs, Replace image) right above, on one screen. The top row stays in view when a long item scrolls. On a phone they stack: the notes come before the explanation, and the metronome and your note share a row | ✓ |
 | Sheet music | Can be attached to a teacher's item or a song you added; one already there always shows, on every card that opens the same tune. On a wide screen a tall page is two halves side by side, with nothing to scroll | ✓ |
@@ -141,7 +141,7 @@ Start session → each item (timer, metronome, notation) → Done → rate items
 | A card holding several keys | Step through the keys on one card (tap a key). The log screen has the keys you stayed on for 10 seconds or more picked, to correct; each picked key is logged as its own play | ✓ |
 | Keys you skipped | They come first next session, on scales, drills and teacher's work alike | ✓ unit |
 | Keyboard | Start and move through items with Enter and Space | ✓ |
-| Mobile | Start on iPad and phone; Done — Next is on screen | ✓ |
+| Mobile | Start on iPad and phone; Done is on screen | ✓ |
 
 ### 3b. Scored runs in a session · `e2e/mic-scoring.spec.ts`
 
@@ -354,7 +354,7 @@ Fixed while writing these: a server error from the chat left an empty bubble wit
 | Names | Every top button has a name a screen reader can say | ✓ |
 | Layout | Nothing on Today is wider than the screen | ✓ |
 | Tap size | Start session and the tabs are at least 44 px tall on touch screens | ✓ |
-| Session | A session starts and Done — Next is on screen | ✓ |
+| Session | A session starts and Done is on screen | ✓ |
 
 Fixed while writing these: on a phone the Coach button had no name for screen readers (its word
 is hidden at that size).
