@@ -864,3 +864,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: only short notation questions, with a Start button otherwise (the first version, same day)
 - Reason: with a tune as the goal, the daily set is nearly all listening and chord questions, so the tile almost always showed Start
 - Implication: listening plays on the tile and is answered on 12 piano keys. Start remains only for progressions and scale patterns on a staff and for very long answers
+
+**Decision: Each friend's coach stops at $10 a month** (2026-12-28)
+- Alternatives: $5 each (before); $10 for everyone together
+- Reason: the owner chose it. One small total for everyone would also have stopped the owner's own coach
+- Implication: `MONTHLY_CAP_USD` in `src/lib/spend.ts`. The limit in the Claude Console is a separate backstop and has to be higher than all of this together
