@@ -961,3 +961,10 @@
 - The tile runs the whole set, every kind of question, and ends on the score. It no longer sends you to the Quiz tab halfway
 - Try again starts today's set over in the tile. No text beside it any more
 - One name per note where you name what you hear (C#, Eb, F#, Ab, Bb). The reading drill keeps both, because its staff can show either
+
+## 2026-12-28 — Foundations topics expand and collapse
+
+- Scales, Chords, Progressions and Intervals are sections in the Foundations menu instead of filter buttons, on every screen size
+
+**Next step:**
+- The owner looks at it on localhost

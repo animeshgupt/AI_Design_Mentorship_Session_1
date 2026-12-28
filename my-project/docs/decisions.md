@@ -879,3 +879,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: both names (C#/Db)
 - Reason: the owner asked for one name when possible
 - Implication: `NOTE_PAD` in `src/lib/quiz.ts` holds the usual saxophone names. The reading drill keeps both names, since its staff shows sharps and flats
+
+**Decision: Foundations topics are sections that expand and collapse, not filters** (2026-12-28)
+- Reason: the owner asked for it
+- Implication: several sections can be open at once, so opening one never moves another. The section of the concept you're reading starts open. Searching shows matches from every section, without headers

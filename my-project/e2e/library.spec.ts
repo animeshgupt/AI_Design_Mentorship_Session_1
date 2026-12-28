@@ -253,7 +253,19 @@ test('@mobile foundations: on a phone the concept name is a dropdown', async ({ 
 test('foundations: on a laptop the menu sits beside the concept', async ({ page }) => {
   await page.goto('/?view=foundations');
   await expect(page.getByRole('button', { name: /^Concept:/ })).toBeHidden();
-  await page.getByRole('button', { name: 'Lydian', exact: true }).click();
+  // Each type is a section that expands and collapses on its own, starting with the open concept's
+  const scales = page.getByRole('button', { name: 'Scales', exact: true });
+  const chords = page.getByRole('button', { name: 'Chords', exact: true });
+  const lydian = page.getByRole('button', { name: 'Lydian', exact: true });
+  await expect(scales).toHaveAttribute('aria-expanded', 'true');
+  await expect(chords).toHaveAttribute('aria-expanded', 'false');
+  await chords.click();
+  await expect(page.getByRole('button', { name: /^Major triad/ })).toBeVisible();
+  await expect(lydian).toBeVisible();
+  await scales.click();
+  await expect(lydian).toBeHidden();
+  await scales.click();
+  await lydian.click();
   await expect(page.locator('[data-slot=card-title]')).toHaveText('Lydian');
   await page.getByRole('searchbox', { name: 'Search foundations' }).fill('zzzz');
   await expect(page.getByText('Nothing matches.')).toBeVisible();
