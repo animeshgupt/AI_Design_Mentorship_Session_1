@@ -991,3 +991,8 @@
 
 **Next step:**
 - The owner looks at it on localhost
+
+## 2026-12-28 — Listening questions look like sound
+
+- An outline speaker replaces the play triangle, with no panel behind it. Its waves move while the sound plays. The same on the Quiz tab
+- The answers stay locked until you've played the question

@@ -893,3 +893,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a narrow centred column (before)
 - Reason: the owner asked for the same width as the other pages
 - Implication: a round is split in two when there's room, question and answers on the left, notes or sound on the right, so nothing is stretched. The type cards no longer open to show their options
+
+**Decision: Hear a listening question before you can answer it** (2026-12-28)
+- Reason: the owner asked for it, so a stray tap or a guess doesn't count as an answer
+- Implication: applies on the tile and the Quiz tab, to taps, number keys and the horn. It unlocks on the first tap of the speaker, not when the sound ends, and locks again for the next question and on Try again
