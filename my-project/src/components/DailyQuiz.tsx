@@ -1,39 +1,26 @@
 'use client';
 
 // The Quiz page: today's daily set (5 spaced cards, about 3 minutes) and free practice by type
-// (Notation, Ear, Sequences, or Mixed) in rounds of 5 or 10. The Today tile (QuizTile.tsx) opens
-// this page. Every name is written for the player's horn; sounds play at concert pitch.
+// (Notation, Ear, Sequences, or Mixed) in rounds of 5 or 10. The Today tile (QuizTile.tsx) runs
+// today's set too. Every name is written for the player's horn; sounds play at concert pitch.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GraduationCap, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { localDateKey } from '@/lib/dates';
-import { SECTIONS, type QuizCard, type Streak } from '@/lib/quiz';
+import { NOTE_PAD, SECTIONS, type QuizCard, type Streak } from '@/lib/quiz';
 import { MicToggle, QuestionView, QuizHome, ResultsView, type OverviewData, type PracticeChoice, type ReadingRecord, type Result } from '@/components/QuizViews';
 import { ReadingDrill } from '@/components/ReadingDrill';
 import { useMicNotes, useMicPreference } from '@/components/useMicNotes';
-import { nameOfPc, writtenPcOf } from '@/lib/pitch';
+import { writtenPcOf } from '@/lib/pitch';
 import { loadSax, playSaxNote } from '@/lib/saxSampler';
 
-const OPEN = 'jazz-coach:open-quiz';
-export const QUIZ_CHANGED_EVENT = 'jazz-coach:quiz-changed';
-
-/** PracticeApp listens for this to switch to the Quiz page. */
-export const QUIZ_OPEN_EVENT = OPEN;
-// The page may mount after the event (it's a different view), so it checks this on mount
-let pendingRun: Run | null = null;
-
-/** Go to the Quiz page from the Today tile: `start` begins today's set, `first` carries on after a
- *  question answered on the tile, `review` goes over the given cards again. */
-export function openDailyQuiz(opts: { start: true } | { first: Result } | { review: QuizCard[] }) {
-  pendingRun = 'review' in opts ? { mode: 'review', cards: opts.review, round: 0 } : { mode: 'daily', round: 0, first: 'first' in opts ? opts.first : undefined };
-  window.dispatchEvent(new CustomEvent(OPEN));
-}
+const CHANGED = 'jazz-coach:quiz-changed';
 
 export type Daily = { configured: boolean; cards: QuizCard[]; answers: Result[]; answeredToday: number; done: boolean; streak: Streak | null };
 type Run =
-  | { mode: 'daily'; round: number; first?: Result } // first: already answered on the Today tile
+  | { mode: 'daily'; round: number }
   | { mode: 'practice'; section: PracticeChoice | 'weak'; count: 5 | 10; round: number }
   | { mode: 'review'; cards: QuizCard[]; round: number }; // the misses from the last round, again
 
@@ -52,6 +39,15 @@ export function saveAnswer(key: string, right: boolean, practice = false) {
     body: JSON.stringify({ key, right, today: localDateKey(), practice }),
   }).catch(() => {});
 }
+/** Today's set is finished: record the day, and get the streak with it. */
+export const finishDay = (cards: number, correct: number): Promise<Streak | null> =>
+  fetch('/api/quiz', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ finished: { cards, correct }, today: localDateKey() }),
+  })
+    .then(r => r.json())
+    .then(j => j.streak ?? null);
 const loadOverview = () => getJson<OverviewData>(`/api/quiz?today=${localDateKey()}&overview=1`);
 const loadReading = () => getJson<ReadingRecord>('/api/reading');
 const loadPractice = (section: string, count: number, round: number) =>
@@ -101,12 +97,7 @@ export function useQuizAudio() {
 export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement> }) {
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [error, setError] = useState('');
-  // Opened from the tile: begin straight away
-  const [run, setRun] = useState<Run | null>(() => {
-    const pending = pendingRun;
-    pendingRun = null;
-    return pending;
-  });
+  const [run, setRun] = useState<Run | null>(null);
   const [selected, setSelected] = useState<PracticeChoice | null>(null);
   const [count, setCount] = useState<5 | 10>(5);
   const [reading, setReading] = useState<ReadingRecord | null>(null);
@@ -129,19 +120,9 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
   };
   useEffect(() => {
     refresh();
-    window.addEventListener(QUIZ_CHANGED_EVENT, refresh);
-    return () => window.removeEventListener(QUIZ_CHANGED_EVENT, refresh);
+    window.addEventListener(CHANGED, refresh);
+    return () => window.removeEventListener(CHANGED, refresh);
   }, [refresh]);
-
-  // Opened again while this page is already open
-  useEffect(() => {
-    const onOpen = () => {
-      if (pendingRun) setRun(pendingRun);
-      pendingRun = null;
-    };
-    window.addEventListener(OPEN, onOpen);
-    return () => window.removeEventListener(OPEN, onOpen);
-  }, []);
 
   if (readingOpen) return <ReadingDrill record={reading} onExit={endRun} />;
 
@@ -149,10 +130,10 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
   if (run) {
     return (
       <QuizRunner
-        key={JSON.stringify({ ...run, cards: run.mode === 'review' ? run.cards.map(c => c.key) : undefined, first: undefined })}
+        key={JSON.stringify({ ...run, cards: run.mode === 'review' ? run.cards.map(c => c.key) : undefined })}
         run={run}
         onExit={endRun}
-        onAgain={() => setRun(run.mode === 'review' ? { mode: 'practice', section: 'mixed', count: 5, round: 0 } : run.mode === 'daily' ? { mode: 'daily', round: run.round + 1 } : { ...run, round: run.round + 1 })}
+        onAgain={() => setRun(run.mode === 'review' ? { mode: 'practice', section: 'mixed', count: 5, round: 0 } : { ...run, round: run.round + 1 })}
         onReview={cards => setRun({ mode: 'review', cards, round: 0 })}
       />
     );
@@ -182,39 +163,41 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
   const [queue, setQueue] = useState<QuizCard[]>(run.mode === 'review' ? run.cards : []);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
-  const first = run.mode === 'daily' ? run.first : undefined;
-  const [results, setResults] = useState<Result[]>(first ? [first] : []);
+  const [results, setResults] = useState<Result[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>(run.mode === 'review' ? 'ready' : 'loading');
   const [error, setError] = useState('');
   const [round, setRound] = useState(run.round);
   const [playing, setPlaying] = useState(false);
   const [heard, setHeard] = useState<string | null>(null);
   const [micOn, setMicOn] = useMicPreference();
-  const requeued = useRef(new Set<string>(first && !first.right ? [first.card.key] : []));
+  const requeued = useRef(new Set<string>());
   const playTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const sound = useQuizAudio();
   const practice = run.mode !== 'daily';
 
   useEffect(() => {
     if (run.mode === 'review') return;
-    const first = run.mode === 'daily' ? run.first : undefined;
-    const load = first
-      ? // The rest of the set, and the tile's card again at the end if it was missed
-        loadDaily(0).then(t => ({ cards: [...t.cards.filter(c => c.key !== first.card.key), ...(first.right ? [] : [first.card])], r: 0 }))
-      : run.mode === 'daily'
+    let stale = false; // a second load must not reset a set already under way
+    const load =
+      run.mode === 'daily'
         ? // Today's set already done: starting it again gives another round
           loadDaily(run.round).then(t => (run.round === 0 && t.done ? loadDaily(1).then(t2 => ({ cards: t2.cards, r: 1 })) : { cards: t.cards, r: run.round }))
         : loadPractice(run.section, run.count, run.round).then(t => ({ cards: t.cards, r: run.round }));
     load
       .then(({ cards, r }) => {
+        if (stale) return;
         setRound(r);
         setQueue(cards);
-        setState(cards.length || first ? 'ready' : 'empty');
+        setState(cards.length ? 'ready' : 'empty');
       })
       .catch(e => {
+        if (stale) return;
         setError(e.message);
         setState('error');
       });
+    return () => {
+      stale = true;
+    };
   }, [run]);
 
   useEffect(() => () => clearTimeout(playTimer.current), []);
@@ -232,15 +215,10 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
   useEffect(() => {
     if (!finished || run.mode !== 'daily' || markedDay.current) return;
     markedDay.current = true;
-    fetch('/api/quiz', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ finished: { cards: results.length, correct: results.filter(r => r.right).length }, today: localDateKey() }),
-    })
-      .then(r => r.json())
-      .then(j => {
-        setStreak(j.streak ?? null);
-        window.dispatchEvent(new Event(QUIZ_CHANGED_EVENT));
+    finishDay(results.length, results.filter(r => r.right).length)
+      .then(streak => {
+        setStreak(streak);
+        window.dispatchEvent(new Event(CHANGED));
       })
       .catch(() => {});
   }, [finished, run.mode, results]);
@@ -281,7 +259,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
       if (!card?.optionPcs || picked !== null) return;
       const pc = writtenPcOf(concertMidi);
       const i = card.optionPcs.indexOf(pc);
-      answer(i, i >= 0 ? card.options[i] : nameOfPc(pc));
+      answer(i, i >= 0 ? card.options[i] : NOTE_PAD[pc]);
     },
     [card, picked, answer]
   );
@@ -291,7 +269,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
     setPicked(null);
     setHeard(null);
     setIndex(i => i + 1);
-    if (index + 1 >= queue.length) window.dispatchEvent(new Event(QUIZ_CHANGED_EVENT));
+    if (index + 1 >= queue.length) window.dispatchEvent(new Event(CHANGED));
   }, [index, queue.length]);
 
   // Keys: 1–4 or A–D answer, Enter (or →) goes on, Esc closes. A layout effect, so a key pressed
@@ -326,11 +304,8 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
           : run.section === 'weak'
             ? 'Weak spots'
             : (SECTIONS.find(s => s.id === run.section)?.label ?? '');
-  // A question answered on the tile counts as the set's first
-  const before = first ? 1 : 0;
-  const total = queue.length + before;
-  const shown = Math.min(index + 1 + before, total);
-  const progress = finished ? 1 : queue.length ? (index + before) / total : 0;
+  const shown = Math.min(index + 1, queue.length);
+  const progress = finished ? 1 : queue.length ? index / queue.length : 0;
 
   return (
     <section aria-label={title} className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-2">
@@ -343,11 +318,11 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
           <span className="flex-1 truncate text-sm font-semibold">{title}</span>
           {state === 'ready' && !finished && (
             <span className="text-sm tabular-nums text-muted-foreground">
-              {shown} of {total}
+              {shown} of {queue.length}
             </span>
           )}
         </div>
-        <div className="h-1 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={finished ? total : index + before}>
+        <div className="h-1 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={finished ? queue.length : index}>
           <div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-spring" style={{ width: `${progress * 100}%` }} />
         </div>
         {canPlay && state === 'ready' && <MicToggle on={micOn} status={mic.status} level={mic.level} onChange={setMicOn} />}

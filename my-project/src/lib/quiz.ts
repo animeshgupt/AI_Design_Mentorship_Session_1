@@ -164,8 +164,9 @@ function nearMisses(names: string[]): string[] {
 
 // ─── Building blocks ──────────────────────────────────────────────────────────
 
-/** The 12 notes for "name the note", from C; black keys carry both names, either is right. */
-export const NOTE_PAD = ['C', 'C#/Db', 'D', 'D#/Eb', 'E', 'F', 'F#/Gb', 'G', 'G#/Ab', 'A', 'A#/Bb', 'B'];
+/** The 12 notes for "name the note", from C, each by its usual name on a saxophone (one name, not
+ *  "C#/Db": the owner's call). */
+export const NOTE_PAD = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 /**
  * Name the note: one note on its own, no chords first (the owner's call). You name it in written pitch
@@ -712,18 +713,6 @@ export function practiceMix(opts: {
     return [...new Set([...due, ...goal, ...general])];
   });
   return interleave(per).slice(0, opts.count);
-}
-
-/** The card the Today tile asks: the first one that fits it, those that keep it short first. Wide
- *  staffs, answers written as staffs and very long answers stay on the Quiz tab. */
-export function tileCard(cards: QuizCard[]): QuizCard | null {
-  const longest = (c: QuizCard) => Math.max(...c.options.map(o => o.length));
-  const fits = (c: QuizCard) =>
-    !c.optionStaffs && (!c.staff || (c.staff.length === 1 && ['note', 'ivl', 'keysig'].includes(c.kind))) && (c.options.length === NOTE_PAD.length || (c.options.length <= 4 && longest(c) <= 24));
-  // A note pad and one-row answers are short, and so is a question without a staff
-  const tall = (c: QuizCard) => c.kind === 'spell' || (!!(c.staff || c.audio) && c.options.length <= 4 && longest(c) > 3);
-  const small = cards.filter(fits);
-  return small.find(c => !tall(c)) ?? small[0] ?? null;
 }
 
 export type SectionStats = { section: QuizSection; due: number; answered7: number; accuracy7: number | null };

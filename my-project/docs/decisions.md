@@ -869,3 +869,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternatives: $5 each (before); $10 for everyone together
 - Reason: the owner chose it. One small total for everyone would also have stopped the owner's own coach
 - Implication: `MONTHLY_CAP_USD` in `src/lib/spend.ts`. The limit in the Claude Console is a separate backstop and has to be higher than all of this together
+
+**Decision: The whole daily set runs in the Quiz tile** (2026-12-28)
+- Alternative: one question on the tile, the rest on the Quiz tab (earlier the same day)
+- Reason: the owner found the hand-over unclear
+- Implication: replaces "The Quiz tile asks listening and theory questions too". A miss doesn't come back at the end in the tile, so five questions make five stickers; its spacing brings it back another day. Try again saves nothing, or one day would move the spacing twice
+
+**Decision: One name per note** (2026-12-28)
+- Alternative: both names (C#/Db)
+- Reason: the owner asked for one name when possible
+- Implication: `NOTE_PAD` in `src/lib/quiz.ts` holds the usual saxophone names. The reading drill keeps both names, since its staff shows sharps and flats
