@@ -256,13 +256,15 @@ item, and the chat asks "Make it a goal too?".
 
 ## 6. Quiz · `e2e/quiz.spec.ts`
 
-Today tile → Start → answer 5 cards (tap, or keys 1–4 / A–D, Enter for next) → results, misses
-to go over → Done. Practice by type works the same way from the Quiz tab.
+Today tile → answer its question there → Next → the other 4 cards (tap, or keys 1–4 / A–D, Enter for
+next) → results, misses to go over → Done. Practice by type works the same way from the Quiz tab.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | Every answer saved, a miss comes back at the end, results show "4 right on the first try" | ✓ |
-| Done for today | The tile says Done and has no Start | ✓ |
+| On the tile | A note character asks, and shows if you were right; each answer adds a sticker to the row of five. The last answer of the set goes straight to the results | ✓ |
+| Nothing fits the tile | Only listening or long questions today: the tile has Start instead | ✓ |
+| Done for today | The tile shows the score, and Try again goes over the misses | ✓ |
 | Error | The tile and the Quiz page both say why the quiz didn't load | ✓ |
 | Keyboard | Number key answers, Enter goes on, Escape closes | ✓ |
 

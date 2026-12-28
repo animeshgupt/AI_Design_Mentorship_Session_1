@@ -41,7 +41,7 @@ One page, `src/app/page.tsx`, renders `PracticeApp`, which switches between ever
 | Session, by kind of item: skill drill, teacher's work, tune, lick | `PatternCoach`, `AssignmentCoach`, `TunePlayer`, `LickCoach` |
 | Log screen after a session | `SessionFeedback` |
 | Library: Practice items, Foundations, Tunes | `PracticeItems`, `FoundationsView`, `TunesView` |
-| Quiz | `DailyQuiz`, `QuizViews`, `ReadingDrill` |
+| Quiz | `DailyQuiz`, `QuizTile` (on Today), `QuizViews`, `ReadingDrill` |
 | Coach: a side panel, open from any screen | `ChatOverlay`, `ChatInterface`, `CoachNotes` |
 
 `src/app/api/` has the routes, `src/lib/` the logic (most files open with a comment saying what they own), `data/` the built-in library, tune catalog and licks, `supabase/migrations/` the database.

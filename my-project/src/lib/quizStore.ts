@@ -109,7 +109,8 @@ export async function markQuizDay(today: string, cards: number, correct: number)
   return quizStreak(today);
 }
 
-export type TodaysQuiz = { configured: boolean; cards: QuizCard[]; answeredToday: number; done: boolean; streak: Streak | null };
+/** `answers`: today's cards already answered, right ones first (one gone over again counts as right). */
+export type TodaysQuiz = { configured: boolean; cards: QuizCard[]; answers: { card: QuizCard; right: boolean }[]; answeredToday: number; done: boolean; streak: Streak | null };
 
 /** Today's quiz (round 0), or another round. */
 export async function todaysQuiz(today: string, round = 0): Promise<TodaysQuiz> {
@@ -121,8 +122,13 @@ export async function todaysQuiz(today: string, round = 0): Promise<TodaysQuiz> 
   await addSavedTunes(rows, tunes);
   const keys = dailyMix({ rows, candidates, today, round });
   const cards = keys.map(k => buildCard(k, tunes)).filter((c): c is QuizCard => !!c);
+  const answers = rows
+    .filter(r => r.last_seen_on === today)
+    .map(r => ({ card: buildCard(r.card_key, tunes), right: r.last_result === 'right' }))
+    .filter((a): a is { card: QuizCard; right: boolean } => !!a.card)
+    .sort((a, b) => Number(b.right) - Number(a.right));
   const answeredToday = rows.filter(r => r.last_seen_on === today).length;
-  return { configured, cards, answeredToday, done: round === 0 && cards.length === 0, streak };
+  return { configured, cards, answers, answeredToday, done: round === 0 && cards.length === 0, streak };
 }
 
 /** Free practice: a round of `count` cards in one section, mixed, or your weak spots. */

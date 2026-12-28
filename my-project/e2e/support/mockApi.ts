@@ -10,6 +10,7 @@ import type { Page, Route, Request } from '@playwright/test';
 import { sampleBrief, sampleDraft, sampleGoal, sampleLog, sampleQuizCards, sampleTunes, todayKey } from './fixtures';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { GoalProgress } from '@/lib/goals';
+import type { QuizCard } from '@/lib/quiz';
 
 type Json = Record<string, unknown> | unknown[];
 // body: JSON; stream: lines of newline-delimited JSON (the coach chat streams its answer that way)
@@ -23,6 +24,7 @@ export class MockApi {
   sessions: { topic: string; minutesPracticed: number; selfRating: number; practicedAt: string }[] = [];
   dayTunes: Record<string, { title: string; covers: string[] }> = {};
   quizCards = sampleQuizCards();
+  quizAnswers: { card: QuizCard; right: boolean }[] = []; // answered today, before the page opened
   quizDone = false;
   assignments: unknown[] = [];
   melodies: { startBar: number; notes: unknown[] }[] = []; // one tune's
@@ -153,7 +155,7 @@ export class MockApi {
     'GET /api/quiz': req => {
       const q = new URL(req.url()).searchParams;
       const streak = { current: 0, best: 0, doneToday: this.quizDone };
-      const daily = { configured: true, cards: this.quizDone ? [] : this.quizCards, answeredToday: 0, done: this.quizDone, streak };
+      const daily = { configured: true, cards: this.quizDone ? [] : this.quizCards, answers: this.quizAnswers, answeredToday: this.quizAnswers.length, done: this.quizDone, streak };
       if (q.get('overview')) return { body: { ...daily, stats: [], weak: [] } };
       if (q.get('mode') === 'practice') return { body: { configured: true, cards: this.quizCards } };
       return { body: daily };

@@ -42,7 +42,8 @@ import {
   type HomeData,
 } from '@/components/HomeWidgets';
 import { StreakWidget } from '@/components/StreakWidget';
-import { DailyQuizTile, QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
+import { QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
+import { DailyQuizTile } from '@/components/QuizTile';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { applyPlanChange } from '@/lib/planChange';
