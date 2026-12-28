@@ -859,3 +859,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternatives: move drill progress so it keeps its sound; mark each session with the saxophone it was played on (needs a storage change, so the owner's yes)
 - Reason: a tune has to match its recording, so its written key changes. A drill learned in written G is the same fingering on either horn, so its progress stays with written G
 - Implication: a plan made for the other saxophone is made again, unless its session is open. Text already written (assignment notes, goal names, weekly reviews, old chat) and attached pictures keep their old keys
+
+**Decision: The Quiz tile asks listening and theory questions too** (2026-12-28)
+- Alternative: only short notation questions, with a Start button otherwise (the first version, same day)
+- Reason: with a tune as the goal, the daily set is nearly all listening and chord questions, so the tile almost always showed Start
+- Implication: listening plays on the tile and is answered on 12 piano keys. Start remains only for progressions and scale patterns on a staff and for very long answers

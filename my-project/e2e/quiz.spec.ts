@@ -57,6 +57,16 @@ test('the last question of the set, answered on the tile, goes straight to the r
   await expect.poll(() => api.callsTo('POST /api/quiz').some(c => c.body.finished)).toBe(true);
 });
 
+test('a listening question on the tile: play it, then tap the piano key @mobile', async ({ page, api }) => {
+  api.quizCards = ['hear:note:Gb', 'hear:note:G'].map(k => buildCard(k)!);
+  await page.goto('/');
+  await tile(page).getByRole('button', { name: 'Play it' }).click();
+  await expect(answers(tile(page))).toHaveCount(12);
+  await answers(tile(page)).filter({ hasText: 'F#/Gb' }).click();
+  await expect(tile(page).getByRole('status')).toHaveText('Correct: F#/Gb');
+  expect(api.callsTo('POST /api/quiz')[0].body).toMatchObject({ key: 'hear:note:Gb', right: true });
+});
+
 test('a set with no question small enough for the tile offers Start; number keys answer', async ({ page, api }) => {
   api.quizCards = ['seqp:read:ii-v-i-major:Eb', 'seqp:read:iii-vi-ii-v:Bb'].map(k => buildCard(k)!);
   await page.goto('/');

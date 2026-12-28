@@ -2,13 +2,14 @@
 
 // The Quiz tile on Today. It asks one of today's questions and you answer it right there; each answer adds a sticker to the row of five. Next opens the rest on the Quiz tab.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Flame, GraduationCap, Music, X } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Flame, GraduationCap, Music, Play, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Widget } from '@/components/HomeWidgets';
 import MusicNotation from '@/components/MusicNotation';
-import { loadDaily, openDailyQuiz, QUIZ_CHANGED_EVENT, saveAnswer, type Daily } from '@/components/DailyQuiz';
-import { QUIZ_SIZE, tileCard, type QuizCard } from '@/lib/quiz';
+import { loadDaily, openDailyQuiz, QUIZ_CHANGED_EVENT, saveAnswer, useQuizAudio, type Daily } from '@/components/DailyQuiz';
+import { Wave } from '@/components/QuizViews';
+import { NOTE_PAD, QUIZ_SIZE, tileCard, type QuizCard } from '@/lib/quiz';
 import { cn } from '@/lib/utils';
 
 export function DailyQuizTile({ className }: { className?: string }) {
@@ -64,9 +65,13 @@ export function DailyQuizTile({ className }: { className?: string }) {
         <Finished answers={today.answers} />
       ) : (
         <div className="flex flex-1 flex-col justify-between gap-2.5">
-          <p role="status" className={cn('text-base font-semibold', right && 'text-success', right === false && 'text-destructive')}>
-            {!card ? `${today.cards.length} ${today.cards.length === 1 ? 'question' : 'questions'}` : right === null ? card.prompt.replace(/ \(.*\)$/, '') : right ? `Correct: ${card.options[card.answer]}` : `The answer is ${card.options[card.answer]}`}
-          </p>
+          <div className="grid text-base font-semibold *:[grid-area:1/1]">
+            {/* The question keeps its place under the answer, so nothing moves */}
+            <p className={cn(right !== null && 'invisible')}>{card ? plain(card.prompt) : `${today.cards.length} ${today.cards.length === 1 ? 'question' : 'questions'}`}</p>
+            <p role="status" className={right ? 'text-success' : 'text-destructive'}>
+              {card && right !== null && `${right ? 'Correct: ' : 'The answer is '}${card.options[card.answer]}`}
+            </p>
+          </div>
           {card && <Question card={card} picked={picked} onPick={answer} />}
           <div className="flex h-9 items-center justify-between gap-2 pointer-coarse:h-11">
             <Stickers results={results} total={results.length + today.cards.length - (right === null ? 0 : 1)} landing={right !== null} />
@@ -82,39 +87,105 @@ export function DailyQuizTile({ className }: { className?: string }) {
   );
 }
 
-function Question({ card, picked, onPick }: { card: QuizCard; picked: number | null; onPick: (i: number) => void }) {
+const plain = (text: string) => text.replace(/ \(written[^)]*\)| \(low note first\)/, '');
+
+type Answering = { card: QuizCard; picked: number | null; onPick: (i: number) => void };
+
+function Question({ card, picked, onPick }: Answering) {
   const staff = useMemo(() => (card.staff ? { lines: card.staff, concertLabel: '', writtenLabel: '' } : null), [card]);
-  const short = card.options.every(o => o.length <= 3);
+  const longest = Math.max(...card.options.map(o => o.length));
   return (
     <>
-      <div className="min-h-34.5">{staff && <MusicNotation data={staff} compact />}</div>
-      <div role="group" aria-label="Answers" className={cn('grid gap-2', short ? 'grid-cols-4' : 'grid-cols-2')}>
-        {card.options.map((o, i) => {
-          const isRight = picked !== null && i === card.answer;
-          const isWrong = picked === i && !isRight;
-          return (
-            <button
-              key={o}
-              type="button"
-              disabled={picked !== null}
-              onClick={() => onPick(i)}
-              className={cn(
-                // A thick lower edge, like a key you press down
-                'flex min-h-12 items-center justify-center rounded-control border-2 border-b-4 border-border bg-card px-1 text-base leading-tight font-semibold outline-none transition duration-150 ease-spring focus-visible:ring-2 focus-visible:ring-ring',
-                picked === null && 'hover:border-primary/50 active:translate-y-0.5 active:border-b-2',
-                isRight && 'border-success bg-success/10 text-success motion-safe:animate-pop',
-                isWrong && 'border-destructive bg-destructive/10 text-destructive motion-safe:animate-shake',
-                picked !== null && !isRight && !isWrong && 'opacity-50'
-              )}
-            >
-              {o}
-              {isRight && <span className="sr-only">, right answer</span>}
-              {isWrong && <span className="sr-only">, your answer</span>}
-            </button>
-          );
-        })}
-      </div>
+      {staff && <div className="min-h-34.5"><MusicNotation data={staff} compact /></div>}
+      {card.audio && <Listen audio={card.audio} />}
+      {card.options.length === NOTE_PAD.length ? (
+        <Keyboard card={card} picked={picked} onPick={onPick} />
+      ) : (
+        <div role="group" aria-label="Answers" className={cn('grid gap-2', longest <= 3 ? 'grid-cols-4' : card.kind === 'spell' ? 'grid-cols-1' : 'grid-cols-2')}>
+          {card.options.map((o, i) => <Answer key={o} card={card} index={i} picked={picked} onPick={onPick} className="rounded-control border-2 border-b-4"><Words text={o} /></Answer>)}
+        </div>
+      )}
     </>
+  );
+}
+
+/** Text that wraps only between words, so "ii-V" is never split at its hyphen. */
+function Words({ text }: { text: string }) {
+  return <span>{text.split(' ').map((w, i) => <Fragment key={i}>{i > 0 && ' '}<span className="whitespace-nowrap">{w}</span></Fragment>)}</span>;
+}
+
+function Listen({ audio }: { audio: NonNullable<QuizCard['audio']> }) {
+  const sound = useQuizAudio();
+  const [playing, setPlaying] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <button
+      type="button"
+      aria-label="Play it"
+      onClick={() => {
+        clearTimeout(timer.current);
+        setPlaying(true);
+        timer.current = setTimeout(() => setPlaying(false), sound(audio) * 1000);
+      }}
+      className="flex min-h-22 flex-1 items-center justify-center rounded-inset bg-primary/10 text-primary outline-none transition duration-150 ease-spring hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
+    >
+      {playing ? <Wave on /> : <Play className="size-9 translate-x-0.5 fill-current" aria-hidden />}
+    </button>
+  );
+}
+
+// Where each of the 12 notes from C sits, in half keys from the left, as on a piano
+const KEYS = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13];
+
+/** The 12 notes as two rows of piano keys: sharps and flats above, between their neighbours. */
+function Keyboard({ card, picked, onPick }: Answering) {
+  return (
+    <div role="group" aria-label="Answers" className="-mx-1 grid grid-cols-14 gap-y-1">
+      {card.options.map((o, i) => {
+        const names = o.split('/');
+        const black = names.length > 1;
+        return (
+          <Answer
+            key={o}
+            card={card}
+            index={i}
+            picked={picked}
+            onPick={onPick}
+            style={{ gridColumn: `${KEYS[i]} / span 2`, gridRow: black ? 1 : 2 }}
+            className={cn('mx-px rounded-[9px] border border-b-4', black && picked === null && 'border-neutral-950 bg-neutral-800 text-white dark:border-neutral-950 dark:bg-neutral-950')}
+          >
+            {black ? <span className="text-xs leading-tight"><span className="sr-only">{o}</span><span aria-hidden>{names[0]}<br />{names[1]}</span></span> : o}
+          </Answer>
+        );
+      })}
+    </div>
+  );
+}
+
+/** An answer, with a thick lower edge like a key you press down. */
+function Answer({ card, index, picked, onPick, className, style, children }: Answering & { index: number; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  const isRight = picked !== null && index === card.answer;
+  const isWrong = picked === index && !isRight;
+  return (
+    <button
+      type="button"
+      disabled={picked !== null}
+      onClick={() => onPick(index)}
+      style={style}
+      className={cn(
+        'flex min-h-12 items-center justify-center border-border bg-card px-1 text-center text-base leading-tight font-semibold outline-none transition duration-150 ease-spring focus-visible:ring-2 focus-visible:ring-ring',
+        picked === null && 'hover:border-primary/50 active:translate-y-0.5 active:border-b-2',
+        className,
+        isRight && 'border-success bg-success/10 text-success motion-safe:animate-pop',
+        isWrong && 'border-destructive bg-destructive/10 text-destructive motion-safe:animate-shake',
+        picked !== null && !isRight && !isWrong && 'opacity-50'
+      )}
+    >
+      {children}
+      {isRight && <span className="sr-only">, right answer</span>}
+      {isWrong && <span className="sr-only">, your answer</span>}
+    </button>
   );
 }
 

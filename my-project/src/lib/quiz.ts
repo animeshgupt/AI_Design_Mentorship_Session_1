@@ -714,12 +714,16 @@ export function practiceMix(opts: {
   return interleave(per).slice(0, opts.count);
 }
 
-/** The card the Today tile asks: the first one small enough for it (one short staff, a few short
- *  answers), preferring answers that fit on one row. Null when none is: ear cards need the note
- *  pad, progressions a wide staff. */
+/** The card the Today tile asks: the first one that fits it, those that keep it short first. Wide
+ *  staffs, answers written as staffs and very long answers stay on the Quiz tab. */
 export function tileCard(cards: QuizCard[]): QuizCard | null {
-  const small = cards.filter(c => ['note', 'ivl', 'keysig'].includes(c.kind) && c.staff?.length === 1 && c.options.length <= 4 && c.options.every(o => o.length <= 12));
-  return small.find(c => c.options.every(o => o.length <= 3)) ?? small[0] ?? null;
+  const longest = (c: QuizCard) => Math.max(...c.options.map(o => o.length));
+  const fits = (c: QuizCard) =>
+    !c.optionStaffs && (!c.staff || (c.staff.length === 1 && ['note', 'ivl', 'keysig'].includes(c.kind))) && (c.options.length === NOTE_PAD.length || (c.options.length <= 4 && longest(c) <= 24));
+  // A note pad and one-row answers are short, and so is a question without a staff
+  const tall = (c: QuizCard) => c.kind === 'spell' || (!!(c.staff || c.audio) && c.options.length <= 4 && longest(c) > 3);
+  const small = cards.filter(fits);
+  return small.find(c => !tall(c)) ?? small[0] ?? null;
 }
 
 export type SectionStats = { section: QuizSection; due: number; answered7: number; accuracy7: number | null };

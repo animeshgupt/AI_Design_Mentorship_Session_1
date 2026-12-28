@@ -245,12 +245,13 @@ test('E10 · finishing the quiz: the tile says done; without the quiz_cards tabl
   assert.equal(saved.saved, false);
 });
 
-test("the Today tile asks the first card that fits it, preferring answers on one row", () => {
+test("the Today tile asks the first card that fits it, short ones first", () => {
   const deck = (...keys: string[]) => keys.map(k => buildCard(k)!);
-  assert.equal(tileCard(deck('hear:note:C', 'ivl:C:interval-M3:m', 'note:A4'))?.key, 'note:A4');
+  assert.equal(tileCard(deck('ivl:C:interval-M3:m', 'hear:note:C', 'note:A4'))?.key, 'hear:note:C');
   assert.equal(tileCard(deck('seqp:read:ii-v-i-major:Eb', 'ivl:C:interval-M3:m'))?.key, 'ivl:C:interval-M3:m');
-  // Listening needs the note pad, a progression a wide staff
-  assert.equal(tileCard(deck('hear:note:C', 'seqp:read:ii-v-i-major:Eb')), null);
+  assert.equal(tileCard(deck('spell:major:Eb'))?.key, 'spell:major:Eb');
+  // Progressions and scale patterns on a staff, and answers as long as a line, need the Quiz tab
+  assert.equal(tileCard(deck('seqp:read:ii-v-i-major:Eb', 'seqs:read:dorian:sequence:Eb', 'seqs:hear:aeolian:triads-on-degrees:Eb')), null);
 });
 
 test("today's quiz lists the cards answered today, right ones first", async () => {

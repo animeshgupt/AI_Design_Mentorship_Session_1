@@ -398,7 +398,7 @@ function DrillTile({ icon: Icon, title, blurb, detail, onStart }: { icon: typeof
 // ─── One question ─────────────────────────────────────────────────────────────
 
 /** Bars that move while a sound plays. */
-function Wave({ on }: { on: boolean }) {
+export function Wave({ on }: { on: boolean }) {
   return (
     <span className="flex h-6 items-center gap-1" aria-hidden>
       {[0, 1, 2, 3, 4].map(i => (

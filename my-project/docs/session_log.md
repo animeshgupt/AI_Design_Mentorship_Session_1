@@ -950,3 +950,8 @@
 
 **Next step:**
 - Someone plays a real tenor into Score me and the tuner; so far they've only heard test sounds
+
+## 2026-12-28 — The Quiz tile asks every short question
+
+- Listening (a play button and 12 piano keys), chord, scale and progression questions are asked on the tile too. Before, a day without a short notation question showed only Start
+- Still on the Quiz tab only: progressions and scale patterns on a staff, and very long answers

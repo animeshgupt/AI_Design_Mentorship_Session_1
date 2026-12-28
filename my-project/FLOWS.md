@@ -264,7 +264,8 @@ next) → results, misses to go over → Done. Practice by type works the same w
 |---|---|---|
 | Happy | Every answer saved, a miss comes back at the end, results show "4 right on the first try" | ✓ |
 | On the tile | The tile asks, and shows if you were right; each answer adds a sticker to the row of five. The last answer of the set goes straight to the results | ✓ |
-| Nothing fits the tile | Only listening or long questions today: the tile has Start instead | ✓ |
+| Listening on the tile | Play it, then tap one of 12 piano keys | ✓ |
+| Nothing fits the tile | Only progressions or scale patterns to read today: the tile has Start instead | ✓ |
 | Done for today | The tile shows the score, and Try again goes over the misses | ✓ |
 | Error | The tile and the Quiz page both say why the quiz didn't load | ✓ |
 | Keyboard | Number key answers, Enter goes on, Escape closes | ✓ |

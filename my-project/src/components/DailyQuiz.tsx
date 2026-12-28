@@ -63,7 +63,7 @@ const loadPractice = (section: string, count: number, round: number) =>
 /** Frequency in Hz for a MIDI note (A4 = 69 = 440 Hz). */
 export const midiToHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
-function useQuizAudio() {
+export function useQuizAudio() {
   const ctxRef = useRef<AudioContext | null>(null);
   const masterRef = useRef<GainNode | null>(null);
   useEffect(() => {
