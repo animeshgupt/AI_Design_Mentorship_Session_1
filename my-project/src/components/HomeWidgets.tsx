@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
 import type { DayItem, DayTune } from '@/lib/dayTunes';
-import { latestItems } from '@/lib/lastSession';
+import { sessionItems } from '@/lib/lastSession';
 import { usePracticeDays } from '@/components/usePracticeDays';
 import { player } from '@/lib/player';
 import { shownTitle } from '@/lib/notation';
@@ -221,8 +221,14 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
 
 // ─── Last session ─────────────────────────────────────────────────────────────
 
+// The tile is as tall as its row, and lists the items that fit. It asks for this many itself,
+// for when it stands alone (on a phone) or beside a shorter tile.
+const LAST_SESSION_MIN = 5;
+
 export function LastSessionWidget({ data, className }: { data: HomeData; className?: string }) {
   const rows = data.lastSession;
+  const items = sessionItems(rows);
+  const least = Math.min(items.length, LAST_SESSION_MIN);
 
   return (
     <Widget
@@ -234,14 +240,17 @@ export function LastSessionWidget({ data, className }: { data: HomeData; classNa
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing logged yet.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {latestItems(rows).map(r => (
-            <li key={r.topic} className="flex items-center justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate" title={shownTitle(r.topic)}>{shownTitle(r.topic)}</span>
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.minutesPracticed}m</span>
-            </li>
-          ))}
-        </ul>
+        <div className="relative flex-1 text-sm" style={{ minHeight: `calc(${least} * 1lh + ${least - 1} * 0.5rem + 1px)` }}>
+          {/* An item that doesn't fit wraps into a second column, which is cut off: no half rows */}
+          <ul className="absolute inset-0 flex flex-col flex-wrap content-start gap-2 overflow-clip">
+            {items.map(r => (
+              <li key={r.topic} className="flex h-lh w-full items-center justify-between gap-3">
+                <span className="min-w-0 truncate" title={shownTitle(r.topic)}>{shownTitle(r.topic)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.minutesPracticed}m</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Widget>
   );

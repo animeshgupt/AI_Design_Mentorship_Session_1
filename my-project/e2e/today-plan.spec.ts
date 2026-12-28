@@ -108,22 +108,27 @@ test('already practised today: shows the recap instead of building a plan', asyn
   expect(api.callsTo('GET /api/generate-brief')).toHaveLength(0);
 });
 
-test('Last session lists the latest five items, with an item in many keys as one row', async ({ page, api }) => {
+test('Last session lists the items that fit the card, with an item in many keys as one row @mobile', async ({ page, api }) => {
   const row = (topic: string, minutesPracticed: number) => ({ topic, minutesPracticed, selfRating: 0, practicedAt: daysAgoKey(1) });
   api.sessions = [
     row('Fun ending', 1),
-    row('G major II-V-I', 4),
-    row('E minor II-V-I', 4),
-    row('Long tones', 3),
     ...Array.from({ length: 12 }, () => row('1 b3 5 6 b7 · 12 keys', 1)),
-    row('Blues licks', 2),
+    ...Array.from({ length: 18 }, (_, i) => row(`Item ${i + 1}`, 2)),
   ];
   await page.goto('/');
   const tile = page.getByRole('region', { name: 'Last session' });
-  await expect(tile.getByRole('listitem')).toHaveCount(5);
-  await expect(tile.getByRole('listitem').last()).toHaveText('1 b3 5 6 b7 · 12 keys12m');
-  await expect(tile.getByText('Blues licks')).toHaveCount(0);
-  await expect(tile.getByText('26')).toHaveCount(0); // no session total
+  await expect(tile.getByRole('listitem').nth(1)).toHaveText('1 b3 5 6 b7 · 12 keys12m');
+  await expect(tile.getByText('49')).toHaveCount(0); // no session total
+
+  const { whole, cut, free, rowHeight } = await tile.getByRole('list').evaluate(ul => {
+    const box = ul.getBoundingClientRect();
+    const rows = [...ul.children].map(li => li.getBoundingClientRect()).filter(r => r.left < box.right - 1);
+    const inside = rows.filter(r => r.bottom <= box.bottom + 0.5);
+    return { whole: inside.length, cut: rows.length - inside.length, free: box.bottom - inside[inside.length - 1].bottom, rowHeight: rows[1].top - rows[0].top };
+  });
+  expect(whole).toBeGreaterThanOrEqual(5);
+  expect(cut).toBe(0);
+  expect(free).toBeLessThan(rowHeight); // no room left for one more
 });
 
 test('Streak is this month as a calendar, with a sticker on each practiced day', async ({ page, api }) => {

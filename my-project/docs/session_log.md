@@ -913,7 +913,7 @@
 
 ## 2026-12-27 — Less in the Last session tile
 
-- Last session shows its items with their minutes; the ratings and the session's total are gone
+- Last session lists as many items as fit the card's height, with their minutes; the ratings and the session's total are gone
 
 **Next step:**
 - Ani looks at it before it goes live
