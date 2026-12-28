@@ -864,3 +864,7 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternatives: $5 each (before); $10 for everyone together
 - Reason: the owner chose it. One small total for everyone would also have stopped the owner's own coach
 - Implication: `MONTHLY_CAP_USD` in `src/lib/spend.ts`. The limit in the Claude Console is a separate backstop and has to be higher than all of this together
+
+**Decision: Foundations topics are sections that expand and collapse, not filters** (2026-12-28)
+- Reason: the owner asked for it
+- Implication: several sections can be open at once, so opening one never moves another. The section of the concept you're reading starts open. Searching shows matches from every section, without headers

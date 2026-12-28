@@ -312,11 +312,13 @@ invisible layer over the page that blocked every click.
 ## 9. Foundations (Library) · `e2e/library.spec.ts`
 
 Library → Foundations → pick a concept → formula, chords, notes to play, ways to practise.
+The menu has a section each for Scales, Chords, Progressions and Intervals.
 Below 1024px the concept's name is a dropdown that opens the menu.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | A concept opens beside the menu | ✓ |
+| Sections | Each expands and collapses on its own; the open concept's section starts expanded | ✓ |
 | Small screens | The concept's name opens the menu as a dropdown; picking a concept closes it | ✓ |
 | Empty search | "Nothing matches." | ✓ |
 

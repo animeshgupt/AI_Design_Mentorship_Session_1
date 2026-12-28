@@ -950,3 +950,10 @@
 
 **Next step:**
 - Someone plays a real tenor into Score me and the tuner; so far they've only heard test sounds
+
+## 2026-12-28 — Foundations topics expand and collapse
+
+- Scales, Chords, Progressions and Intervals are sections in the Foundations menu instead of filter buttons, on every screen size
+
+**Next step:**
+- The owner looks at it on localhost
