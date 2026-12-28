@@ -902,6 +902,13 @@
 **Next step:**
 - The owner says whether to build step-by-step guidance for learning a tune
 
+## 2026-12-27 — Free quiz practice in the easiest keys
+
+- General cards in Practice by type now use written C, G, F, D, Bb and A. They used the concert names as if they were written, so alto got Eb, Bb, Ab, F, Db and C
+
+**Next step:**
+- None
+
 ## 2026-12-27 — Streak calendar with album stickers
 
 - The Streak tile shows this month's dates, with the cover of the day's main tune stuck on each practiced day, and the streak on the right of the title
