@@ -83,7 +83,7 @@ kept for the rest of the day, also after a refresh.
 |---|---|---|
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
 | How much is new | At most 35 minutes and four new things, counted together: the tune's next step, one new drill key, two new keys of teacher's work (four keys a session), items you added. A day with a new lick stops at 30 minutes. The tune comes before teacher's work; the quiz's weak spot joins only when there's room | ✓ unit |
-| Coach used up for the month | A friend past $5 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
+| Coach used up for the month | A friend past $10 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | When it's already tomorrow in UTC, the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |

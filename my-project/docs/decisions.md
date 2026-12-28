@@ -859,3 +859,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternatives: move drill progress so it keeps its sound; mark each session with the saxophone it was played on (needs a storage change, so the owner's yes)
 - Reason: a tune has to match its recording, so its written key changes. A drill learned in written G is the same fingering on either horn, so its progress stays with written G
 - Implication: a plan made for the other saxophone is made again, unless its session is open. Text already written (assignment notes, goal names, weekly reviews, old chat) and attached pictures keep their old keys
+
+**Decision: Each friend's coach stops at $10 a month** (2026-12-28)
+- Alternatives: $5 each (before); $10 for everyone together
+- Reason: the owner chose it. One small total for everyone would also have stopped the owner's own coach
+- Implication: `MONTHLY_CAP_USD` in `src/lib/spend.ts`. The limit in the Claude Console is a separate backstop and has to be higher than all of this together
