@@ -60,6 +60,7 @@ and are skipped on a deployment.
 | Not invited | "That Google account isn't on the invite list", and no data | ✓ local |
 | Cancelled at Google | Back on sign-in with a message, still going to the same page after | ✓ local |
 | First sign-in | Name, saxophone and lesson, then the app in that saxophone's written keys. No lessons is fine; no saxophone chosen is stopped | ✓ local |
+| Another saxophone | Saving makes a new plan in the new saxophone's written keys, also on another device that still holds the old plan. A session already open stays. The menu says attached pictures aren't transposed | ✓ local |
 | Changing your profile | Save appears once something changed. A new saxophone drops today's plan. Friends don't get Add from YouTube | ✓ local |
 | Saving fails | The form keeps what you typed and says so | ✓ local |
 | Practice days a week | Changes the week on Today at once and is remembered | ✓ |

@@ -942,3 +942,11 @@
 
 **Next step:**
 - The owner looks at the preview on a phone
+
+## 2026-12-28 — Tenor checked before sharing
+
+- Every tune, lick, drill and quiz card compared on both saxophones: tenor is written a 4th above alto and stays in range
+- Fixed what still assumed alto: titles added in the Coach chat that name a key, the chat's idea of the saxophone, YouTube searches, the Major 6th note in Foundations, and a plan left from the other saxophone on a second device
+
+**Next step:**
+- Someone plays a real tenor into Score me and the tuner; so far they've only heard test sounds

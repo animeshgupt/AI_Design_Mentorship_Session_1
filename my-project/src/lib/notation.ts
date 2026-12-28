@@ -439,7 +439,11 @@ function rekeyTitle(topic: string, rename: (root: string, minor: boolean) => str
 export const shownTitle = (topic: string): string => rekeyTitle(topic, writtenKeyName);
 
 /** Back from a title the player edited to the one to store. */
-export const storedTitle = (shown: string): string => rekeyTitle(shown, root => concertNameFor(root));
+export const storedTitle = (shown: string): string => rekeyTitle(shown, root => {
+  const concert = concertNameFor(root);
+  // Written Gb on alto is concert Bbb, which no title can name: store A
+  return concert && concert.length > 2 ? CONCERT_KEYS[parseNoteName(concert)!.pc] : concert;
+});
 
 // Lowest written note on a saxophone (Bb3) — keep generated lines at or above it.
 const LOWEST_WRITTEN = 3 * 12 + 10;

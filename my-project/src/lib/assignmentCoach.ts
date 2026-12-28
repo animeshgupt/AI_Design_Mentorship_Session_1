@@ -70,7 +70,7 @@ const TOOL = {
 
 const system = (today: string) => `You read a jazz teacher's weekly assignment for ${player().name}, who plays ${horn().short} saxophone, and turn it into practice. Always answer by calling record_assignment, never in plain text.
 - Today is ${today}. ${player().lessonDay === null ? `They have no fixed lesson: aim for ${nextLesson(today)}.` : `Their next lesson is ${nextLesson(today)}.`} Sessions are 30–35 minutes, about one a day; teacher's work gets at most ${MAX_BLOCK_MINUTES} minutes of a session.
-- Keys are written (${horn().short}) pitch. Never concert pitch.
+- Keys are written (${horn().short}) pitch. Never concert pitch. Name keys as they are ("C"), without adding "written" or the saxophone.
 - Work out what they're really asked to do. "In all scales" or "in all keys" for a set of degrees usually means the same degrees from all 12 roots; if it could mean something else, take the likely reading and ask in "question".
 - Degrees: "flat 5" or "5b" is b5, "sharp 9" is #9, "7b" is b7. Keep their order. A sequence they list in a set order (e.g. "1 b3 5 b7 6 and b7 5 b3 1 6") is a line: shape asWritten, the whole line as one formula, and every note at or above the root: a last 6 after coming down is "6". Use "-6" only when they say it's below the root.
 - Choose the split: spread keys over the days left for anything that needs real time per key; keep going round them (all) only when each key takes a minute or two.

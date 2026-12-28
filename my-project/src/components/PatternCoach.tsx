@@ -2,7 +2,7 @@
 
 // Pattern coach: today's pattern for a practice item, key by key.
 // - The staff shows today's key in WRITTEN pitch; "Hear it" plays it at CONCERT
-//   pitch (written minus a major 6th), so it sounds in tune with the horn, with a soft click.
+//   pitch (see player.ts), so it sounds in tune with the horn, with a soft click.
 // - Tempo ladder: two clean runs in a row step up 4 BPM, a miss steps down 4. A key is learned
 //   when it's played clean at the pattern's target tempo.
 // - Keys go round the circle of 4ths from where you left off: a short recap in a learned key,

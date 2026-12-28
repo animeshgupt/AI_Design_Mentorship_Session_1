@@ -5,9 +5,10 @@ import { fetchPracticeItemStates } from '@/lib/practiceItems';
 import { buildBriefPrompt, libraryFields } from '@/lib/prompt';
 import { fetchSessionLog } from '@/lib/sessionLog';
 import { lastPlayedByKey } from '@/lib/keysPlayed';
+import { horn } from '@/lib/player';
 import { fetchAssignments } from '@/lib/assignmentStore';
 import { assignmentItems, MAX_BLOCK_MINUTES, playsOf, todayShare, trimKeyCard, type Assignment } from '@/lib/assignments';
-import { parseTechniqueItem, writtenKeyName } from '@/lib/notation';
+import { parseTechniqueItem, shownTitle, writtenKeyName } from '@/lib/notation';
 import { isRoutineId, pickWarmup, routine, routineId } from '@/lib/routine';
 import { daysBetween, userDay, type UserDay } from '@/lib/dates';
 import { currentPattern } from '@/lib/progression';
@@ -115,8 +116,9 @@ async function fetchYouTubeLink(topic: string): Promise<{ url: string; title: st
   // rather than the raw topic string where possible — the raw string can carry workbook
   // annotations or looser phrasing that makes the search less specific than it could be.
   const parsed = parseTechniqueItem(topic);
-  const searchTerm = parsed ? parsed.label : topic;
-  const q = encodeURIComponent(`${searchTerm} jazz saxophone`);
+  // In the key the player reads: a saxophone lesson names written keys
+  const searchTerm = shownTitle(parsed ? parsed.label : topic);
+  const q = encodeURIComponent(`${searchTerm} jazz ${horn().short} saxophone`);
   const endpoint = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${q}&type=video&maxResults=1&key=${key}`;
 
   try {

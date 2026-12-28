@@ -16,15 +16,16 @@ type Horn = {
   key: string; // the horn's own key
   above: number; // semitones the written note is above the one that sounds
   letters: number; // the same distance in letter names, within an octave
+  reads: { interval: string; note: string }; // that distance, told on its Foundations interval
   minHz: number; // the mic listens from just under the lowest note (written Bb)
   samples: { folder: string; low: number; high: number }; // concert MIDI notes we have recordings of
 };
 
 export const HORNS: Record<Instrument, Horn> = {
   // Lowest note Db3 = 139 Hz
-  alto: { name: 'Alto sax', short: 'alto', key: 'Eb', above: 9, letters: 5, minHz: 100, samples: { folder: 'alto-sax', low: 46, high: 86 } },
+  alto: { name: 'Alto sax', short: 'alto', key: 'Eb', above: 9, letters: 5, reads: { interval: 'interval-M6', note: 'Alto sax reads a major 6th above concert pitch.' }, minHz: 100, samples: { folder: 'alto-sax', low: 46, high: 86 } },
   // A whole step and an octave. Lowest note Ab2 = 104 Hz
-  tenor: { name: 'Tenor sax', short: 'tenor', key: 'Bb', above: 14, letters: 1, minHz: 90, samples: { folder: 'tenor-sax', low: 41, high: 81 } },
+  tenor: { name: 'Tenor sax', short: 'tenor', key: 'Bb', above: 14, letters: 1, reads: { interval: 'interval-M2', note: 'Tenor sax reads a major 2nd plus an octave above concert pitch.' }, minHz: 90, samples: { folder: 'tenor-sax', low: 41, high: 81 } },
 };
 
 export type Player = {
