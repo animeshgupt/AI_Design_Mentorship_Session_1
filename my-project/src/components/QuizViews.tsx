@@ -337,9 +337,9 @@ export function QuizHome({
  *  it reads as sound and not as a video. Its waves travel outward while the sound plays. */
 export function Speaker({ playing, className }: { playing: boolean; className?: string }) {
   return (
-    <svg viewBox="0 0 28 16" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      <path d="M12.5 2.2a.8.8 0 0 0-1.3-.6L7.4 4.7a1.6 1.6 0 0 1-1 .4H2.8a1.2 1.2 0 0 0-1.2 1.2v3.4a1.2 1.2 0 0 0 1.2 1.2h3.6a1.6 1.6 0 0 1 1 .4l3.8 3.1a.8.8 0 0 0 1.3-.6z" />
-      {['M16.4 5.9a3.6 3.6 0 0 1 0 4.2', 'M19.9 3.6a7.4 7.4 0 0 1 0 8.8', 'M23.4 1.3a11 11 0 0 1 0 13.4'].map((d, i) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z" />
+      {['M14.6 9.5a4 4 0 0 1 0 5', 'M17.1 6.8a8 8 0 0 1 0 10.4', 'M19.6 4.1a12 12 0 0 1 0 15.8'].map((d, i) => (
         <path key={d} d={d} className={cn(playing && 'motion-safe:animate-wave')} style={{ animationDelay: `${i * 0.16}s` }} />
       ))}
     </svg>
@@ -392,7 +392,7 @@ export function QuestionView({
             aria-label={answered ? 'Play again' : 'Play it'}
             className="flex size-32 items-center justify-center rounded-surface text-primary outline-none transition duration-200 ease-spring hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
           >
-            <Speaker playing={playing} className="h-14" />
+            <Speaker playing={playing} className="size-24" />
           </button>
           <Button variant="outline" onClick={() => onPlay(true)}>
             <Snail aria-hidden /> Slower

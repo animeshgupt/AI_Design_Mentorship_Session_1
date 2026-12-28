@@ -145,7 +145,7 @@ function Listen({ play }: { play: () => number }) {
       }}
       className="flex min-h-22 flex-1 items-center justify-center rounded-inset text-primary outline-none transition duration-150 ease-spring hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
     >
-      <Speaker playing={playing} className="h-11" />
+      <Speaker playing={playing} className="size-18" />
     </button>
   );
 }
