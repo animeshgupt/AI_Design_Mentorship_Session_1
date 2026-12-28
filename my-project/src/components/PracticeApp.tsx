@@ -783,8 +783,9 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             })}
           </Segmented>
         </div>
-        <CoachToggle />
         <AccountButton person={person} />
+        {/* At the edge, where its panel opens */}
+        <CoachToggle />
       </header>
 
       <LoggedMessage logged={justLogged} onClose={() => setJustLogged(false)} />

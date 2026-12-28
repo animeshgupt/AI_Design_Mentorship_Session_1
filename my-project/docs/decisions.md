@@ -888,3 +888,8 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 **Decision: Foundations topics are sections that expand and collapse, not filters** (2026-12-28)
 - Reason: the owner asked for it
 - Implication: several sections can be open at once, so opening one never moves another. The section of the concept you're reading starts open. Searching shows matches from every section, without headers
+
+**Decision: The Quiz tab uses Today's grid at full width** (2026-12-28)
+- Alternative: a narrow centred column (before)
+- Reason: the owner asked for the same width as the other pages
+- Implication: a round is split in two when there's room, question and answers on the left, notes or sound on the right, so nothing is stretched. The type cards no longer open to show their options

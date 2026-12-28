@@ -9,7 +9,7 @@ import { Check, Timer, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import MusicNotation from '@/components/MusicNotation';
-import { MicToggle, NotePad, type ReadingRecord } from '@/components/QuizViews';
+import { MicToggle, NotePad, QUIZ_RIGHT, QUIZ_SPLIT, type ReadingRecord } from '@/components/QuizViews';
 import { useMicNotes, useMicPreference } from '@/components/useMicNotes';
 import { localDateKey } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -92,7 +92,7 @@ export function ReadingDrill({ record, onExit }: { record: ReadingRecord | null;
   const progress = phase === 'done' ? 1 : notes.length ? index / notes.length : 0;
 
   return (
-    <section aria-label="Reading speed" className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-2">
+    <section aria-label="Reading speed" className="flex flex-col gap-4 pt-2">
       <div className="flex flex-col gap-2">
         <div className="flex w-full items-center gap-3">
           <Button variant="ghost" size="icon" className="-ml-2 shrink-0" onClick={onExit} aria-label="Close reading drill">
@@ -111,7 +111,7 @@ export function ReadingDrill({ record, onExit }: { record: ReadingRecord | null;
         {phase !== 'done' && <MicToggle on={micOn} status={mic.status} level={mic.level} onChange={setMicOn} />}
       </div>
 
-      <Card className="px-5 sm:px-8">
+      <Card className="@container px-5 sm:px-8">
         {phase === 'start' && (
           <div className="flex flex-col items-center gap-4 py-10 text-center">
             <Timer className="size-10 text-primary" aria-hidden />
@@ -132,8 +132,8 @@ export function ReadingDrill({ record, onExit }: { record: ReadingRecord | null;
         )}
 
         {phase === 'run' && note && staff && (
-          <div className="flex flex-col gap-6">
-            <div className="relative min-h-40">
+          <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-6', QUIZ_SPLIT)}>
+            <div className={cn('relative min-h-40', QUIZ_RIGHT)}>
               <MusicNotation data={staff} scale={1.6} />
               {feedback && (
                 <span

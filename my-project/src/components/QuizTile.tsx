@@ -4,12 +4,12 @@
 // page. Each answer adds a sticker; after the last one the tile shows the score.
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Flame, GraduationCap, Music, Play, X } from 'lucide-react';
+import { Flame, GraduationCap, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Widget } from '@/components/HomeWidgets';
 import MusicNotation from '@/components/MusicNotation';
 import { finishDay, loadDaily, saveAnswer, useQuizAudio } from '@/components/DailyQuiz';
-import { Wave } from '@/components/QuizViews';
+import { Stickers, Wave } from '@/components/QuizViews';
 import { NOTE_PAD, type QuizCard } from '@/lib/quiz';
 import { cn } from '@/lib/utils';
 
@@ -197,35 +197,6 @@ function Answer({ card, index, picked, onPick, className, style, children }: Ans
       {isRight && <span className="sr-only">, right answer</span>}
       {isWrong && <span className="sr-only">, your answer</span>}
     </button>
-  );
-}
-
-// Degrees and blues, so the stickers look stuck on by hand
-const TILTS = [-6, 5, -4, 7, -5];
-const BLUES = ['bg-chart-3', 'bg-chart-2', 'bg-chart-4', 'bg-chart-3', 'bg-chart-2'];
-
-/** Today's set as a row of sticker places: a note for a right answer, a cross for a miss. */
-function Stickers({ results, total, landing = false, large = false }: { results: boolean[]; total: number; landing?: boolean; large?: boolean }) {
-  return (
-    <div className={cn('flex flex-wrap gap-1.5', large && 'justify-center')} role="img" aria-label={`${results.length} of ${total} answered, ${results.filter(Boolean).length} right`}>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cn('border-2 border-dashed border-border', large ? 'size-10 rounded-[11px]' : 'size-7 rounded-[8px]')}>
-          {i < results.length && (
-            <span
-              style={{ '--tilt': `${TILTS[i % TILTS.length]}deg` } as React.CSSProperties}
-              className={cn(
-                large ? 'size-10 rounded-[11px]' : 'size-7 rounded-[8px]',
-                '-m-0.5 grid rotate-(--tilt) place-items-center shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2),0_4px_9px_rgb(0_0_0/0.2)]',
-                results[i] ? cn(BLUES[i % BLUES.length], 'text-white') : 'bg-white text-neutral-500',
-                landing && i === results.length - 1 && 'animate-stick'
-              )}
-            >
-              {results[i] ? <Music className="size-[62%] [&_circle]:fill-current" strokeWidth={2.4} /> : <X className="size-[62%]" strokeWidth={2.8} />}
-            </span>
-          )}
-        </span>
-      ))}
-    </div>
   );
 }
 
