@@ -922,7 +922,7 @@
 ## 2026-12-28 — A livelier Quiz tile
 
 - The tile (`QuizTile.tsx`) asks one of today's questions and takes the answer; Next carries on on the Quiz tab, which counts that answer
-- A blue note character (`QuizMascot.tsx`) reacts, and each answer adds a sticker to a row of five
+- Each answer adds a sticker to a row of five. A note character that asked and reacted was tried and taken out: the owner didn't want it
 - When the set is done: the score and Try again for the misses. `GET /api/quiz` also returns today's answers; nothing new is stored
 
 **Next step:**

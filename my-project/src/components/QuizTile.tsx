@@ -1,14 +1,12 @@
 'use client';
 
-// The Quiz tile on Today. The quiz's character asks one of today's questions and you answer it
-// right there; each answer adds a sticker to the row of five. Next opens the rest on the Quiz tab.
+// The Quiz tile on Today. It asks one of today's questions and you answer it right there; each answer adds a sticker to the row of five. Next opens the rest on the Quiz tab.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Flame, GraduationCap, Music, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Widget } from '@/components/HomeWidgets';
 import MusicNotation from '@/components/MusicNotation';
-import { QuizMascot } from '@/components/QuizMascot';
 import { loadDaily, openDailyQuiz, QUIZ_CHANGED_EVENT, saveAnswer, type Daily } from '@/components/DailyQuiz';
 import { QUIZ_SIZE, tileCard, type QuizCard } from '@/lib/quiz';
 import { cn } from '@/lib/utils';
@@ -61,15 +59,14 @@ export function DailyQuizTile({ className }: { className?: string }) {
         <small className="text-destructive">{error}</small>
       ) : !today ? (
         // As tall as a question, so the page doesn't move when it arrives
-        <div className="min-h-80 flex-1 animate-pulse rounded-inset bg-muted/60 pointer-coarse:min-h-82" />
+        <div className="min-h-69.5 flex-1 animate-pulse rounded-inset bg-muted/60 pointer-coarse:min-h-71.5" />
       ) : today.done ? (
         <Finished answers={today.answers} />
       ) : (
         <div className="flex flex-1 flex-col justify-between gap-2.5">
-          <div className={cn('flex items-center gap-3', !card && 'flex-1')}>
-            <QuizMascot mood={right === null ? 'ask' : right ? 'right' : 'wrong'} className={card ? 'size-17' : 'size-24'} />
-            <Bubble>{!card ? 'Ready to play?' : right === null ? card.prompt.replace(/ \(.*\)$/, '') : `${right ? 'Yes! ' : 'Oops, '}${right ? '' : 'it’s '}${card.options[card.answer]}`}</Bubble>
-          </div>
+          <p role="status" className={cn('text-base font-semibold', right && 'text-success', right === false && 'text-destructive')}>
+            {!card ? `${today.cards.length} ${today.cards.length === 1 ? 'question' : 'questions'}` : right === null ? card.prompt.replace(/ \(.*\)$/, '') : right ? `Yes! ${card.options[card.answer]}` : `Oops, it’s ${card.options[card.answer]}`}
+          </p>
           {card && <Question card={card} picked={picked} onPick={answer} />}
           <div className="flex h-9 items-center justify-between gap-2 pointer-coarse:h-11">
             <Stickers results={results} total={results.length + today.cards.length - (right === null ? 0 : 1)} landing={right !== null} />
@@ -82,18 +79,6 @@ export function DailyQuizTile({ className }: { className?: string }) {
         </div>
       )}
     </Widget>
-  );
-}
-
-/** What the character says, in a speech bubble pointing at it. */
-function Bubble({ children }: { children: React.ReactNode }) {
-  return (
-    <p
-      role="status"
-      className="relative min-w-0 flex-1 rounded-inset bg-muted px-3 py-2 text-base leading-snug font-semibold text-balance before:absolute before:top-1/2 before:-left-1 before:size-3 before:-translate-y-1/2 before:rotate-45 before:rounded-[2px] before:bg-muted"
-    >
-      {children}
-    </p>
   );
 }
 
@@ -138,18 +123,19 @@ const TILTS = [-6, 5, -4, 7, -5];
 const BLUES = ['bg-chart-3', 'bg-chart-2', 'bg-chart-4', 'bg-chart-3', 'bg-chart-2'];
 
 /** Today's set as a row of sticker places: a note for a right answer, a cross for a miss. */
-function Stickers({ results, total, landing = false }: { results: boolean[]; total: number; landing?: boolean }) {
+function Stickers({ results, total, landing = false, large = false }: { results: boolean[]; total: number; landing?: boolean; large?: boolean }) {
   const places = Math.min(QUIZ_SIZE, Math.max(total, results.length));
   const shown = results.slice(-places);
   return (
     <div className="flex gap-1.5" role="img" aria-label={`${results.length} of ${Math.max(total, results.length)} answered, ${results.filter(Boolean).length} right`}>
       {Array.from({ length: places }, (_, i) => (
-        <span key={i} className="size-7 rounded-[8px] border-2 border-dashed border-border">
+        <span key={i} className={cn('border-2 border-dashed border-border', large ? 'size-10 rounded-[11px]' : 'size-7 rounded-[8px]')}>
           {i < shown.length && (
             <span
               style={{ '--tilt': `${TILTS[i]}deg` } as React.CSSProperties}
               className={cn(
-                '-m-0.5 grid size-7 rotate-(--tilt) place-items-center rounded-[8px] shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2),0_4px_9px_rgb(0_0_0/0.2)]',
+                large ? 'size-10 rounded-[11px]' : 'size-7 rounded-[8px]',
+                '-m-0.5 grid rotate-(--tilt) place-items-center shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2),0_4px_9px_rgb(0_0_0/0.2)]',
                 shown[i] ? cn(BLUES[i], 'text-white') : 'bg-white text-neutral-500',
                 landing && i === shown.length - 1 && 'animate-stick'
               )}
@@ -168,8 +154,7 @@ function Finished({ answers }: { answers: Daily['answers'] }) {
   const missed = answers.filter(a => !a.right).map(a => a.card);
   return (
     <div className="flex flex-1 flex-col justify-between gap-4">
-      <div className="flex flex-1 flex-col items-center justify-center gap-3">
-        <QuizMascot mood="done" className="size-28" />
+      <div className="flex flex-1 flex-col items-center justify-center gap-5">
         {answers.length ? (
           <p className="text-3xl font-semibold tabular-nums leading-none">
             {right}
@@ -178,7 +163,7 @@ function Finished({ answers }: { answers: Daily['answers'] }) {
         ) : (
           <p className="text-3xl font-semibold leading-none">Done</p>
         )}
-        {answers.length > 0 && <Stickers results={answers.map(a => a.right)} total={answers.length} />}
+        {answers.length > 0 && <Stickers results={answers.map(a => a.right)} total={answers.length} large />}
       </div>
       {missed.length > 0 && (
         <div className="flex items-center justify-between gap-3">
