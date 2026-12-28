@@ -165,6 +165,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
   const [error, setError] = useState('');
   const [round, setRound] = useState(run.round);
   const [playing, setPlaying] = useState(false);
+  const [listened, setListened] = useState(false); // to this question
   const [heard, setHeard] = useState<string | null>(null);
   const [micOn, setMicOn] = useMicPreference();
   const requeued = useRef(new Set<string>());
@@ -224,15 +225,17 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
     (audio: NonNullable<QuizCard['audio']>, slow = false) => {
       const secs = sound(audio, slow);
       setPlaying(true);
+      setListened(true);
       clearTimeout(playTimer.current);
       playTimer.current = setTimeout(() => setPlaying(false), secs * 1000);
     },
     [sound]
   );
 
+  const locked = !!card?.audio && !listened; // hear it before you answer
   const answer = useCallback(
     (i: number, played: string | null = null) => {
-      if (!card || picked !== null) return;
+      if (!card || locked || picked !== null) return;
       setPicked(i);
       setHeard(played);
       const right = i === card.answer;
@@ -246,7 +249,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
         setQueue(q => [...q, card]);
       }
     },
-    [card, picked, results, practice]
+    [card, locked, picked, results, practice]
   );
 
   // Played on the horn: the written note, matched to a choice (a note that isn't one is wrong)
@@ -260,11 +263,12 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
     },
     [card, picked, answer]
   );
-  const mic = useMicNotes(onNote, { enabled: micOn && canPlay, paused: playing || picked !== null });
+  const mic = useMicNotes(onNote, { enabled: micOn && canPlay, paused: playing || locked || picked !== null });
 
   const next = useCallback(() => {
     setPicked(null);
     setHeard(null);
+    setListened(false);
     setIndex(i => i + 1);
     if (index + 1 >= queue.length) window.dispatchEvent(new Event(CHANGED));
   }, [index, queue.length]);
@@ -339,7 +343,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
             </div>
           )}
           {state === 'ready' && card && !finished && (
-            <QuestionView key={`${card.key}:${index}`} card={card} picked={picked} heard={heard} playing={playing} onPick={i => answer(i)} onPlay={slow => card.audio && play(card.audio, slow)} />
+            <QuestionView key={`${card.key}:${index}`} card={card} picked={picked} heard={heard} playing={playing} locked={locked} onPick={i => answer(i)} onPlay={slow => card.audio && play(card.audio, slow)} />
           )}
           {finished && (
             <ResultsView

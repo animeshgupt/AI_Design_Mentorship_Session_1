@@ -2,10 +2,17 @@
 
 import { test, expect } from './support/test';
 import type { Locator, Page } from '@playwright/test';
-import { buildCard } from '@/lib/quiz';
+import { buildCard, type QuizCard } from '@/lib/quiz';
 
 const tile = (page: Page) => page.getByRole('region', { name: 'Quiz', exact: true });
 const answers = (within: Locator) => within.getByRole('group', { name: 'Answers' }).getByRole('button');
+
+/** A listening question's answers are locked until you play it. */
+async function listen(within: Locator, card: QuizCard) {
+  if (!card.audio) return;
+  await expect(within.getByRole('group', { name: /Answers|Notes/ }).getByRole('button').first()).toBeDisabled();
+  await within.getByRole('button', { name: 'Play it' }).click();
+}
 
 const saved = (api: { callsTo: (r: string) => { body: Record<string, unknown> }[] }) => api.callsTo('POST /api/quiz').filter(c => c.body.key);
 
@@ -14,6 +21,7 @@ test('happy path: the whole set runs in the tile, then the score, then again @mo
   await expect(tile(page).getByRole('img', { name: '0 of 5 answered, 0 right' })).toBeVisible();
   // Miss the first question, get the other four right
   for (const [i, card] of api.quizCards.entries()) {
+    await listen(tile(page), card);
     await answers(tile(page)).nth(i ? card.answer : (card.answer + 1) % card.options.length).click();
     await expect(tile(page).getByRole('status')).toHaveText(`${i ? 'Correct: ' : 'The answer is '}${card.options[card.answer]}`);
     await expect(tile(page).getByRole('img', { name: `${i + 1} of 5 answered, ${i} right` })).toBeVisible();
@@ -27,6 +35,7 @@ test('happy path: the whole set runs in the tile, then the score, then again @mo
   // Try again starts the same set over, in the tile. It's practice: nothing more is saved
   await tile(page).getByRole('button', { name: 'Try again' }).click();
   for (const card of api.quizCards) {
+    await listen(tile(page), card);
     await answers(tile(page)).nth(card.answer).click();
     await tile(page).getByRole('button', { name: /Next|Finish/ }).click();
   }
@@ -39,20 +48,24 @@ test('answered some earlier today: the tile carries on from there', async ({ pag
   api.quizAnswers = rest.map(card => ({ card, right: true }));
   api.quizCards = [last];
   await page.goto('/');
+  await listen(tile(page), last);
   await answers(tile(page)).nth(last.answer).click();
   await expect(tile(page).getByRole('img', { name: '5 of 5 answered, 5 right' })).toBeVisible();
   await tile(page).getByRole('button', { name: 'Finish' }).click();
   await expect.poll(() => api.callsTo('POST /api/quiz').find(c => c.body.finished)?.body.finished).toEqual({ cards: 5, correct: 5 });
 });
 
-test('a listening question on the tile: play it, then tap the piano key @mobile', async ({ page, api }) => {
+test('a listening question on the tile: the piano keys unlock once you play it @mobile', async ({ page, api }) => {
   api.quizCards = ['hear:note:Gb', 'hear:note:G'].map(k => buildCard(k)!);
   await page.goto('/');
-  await tile(page).getByRole('button', { name: 'Play it' }).click();
   await expect(answers(tile(page))).toHaveCount(12);
+  await listen(tile(page), api.quizCards[0]);
   await answers(tile(page)).filter({ hasText: 'F#' }).click();
   await expect(tile(page).getByRole('status')).toHaveText('Correct: F#');
   expect(api.callsTo('POST /api/quiz')[0].body).toMatchObject({ key: 'hear:note:Gb', right: true });
+  // The next one is locked again
+  await tile(page).getByRole('button', { name: 'Next' }).click();
+  await expect(answers(tile(page)).first()).toBeDisabled();
 });
 
 test('the Quiz tab: a miss comes back at the end; keys answer, go on and close', async ({ page, api }) => {
@@ -105,6 +118,21 @@ test('practice by type: pick how many cards, then Start on a type', async ({ pag
   expect([asked.get('section'), asked.get('count')]).toEqual(['ear', '10']);
 });
 
+test('the Quiz tab: a listening question takes no answer, tapped or typed, until you play it', async ({ page, api }) => {
+  api.quizCards = [buildCard('seqp:hear:ii-v-i-major:Eb')!];
+  const [card] = api.quizCards;
+  await page.goto('/?view=quiz');
+  const start = page.getByRole('region', { name: "Today's set" }).getByRole('button', { name: 'Start' });
+  await start.click();
+  const set = page.getByRole('region', { name: "Today's set" });
+  await expect(answers(set).first()).toBeDisabled();
+  await page.keyboard.press(String(card.answer + 1));
+  await expect(set.getByRole('status')).toHaveCount(0);
+  await set.getByRole('button', { name: 'Slower' }).click();
+  await page.keyboard.press(String(card.answer + 1));
+  await expect(set.getByRole('status')).toContainText('Right.');
+});
+
 test('done for today: the tile shows the score, and Try again starts the whole set over', async ({ page, api }) => {
   api.quizAnswers = api.quizCards.map((card, i) => ({ card, right: i < 4 }));
   api.quizCards = [];
@@ -114,6 +142,7 @@ test('done for today: the tile shows the score, and Try again starts the whole s
   await expect(tile(page).getByRole('group', { name: 'Answers' })).toHaveCount(0);
   await tile(page).getByRole('button', { name: 'Try again' }).click();
   await expect(tile(page).getByRole('img', { name: '0 of 5 answered, 0 right' })).toBeVisible();
+  await listen(tile(page), api.quizAnswers[0].card);
   await expect(answers(tile(page)).first()).toBeEnabled();
 });
 

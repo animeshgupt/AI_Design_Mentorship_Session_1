@@ -266,7 +266,7 @@ next), with misses to go over at the end. Practice by type is only on the Quiz t
 |---|---|---|
 | Happy | Each answer shows if it was right, is saved once and adds a sticker; after the last one the tile shows the score | ✓ |
 | Try again | The same set starts over in the tile. It's practice: only the first try is saved | ✓ |
-| Listening | Play it, then tap one of 12 piano keys, one name each | ✓ |
+| Listening | The answers are locked until you tap the speaker to hear it; then tap one of 12 piano keys, one name each. The same on the Quiz tab, for keys and the horn too | ✓ |
 | Started earlier today | The tile carries on from there | ✓ |
 | Done for today | The tile shows the score and Try again | ✓ |
 | Quiz tab: layout | As wide as Today, on the same grid; a round is too, with the question and answers on the left and the notes or play button on the right when there's room | ✓ (width) |

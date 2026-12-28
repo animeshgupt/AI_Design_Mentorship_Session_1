@@ -333,18 +333,16 @@ export function QuizHome({
 
 // ─── One question ─────────────────────────────────────────────────────────────
 
-/** Bars that move while a sound plays. */
-export function Wave({ on }: { on: boolean }) {
+/** The picture of a question you hear: an outline speaker on its own, with no panel behind it, so
+ *  it reads as sound and not as a video. Its waves travel outward while the sound plays. */
+export function Speaker({ playing, className }: { playing: boolean; className?: string }) {
   return (
-    <span className="flex h-6 items-center gap-1" aria-hidden>
-      {[0, 1, 2, 3, 4].map(i => (
-        <span
-          key={i}
-          className={cn('h-full w-1 origin-center rounded-full bg-current transition-opacity', on ? 'motion-safe:animate-wave opacity-100' : 'scale-y-30 opacity-30')}
-          style={{ animationDelay: `${i * 0.12}s` }}
-        />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z" />
+      {['M14.6 9.5a4 4 0 0 1 0 5', 'M17.1 6.8a8 8 0 0 1 0 10.4', 'M19.6 4.1a12 12 0 0 1 0 15.8'].map((d, i) => (
+        <path key={d} d={d} className={cn(playing && 'motion-safe:animate-wave')} style={{ animationDelay: `${i * 0.16}s` }} />
       ))}
-    </span>
+    </svg>
   );
 }
 
@@ -357,6 +355,7 @@ export function QuestionView({
   card,
   picked,
   playing,
+  locked,
   onPick,
   onPlay,
   heard,
@@ -364,6 +363,7 @@ export function QuestionView({
   card: QuizCard;
   picked: number | null; // -1: you played a note that isn't one of the choices
   playing: boolean;
+  locked: boolean; // a listening question you haven't played yet: no answering
   onPick: (i: number) => void;
   onPlay: (slow: boolean) => void;
   heard?: string | null; // the note the mic heard you play
@@ -390,9 +390,9 @@ export function QuestionView({
             type="button"
             onClick={() => onPlay(false)}
             aria-label={answered ? 'Play again' : 'Play it'}
-            className="flex size-24 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg outline-none transition duration-200 ease-spring hover:brightness-110 focus-visible:ring-4 focus-visible:ring-ring/40 active:scale-95"
+            className="flex size-32 items-center justify-center rounded-surface text-primary outline-none transition duration-200 ease-spring hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
           >
-            {playing ? <Wave on /> : <Play className="size-10 translate-x-0.5 fill-current" aria-hidden />}
+            <Speaker playing={playing} className="size-24" />
           </button>
           <Button variant="outline" onClick={() => onPlay(true)}>
             <Snail aria-hidden /> Slower
@@ -401,7 +401,7 @@ export function QuestionView({
       )}
 
       {card.options.length > 4 ? (
-        <NotePad labels={card.options} onPick={onPick} disabled={answered} right={answered ? card.answer : null} wrong={answered && picked !== card.answer ? picked : null} />
+        <NotePad labels={card.options} onPick={onPick} disabled={answered || locked} right={answered ? card.answer : null} wrong={answered && picked !== card.answer ? picked : null} />
       ) : (
       <div className={cn('grid gap-3 sm:grid-cols-2', split && '@3xl:grid-cols-1')} role="group" aria-label="Answers">
         {card.options.map((o, i) => {
@@ -411,15 +411,15 @@ export function QuestionView({
             <button
               key={o}
               type="button"
-              disabled={answered}
+              disabled={answered || locked}
               onClick={() => onPick(i)}
               aria-keyshortcuts={`${i + 1} ${LETTERS[i]}`}
               className={cn(
                 'group flex min-h-14 flex-col gap-2 rounded-inset border-2 border-border bg-card p-3 text-left text-base outline-none transition duration-200 ease-spring focus-visible:ring-2 focus-visible:ring-ring',
-                !answered && 'hover:border-primary/50 hover:bg-muted/40 active:scale-[0.98]',
+                !answered && !locked && 'hover:border-primary/50 hover:bg-muted/40 active:scale-[0.98]',
                 isRight && 'border-success bg-success/10',
                 isWrongPick && 'border-destructive bg-destructive/10 motion-safe:animate-shake',
-                answered && !isRight && !isWrongPick && 'opacity-50'
+                (answered || locked) && !isRight && !isWrongPick && 'opacity-50'
               )}
             >
               <span className="flex items-center gap-3">
