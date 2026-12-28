@@ -223,7 +223,6 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
 
 export function LastSessionWidget({ data, className }: { data: HomeData; className?: string }) {
   const rows = data.lastSession;
-  const total = rows.reduce((s, r) => s + r.minutesPracticed, 0);
 
   return (
     <Widget
@@ -235,19 +234,14 @@ export function LastSessionWidget({ data, className }: { data: HomeData; classNa
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing logged yet.</p>
       ) : (
-        <>
-          <p className="text-2xl font-semibold tabular-nums leading-none">
-            {total}
-            <span className="ml-1 text-sm font-normal text-muted-foreground">min</span>
-          </p>
-          <ul className="flex flex-col gap-2">
-            {latestItems(rows).map(topic => (
-              <li key={topic} className="truncate text-sm" title={shownTitle(topic)}>
-                {shownTitle(topic)}
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="flex flex-col gap-2">
+          {latestItems(rows).map(r => (
+            <li key={r.topic} className="flex items-center justify-between gap-3 text-sm">
+              <span className="min-w-0 truncate" title={shownTitle(r.topic)}>{shownTitle(r.topic)}</span>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.minutesPracticed}m</span>
+            </li>
+          ))}
+        </ul>
       )}
     </Widget>
   );

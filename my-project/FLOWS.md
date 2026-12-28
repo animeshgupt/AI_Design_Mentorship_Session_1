@@ -102,7 +102,7 @@ kept for the rest of the day, also after a refresh.
 | Empty | New user: Streak "No sessions yet", Last session "Nothing logged yet.", goal slots to add | ✓ |
 | Already practised today | Shows the recap, doesn't build a plan | ✓ |
 | Streak | The streak in days, and this month as a calendar with today in blue. On a practiced day a sticker takes the date's place, with the date in a small badge: the cover of the tune with the most minutes, or a note when there was no tune. Tapping a sticker shows what was played that day. The first session logged today sticks today's sticker on while you watch | ✓ |
-| Last session | The session's total minutes and the names of its latest five items, last played first; an item played in many keys is listed once | ✓ |
+| Last session | The latest five items with their minutes, last played first; an item played in many keys is one row with its minutes added up. No ratings, no total | ✓ |
 
 **On a phone** (`e2e/session-bar.spec.ts`) the Session tile is a bar at the bottom of Today, above the tabs:
 a capsule with the minutes, items and goal, and a round Start button. Tap the summary → a sheet with the whole plan

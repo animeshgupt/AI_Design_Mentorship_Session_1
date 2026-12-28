@@ -911,9 +911,9 @@
 **Next step:**
 - The owner looks at it on localhost
 
-## 2026-12-27 — Names only in the Last session tile
+## 2026-12-27 — Less in the Last session tile
 
-- Last session's items show no rating or minutes; the session's total stays at the top
+- Last session shows its items with their minutes; the ratings and the session's total are gone
 
 **Next step:**
 - Ani looks at it before it goes live
