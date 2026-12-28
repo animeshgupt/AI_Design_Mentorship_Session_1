@@ -95,7 +95,7 @@ The feel is calm and elegant, like opening crisp sheet music: black on white, ai
 - Tabs are Today, Library and Quiz: at the top on iPad and laptop, in a bottom bar on a phone, with the session bar above them on Today. The Coach opens on the right, and `--coach-w` makes room for it on wide screens.
 - Practice screens: words and playing controls on the left, notation on the right, and whatever changes the notation (keys, tabs) directly above it. Use the grid in `itemLayout.ts`. A tune keeps its video and controls on the left, its chart or sheet on the right.
 - One task and one blue button at a time, with little or no scrolling. Item count, Coach and Exit session sit in the top row, the practice bar at the bottom.
-- Several keys, or one tune's drills, are one card on Today, never a card each. Session cards sit in one row that scrolls sideways.
+- Several keys, or one tune's drills, are one card on Today, never a card each. Session cards sit in one row that scrolls sideways; on a phone they're a vertical list.
 - Names wrap rather than get cut off.
 
 **Building blocks**

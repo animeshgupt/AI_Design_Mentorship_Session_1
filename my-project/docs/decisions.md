@@ -844,3 +844,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: the number of cards, the minutes and a Start button (before)
 - Reason: the owner found it plain and asked for something fun, like Duolingo's widgets and the streak stickers
 - Implication: only short notation questions are asked on the tile; the character's words are the question and the answer, no jokes or reminders. The streak moved to the tile's corner, and Open went, since the Quiz tab does that
+
+**Decision: On a phone the session is a vertical list** (2026-12-28)
+- Alternative: one row that scrolls sideways, as on iPad and laptop (the version before)
+- Reason: the owner asked for it
+- Implication: the same cards, stacked, with the part's colour as a bar on the left to keep each one short. The recap after a session stacks too. Dragging in Edit goes up and down
+
+**Decision: Tunes has only search, no filters** (2026-12-28)
+- Alternative: search plus era buttons (the version before)
+- Reason: the owner asked for it
+- Implication: search still finds titles, artists and composers. "Add from YouTube" stays, since it isn't a filter. `era` stays in the catalog data

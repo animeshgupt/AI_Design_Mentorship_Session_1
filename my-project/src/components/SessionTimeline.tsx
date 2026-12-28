@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { CornerDownRight, PlayCircle, X } from 'lucide-react';
 import {
   DndContext,
@@ -16,6 +16,7 @@ import {
   horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Button } from '@/components/ui/button';
@@ -33,9 +34,20 @@ import { shownTitle } from '@/lib/notation';
 
 /** One row of cards: they share the width while they fit, and scroll sideways once they don't.
  *  Runs to the edges of the tile or sheet (20px padding), so a cut-off card shows there is more.
- *  The 4px above and below is room for the cards' outlines, not extra spacing. */
-export const CARD_ROW = 'relative -mx-5 -my-1 flex gap-3 overflow-x-auto overscroll-x-contain px-5 py-1 scroll-px-5';
-export const ROW_CARD = 'min-w-0 flex-[1_0_13rem]';
+ *  The 4px above and below is room for the cards' outlines, not extra spacing.
+ *  On a phone they're a list instead, one card under the other, and the sheet scrolls. */
+export const CARD_ROW =
+  'relative -mx-5 -my-1 flex gap-3 overflow-x-auto overscroll-x-contain px-5 py-1 scroll-px-5 max-sm:flex-col max-sm:overflow-visible';
+export const ROW_CARD = 'min-w-0 flex-[1_0_13rem] max-sm:flex-none';
+
+// The same width where the cards turn into a list (Tailwind's max-sm), for dragging them
+const PHONE = '(max-width: 639.98px)';
+const watchPhone = (onChange: () => void) => {
+  const mq = window.matchMedia(PHONE);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+};
+const usePhone = () => useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
 
 // A dragged card only moves sideways, and stays inside the visible row. Past the edge it would
 // stretch the row, which then scrolls on forever into empty space.
@@ -45,6 +57,15 @@ const alongTheRow: Modifier = ({ transform, draggingNodeRect, scrollableAncestor
     ? Math.min(Math.max(transform.x, row.left - draggingNodeRect.left), row.right - draggingNodeRect.right)
     : transform.x,
   y: 0,
+});
+
+// The same for a phone's list: up and down only, inside the visible sheet
+const alongTheList: Modifier = ({ transform, draggingNodeRect, scrollableAncestorRects: [sheet] }) => ({
+  ...transform,
+  x: 0,
+  y: draggingNodeRect && sheet
+    ? Math.min(Math.max(transform.y, sheet.top - draggingNodeRect.top), sheet.bottom - draggingNodeRect.bottom)
+    : transform.y,
 });
 
 type TimelineBriefItem = {
@@ -214,12 +235,12 @@ function PlanCardView({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(ROW_CARD, 'flex flex-col gap-5', isDragging && 'relative z-10')}
+      className={cn(ROW_CARD, 'flex flex-col gap-5 max-sm:flex-row max-sm:gap-3', isDragging && 'relative z-10')}
     >
       <TimeBar part={card.part} />
       <div
         className={cn(
-          'group/card relative flex flex-1 flex-col gap-1 rounded-inset bg-muted/40 p-4 ring-1 ring-border',
+          'group/card relative flex flex-1 flex-col gap-1 rounded-inset bg-muted/40 p-4 ring-1 max-sm:min-w-0 max-sm:py-3 ring-border',
           !editing && 'transition-colors hover:bg-muted/70',
           // Lifted look while dragging
           isDragging && 'bg-muted shadow-lg ring-primary'
@@ -257,7 +278,7 @@ function PlanCardView({
           </p>
         )}
         {/* As tall as the stepper in both views (44px buttons on touch), so the card keeps its size */}
-        <div className="mt-auto pt-3">
+        <div className="mt-auto pt-3 max-sm:pt-0">
           <div className="flex h-9.5 items-center gap-2 pointer-coarse:h-11.5">
             {editing ? (
               <>
@@ -369,9 +390,10 @@ export default function SessionTimeline({
   materials?: Record<string, Material[]>;
   /** Horizontal: show the controls that change the plan, on the same cards. */
   editing?: boolean;
-  /** horizontal: one row of cards that scrolls sideways when they don't fit (the Session tile and sheet). */
+  /** horizontal: one row of cards that scrolls sideways when they don't fit (the Session tile), or a list on a phone (its sheet). */
   orientation?: 'vertical' | 'horizontal';
 }) {
+  const phone = usePhone();
   const editable = !!(onAdjustMinutes && onRemove);
   const cards = planCards(items, stats);
   const statsById = Object.fromEntries(stats.map(e => [e.id, e]));
@@ -401,8 +423,8 @@ export default function SessionTimeline({
     const openCard = cards.find(c => c.id === open);
     return (
       <>
-        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[alongTheRow]} onDragEnd={handleDragEnd}>
-          <SortableContext items={cards.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[phone ? alongTheList : alongTheRow]} onDragEnd={handleDragEnd}>
+          <SortableContext items={cards.map(c => c.id)} strategy={phone ? verticalListSortingStrategy : horizontalListSortingStrategy}>
             {/* The extra room above is for the bars' glow, which the row would cut off */}
             <ol aria-label="Session items" className={cn(CARD_ROW, '-mt-2 pt-3')}>
               {cards.map(card => (
