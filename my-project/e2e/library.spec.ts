@@ -18,6 +18,12 @@ test('tunes: search, open a tune, close it with Back', async ({ page }) => {
   await expect(page).not.toHaveURL(/tune=/);
 });
 
+test('tunes: search is the only way to narrow the list', async ({ page }) => {
+  await page.goto('/?view=tunes');
+  await expect(page.getByRole('searchbox', { name: 'Search tunes' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Era' })).toHaveCount(0);
+});
+
 test('tunes: a search with no match says so', async ({ page }) => {
   await page.goto('/?view=tunes');
   await page.getByRole('searchbox', { name: 'Search tunes' }).fill('zzzz no such tune');

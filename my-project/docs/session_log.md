@@ -918,3 +918,11 @@
 
 **Next step:**
 - The owner looks at it before it goes live
+
+## 2026-12-28 — Vertical session list on phones, and Tunes with only search
+
+- On a phone, Today's session cards are one under the other; iPad and laptop keep the row
+- The era filter is gone from Tunes
+
+**Next step:**
+- The owner looks at the preview on a phone
