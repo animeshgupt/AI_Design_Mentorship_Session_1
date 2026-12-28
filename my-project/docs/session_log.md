@@ -917,4 +917,4 @@
 - Last session lists as many items as fit the card's height, with their minutes; the ratings and the session's total are gone
 
 **Next step:**
-- Ani looks at it before it goes live
+- The owner looks at it before it goes live
