@@ -17,6 +17,7 @@ import { getConcept, library } from '@/lib/library';
 import { interpretAssignment } from '@/lib/assignmentCoach';
 import { looksLikePracticeWork, type AssignmentDraft } from '@/lib/assignments';
 import { parseDateKey, userDay } from '@/lib/dates';
+import { horn } from '@/lib/player';
 import { withPlayer } from '@/lib/playerServer';
 
 const CHAT_MODEL = 'claude-haiku-4-5-20251001';
@@ -115,7 +116,7 @@ async function answersFor(messages: Message[], reply: string): Promise<string[]>
     const res = await askClaude('chat', client => client.messages.create({
       model: CHAT_MODEL,
       max_tokens: 200,
-      system: 'You write the answer buttons under a jazz saxophone practice coach\'s question.',
+      system: `You write the answer buttons under a jazz saxophone practice coach's question. The user plays ${horn().short}; keys are the ones they read.`,
       messages: [
         {
           role: 'user',
@@ -271,7 +272,7 @@ ${onScreen ? `
 On their screen now ("this", "it" and "here" mean this card unless they say otherwise):
 ${onScreen}
 ` : ''}
-Keys in item names are the ones they read and play (written for their horn): say them as they are.
+They play ${horn().short} saxophone (${horn().key}): their written C sounds ${horn().key}. Keys in item names are the ones they read and play (written for ${horn().short}): say them as they are. Name every key, chord and note in written pitch too, unless they ask for concert pitch or another instrument.
 
 Their practice log (long-term inventory):
 ${logSummary}

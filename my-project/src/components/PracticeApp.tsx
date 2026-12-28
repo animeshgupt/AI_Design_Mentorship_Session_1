@@ -51,7 +51,7 @@ import { localDateKey, rememberTimeZone } from '@/lib/dates';
 import { clearSession, loadSession } from '@/lib/sessionProgress';
 import { personStorage, rememberPerson } from '@/lib/personStorage';
 import { AccountButton } from '@/components/AccountButton';
-import { setPlayer, type Player } from '@/lib/player';
+import { player, setPlayer, type Instrument, type Player } from '@/lib/player';
 import type { Person } from '@/lib/people';
 
 type Mode = 'plan' | 'playing' | 'review';
@@ -133,6 +133,7 @@ type Brief = {
   coach?: { summary: string; decisions: CoachDecisionView[] } | null; // the adaptive coach's changes
   coachPaused?: string; // this month's coach is used up: a plain plan, and this says when it's back
   goalCheck?: StaleGoal[]; // goals left out: their tune, skill or practice item is gone
+  horn?: Instrument; // whose keys its words name (set when it's saved in this browser)
   tunes?: TuneFacts; // which tunes have a recording and chords, for the pre-session check
 };
 
@@ -158,7 +159,10 @@ const BRIEF_CACHE_PREFIX = 'jazz-coach:brief:';
 function loadCachedBrief(): Brief | null {
   try {
     const raw = personStorage.getItem(BRIEF_CACHE_PREFIX + todayKey());
-    return raw ? (JSON.parse(raw) as Brief) : null;
+    const brief = raw ? (JSON.parse(raw) as Brief) : null;
+    // You changed saxophone on another device: its words name the old keys. A session you started stays
+    if (brief?.horn && brief.horn !== player().instrument && !loadSession()) return null;
+    return brief;
   } catch {
     return null;
   }
@@ -170,7 +174,7 @@ function saveCachedBrief(brief: Brief | null) {
     for (const k of personStorage.keys()) {
       if (k.startsWith(BRIEF_CACHE_PREFIX) && k !== BRIEF_CACHE_PREFIX + todayKey()) personStorage.removeItem(k);
     }
-    if (brief) personStorage.setItem(BRIEF_CACHE_PREFIX + todayKey(), JSON.stringify(brief));
+    if (brief) personStorage.setItem(BRIEF_CACHE_PREFIX + todayKey(), JSON.stringify({ ...brief, horn: player().instrument }));
     else personStorage.removeItem(BRIEF_CACHE_PREFIX + todayKey());
   } catch {
     // Storage unavailable (private mode etc.) — the plan just won't survive a refresh.

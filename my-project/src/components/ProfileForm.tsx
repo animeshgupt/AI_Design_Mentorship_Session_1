@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { clearTodaysPlan } from '@/lib/personStorage';
 import { HORNS, WEEKDAYS, type Instrument } from '@/lib/player';
 import type { Person } from '@/lib/people';
+import { loadSession } from '@/lib/sessionProgress';
 import { cn } from '@/lib/utils';
 
 export const inputClass =
@@ -113,7 +114,11 @@ export function ProfileForm({ person, start = false }: { person: Person; start?:
           {error}
         </p>
       )}
-      {newHorn && <p className="text-sm text-muted-foreground">Saving makes a new plan for today.</p>}
+      {newHorn && (
+        <p className="text-sm text-muted-foreground">
+          Saving makes a new plan for today{loadSession() ? ' and discards the session you started' : ''}. Pictures of sheet music you attached aren&apos;t transposed.
+        </p>
+      )}
       {(start || changed) && (
         <Button type="submit" size="lg" disabled={busy} className="w-full">
           {busy ? 'Saving…' : start ? 'Start' : 'Save'}

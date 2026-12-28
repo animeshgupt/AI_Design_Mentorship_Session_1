@@ -3,6 +3,7 @@
 
 import type { Page } from '@playwright/test';
 import { test, expect, ON_FAKE_SUPABASE, openAccount, sessionCookies } from './support/test';
+import { sampleBrief, sampleLog, todayKey } from './support/fixtures';
 
 test.skip(!ON_FAKE_SUPABASE, 'needs people the tests can change');
 
@@ -28,12 +29,14 @@ test('first sign-in: name, tenor and a lesson, then the app in written tenor key
   await openAccount(page);
   await expect(page.getByLabel('Name')).toHaveValue('Theo');
   await expect(page.getByLabel('Tenor')).toBeChecked();
-  await expect(page.getByLabel('Lesson day')).toHaveValue('2');
+  await expect(page.getByRole('combobox', { name: 'Lesson day' })).toHaveValue('2');
   await expect(page.getByLabel('Time', { exact: true })).toHaveValue('18:30');
   await page.keyboard.press('Escape');
 
   await page.goto('/?view=foundations');
   await expect(page.getByRole('group', { name: 'Key (Bb tenor)' })).toBeVisible();
+  await page.goto('/?view=foundations&concept=interval-M2');
+  await expect(page.getByText('Tenor sax reads a major 2nd plus an octave above concert pitch.')).toBeVisible();
 });
 
 test('the saxophone has to be chosen; no lessons is fine; keyboard only', async ({ page, baseURL }) => {
@@ -62,7 +65,7 @@ test('saving fails: the form keeps what you typed and says so', async ({ page, b
   await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
 });
 
-test('changing the lesson and the saxophone later; the old plan goes, friends cannot add tunes', async ({ page, baseURL }) => {
+test('changing the lesson and the saxophone later; the old plan goes, friends cannot add tunes', async ({ page, baseURL, api }) => {
   await openAs(page, baseURL!, 'new4@example.com');
   await page.getByText('Alto').click();
   await page.getByRole('button', { name: 'Start' }).click();
@@ -74,11 +77,35 @@ test('changing the lesson and the saxophone later; the old plan goes, friends ca
   });
   await openAccount(page);
   await page.getByText('Tenor').click();
-  await expect(page.getByText('Saving makes a new plan for today.')).toBeVisible();
+  await expect(page.getByText(/^Saving makes a new plan for today\. Pictures of sheet music you attached aren't transposed\.$/)).toBeVisible();
   await page.getByLabel('Lesson day').selectOption('Saturday');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(plans).toBe(0);
+
+  // Another device still has this morning's alto plan: it's made again there, unless a session is open
+  const builds = () => api.callsTo('GET /api/generate-brief').length;
+  const altoPlan = (session: boolean) =>
+    page.evaluate(
+      ([brief, day, open]) => {
+        const key = (name: string) => `person:00000000-0000-4000-8000-0000000000f4:jazz-coach:${name}:${day}`;
+        localStorage.setItem(key('brief'), JSON.stringify({ ...(brief as object), horn: 'alto' }));
+        if (open) localStorage.setItem(key('session'), JSON.stringify({ items: (brief as { items: unknown[] }).items, currentIndex: 0, elapsedByItem: {}, actuals: {}, changedTempos: {}, stage: 'playing' }));
+      },
+      [sampleBrief(sampleLog()), todayKey(), session] as const
+    );
+  await page.goto('/?view=tunes');
+  await altoPlan(false);
+  const before = builds();
+  await page.goto('/');
+  await expect.poll(builds).toBe(before + 1);
+  await page.goto('/?view=tunes');
+  await altoPlan(true);
+  const kept = builds();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /Resume/ }).first()).toBeVisible();
+  expect(builds()).toBe(kept);
+
   await page.goto('/?view=tunes');
   await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add from YouTube' })).toHaveCount(0);

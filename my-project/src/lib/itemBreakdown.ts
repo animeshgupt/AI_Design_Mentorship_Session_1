@@ -6,6 +6,7 @@
 // the item itself (times practised, minutes, rating). No I/O here.
 
 import { assignmentItems, playsOf, type Assignment, type AssignmentDraft, type TodayShare } from '@/lib/assignments';
+import { shownTitle } from '@/lib/notation';
 import type { PracticeLogEntry } from '@/lib/notion';
 
 /** What an item keeps from the chat's breakdown card. */
@@ -54,7 +55,7 @@ export function expandBreakdowns<T extends Planned>(
       ...b,
       id: e.id,
       raw: e.topic,
-      title: e.topic,
+      title: shownTitle(e.topic),
       split: 'spread',
       due: today,
       question: null,

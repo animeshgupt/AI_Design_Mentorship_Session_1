@@ -28,6 +28,7 @@ import {
 } from '@/lib/assignments';
 import { localDateKey } from '@/lib/dates';
 import { breakdownOf } from '@/lib/itemBreakdown';
+import { storedTitle } from '@/lib/notation';
 import { cn } from '@/lib/utils';
 
 type Listed = Assignment & { today: TodayShare | null };
@@ -200,7 +201,7 @@ export function DraftCard({
           <Check className="size-4 shrink-0 text-success" aria-hidden />
           <span className="min-w-0 wrap-anywhere">Saved: {draft.title} is in your sessions from the next plan.</span>
         </p>
-        {itemId && afterSavedItem?.(itemId, draft.title)}
+        {itemId && afterSavedItem?.(itemId, storedTitle(draft.title))}
       </div>
     );
   }
@@ -208,7 +209,7 @@ export function DraftCard({
     const res = await fetch('/api/inventory', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic: draft.title, notes: draft.understood, source: 'Me', breakdown: breakdownOf(draft) }),
+      body: JSON.stringify({ topic: storedTitle(draft.title), notes: draft.understood, source: 'Me', breakdown: breakdownOf(draft) }),
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || j.error) throw new Error(j.error || 'Something went wrong');

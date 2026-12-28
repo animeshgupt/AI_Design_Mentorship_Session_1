@@ -362,6 +362,7 @@ export default function FoundationsView({
                   </div>
                 </section>
               )}
+              {selected.id === horn().reads.interval && <p className="text-sm text-muted-foreground">{horn().reads.note}</p>}
               {selected.notes && <p className="text-sm text-muted-foreground">{selected.notes}</p>}
 
               {Object.entries(linkGroups).map(([label, items]) => (
