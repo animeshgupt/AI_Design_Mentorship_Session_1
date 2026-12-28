@@ -120,8 +120,8 @@ const inputClass =
   'w-full rounded-control border border-input bg-background px-2.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
 
 // Read-only browser for the foundations library (data/library/library.json):
-// pick a concept from the menu, see its formula, relations and patterns. On wide screens
-// (1024px+) the menu sits on the left; below that the concept's name is a dropdown that opens it.
+// pick a concept from the menu (a section per type that expands and collapses), see its
+// formula, relations and patterns. On wide screens (1024px+) the menu sits on the left; below that the concept's name is a dropdown that opens it.
 export default function FoundationsView({
   initialConceptId,
   onOpenItem,
@@ -130,7 +130,7 @@ export default function FoundationsView({
   // Clicking a linked practice item shows it on Practice items
   onOpenItem?: (itemId: string) => void;
 } = {}) {
-  const [type, setType] = useState<ConceptType>(getConcept(initialConceptId ?? '')?.type ?? 'scale');
+  const [openTypes, setOpenTypes] = useState<ConceptType[]>([getConcept(initialConceptId ?? '')?.type ?? 'scale']);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(getConcept(initialConceptId ?? '') ? initialConceptId! : 'dorian');
   const [writtenKey, setWrittenKey] = useState('C');
@@ -147,15 +147,8 @@ export default function FoundationsView({
     return map;
   }, [log]);
 
-  const families = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const groups = new Map<string, typeof library.concepts>();
-    for (const c of library.concepts) {
-      if (q ? !c.name.toLowerCase().includes(q) : c.type !== type) continue;
-      groups.set(c.family, [...(groups.get(c.family) ?? []), c]);
-    }
-    return [...groups.entries()];
-  }, [type, query]);
+  const q = query.trim().toLowerCase();
+  const matches = q ? library.concepts.filter(c => c.name.toLowerCase().includes(q)) : [];
 
   const selected = getConcept(selectedId);
   const keyView = useMemo(() => (selected ? keyViewFor(selected, writtenKey) : null), [selected, writtenKey]);
@@ -169,9 +162,50 @@ export default function FoundationsView({
     if (open) {
       // Always opens on the concept you're reading, not on an old search
       setQuery('');
-      if (selected) setType(selected.type);
+      if (selected) setOpenTypes([selected.type]);
     }
     setMenuOpen(open);
+  }
+
+  // Concepts under their family names, leaving out a family that only repeats the section's name
+  function conceptList(concepts: Concept[], section?: string) {
+    const families = new Map<string, Concept[]>();
+    for (const c of concepts) families.set(c.family, [...(families.get(c.family) ?? []), c]);
+    return [...families].map(([family, concepts]) => (
+      <div key={family}>
+        {family !== section && <small className="px-2 text-muted-foreground">{family}</small>}
+        <ul className="mt-1 flex flex-col">
+          {concepts.map(c => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedId(c.id);
+                  setMenuOpen(false);
+                }}
+                aria-current={c.id === selectedId ? 'true' : undefined}
+                className={cn(
+                  'w-full rounded-control px-2 py-1 text-left text-sm hover:bg-muted max-lg:pointer-coarse:min-h-11',
+                  c.id === selectedId ? 'bg-primary/10 font-medium text-primary hover:bg-primary/15' : 'text-foreground',
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span>
+                    {c.name}
+                    {c.tier === 1 && <span className="sr-only"> (core)</span>}
+                  </span>
+                  {itemsByConcept.has(c.id) && (
+                    <span className="size-1.5 shrink-0 rounded-full bg-primary" title="In your practice log">
+                      <span className="sr-only">(in your practice log)</span>
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ));
   }
 
   const menu = (
@@ -184,58 +218,40 @@ export default function FoundationsView({
         aria-label="Search foundations"
         className={inputClass}
       />
-      {!query && (
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Type">
-          {TYPES.map(t => (
-            <Button
-              key={t.type}
-              size="sm"
-              variant="outline"
-              aria-pressed={type === t.type}
-              onClick={() => setType(t.type)}
-            >
-              {t.label}
-            </Button>
-          ))}
-        </div>
-      )}
-      <nav aria-label="Concepts" className="flex flex-col gap-3">
-        {families.length === 0 && <p className="text-sm text-muted-foreground">Nothing matches.</p>}
-        {families.map(([family, concepts]) => (
-          <div key={family}>
-            <small className="text-muted-foreground">{family}</small>
-            <ul className="mt-1 flex flex-col">
-              {concepts.map(c => (
-                <li key={c.id}>
+      <nav aria-label="Concepts" className={cn('flex flex-col', q && 'gap-3')}>
+        {q ? (
+          <>
+            {matches.length === 0 && <p className="text-sm text-muted-foreground">Nothing matches.</p>}
+            {conceptList(matches)}
+          </>
+        ) : (
+          TYPES.map(t => {
+            const open = openTypes.includes(t.type);
+            return (
+              <section key={t.type} className="border-b last:border-b-0">
+                <h3>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedId(c.id);
-                      setMenuOpen(false);
-                    }}
-                    aria-current={c.id === selectedId ? 'true' : undefined}
-                    className={cn(
-                      'w-full rounded-control px-2 py-1 text-left text-sm hover:bg-muted max-lg:pointer-coarse:min-h-11',
-                      c.id === selectedId ? 'bg-primary/10 font-medium text-primary hover:bg-primary/15' : 'text-foreground',
-                    )}
+                    aria-expanded={open}
+                    onClick={() => setOpenTypes(types => (open ? types.filter(x => x !== t.type) : [...types, t.type]))}
+                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/30"
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span>
-                        {c.name}
-                        {c.tier === 1 && <span className="sr-only"> (core)</span>}
-                      </span>
-                      {itemsByConcept.has(c.id) && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-primary" title="In your practice log">
-                          <span className="sr-only">(in your practice log)</span>
-                        </span>
-                      )}
-                    </span>
+                    {t.label}
+                    <ChevronDown
+                      className={cn('size-5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
+                      aria-hidden
+                    />
                   </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+                </h3>
+                {open && (
+                  <div className="flex flex-col gap-3 pt-1 pb-3">
+                    {conceptList(library.concepts.filter(c => c.type === t.type), t.label)}
+                  </div>
+                )}
+              </section>
+            );
+          })
+        )}
       </nav>
     </>
   );
@@ -375,7 +391,7 @@ export default function FoundationsView({
                           type="button"
                           onClick={() => {
                             setQuery('');
-                            setType(l.concept.type);
+                            setOpenTypes(open => (open.includes(l.concept.type) ? open : [...open, l.concept.type]));
                             setSelectedId(l.concept.id);
                           }}
                           className={textLink}

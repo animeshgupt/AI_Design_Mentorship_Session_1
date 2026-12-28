@@ -91,6 +91,7 @@ test('name the note: one note on its own, named on a 12-note pad (written for al
     const c = buildCard(key)!;
     assert.equal(c.section, 'ear');
     assert.deepEqual(c.options, NOTE_PAD);
+    assert.ok(c.options.every(o => /^[A-G][#b]?$/.test(o)), 'one name per note');
     assert.deepEqual(c.optionPcs, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     // Just the note, no chords: heard at concert pitch, it is the written answer
     assert.deepEqual(c.audio!.groups.map(g => g.length), [1]);
@@ -100,8 +101,8 @@ test('name the note: one note on its own, named on a 12-note pad (written for al
     assert.equal(c.answer, pcOfName(key.split(':')[2]));
   }
   const c = buildCard('hear:note:Bb')!;
-  assert.equal(c.options[c.answer], 'A#/Bb');
-  assert.match(c.explain, /A#\/Bb \(written for alto\)/);
+  assert.equal(c.options[c.answer], 'Bb');
+  assert.match(c.explain, /It was Bb \(written for alto\)/);
   assert.equal(buildCard('hear:note:H'), null);
   assert.equal(buildCard('hear:note:C:4'), null);
 });

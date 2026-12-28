@@ -42,7 +42,7 @@ import {
   type HomeData,
 } from '@/components/HomeWidgets';
 import { StreakWidget } from '@/components/StreakWidget';
-import { QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
+import { QuizPage } from '@/components/DailyQuiz';
 import { DailyQuizTile } from '@/components/QuizTile';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
@@ -271,17 +271,6 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
   }
 
   const setView = (v: View) => navigate({ view: v });
-
-  // The Today tile opens the Quiz page
-  useEffect(() => {
-    const onOpen = () => {
-      if (readPlace().view !== 'quiz') navigate({ view: 'quiz' });
-    };
-    window.addEventListener(QUIZ_OPEN_EVENT, onOpen);
-    return () => window.removeEventListener(QUIZ_OPEN_EVENT, onOpen);
-    // navigate only sets state and history: nothing here goes stale
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Open on the screen in the URL, and follow Back / Forward
   useEffect(() => {

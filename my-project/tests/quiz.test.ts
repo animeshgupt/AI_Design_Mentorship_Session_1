@@ -11,7 +11,7 @@ import * as quizRoute from '@/app/api/quiz/route';
 import * as weeklyRoute from '@/app/api/coach/weekly/route';
 import { loadCoachContext } from '@/lib/coach/decisions';
 import { runTool } from '@/lib/coach/tools';
-import { addDays, afterAnswer, buildCard, candidateKeys, dailyMix, generalKeys, INTERVALS, tileCard, type QuizRow } from '@/lib/quiz';
+import { addDays, afterAnswer, buildCard, candidateKeys, dailyMix, generalKeys, INTERVALS, type QuizRow } from '@/lib/quiz';
 import { concertNameFor } from '@/lib/notation';
 import { cycleKey, storedKey } from '@/lib/patternCoach';
 import { writtenChord } from '@/lib/chords';
@@ -243,14 +243,6 @@ test('E10 · finishing the quiz: the tile says done; without the quiz_cards tabl
   assert.equal(bare.cards.length, 2);
   const saved = await json(await quizRoute.POST(req('/api/quiz', 'POST', { key: bare.cards[0].key, right: true, today: T })));
   assert.equal(saved.saved, false);
-});
-
-test("the Today tile asks the first card that fits it, preferring answers on one row", () => {
-  const deck = (...keys: string[]) => keys.map(k => buildCard(k)!);
-  assert.equal(tileCard(deck('hear:note:C', 'ivl:C:interval-M3:m', 'note:A4'))?.key, 'note:A4');
-  assert.equal(tileCard(deck('seqp:read:ii-v-i-major:Eb', 'ivl:C:interval-M3:m'))?.key, 'ivl:C:interval-M3:m');
-  // Listening needs the note pad, a progression a wide staff
-  assert.equal(tileCard(deck('hear:note:C', 'seqp:read:ii-v-i-major:Eb')), null);
 });
 
 test("today's quiz lists the cards answered today, right ones first", async () => {

@@ -257,17 +257,19 @@ item, and the chat asks "Make it a goal too?".
 
 ## 6. Quiz · `e2e/quiz.spec.ts`
 
-Today tile → answer its question there → Next → the other 4 cards (tap, or keys 1–4 / A–D, Enter for
-next) → results, misses to go over → Done. Practice by type works the same way from the Quiz tab.
+Today tile → answer all of today's questions in the tile, Next after each → Finish → the score → Try
+again if you like. On the Quiz tab the same set runs as a page (tap, or keys 1–4 / A–D, Enter for
+next), with misses to go over at the end. Practice by type is only on the Quiz tab.
 
 | State | Expected | Test |
 |---|---|---|
-| Happy | Every answer saved, a miss comes back at the end, results show "4 right on the first try" | ✓ |
-| On the tile | The tile asks, and shows if you were right; each answer adds a sticker to the row of five. The last answer of the set goes straight to the results | ✓ |
-| Nothing fits the tile | Only listening or long questions today: the tile has Start instead | ✓ |
-| Done for today | The tile shows the score, and Try again goes over the misses | ✓ |
+| Happy | Each answer shows if it was right, is saved once and adds a sticker; after the last one the tile shows the score | ✓ |
+| Try again | The same set starts over in the tile. It's practice: only the first try is saved | ✓ |
+| Listening | Play it, then tap one of 12 piano keys, one name each | ✓ |
+| Started earlier today | The tile carries on from there | ✓ |
+| Done for today | The tile shows the score and Try again | ✓ |
+| Quiz tab | A miss comes back at the end; number keys answer, Enter goes on, Escape closes | ✓ |
 | Error | The tile and the Quiz page both say why the quiz didn't load | ✓ |
-| Keyboard | Number key answers, Enter goes on, Escape closes | ✓ |
 
 ## 7. Practice items (Library) · `e2e/practice-items.spec.ts`
 
@@ -312,11 +314,13 @@ invisible layer over the page that blocked every click.
 ## 9. Foundations (Library) · `e2e/library.spec.ts`
 
 Library → Foundations → pick a concept → formula, chords, notes to play, ways to practise.
+The menu has a section each for Scales, Chords, Progressions and Intervals.
 Below 1024px the concept's name is a dropdown that opens the menu.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | A concept opens beside the menu | ✓ |
+| Sections | Each expands and collapses on its own; the open concept's section starts expanded | ✓ |
 | Small screens | The concept's name opens the menu as a dropdown; picking a concept closes it | ✓ |
 | Empty search | "Nothing matches." | ✓ |
 
