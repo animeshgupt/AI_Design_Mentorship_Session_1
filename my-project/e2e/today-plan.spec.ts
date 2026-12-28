@@ -108,22 +108,88 @@ test('already practised today: shows the recap instead of building a plan', asyn
   expect(api.callsTo('GET /api/generate-brief')).toHaveLength(0);
 });
 
-test('Last session lists the latest five items, with an item in many keys as one row', async ({ page, api }) => {
+test('Last session lists the items that fit the card, with an item in many keys as one row @mobile', async ({ page, api }) => {
   const row = (topic: string, minutesPracticed: number) => ({ topic, minutesPracticed, selfRating: 0, practicedAt: daysAgoKey(1) });
   api.sessions = [
     row('Fun ending', 1),
-    row('G major II-V-I', 4),
-    row('E minor II-V-I', 4),
-    row('Long tones', 3),
     ...Array.from({ length: 12 }, () => row('1 b3 5 6 b7 · 12 keys', 1)),
-    row('Blues licks', 2),
+    ...Array.from({ length: 18 }, (_, i) => row(`Item ${i + 1}`, 2)),
   ];
   await page.goto('/');
   const tile = page.getByRole('region', { name: 'Last session' });
-  await expect(tile.getByRole('listitem')).toHaveCount(5);
-  await expect(tile.getByRole('listitem').last()).toContainText('12m');
-  await expect(tile.getByText('Blues licks')).toHaveCount(0);
-  await expect(tile.getByText('26')).toBeVisible();
+  await expect(tile.getByRole('listitem').nth(1)).toHaveText('1 b3 5 6 b7 · 12 keys12m');
+  await expect(tile.getByText('49')).toHaveCount(0); // no session total
+
+  const { whole, cut, free, rowHeight } = await tile.getByRole('list').evaluate(ul => {
+    const box = ul.getBoundingClientRect();
+    const rows = [...ul.children].map(li => li.getBoundingClientRect()).filter(r => r.left < box.right - 1);
+    const inside = rows.filter(r => r.bottom <= box.bottom + 0.5);
+    return { whole: inside.length, cut: rows.length - inside.length, free: box.bottom - inside[inside.length - 1].bottom, rowHeight: rows[1].top - rows[0].top };
+  });
+  expect(whole).toBeGreaterThanOrEqual(5);
+  expect(cut).toBe(0);
+  expect(free).toBeLessThan(rowHeight); // no room left for one more
+});
+
+test('This week: the chart fills the card, and tapping a bar shows that day @mobile', async ({ page, api }) => {
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00')); // a Saturday
+  const row = (topic: string, minutesPracticed: number, day: number) => ({ topic, minutesPracticed, selfRating: 0, practicedAt: `2026-12-${day}` });
+  api.sessions = [row('Autumn Leaves', 26, 22), row('Major scales', 12, 22), row('Recordame', 18, 25)];
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'This week' });
+  await expect(tile.getByText('2/6 days')).toBeVisible();
+  await expect(tile.getByText(/of 180/)).toHaveCount(0);
+
+  // The chart starts right under the title and ends just above the bottom edge
+  const chart = tile.getByRole('list', { name: 'Minutes practiced per day this week' });
+  const [card, box] = [(await tile.boundingBox())!, (await chart.boundingBox())!];
+  expect(box.height).toBeGreaterThanOrEqual(128);
+  expect(box.y - card.y).toBeLessThan(90);
+  expect(card.y + card.height - box.y - box.height).toBeLessThan(70);
+
+  await tile.getByRole('button', { name: 'Tue: 38 minutes' }).click();
+  const day = page.getByRole('dialog', { name: 'December 22' });
+  await expect(day).toContainText('38 min');
+  await expect(day.getByRole('listitem')).toHaveText([/^Autumn Leaves\s*26m$/, /^Major scales\s*12m$/]);
+  await page.keyboard.press('Escape');
+  await expect(day).toHaveCount(0);
+
+  await tile.getByRole('button', { name: 'Thu: lesson day' }).click();
+  await expect(page.getByRole('dialog', { name: 'December 24' })).toContainText('Lesson day');
+});
+
+test('Streak is this month as a calendar, with a sticker on each practiced day', async ({ page, api }) => {
+  await page.clock.setFixedTime(new Date('2026-12-27T12:00:00'));
+  const played = (day: number) => ({ topic: 'x', minutesPracticed: 5, selfRating: 0, practicedAt: `2026-12-${day}` });
+  api.sessions = [22, 23, 24, 26, 27].map(played);
+  const svg = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="tomato"/></svg>';
+  api.dayTunes = {
+    '2026-12-22': { title: 'Autumn Leaves', covers: [svg] },
+    '2026-12-26': { title: 'Recordame', covers: ['https://covers.test/missing.jpg', svg] },
+    '2026-12-27': { title: 'Airegin', covers: ['https://covers.test/missing.jpg'] },
+  };
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'Streak' });
+  await expect(tile.getByText(/^2\s*days$/)).toBeVisible();
+  const days = tile.getByRole('list', { name: 'December 2026' }).getByRole('listitem');
+  await expect(days).toHaveCount(31);
+  await expect(tile.locator('[aria-current="date"]')).toContainText('27');
+  // A cover, a fallback for one that won't load, and a note when nothing loads or there was no tune
+  await tile.scrollIntoViewIfNeeded();
+  const sticker = (name: string) => days.getByRole('button', { name, exact: true });
+  await expect(sticker('December 22, practiced Autumn Leaves').locator('img')).toHaveAttribute('src', svg);
+  await expect(sticker('December 26, practiced Recordame').locator('img')).toHaveAttribute('src', svg);
+  await expect(sticker('December 27, practiced Airegin').locator('svg')).toBeVisible();
+  await expect(sticker('December 23, practiced').locator('svg')).toBeVisible();
+  await expect(days.getByRole('button')).toHaveCount(5);
+
+  // Tapping a sticker shows that day
+  await sticker('December 22, practiced Autumn Leaves').click();
+  const card = page.getByRole('dialog', { name: 'December 22' });
+  await expect(card).toContainText('5 min');
+  await expect(card.getByRole('listitem')).toHaveText([/^x\s*5m$/]);
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
 });
 
 test.describe('in the evening, west of UTC', () => {
@@ -143,13 +209,12 @@ test.describe('in the evening, west of UTC', () => {
 });
 
 test('more items than fit: one row of cards that scrolls sideways and still reorders @mobile', async ({ page, api }) => {
+  test.skip(page.viewportSize()!.width < 640, 'a phone lists them (next test)');
   const brief = sampleBrief(sampleLog());
   brief.items = Array.from({ length: 8 }, (_, i) => ({ ...brief.items[0], notionId: `item-${i}`, topic: `Long tones ${i + 1}` }));
   api.on('GET /api/generate-brief', { body: brief });
   await page.goto('/');
-  const phone = page.viewportSize()!.width < 640;
-  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
-  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
+  const row = session(page).getByRole('list', { name: 'Session items' });
   const cards = row.getByRole('listitem');
   await expect(cards).toHaveCount(8);
 
@@ -164,8 +229,7 @@ test('more items than fit: one row of cards that scrolls sideways and still reor
   await row.evaluate(el => el.scrollTo({ left: el.scrollWidth }));
   await expect(cards.last()).toBeInViewport({ ratio: 0.9 });
 
-  // Move the last card one place left with the keyboard (the phone's sheet keeps the arrow keys to itself)
-  if (phone) return;
+  // Move the last card one place left with the keyboard
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await row.getByRole('button', { name: /^Reorder Long tones 8/ }).focus();
   await page.keyboard.press('Space');
@@ -176,15 +240,49 @@ test('more items than fit: one row of cards that scrolls sideways and still reor
   await expect(cards.last().getByRole('heading')).toHaveText('Long tones 7');
 });
 
-test('dragging a card to the edge scrolls the row to its end, not past it @mobile', async ({ page, api }) => {
+test('on a phone the cards are a list, one under the other, that scrolls down and reorders by dragging @mobile', async ({ page, api }) => {
+  test.skip(page.viewportSize()!.width >= 640, 'wider screens keep one row');
   const brief = sampleBrief(sampleLog());
   brief.items = Array.from({ length: 8 }, (_, i) => ({ ...brief.items[0], notionId: `item-${i}`, topic: `Long tones ${i + 1}` }));
   api.on('GET /api/generate-brief', { body: brief });
   await page.goto('/');
-  const phone = page.viewportSize()!.width < 640;
-  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
-  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
-  if (phone) await page.waitForTimeout(500); // the sheet slides up
+  await page.getByRole('button', { name: /Show details$/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Session', exact: true });
+  const cards = sheet.getByRole('list', { name: 'Session items' }).getByRole('listitem');
+  await expect(cards).toHaveCount(8);
+  await page.waitForTimeout(500); // the sheet slides up
+
+  // Same left edge and width, each below the one before, and nothing to scroll sideways
+  const boxes = await cards.evaluateAll(els => els.map(e => e.getBoundingClientRect().toJSON() as DOMRect));
+  expect(new Set(boxes.map(b => `${Math.round(b.left)} ${Math.round(b.width)}`)).size).toBe(1);
+  boxes.slice(1).forEach((b, i) => expect(b.top).toBeGreaterThanOrEqual(boxes[i].bottom));
+  expect(await sheet.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+  // Dragging to the bottom edge scrolls to the end of the sheet, not past it
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const end = await sheet.evaluate(el => el.scrollHeight - el.clientHeight);
+  expect(end).toBeGreaterThan(0);
+  const from = (await cards.first().getByRole('button', { name: /^Reorder/ }).boundingBox())!;
+  const x = from.x + from.width / 2;
+  const bottom = page.viewportSize()!.height;
+  await page.mouse.move(x, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, bottom / 2, { steps: 8 });
+  await page.mouse.move(x, bottom - 10, { steps: 8 });
+  await expect.poll(() => sheet.evaluate(el => el.scrollTop)).toBeGreaterThanOrEqual(end - 1);
+  await page.waitForTimeout(500);
+  expect(await sheet.evaluate(el => el.scrollTop)).toBeLessThanOrEqual(end + 1);
+  await page.mouse.up();
+  await expect(cards.last().getByRole('heading')).toHaveText('Long tones 1');
+});
+
+test('dragging a card to the edge scrolls the row to its end, not past it @mobile', async ({ page, api }) => {
+  test.skip(page.viewportSize()!.width < 640, 'a phone lists them (the test above)');
+  const brief = sampleBrief(sampleLog());
+  brief.items = Array.from({ length: 8 }, (_, i) => ({ ...brief.items[0], notionId: `item-${i}`, topic: `Long tones ${i + 1}` }));
+  api.on('GET /api/generate-brief', { body: brief });
+  await page.goto('/');
+  const row = session(page).getByRole('list', { name: 'Session items' });
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const grip = row.getByRole('button', { name: /^Reorder Long tones 1/ });
   await grip.scrollIntoViewIfNeeded();
@@ -211,7 +309,7 @@ test("the month's coach is used up: a plain plan, and when the coach is back", a
   await expect(cards(session(page))).toHaveCount(3);
 });
 
-test('each card has its own bar, as wide as the card, with even space around it @mobile', async ({ page, api }) => {
+test('each card has its own bar, as wide as the card (beside it on a phone), with even space around it @mobile', async ({ page, api }) => {
   tunePlan(api);
   await page.goto('/');
   const phone = page.viewportSize()!.width < 640;
@@ -224,6 +322,11 @@ test('each card has its own bar, as wide as the card, with even space around it 
   const start = await box(root.getByRole('button', { name: 'Start session' }));
   for (const card of await cards.all()) {
     const [bar, face] = [await box(card.locator('[data-bar]')), await box(card.getByRole('button', { name: /^Details for/ }))];
+    if (phone) {
+      expect(bar.height).toBeCloseTo(face.height, 0);
+      expect(face.x - (bar.x + bar.width)).toBeCloseTo(12, 0);
+      continue;
+    }
     expect(bar.x).toBeCloseTo(face.x, 0);
     expect(bar.width).toBeCloseTo(face.width, 0);
     expect(face.y - (bar.y + bar.height)).toBeCloseTo(20, 0);

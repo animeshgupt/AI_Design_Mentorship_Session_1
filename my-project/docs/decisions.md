@@ -829,3 +829,62 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: one line for the whole step (the version before), or stages on every step
 - Reason: the owner asked for more guidance and scaffolding on tunes, and chose the first steps
 - Implication: `src/lib/tuneGuide.ts` holds the stages: listen, the two halves of the part, then the whole. The app sets the bars and the speed, and Next moves on when you decide. Where you are isn't stored, so coming back starts at the first stage. A recording without timings, or bars you chose yourself, keeps the single line. The app has no melody for most tunes, so it can't show the first note
+
+**Decision: Streak is a calendar of this month with stickers** (2026-12-27)
+- Alternative: blue squares for the last 28 days (the version before)
+- Reason: the owner wants to see which tunes filled the month, and picked each detail from pictures
+- Implication: only the sticker shows practice; every past date looks the same and blue means today. One sticker a day, the tune with the most minutes, counting the drills that prepare it; a day without a tune gets a music note. It's worked out from the log and each item's tune when Today loads, so nothing new is stored, and deleted items still count. The month starts empty on the 1st, while the streak number carries on
+
+**Decision: The Streak sticker takes the date's place, with the date in a badge** (2026-12-27)
+- Alternative: a smaller white-edged sticker over the corner of a big date (the version before)
+- Reason: the owner sent a reference image and picked this from pictures
+- Implication: stickers have no white edge and lean both ways. The date sits in a small badge at the sticker's corner, solid blue for today. The weeks are filled out with the neighbouring months' days, faded and without stickers
+
+**Decision: Streak stickers move in three ways** (2026-12-27)
+- Alternative: a still calendar; also left out: sound, confetti, and animating the whole month on every visit
+- Reason: the owner tried a demo of the three and liked it
+- Implication: the day's first logged session drops today's sticker into place and rolls the streak up, once, when today's square is on screen. Tapping a sticker lifts it and opens a card with that day's items and minutes. Stickers push down under a finger and rise under a mouse. With reduced motion everything simply appears. `GET /api/session-log` also returns `dayItems` for the last month; nothing new is stored
+
+**Decision: The Quiz tile is a question you answer there** (2026-12-28)
+- Alternatives: the number of cards, the minutes and a Start button (before); a blue note character that asks and reacts (the owner had it removed)
+- Reason: the owner found it plain and asked for something fun, like Duolingo's widgets and the streak stickers
+- Implication: only short notation questions are asked on the tile; the fun is in the stickers and the key-like answers. The streak moved to the tile's corner, and Open went, since the Quiz tab does that
+
+**Decision: On a phone the session is a vertical list** (2026-12-28)
+- Alternative: one row that scrolls sideways, as on iPad and laptop (the version before)
+- Reason: the owner asked for it
+- Implication: the same cards, stacked, with the part's colour as a bar on the left to keep each one short. The recap after a session stacks too. Dragging in Edit goes up and down
+
+**Decision: Tunes has only search, no filters** (2026-12-28)
+- Alternative: search plus era buttons (the version before)
+- Reason: the owner asked for it
+- Implication: search still finds titles, artists and composers. "Add from YouTube" stays, since it isn't a filter. `era` stays in the catalog data
+
+**Decision: Switching saxophone keeps the sound of tunes and the fingering of drills** (2026-12-28)
+- Alternatives: move drill progress so it keeps its sound; mark each session with the saxophone it was played on (needs a storage change, so the owner's yes)
+- Reason: a tune has to match its recording, so its written key changes. A drill learned in written G is the same fingering on either horn, so its progress stays with written G
+- Implication: a plan made for the other saxophone is made again, unless its session is open. Text already written (assignment notes, goal names, weekly reviews, old chat) and attached pictures keep their old keys
+
+**Decision: The Quiz tile asks listening and theory questions too** (2026-12-28)
+- Alternative: only short notation questions, with a Start button otherwise (the first version, same day)
+- Reason: with a tune as the goal, the daily set is nearly all listening and chord questions, so the tile almost always showed Start
+- Implication: listening plays on the tile and is answered on 12 piano keys. Start remains only for progressions and scale patterns on a staff and for very long answers
+
+**Decision: Each friend's coach stops at $10 a month** (2026-12-28)
+- Alternatives: $5 each (before); $10 for everyone together
+- Reason: the owner chose it. One small total for everyone would also have stopped the owner's own coach
+- Implication: `MONTHLY_CAP_USD` in `src/lib/spend.ts`. The limit in the Claude Console is a separate backstop and has to be higher than all of this together
+
+**Decision: The whole daily set runs in the Quiz tile** (2026-12-28)
+- Alternative: one question on the tile, the rest on the Quiz tab (earlier the same day)
+- Reason: the owner found the hand-over unclear
+- Implication: replaces "The Quiz tile asks listening and theory questions too". A miss doesn't come back at the end in the tile, so five questions make five stickers; its spacing brings it back another day. Try again saves nothing, or one day would move the spacing twice
+
+**Decision: One name per note** (2026-12-28)
+- Alternative: both names (C#/Db)
+- Reason: the owner asked for one name when possible
+- Implication: `NOTE_PAD` in `src/lib/quiz.ts` holds the usual saxophone names. The reading drill keeps both names, since its staff shows sharps and flats
+
+**Decision: Foundations topics are sections that expand and collapse, not filters** (2026-12-28)
+- Reason: the owner asked for it
+- Implication: several sections can be open at once, so opening one never moves another. The section of the concept you're reading starts open. Searching shows matches from every section, without headers

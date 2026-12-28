@@ -5,6 +5,7 @@
 import { assignmentNotation, type AssignmentCard } from '@/lib/assignments';
 import { generateNotation, parseTechniqueItem, shownTitle, type NotationData, type NotationLine } from '@/lib/notation';
 import type { PracticeLogEntry } from '@/lib/notion';
+import { horn } from '@/lib/player';
 import { patternLine, type PatternCoachPlan } from '@/lib/patternCoach';
 import { currentPattern } from '@/lib/progression';
 import { isRoutineId, isVirtualId, warmupLines } from '@/lib/routine';
@@ -138,7 +139,7 @@ export function checkPlan(
         fix: tuneId
           ? { type: 'tune', tuneId }
           : m.kind === 'video'
-            ? { type: 'search', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${shownTitle(item.topic)} saxophone`)}` }
+            ? { type: 'search', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${shownTitle(item.topic)} ${horn().short} saxophone`)}` }
             : m.kind === 'sheet'
               ? { type: 'upload' }
               : null,

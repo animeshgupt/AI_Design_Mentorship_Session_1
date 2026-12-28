@@ -37,12 +37,13 @@ import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
 import {
   LastSessionWidget,
-  StreakWidget,
   WeekWidget,
   Widget,
   type HomeData,
 } from '@/components/HomeWidgets';
-import { DailyQuizTile, QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
+import { StreakWidget } from '@/components/StreakWidget';
+import { QuizPage } from '@/components/DailyQuiz';
+import { DailyQuizTile } from '@/components/QuizTile';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { applyPlanChange } from '@/lib/planChange';
@@ -50,7 +51,7 @@ import { localDateKey, rememberTimeZone } from '@/lib/dates';
 import { clearSession, loadSession } from '@/lib/sessionProgress';
 import { personStorage, rememberPerson } from '@/lib/personStorage';
 import { AccountButton } from '@/components/AccountButton';
-import { setPlayer, type Player } from '@/lib/player';
+import { player, setPlayer, type Instrument, type Player } from '@/lib/player';
 import type { Person } from '@/lib/people';
 
 type Mode = 'plan' | 'playing' | 'review';
@@ -132,6 +133,7 @@ type Brief = {
   coach?: { summary: string; decisions: CoachDecisionView[] } | null; // the adaptive coach's changes
   coachPaused?: string; // this month's coach is used up: a plain plan, and this says when it's back
   goalCheck?: StaleGoal[]; // goals left out: their tune, skill or practice item is gone
+  horn?: Instrument; // whose keys its words name (set when it's saved in this browser)
   tunes?: TuneFacts; // which tunes have a recording and chords, for the pre-session check
 };
 
@@ -157,7 +159,10 @@ const BRIEF_CACHE_PREFIX = 'jazz-coach:brief:';
 function loadCachedBrief(): Brief | null {
   try {
     const raw = personStorage.getItem(BRIEF_CACHE_PREFIX + todayKey());
-    return raw ? (JSON.parse(raw) as Brief) : null;
+    const brief = raw ? (JSON.parse(raw) as Brief) : null;
+    // You changed saxophone on another device: its words name the old keys. A session you started stays
+    if (brief?.horn && brief.horn !== player().instrument && !loadSession()) return null;
+    return brief;
   } catch {
     return null;
   }
@@ -169,7 +174,7 @@ function saveCachedBrief(brief: Brief | null) {
     for (const k of personStorage.keys()) {
       if (k.startsWith(BRIEF_CACHE_PREFIX) && k !== BRIEF_CACHE_PREFIX + todayKey()) personStorage.removeItem(k);
     }
-    if (brief) personStorage.setItem(BRIEF_CACHE_PREFIX + todayKey(), JSON.stringify(brief));
+    if (brief) personStorage.setItem(BRIEF_CACHE_PREFIX + todayKey(), JSON.stringify({ ...brief, horn: player().instrument }));
     else personStorage.removeItem(BRIEF_CACHE_PREFIX + todayKey());
   } catch {
     // Storage unavailable (private mode etc.) — the plan just won't survive a refresh.
@@ -267,17 +272,6 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
 
   const setView = (v: View) => navigate({ view: v });
 
-  // The Today tile opens the Quiz page
-  useEffect(() => {
-    const onOpen = () => {
-      if (readPlace().view !== 'quiz') navigate({ view: 'quiz' });
-    };
-    window.addEventListener(QUIZ_OPEN_EVENT, onOpen);
-    return () => window.removeEventListener(QUIZ_OPEN_EVENT, onOpen);
-    // navigate only sets state and history: nothing here goes stale
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Open on the screen in the URL, and follow Back / Forward
   useEffect(() => {
     // The URL is only readable after hydration (the server renders Today), so this sets state here
@@ -326,6 +320,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
           practicedDates: configured ? logJson.practicedDates ?? [] : [],
           dailyMinutes: configured ? logJson.dailyMinutes ?? {} : {},
           lastSession,
+          dayTunes: configured ? logJson.dayTunes ?? {} : {},
+          dayItems: configured ? logJson.dayItems ?? {} : {},
         });
         const practicedToday = configured ? lastSession.filter(r => r.practicedAt === today) : [];
         setTodayItems(practicedToday);
@@ -662,9 +658,9 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             <>
               <div className={cn(CARD_ROW, 'overflow-x-hidden')}>
                 {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className={cn(ROW_CARD, 'flex animate-pulse flex-col gap-5')}>
-                    <div className="h-2 rounded-full bg-muted" />
-                    <div className="h-32 rounded-inset bg-muted/60" />
+                  <div key={i} className={cn(ROW_CARD, 'flex animate-pulse flex-col gap-5 max-sm:flex-row max-sm:gap-3')}>
+                    <div className="h-2 rounded-full bg-muted max-sm:h-auto max-sm:w-2" />
+                    <div className="h-32 rounded-inset bg-muted/60 max-sm:flex-1" />
                   </div>
                 ))}
               </div>

@@ -7,7 +7,7 @@
 // to session_log as "routine:assignment:<id>:<concert key>", and progress is read back from there.
 
 import { cleanOptions } from './answers';
-import { concertNameFor, notePosition, spellFormula, writtenKeyName, type NotationData, type NotationNote } from './notation';
+import { concertNameFor, notePosition, spellFormula, storedTitle, writtenKeyName, type NotationData, type NotationNote } from './notation';
 import { cycleKey, keyOrder } from './patternCoach';
 import { player, soundingMidi } from './player';
 import { routineId } from './routine';
@@ -307,7 +307,8 @@ export function assignmentItems(a: Assignment, share: TodayShare, from = 'From y
       {
         ...base,
         notionId: assignmentCardId(a.id, k),
-        topic: label ? `${a.title} · ${label}` : a.title,
+        // The title is as you read it; on its own ("D major scale") it's shown through shownTitle()
+        topic: label ? `${a.title} · ${label}` : storedTitle(a.title),
         minutes: share.minutesEach,
         why: `${from}${sofar}`,
         ...(k ? { key: k } : {}),

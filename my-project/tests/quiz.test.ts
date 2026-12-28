@@ -11,7 +11,7 @@ import * as quizRoute from '@/app/api/quiz/route';
 import * as weeklyRoute from '@/app/api/coach/weekly/route';
 import { loadCoachContext } from '@/lib/coach/decisions';
 import { runTool } from '@/lib/coach/tools';
-import { addDays, afterAnswer, buildCard, candidateKeys, dailyMix, INTERVALS, type QuizRow } from '@/lib/quiz';
+import { addDays, afterAnswer, buildCard, candidateKeys, dailyMix, generalKeys, INTERVALS, type QuizRow } from '@/lib/quiz';
 import { concertNameFor } from '@/lib/notation';
 import { cycleKey, storedKey } from '@/lib/patternCoach';
 import { writtenChord } from '@/lib/chords';
@@ -210,6 +210,20 @@ test('E9b · nothing played this week: the skill\'s cards start on written C, on
   }
 });
 
+test('E9c · free practice uses the six easiest written keys, on alto and tenor', () => {
+  try {
+    for (const instrument of ['alto', 'tenor'] as const) {
+      setPlayer({ ...player(), instrument });
+      const spelled = generalKeys('notation').filter(k => k.startsWith('spell:major:')).map(k => k.split(':')[2]);
+      assert.deepEqual(spelled, ['C', 'G', 'F', 'D', 'Bb', 'A'], instrument);
+      const played = generalKeys('sequences').filter(k => k.startsWith('seqp:read:ii-v-i-major:')).map(k => k.split(':')[3]);
+      assert.deepEqual(played, ['C', 'G', 'F', 'D', 'Bb', 'A'], instrument);
+    }
+  } finally {
+    setPlayer(null);
+  }
+});
+
 test('E10 · finishing the quiz: the tile says done; without the quiz_cards table it still runs', async () => {
   const { itemId } = await majorGoal();
   practisedKey(itemId, 'G');
@@ -229,4 +243,16 @@ test('E10 · finishing the quiz: the tile says done; without the quiz_cards tabl
   assert.equal(bare.cards.length, 2);
   const saved = await json(await quizRoute.POST(req('/api/quiz', 'POST', { key: bare.cards[0].key, right: true, today: T })));
   assert.equal(saved.saved, false);
+});
+
+test("today's quiz lists the cards answered today, right ones first", async () => {
+  resetAll();
+  const answer = (key: string, right: boolean, practice = false) => quizRoute.POST(req('/api/quiz', 'POST', { key, right, today: T, practice }));
+  await answer('note:A4', false);
+  await answer('note:C4', true);
+  await answer('note:F5', true, true); // free practice isn't part of today's set
+  const read = async () => (await json(await quizRoute.GET(req(`/api/quiz?today=${T}`)))).answers.map((a: { card: { key: string }; right: boolean }) => [a.card.key, a.right]);
+  assert.deepEqual(await read(), [['note:C4', true], ['note:A4', false]]);
+  await answer('note:A4', true, true); // gone over again
+  assert.ok((await read()).every(([, right]: [string, boolean]) => right));
 });

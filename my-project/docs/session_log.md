@@ -908,3 +908,77 @@
 
 **Next step:**
 - The owner tries it on localhost
+
+## 2026-12-27 — Free quiz practice in the easiest keys
+
+- General cards in Practice by type now use written C, G, F, D, Bb and A. They used the concert names as if they were written, so alto got Eb, Bb, Ab, F, Db and C
+
+**Next step:**
+- None
+
+## 2026-12-27 — Streak calendar with album stickers
+
+- The Streak tile shows this month's dates, with the cover of the day's main tune stuck on each practiced day, and the streak on the right of the title
+- Redone from the owner's reference: the sticker takes the date's place, with the date in a small badge
+- Today's sticker drops into place after the day's first logged session, and tapping any sticker shows that day. The tile now lives in `StreakWidget.tsx`
+
+**Next step:**
+- The owner looks at it on localhost
+
+## 2026-12-27 — Less in the This week and Last session tiles
+
+- This week: no minutes total, a chart as tall as the card, bars that rise, react and open the day (`DayDetails.tsx`, shared with Streak)
+- Last session lists as many items as fit the card's height, with their minutes; the ratings and the session's total are gone
+
+**Next step:**
+- The owner looks at it before it goes live
+
+## 2026-12-28 — A livelier Quiz tile
+
+- The tile (`QuizTile.tsx`) asks one of today's questions and takes the answer; Next carries on on the Quiz tab, which counts that answer
+- Each answer adds a sticker to a row of five. A note character that asked and reacted was tried and taken out: the owner didn't want it
+- When the set is done: the score and Try again for the misses. `GET /api/quiz` also returns today's answers; nothing new is stored
+
+**Next step:**
+- The owner looks at it before it goes live
+
+## 2026-12-28 — Vertical session list on phones, and Tunes with only search
+
+- On a phone, Today's session cards are one under the other; iPad and laptop keep the row
+- The era filter is gone from Tunes
+
+**Next step:**
+- The owner looks at the preview on a phone
+
+## 2026-12-28 — Tenor checked before sharing
+
+- Every tune, lick, drill and quiz card compared on both saxophones: tenor is written a 4th above alto and stays in range
+- Fixed what still assumed alto: titles added in the Coach chat that name a key, the chat's idea of the saxophone, YouTube searches, the Major 6th note in Foundations, and a plan left from the other saxophone on a second device
+
+**Next step:**
+- Someone plays a real tenor into Score me and the tuner; so far they've only heard test sounds
+
+## 2026-12-28 — The Quiz tile asks every short question
+
+- Listening (a play button and 12 piano keys), chord, scale and progression questions are asked on the tile too. Before, a day without a short notation question showed only Start
+- Still on the Quiz tab only: progressions and scale patterns on a staff, and very long answers
+
+## 2026-12-28 — All of today's quiz in the tile
+
+- The tile runs the whole set, every kind of question, and ends on the score. It no longer sends you to the Quiz tab halfway
+- Try again starts today's set over in the tile. No text beside it any more
+- One name per note where you name what you hear (C#, Eb, F#, Ab, Bb). The reading drill keeps both, because its staff can show either
+
+## 2026-12-28 — Foundations topics expand and collapse
+
+- Scales, Chords, Progressions and Intervals are sections in the Foundations menu instead of filter buttons, on every screen size
+
+**Next step:**
+- The owner looks at it on localhost
+
+## 2026-12-28 — Guided stages approved
+
+- The owner tried the stages on localhost and approved them (PR 70)
+
+**Next step:**
+- The owner practices with it

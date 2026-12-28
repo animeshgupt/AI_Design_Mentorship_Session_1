@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
-import { globalFetch, resetAll, rows } from './fakes';
+import { globalFetch, resetAll, rows, signIn } from './fakes';
 import { cleanOptions, endsWithQuestion } from '@/lib/answers';
 import { normalizeDraft } from '@/lib/assignments';
 import { cardText } from '@/lib/chatContext';
@@ -189,4 +189,14 @@ test('CH9 · the coach knows items by the titles the player sees, and its change
     { id: '2', role: 'assistant', content: '', proposal: { id: 'p', action: 'remove', targetTopic: stored, reason: 'r' } },
   ] as Parameters<typeof chatHistory>[0]);
   assert.match(said.content, /E minor II/);
+});
+
+test('CH11 · the coach knows which saxophone you play', async () => {
+  for (const [instrument, says] of [['alto', /They play alto saxophone \(Eb\): their written C sounds Eb\./], ['tenor', /They play tenor saxophone \(Bb\): their written C sounds Bb\./]] as const) {
+    resetAll();
+    signIn({ instrument });
+    requests = [];
+    await chat({});
+    assert.match(requests[0].system, says);
+  }
 });

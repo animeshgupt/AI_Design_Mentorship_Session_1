@@ -1,7 +1,7 @@
 // FLOWS.md › 3. Practice session: start today's plan, go through each item, rate it and log it.
 
 import { test, expect, practiseTwoMinutes } from './support/test';
-import { logEntry } from './support/fixtures';
+import { daysAgoKey, logEntry } from './support/fixtures';
 import type { Page } from '@playwright/test';
 
 /** Go through every item, two minutes on each. */
@@ -20,6 +20,26 @@ async function rateAll(page: Page, topics: string[], stars = 4) {
 }
 
 const TOPICS = ['Long tones', 'Major scales – all 12 keys', 'Blues licks in F'];
+
+test("the day's first session sticks today's sticker on the streak calendar", async ({ page, api }) => {
+  const yesterday = daysAgoKey(1);
+  api.sessions = [{ topic: 'Long tones', minutesPracticed: 5, selfRating: 0, practicedAt: yesterday }];
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'Streak' });
+  const today = tile.locator('[aria-current="date"]');
+  await expect(tile.getByText(/^1\s*day$/)).toBeVisible();
+  await expect(today.getByRole('button')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await playThrough(page, TOPICS);
+  await page.getByRole('button', { name: 'Log session' }).click();
+  await today.scrollIntoViewIfNeeded();
+  await expect(today.locator('.animate-stick')).toBeVisible();
+  await expect(today.locator('.animate-stick')).toHaveCount(0); // plays once, then rests
+  await expect(tile.getByText(/^2\s*days$/)).toBeVisible();
+  await today.getByRole('button').click();
+  await expect(page.getByRole('dialog')).toContainText('Blues licks in F');
+});
 
 test('happy path: play the plan, rate it, log it', async ({ page, api }) => {
   await page.goto('/');

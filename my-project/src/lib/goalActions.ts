@@ -2,7 +2,7 @@
 // here, so a goal always has a Practice Log item to rate and log: the tune's own item for a
 // tune goal, or one item for the skill's concept (on its pattern ladder) for a skill goal.
 
-import { shownTitle } from './notation';
+import { shownTitle, storedTitle } from './notation';
 import { addGoal, fetchGoals, goalRef, GoalsNotMigratedError, setGoalStatus, type Goal } from './goals';
 import { addTunePractice, addTunePrepItem, fetchPracticeLog, setItemGoal } from './notion';
 import { tunePrep } from './tunePrep';
@@ -64,7 +64,7 @@ export async function setGoal(input: {
   const log = await fetchPracticeLog();
   let itemAdded = false;
   if (!log.some(e => e.forTune === ref)) {
-    await addTunePrepItem({ topic: label, conceptId: concept.id, pattern: ladderFor(concept.type)[0] ?? '', tuneId: ref });
+    await addTunePrepItem({ topic: storedTitle(label), conceptId: concept.id, pattern: ladderFor(concept.type)[0] ?? '', tuneId: ref });
     itemAdded = true;
   }
   return { goal, title: label, itemAdded };

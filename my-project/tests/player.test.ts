@@ -18,13 +18,18 @@ import { writtenChord } from '@/lib/chords';
 import { chordTargets, scoreChordRun } from '@/lib/chordRun';
 import { concertNameFor, generateNotation, notePosition, parseTechniqueItem, shownTitle, storedTitle, writtenKeyName } from '@/lib/notation';
 import { CYCLE_4THS, keyOrder, patternLine, writtenNames } from '@/lib/patternCoach';
-import { detectPitch, hzToMidi, writtenPcOf } from '@/lib/pitch';
+import { detectPitch, hzToMidi, pcOfName, writtenPcOf } from '@/lib/pitch';
+import { expandBreakdowns } from '@/lib/itemBreakdown';
+import { getConcept, library } from '@/lib/library';
+import { leadSheet } from '@/lib/leadSheet';
+import { lickSheet, licks } from '@/lib/licks';
 import { horn, player, setPlayer, soundingMidi, type Player } from '@/lib/player';
 import { asPlayer } from '@/lib/playerServer';
 import { momentOf, reviewDue, runStart } from '@/lib/reviewSchedule';
 import { costOf, monthOf, MONTHLY_CAP_USD } from '@/lib/spend';
+import { routineLogEntry } from '@/lib/routine';
 import { chordTools } from '@/lib/tuneLadder';
-import { writtenKey } from '@/lib/tunes';
+import { tunes, writtenKey } from '@/lib/tunes';
 
 const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
 const ALTO: Player = { name: 'Ana', isOwner: false, instrument: 'alto', lessonDay: 4, lessonTime: '17:00', timeZone: 'America/Chicago' };
@@ -120,6 +125,27 @@ test('T6 · scoring: the same sound is right on one horn and wrong on the other'
   }
   const altoTargets = as(ALTO, () => chordTargets([{ tools: chordTools(['C:maj7']) }], 'roots', 4));
   assert.equal(as(TENOR, () => scoreChordRun(altoTargets, heard, 120).right), 0);
+});
+
+test('T9 · every tune and lick: a tenor part is the alto part a 4th up, on the horn, and names no other horn', () => {
+  const parts = () => {
+    const pcs = (s: ReturnType<typeof leadSheet>) =>
+      [...(s?.pickup ? [s.pickup] : []), ...(s?.bars ?? [])].flatMap(b => b.notes).map(n => n.note && notePosition(n.note).absolute);
+    return [
+      ...tunes.map(t => ({ id: t.id, notes: pcs(leadSheet(t, null)), chords: t.chordChanges.join(' ').split(/\s+/).map(c => pcOfName(writtenChord(c)?.tones[0] ?? '')) })),
+      ...licks.flatMap(l => CYCLE_4THS.map(k => ({ id: `${l.id} ${k}`, notes: pcs(lickSheet(l, k)), chords: [] }))),
+    ];
+  };
+  const [alto, tenor] = [as(ALTO, parts), as(TENOR, parts)];
+  const fourthUp = (pc: number | null) => (pc === null ? null : (pc + 5) % 12);
+  alto.forEach((a, i) => {
+    const t = tenor[i];
+    assert.deepEqual(t.chords, a.chords.map(fourthUp), a.id);
+    assert.deepEqual(t.notes.map(n => n && n % 12), a.notes.map(n => (n === null ? null : fourthUp(n % 12))), a.id);
+    for (const n of t.notes) assert.ok(n === null || (n >= 46 && n <= 77), `${a.id} stays between low Bb and high F`);
+  });
+  for (const p of [ALTO, TENOR]) as(p, () => assert.ok(getConcept(horn().reads.interval) && horn().reads.note.startsWith(horn().name)));
+  assert.doesNotMatch(JSON.stringify(library.concepts), /\b(alto|tenor)\b/i);
 });
 
 test('T7 · two requests at once keep their own horn', async () => {
@@ -359,6 +385,24 @@ test('N1 · a tune item is titled in the written key, and an edited title goes b
   }
   // Anything else is left as you wrote it
   for (const t of ['Blues licks in F', 'All major scales in 12 keys', 'Major · G', 'Guide tones (3rds and 7ths) through the changes – Autumn Leaves', 'Recap: Major, in 3rds, in D']) assert.equal(shownTitle(t), t);
+});
+
+test('N4 · something you add in the chat keeps the key you typed, on its own and as a session card', () => {
+  for (const p of [ALTO, TENOR]) {
+    as(p, () => {
+      for (const root of ['D', 'Bb', 'F#', 'Gb', 'Db', 'C#', 'B']) {
+        const typed = `${root} major scale`;
+        const topic = storedTitle(typed);
+        assert.equal(pcOfName(shownTitle(topic).split(' ')[0]), pcOfName(root), `${p.instrument}: ${typed}`);
+        const breakdown = (keys: string[]) => ({ formula: '1 2 3 4 5 6 7', shape: 'upDown' as const, keys, minutesPerKey: 3, howTo: [], understood: typed });
+        const card = (keys: string[]) => shownTitle((expandBreakdowns([{ notionId: 'i', minutes: 5 }], [{ ...routineLogEntry('i', topic), breakdown: breakdown(keys) }], [], '2026-12-28')[0] as { topic?: string }).topic!);
+        const name = shownTitle(topic);
+        const key = concertFromWritten(root)!;
+        assert.equal(card([key]), `${name} · ${writtenKeyName(key)}`);
+        assert.equal(card([]), name);
+      }
+    });
+  }
 });
 
 test('N2 · aeolian, phrygian and lydian are written as themselves; a scale it does not know is not written', () => {

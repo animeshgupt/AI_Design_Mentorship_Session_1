@@ -101,6 +101,13 @@ export async function fetchPracticeLog(): Promise<PracticeLogEntry[]> {
   return ((data ?? []) as Row[]).filter(r => !r.archived_at).map(toEntry);
 }
 
+/** Item id → its raw tune field, deleted items included: what you practiced stays in your history. */
+export async function fetchItemTunes(): Promise<Map<string, string>> {
+  const { data, error } = await supabase.from(TABLE).select('notion_id, tune');
+  check(error);
+  return new Map(((data ?? []) as Pick<Row, 'notion_id' | 'tune'>[]).map(r => [r.notion_id, r.tune ?? '']));
+}
+
 // The tune field holds either a tune id (the item IS that tune) or "for:<tune id>" (a technique
 // item that prepares that tune).
 function splitTune(raw: string): { tune: string; forTune: string } {

@@ -60,6 +60,7 @@ and are skipped on a deployment.
 | Not invited | "That Google account isn't on the invite list", and no data | ✓ local |
 | Cancelled at Google | Back on sign-in with a message, still going to the same page after | ✓ local |
 | First sign-in | Name, saxophone and lesson, then the app in that saxophone's written keys. No lessons is fine; no saxophone chosen is stopped | ✓ local |
+| Another saxophone | Saving makes a new plan in the new saxophone's written keys, also on another device that still holds the old plan. A session already open stays. The menu says attached pictures aren't transposed | ✓ local |
 | Changing your profile | Save appears once something changed. A new saxophone drops today's plan. Friends don't get Add from YouTube | ✓ local |
 | Saving fails | The form keeps what you typed and says so | ✓ local |
 | Practice days a week | Changes the week on Today at once and is remembered | ✓ |
@@ -82,16 +83,16 @@ kept for the rest of the day, also after a refresh.
 |---|---|---|
 | Happy | 3 items, total minutes; + and × change the total and count | ✓ |
 | How much is new | At most 35 minutes and four new things, counted together: the tune's next step, one new drill key, two new keys of teacher's work (four keys a session), items you added. A day with a new lick stops at 30 minutes. The tune comes before teacher's work; the quiz's weak spot joins only when there's room | ✓ unit |
-| Coach used up for the month | A friend past $5 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
+| Coach used up for the month | A friend past $10 gets a plan built without Claude, and a line saying when the coach is back | ✓ |
 | Refresh | The edited plan comes back without calling Claude again | ✓ |
 | Evening | When it's already tomorrow in UTC, the plan is still for today: the browser sends its time zone | ✓ |
 | Regenerate | A fresh plan is asked for | ✓ |
 | Layout | Goals above the session; its title, minutes and buttons on one line (stacked on a phone); Regenerate and Start session side by side, same height (Edit and Regenerate are icons) | ✓ |
 | Time bar | One segment per item, as wide as its minutes, with the same gap between all of them and the same space above and below | ✓ |
-| Many items | The cards stay in one row that scrolls sideways when they don't fit; after Edit, dragging a card's top edge or using the arrow keys reorders. The recap's cards do the same | ✓ (recap not tested) |
+| Many items | The cards stay in one row that scrolls sideways when they don't fit; on a phone they're a list, one under the other. After Edit, dragging a card's top edge or using the arrow keys reorders. The recap's cards do the same | ✓ (recap not tested) |
 | Check: something missing | An item that needs sheet music, a video or a recording and has none is listed above the cards, with a way to add it; Start still works | ✓ |
 | Check: on the card | Only a card that's missing something has an icon for it | ✓ |
-| Cards | Each shows what to play, for which tune and how long, under a bar of its own width in the colour of its part; "New" marks what you've never played. A tap opens why it's there, its rating and when you last played it | ✓ |
+| Cards | Each shows what to play, for which tune and how long, under a bar of its own width (beside it on a phone) in the colour of its part; "New" marks what you've never played. A tap opens why it's there, its rating and when you last played it | ✓ |
 | A tune's drills | Side by side in the plan (scale, major II–V–I, minor II–V–I, guide tones) and on one card, listed with commas and their minutes added up; still played and logged one by one | ✓ |
 | Edit | One icon button brings the minutes, order and remove controls, on the same cards at the same size; a tune's drills change, move and go together. Done editing puts them away. Not offered while a session is in progress, which has its own copy of the plan | ✓ |
 | Check: add sheet music | The image is saved on the item, the flag goes, and the session shows it; a failed upload says why | ✓ |
@@ -101,7 +102,9 @@ kept for the rest of the day, also after a refresh.
 | Error: network | Same message, not a blank tile | ✓ |
 | Empty | New user: Streak "No sessions yet", Last session "Nothing logged yet.", goal slots to add | ✓ |
 | Already practised today | Shows the recap, doesn't build a plan | ✓ |
-| Last session | Lists the latest five items, last played first; an item played in many keys is one row with its minutes added up | ✓ |
+| This week | Days practiced out of the days you mean to, and a bar per day that rises on load, over a 30 minute line; the chart fills the card. Tapping a bar shows what was played that day and fades the other days; the lesson day says so | ✓ |
+| Streak | The streak in days, and this month as a calendar with today in blue. On a practiced day a sticker takes the date's place, with the date in a small badge: the cover of the tune with the most minutes, or a note when there was no tune. Tapping a sticker shows what was played that day. The first session logged today sticks today's sticker on while you watch | ✓ |
+| Last session | As many items as fit the card's height (at least five), with their minutes, last played first; none is cut in half; an item played in many keys is one row with its minutes added up. No ratings, no total | ✓ |
 
 **On a phone** (`e2e/session-bar.spec.ts`) the Session tile is a bar at the bottom of Today, above the tabs:
 a capsule with the minutes, items and goal, and a round Start button. Tap the summary → a sheet with the whole plan
@@ -255,15 +258,19 @@ item, and the chat asks "Make it a goal too?".
 
 ## 6. Quiz · `e2e/quiz.spec.ts`
 
-Today tile → Start → answer 5 cards (tap, or keys 1–4 / A–D, Enter for next) → results, misses
-to go over → Done. Practice by type works the same way from the Quiz tab.
+Today tile → answer all of today's questions in the tile, Next after each → Finish → the score → Try
+again if you like. On the Quiz tab the same set runs as a page (tap, or keys 1–4 / A–D, Enter for
+next), with misses to go over at the end. Practice by type is only on the Quiz tab.
 
 | State | Expected | Test |
 |---|---|---|
-| Happy | Every answer saved, a miss comes back at the end, results show "4 right on the first try" | ✓ |
-| Done for today | The tile says Done and has no Start | ✓ |
+| Happy | Each answer shows if it was right, is saved once and adds a sticker; after the last one the tile shows the score | ✓ |
+| Try again | The same set starts over in the tile. It's practice: only the first try is saved | ✓ |
+| Listening | Play it, then tap one of 12 piano keys, one name each | ✓ |
+| Started earlier today | The tile carries on from there | ✓ |
+| Done for today | The tile shows the score and Try again | ✓ |
+| Quiz tab | A miss comes back at the end; number keys answer, Enter goes on, Escape closes | ✓ |
 | Error | The tile and the Quiz page both say why the quiz didn't load | ✓ |
-| Keyboard | Number key answers, Enter goes on, Escape closes | ✓ |
 
 ## 7. Practice items (Library) · `e2e/practice-items.spec.ts`
 
@@ -281,7 +288,7 @@ Library → Practice items → edit or delete an item (adding is in the Coach ch
 
 ## 8. Tunes (Library) · `e2e/library.spec.ts`
 
-Library → Tunes → search or filter by era → open a tune → play a snippet with the button below its cover, set it as a goal.
+Library → Tunes → search → open a tune → play a snippet with the button below its cover, set it as a goal.
 The snippet is about 30 seconds from the start of the melody. Its video takes the cover's place while it plays.
 The full tune player opens inside a session (Play along), not from here.
 
@@ -308,11 +315,13 @@ invisible layer over the page that blocked every click.
 ## 9. Foundations (Library) · `e2e/library.spec.ts`
 
 Library → Foundations → pick a concept → formula, chords, notes to play, ways to practise.
+The menu has a section each for Scales, Chords, Progressions and Intervals.
 Below 1024px the concept's name is a dropdown that opens the menu.
 
 | State | Expected | Test |
 |---|---|---|
 | Happy | A concept opens beside the menu | ✓ |
+| Sections | Each expands and collapses on its own; the open concept's section starts expanded | ✓ |
 | Small screens | The concept's name opens the menu as a dropdown; picking a concept closes it | ✓ |
 | Empty search | "Nothing matches." | ✓ |
 

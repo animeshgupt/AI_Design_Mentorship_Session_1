@@ -18,6 +18,12 @@ test('tunes: search, open a tune, close it with Back', async ({ page }) => {
   await expect(page).not.toHaveURL(/tune=/);
 });
 
+test('tunes: search is the only way to narrow the list', async ({ page }) => {
+  await page.goto('/?view=tunes');
+  await expect(page.getByRole('searchbox', { name: 'Search tunes' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Era' })).toHaveCount(0);
+});
+
 test('tunes: a search with no match says so', async ({ page }) => {
   await page.goto('/?view=tunes');
   await page.getByRole('searchbox', { name: 'Search tunes' }).fill('zzzz no such tune');
@@ -247,7 +253,19 @@ test('@mobile foundations: on a phone the concept name is a dropdown', async ({ 
 test('foundations: on a laptop the menu sits beside the concept', async ({ page }) => {
   await page.goto('/?view=foundations');
   await expect(page.getByRole('button', { name: /^Concept:/ })).toBeHidden();
-  await page.getByRole('button', { name: 'Lydian', exact: true }).click();
+  // Each type is a section that expands and collapses on its own, starting with the open concept's
+  const scales = page.getByRole('button', { name: 'Scales', exact: true });
+  const chords = page.getByRole('button', { name: 'Chords', exact: true });
+  const lydian = page.getByRole('button', { name: 'Lydian', exact: true });
+  await expect(scales).toHaveAttribute('aria-expanded', 'true');
+  await expect(chords).toHaveAttribute('aria-expanded', 'false');
+  await chords.click();
+  await expect(page.getByRole('button', { name: /^Major triad/ })).toBeVisible();
+  await expect(lydian).toBeVisible();
+  await scales.click();
+  await expect(lydian).toBeHidden();
+  await scales.click();
+  await lydian.click();
   await expect(page.locator('[data-slot=card-title]')).toHaveText('Lydian');
   await page.getByRole('searchbox', { name: 'Search foundations' }).fill('zzzz');
   await expect(page.getByText('Nothing matches.')).toBeVisible();

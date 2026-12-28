@@ -2,7 +2,7 @@
   "version": 1,
   "notes": "Stable music facts. Key-agnostic: formulas are scale/chord degrees relative to the root. Tier 1 = core. Edit here; the app reads this file directly.",
   "keyOrder": {
-    "note": "Keys for the pattern coach, easiest to hardest on alto, in WRITTEN pitch (the key on your part). New keys are taken in this order.",
+    "note": "Keys for the pattern coach, easiest to hardest on alto and tenor, in WRITTEN pitch (the key on your part). New keys are taken in this order.",
     "written": ["C", "G", "F", "D", "Bb", "A", "Eb", "E", "Ab", "B", "Db", "F#"]
   },
   "concepts": [
@@ -69,7 +69,7 @@
     { "id": "interval-tritone", "name": "Tritone", "type": "interval", "family": "Intervals", "formula": "1 #4", "semitones": 6, "tier": 1, "related": [{ "id": "tritone-sub", "note": "The interval behind tritone substitution" }] },
     { "id": "interval-P5", "name": "Perfect 5th", "type": "interval", "family": "Intervals", "formula": "1 5", "semitones": 7, "tier": 1, "related": [] },
     { "id": "interval-m6", "name": "Minor 6th", "type": "interval", "family": "Intervals", "formula": "1 b6", "semitones": 8, "tier": 1, "related": [] },
-    { "id": "interval-M6", "name": "Major 6th", "type": "interval", "family": "Intervals", "formula": "1 6", "semitones": 9, "tier": 1, "notes": "Alto sax reads a major 6th above concert pitch.", "related": [] },
+    { "id": "interval-M6", "name": "Major 6th", "type": "interval", "family": "Intervals", "formula": "1 6", "semitones": 9, "tier": 1, "related": [] },
     { "id": "interval-m7", "name": "Minor 7th", "type": "interval", "family": "Intervals", "formula": "1 b7", "semitones": 10, "tier": 1, "related": [] },
     { "id": "interval-M7", "name": "Major 7th", "type": "interval", "family": "Intervals", "formula": "1 7", "semitones": 11, "tier": 1, "related": [] },
     { "id": "interval-P8", "name": "Octave", "type": "interval", "family": "Intervals", "formula": "1 8", "semitones": 12, "tier": 1, "related": [] }

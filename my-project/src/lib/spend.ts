@@ -9,7 +9,7 @@ import { localDateKey } from './dates';
 import { player } from './player';
 import { supabase } from './supabase';
 
-export const MONTHLY_CAP_USD = 5;
+export const MONTHLY_CAP_USD = 10;
 /** Kept free under the cap, so the call that reaches it doesn't go past it. */
 const HEADROOM_USD = 0.15;
 

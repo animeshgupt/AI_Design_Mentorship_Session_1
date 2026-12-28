@@ -44,6 +44,10 @@
   /* Quiz feedback: a small shake on a wrong answer, a pop on a right one, bars while sound plays */
   --animate-shake: quiz-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
   --animate-pop: quiz-pop 0.32s var(--ease-spring);
+  --animate-stick: sticker-land 0.68s backwards;
+  --animate-stick-badge: sticker-badge 0.3s var(--ease-spring) backwards;
+  --animate-roll: count-roll 0.38s 0.36s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  --animate-grow: bar-grow 0.6s var(--ease-spring) backwards;
   --animate-wave: quiz-wave 0.9s ease-in-out infinite;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -95,7 +99,7 @@
      Nested corners step down one tier (surface → inset → control) so curves stay parallel.
      Segmented controls (the +/− steppers): the wrapper is rounded-control + overflow-hidden
      and the buttons inside are rounded-none, so the wrapper alone shapes the corners.
-     Exceptions: chart marks (rounded-sm / rounded-md / rounded-t-md), chat bubbles
+     Exceptions: chart marks (bar-top for bars, else rounded-sm / rounded-md), chat bubbles
      (rounded-2xl with a tail corner), and side panels pinned flush to the viewport edge
      on desktop (lg:rounded-none). */
   --radius-control: calc(var(--radius) * 0.75);
@@ -224,6 +228,30 @@
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href] { cursor: pointer; }
 }
 
+/* The top of a chart bar, with Apple's continuous corner: it eases into the curve from about 1.5
+   times the radius, as on an app icon, where a plain radius starts all at once. The numbers are
+   iOS's own corner. Browsers without shape() (Safari before 18.4) get a plain radius. */
+@utility bar-top {
+  --bar-r: calc(var(--radius) * 0.5625); /* 9px */
+  border-radius: var(--bar-r) var(--bar-r) 0 0;
+  @supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+    border-radius: 0;
+    clip-path: shape(
+      from 0 100%,
+      line to 0 calc(var(--bar-r) * 1.5287),
+      curve to calc(var(--bar-r) * 0.0749) calc(var(--bar-r) * 0.6315) with 0 calc(var(--bar-r) * 1.0885) / 0 calc(var(--bar-r) * 0.8684),
+      curve to calc(var(--bar-r) * 0.6315) calc(var(--bar-r) * 0.0749) with calc(var(--bar-r) * 0.1691) calc(var(--bar-r) * 0.3728) / calc(var(--bar-r) * 0.3728) calc(var(--bar-r) * 0.1691),
+      curve to calc(var(--bar-r) * 1.5287) 0 with calc(var(--bar-r) * 0.8684) 0 / calc(var(--bar-r) * 1.0885) 0,
+      line to calc(100% - var(--bar-r) * 1.5287) 0,
+      curve to calc(100% - var(--bar-r) * 0.6315) calc(var(--bar-r) * 0.0749) with calc(100% - var(--bar-r) * 1.0885) 0 / calc(100% - var(--bar-r) * 0.8684) 0,
+      curve to calc(100% - var(--bar-r) * 0.0749) calc(var(--bar-r) * 0.6315) with calc(100% - var(--bar-r) * 0.3728) calc(var(--bar-r) * 0.1691) / calc(100% - var(--bar-r) * 0.1691) calc(var(--bar-r) * 0.3728),
+      curve to 100% calc(var(--bar-r) * 1.5287) with 100% calc(var(--bar-r) * 0.8684) / 100% calc(var(--bar-r) * 1.0885),
+      line to 100% 100%,
+      close
+    );
+  }
+}
+
 @keyframes quiz-shake {
   20%, 60% { transform: translateX(-5px); }
   40%, 80% { transform: translateX(5px); }
@@ -238,10 +266,33 @@
   50% { transform: scaleY(1); }
 }
 
+/* This week's bars rise from the baseline, one after the other (HomeWidgets.tsx) */
+@keyframes bar-grow {
+  from { height: 0; }
+}
+
+/* Today's sticker drops onto the streak calendar (StreakWidget.tsx). --tilt is where it ends up */
+@keyframes sticker-land {
+  0% { opacity: 0; scale: 2.3; rotate: calc(var(--tilt) - 16deg); translate: 0 -34px; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  20% { opacity: 1; scale: 2; rotate: calc(var(--tilt) - 12deg); translate: 0 -26px; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  55% { scale: 0.88; rotate: calc(var(--tilt) + 3deg); translate: 0 0; animation-timing-function: ease-out; }
+  76% { scale: 1.07; rotate: calc(var(--tilt) - 1.5deg); animation-timing-function: ease-in-out; }
+  100% { scale: 1; rotate: var(--tilt); translate: 0 0; }
+}
+/* …its date slides from the middle of the square into the badge… */
+@keyframes sticker-badge {
+  from { translate: -13px -12px; scale: 1.2; }
+}
+/* …and the streak rolls up to the new number */
+@keyframes count-roll {
+  to { translate: 0 -100%; }
+}
+
 /* Respect the OS "reduce motion" setting everywhere (bars, rings, skeletons, typing dots) */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

@@ -164,8 +164,9 @@ function nearMisses(names: string[]): string[] {
 
 // ─── Building blocks ──────────────────────────────────────────────────────────
 
-/** The 12 notes for "name the note", from C; black keys carry both names, either is right. */
-export const NOTE_PAD = ['C', 'C#/Db', 'D', 'D#/Eb', 'E', 'F', 'F#/Gb', 'G', 'G#/Ab', 'A', 'A#/Bb', 'B'];
+/** The 12 notes for "name the note", from C, each by its usual name on a saxophone (one name, not
+ *  "C#/Db": the owner's call). */
+export const NOTE_PAD = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 /**
  * Name the note: one note on its own, no chords first (the owner's call). You name it in written pitch
@@ -597,8 +598,9 @@ function interleave(lists: string[][]): string[] {
   return out;
 }
 
-/** Cards for free practice: general theory and ear cards in a section, beyond your goals. */
-export function generalKeys(section: QuizSection, keys: string[] = keyOrder().slice(0, 6)): string[] {
+/** Cards for free practice: general theory and ear cards in a section, beyond your goals,
+ *  in the six easiest written keys. */
+export function generalKeys(section: QuizSection, keys: string[] = keyOrder().slice(0, 6).map(storedKey)): string[] {
   const out: string[] = [];
   if (section === 'notation') {
     for (const oct of [4, 5]) for (const l of 'CDEFGAB') out.push(`note:${l}${oct}`);

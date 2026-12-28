@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchSessionLog, insertSessionLog } from '@/lib/sessionLog';
-import { parseDateKey, userDay } from '@/lib/dates';
+import { fetchItemTunes } from '@/lib/notion';
+import { dayItems, dayTunes } from '@/lib/dayTunes';
+import { allTunes } from '@/lib/tunesStore';
+import { withPlayer } from '@/lib/playerServer';
+import { addDays, parseDateKey, userDay } from '@/lib/dates';
 
-export async function GET() {
+export const GET = withPlayer(async (req: NextRequest) => {
   try {
     // A wide window, not the calendar's visible range — computeStreak() needs
     // the full history to avoid truncating a real stretch at the fetch boundary.
-    const { configured, rows } = await fetchSessionLog(3650);
+    const [{ configured, rows }, itemTunes, tunes] = await Promise.all([fetchSessionLog(3650), fetchItemTunes(), allTunes()]);
 
     const practicedDates = Array.from(new Set(rows.map(r => r.practiced_at)));
 
@@ -27,13 +31,21 @@ export async function GET() {
       .filter(r => r.practiced_at === lastDate)
       .map(r => ({ topic: r.topic, minutesPracticed: r.minutes_practiced, selfRating: r.self_rating, practicedAt: r.practiced_at }));
 
-    return NextResponse.json({ configured, practicedDates, recent, dailyMinutes, lastSession });
+    return NextResponse.json({
+      configured,
+      practicedDates,
+      recent,
+      dailyMinutes,
+      lastSession,
+      dayTunes: dayTunes(rows, itemTunes, tunes),
+      dayItems: dayItems(rows, addDays(userDay(req).today, -31)), // covers the month on screen
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withPlayer(async (req: NextRequest) => {
   const {
     items,
     practicedAt,
@@ -72,4 +84,4 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
-}
+});
