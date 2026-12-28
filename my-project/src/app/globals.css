@@ -99,13 +99,12 @@
      Nested corners step down one tier (surface → inset → control) so curves stay parallel.
      Segmented controls (the +/− steppers): the wrapper is rounded-control + overflow-hidden
      and the buttons inside are rounded-none, so the wrapper alone shapes the corners.
-     Exceptions: chart marks (rounded-t-bar for bars, else rounded-sm / rounded-md), chat bubbles
+     Exceptions: chart marks (bar-top for bars, else rounded-sm / rounded-md), chat bubbles
      (rounded-2xl with a tail corner), and side panels pinned flush to the viewport edge
      on desktop (lg:rounded-none). */
   --radius-control: calc(var(--radius) * 0.75);
   --radius-inset: var(--radius);
   --radius-surface: calc(var(--radius) * 1.25);
-  --radius-bar: calc(var(--radius) * 0.4375); /* chart bars: 7px */
 }
 
 :root {
@@ -227,6 +226,30 @@
 
   /* Clickable things look clickable */
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href] { cursor: pointer; }
+}
+
+/* The top of a chart bar, with Apple's continuous corner: it eases into the curve from about 1.5
+   times the radius, as on an app icon, where a plain radius starts all at once. The numbers are
+   iOS's own corner. Browsers without shape() (Safari before 18.4) get a plain radius. */
+@utility bar-top {
+  --bar-r: calc(var(--radius) * 0.5625); /* 9px */
+  border-radius: var(--bar-r) var(--bar-r) 0 0;
+  @supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+    border-radius: 0;
+    clip-path: shape(
+      from 0 100%,
+      line to 0 calc(var(--bar-r) * 1.5287),
+      curve to calc(var(--bar-r) * 0.0749) calc(var(--bar-r) * 0.6315) with 0 calc(var(--bar-r) * 1.0885) / 0 calc(var(--bar-r) * 0.8684),
+      curve to calc(var(--bar-r) * 0.6315) calc(var(--bar-r) * 0.0749) with calc(var(--bar-r) * 0.1691) calc(var(--bar-r) * 0.3728) / calc(var(--bar-r) * 0.3728) calc(var(--bar-r) * 0.1691),
+      curve to calc(var(--bar-r) * 1.5287) 0 with calc(var(--bar-r) * 0.8684) 0 / calc(var(--bar-r) * 1.0885) 0,
+      line to calc(100% - var(--bar-r) * 1.5287) 0,
+      curve to calc(100% - var(--bar-r) * 0.6315) calc(var(--bar-r) * 0.0749) with calc(100% - var(--bar-r) * 1.0885) 0 / calc(100% - var(--bar-r) * 0.8684) 0,
+      curve to calc(100% - var(--bar-r) * 0.0749) calc(var(--bar-r) * 0.6315) with calc(100% - var(--bar-r) * 0.3728) calc(var(--bar-r) * 0.1691) / calc(100% - var(--bar-r) * 0.1691) calc(var(--bar-r) * 0.3728),
+      curve to 100% calc(var(--bar-r) * 1.5287) with 100% calc(var(--bar-r) * 0.8684) / 100% calc(var(--bar-r) * 1.0885),
+      line to 100% 100%,
+      close
+    );
+  }
 }
 
 @keyframes quiz-shake {

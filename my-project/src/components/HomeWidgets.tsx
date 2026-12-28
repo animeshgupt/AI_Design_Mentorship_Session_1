@@ -166,7 +166,7 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
                     )}
                   >
                     {d.isLesson ? (
-                      <span className="flex h-full w-full flex-col items-center justify-end rounded-t-bar bg-[repeating-linear-gradient(135deg,var(--muted)_0_6px,transparent_6px_12px)] pb-2 text-muted-foreground">
+                      <span className="flex h-full w-full flex-col items-center justify-end bar-top bg-[repeating-linear-gradient(135deg,var(--muted)_0_6px,transparent_6px_12px)] pb-2 text-muted-foreground">
                         <GraduationCap className="size-4 transition-transform duration-300 ease-spring group-hover:-translate-y-1 group-hover:-rotate-12 group-active:scale-85 group-data-popup-open:-translate-y-1 group-data-popup-open:-rotate-12" />
                       </span>
                     ) : (
@@ -178,7 +178,7 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
                         <span className="flex w-full shrink animate-grow items-end transition-[height] duration-500 ease-spring" style={{ height: pct(d.minutes), animationDelay: `${i * 50}ms` }}>
                           <span
                             className={cn(
-                              'h-full w-full origin-bottom rounded-t-bar transition-transform duration-300 ease-spring group-hover:scale-x-110 group-active:scale-x-115 group-active:scale-y-92 group-data-popup-open:scale-x-110',
+                              'h-full w-full origin-bottom bar-top transition-transform duration-300 ease-spring group-hover:scale-x-110 group-active:scale-x-115 group-active:scale-y-92 group-data-popup-open:scale-x-110',
                               d.minutes >= DAILY_TARGET ? 'bg-primary' : 'bg-primary/60'
                             )}
                           />
@@ -191,7 +191,7 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
               ) : (
                 <>
                   <span className="sr-only">{d.label}: 0 minutes</span>
-                  <span aria-hidden className="h-1 w-full max-w-12 self-end rounded-t-bar bg-muted" />
+                  <span aria-hidden className="h-1 w-full max-w-12 self-end rounded-full bg-muted" />
                 </>
               )}
             </li>
