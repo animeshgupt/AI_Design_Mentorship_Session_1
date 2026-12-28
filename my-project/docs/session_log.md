@@ -902,6 +902,13 @@
 **Next step:**
 - The owner says whether to build step-by-step guidance for learning a tune
 
+## 2026-12-27 — Guided stages on the first tune steps
+
+- Sing and Melody by ear go one short task at a time, with the bars and speed set for each
+
+**Next step:**
+- The owner tries it on localhost
+
 ## 2026-12-27 — Free quiz practice in the easiest keys
 
 - General cards in Practice by type now use written C, G, F, D, Bb and A. They used the concert names as if they were written, so alto got Eb, Bb, Ab, F, Db and C
@@ -968,3 +975,10 @@
 
 **Next step:**
 - The owner looks at it on localhost
+
+## 2026-12-28 — Guided stages approved
+
+- The owner tried the stages on localhost and approved them (PR 70)
+
+**Next step:**
+- The owner practices with it

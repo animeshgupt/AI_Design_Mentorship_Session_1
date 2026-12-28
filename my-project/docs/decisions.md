@@ -825,6 +825,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: the owner asked for the shorter words
 - Implication: the last item's button reads the same as the others. Leaving the session is still "Exit session", at the top
 
+**Decision: Sing and Melody by ear are guided in short stages** (2026-12-27)
+- Alternative: one line for the whole step (the version before), or stages on every step
+- Reason: the owner asked for more guidance and scaffolding on tunes, and chose the first steps
+- Implication: `src/lib/tuneGuide.ts` holds the stages: listen, the two halves of the part, then the whole. The app sets the bars and the speed, and Next moves on when you decide. Where you are isn't stored, so coming back starts at the first stage. A recording without timings, or bars you chose yourself, keeps the single line. The app has no melody for most tunes, so it can't show the first note
+
 **Decision: Streak is a calendar of this month with stickers** (2026-12-27)
 - Alternative: blue squares for the last 28 days (the version before)
 - Reason: the owner wants to see which tunes filled the month, and picked each detail from pictures
