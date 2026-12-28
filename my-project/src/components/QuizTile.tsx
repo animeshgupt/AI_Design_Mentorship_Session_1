@@ -60,7 +60,8 @@ export function DailyQuizTile({ className }: { className?: string }) {
       {error ? (
         <small className="text-destructive">{error}</small>
       ) : !today ? (
-        <div className="h-16 animate-pulse rounded-inset bg-muted/60" />
+        // As tall as a question, so the page doesn't move when it arrives
+        <div className="min-h-80 flex-1 animate-pulse rounded-inset bg-muted/60 pointer-coarse:min-h-82" />
       ) : today.done ? (
         <Finished answers={today.answers} />
       ) : (
@@ -101,7 +102,7 @@ function Question({ card, picked, onPick }: { card: QuizCard; picked: number | n
   const short = card.options.every(o => o.length <= 3);
   return (
     <>
-      {staff && <MusicNotation data={staff} compact />}
+      <div className="min-h-34.5">{staff && <MusicNotation data={staff} compact />}</div>
       <div role="group" aria-label="Answers" className={cn('grid gap-2', short ? 'grid-cols-4' : 'grid-cols-2')}>
         {card.options.map((o, i) => {
           const isRight = picked !== null && i === card.answer;
