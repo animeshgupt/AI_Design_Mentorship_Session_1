@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, textLink } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getConcept } from '@/lib/library';
-import { ERA_LABEL, readableLabel, thumbnailUrl, tuneCatalog, tunes as catalogTunes, tuneArtist, writtenKey, type Era, type Tune } from '@/lib/tunes';
+import { readableLabel, thumbnailUrl, tuneCatalog, tunes as catalogTunes, tuneArtist, writtenKey, type Tune } from '@/lib/tunes';
 import { player } from '@/lib/player';
 import AddFromYouTube from '@/components/AddFromYouTube';
 import { GoalButton } from '@/components/Goals';
@@ -31,11 +31,6 @@ function useWide(): boolean | null {
   }, []);
   return wide;
 }
-
-const ERAS: { value: Era | 'all'; label: string }[] = [
-  { value: 'all', label: 'Any era' },
-  ...(Object.entries(ERA_LABEL) as [Era, string][]).map(([value, label]) => ({ value, label })),
-];
 
 // Labels for a tune's guessed fields ("key and feel are the coach's guesses")
 const GUESS_LABEL: Record<string, string> = { composer: 'composer', concertKey: 'key', feel: 'feel', timeSignature: 'time signature' };
@@ -139,7 +134,7 @@ function TuneTile({
 
 const GRID = 'grid grid-cols-2 gap-x-3 gap-y-6 pt-2 sm:gap-x-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
 
-// The jazz standards catalogue: covers, search and era. "Set as goal" (the one way a tune enters
+// The jazz standards catalogue: covers and search. "Set as goal" (the one way a tune enters
 // your practice) is on each tune; your goals and practice items have their own pages.
 export default function TunesView({
   onOpenConcept,
@@ -158,7 +153,6 @@ export default function TunesView({
     () => new Set((goals?.goals ?? []).filter(g => g.status === 'active' && g.tuneId).map(g => g.tuneId!)),
     [goals]
   );
-  const [era, setEra] = useState<Era | 'all'>('all');
   // Starts with the built-in catalog, then swaps in catalog + your additions from the server
   const [tunes, setTunes] = useState<Tune[]>(catalogTunes);
   const [query, setQuery] = useState('');
@@ -182,11 +176,8 @@ export default function TunesView({
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return tunes.filter(t => {
-      if (era !== 'all' && t.era !== era) return false;
-      return !q || [t.title, tuneArtist(t), t.composer ?? ''].some(s => s.toLowerCase().includes(q));
-    });
-  }, [tunes, query, era]);
+    return tunes.filter(t => !q || [t.title, tuneArtist(t), t.composer ?? ''].some(s => s.toLowerCase().includes(q)));
+  }, [tunes, query]);
 
   const selected = selectedId ? tunes.find(t => t.id === selectedId) : undefined;
 
@@ -311,19 +302,6 @@ export default function TunesView({
                 aria-label="Search tunes"
                 className={cn(inputClass, 'sm:max-w-xs')}
               />
-              <div className="flex flex-wrap gap-1" role="group" aria-label="Era">
-                {ERAS.map(e => (
-                  <Button
-                    key={e.value}
-                    size="sm"
-                    variant="outline"
-                    aria-pressed={era === e.value}
-                    onClick={() => setEra(e.value)}
-                  >
-                    {e.label}
-                  </Button>
-                ))}
-              </div>
               {player().isOwner && (
                 <div className="sm:ml-auto">
                   <AddFromYouTube

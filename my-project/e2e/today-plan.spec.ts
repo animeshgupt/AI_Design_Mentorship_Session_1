@@ -177,13 +177,12 @@ test.describe('in the evening, west of UTC', () => {
 });
 
 test('more items than fit: one row of cards that scrolls sideways and still reorders @mobile', async ({ page, api }) => {
+  test.skip(page.viewportSize()!.width < 640, 'a phone lists them (next test)');
   const brief = sampleBrief(sampleLog());
   brief.items = Array.from({ length: 8 }, (_, i) => ({ ...brief.items[0], notionId: `item-${i}`, topic: `Long tones ${i + 1}` }));
   api.on('GET /api/generate-brief', { body: brief });
   await page.goto('/');
-  const phone = page.viewportSize()!.width < 640;
-  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
-  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
+  const row = session(page).getByRole('list', { name: 'Session items' });
   const cards = row.getByRole('listitem');
   await expect(cards).toHaveCount(8);
 
@@ -198,8 +197,7 @@ test('more items than fit: one row of cards that scrolls sideways and still reor
   await row.evaluate(el => el.scrollTo({ left: el.scrollWidth }));
   await expect(cards.last()).toBeInViewport({ ratio: 0.9 });
 
-  // Move the last card one place left with the keyboard (the phone's sheet keeps the arrow keys to itself)
-  if (phone) return;
+  // Move the last card one place left with the keyboard
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await row.getByRole('button', { name: /^Reorder Long tones 8/ }).focus();
   await page.keyboard.press('Space');
@@ -210,15 +208,49 @@ test('more items than fit: one row of cards that scrolls sideways and still reor
   await expect(cards.last().getByRole('heading')).toHaveText('Long tones 7');
 });
 
-test('dragging a card to the edge scrolls the row to its end, not past it @mobile', async ({ page, api }) => {
+test('on a phone the cards are a list, one under the other, that scrolls down and reorders by dragging @mobile', async ({ page, api }) => {
+  test.skip(page.viewportSize()!.width >= 640, 'wider screens keep one row');
   const brief = sampleBrief(sampleLog());
   brief.items = Array.from({ length: 8 }, (_, i) => ({ ...brief.items[0], notionId: `item-${i}`, topic: `Long tones ${i + 1}` }));
   api.on('GET /api/generate-brief', { body: brief });
   await page.goto('/');
-  const phone = page.viewportSize()!.width < 640;
-  if (phone) await page.getByRole('button', { name: /Show details$/ }).click();
-  const row = page.getByRole(phone ? 'dialog' : 'region', { name: 'Session', exact: true }).getByRole('list', { name: 'Session items' });
-  if (phone) await page.waitForTimeout(500); // the sheet slides up
+  await page.getByRole('button', { name: /Show details$/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Session', exact: true });
+  const cards = sheet.getByRole('list', { name: 'Session items' }).getByRole('listitem');
+  await expect(cards).toHaveCount(8);
+  await page.waitForTimeout(500); // the sheet slides up
+
+  // Same left edge and width, each below the one before, and nothing to scroll sideways
+  const boxes = await cards.evaluateAll(els => els.map(e => e.getBoundingClientRect().toJSON() as DOMRect));
+  expect(new Set(boxes.map(b => `${Math.round(b.left)} ${Math.round(b.width)}`)).size).toBe(1);
+  boxes.slice(1).forEach((b, i) => expect(b.top).toBeGreaterThanOrEqual(boxes[i].bottom));
+  expect(await sheet.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+  // Dragging to the bottom edge scrolls to the end of the sheet, not past it
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const end = await sheet.evaluate(el => el.scrollHeight - el.clientHeight);
+  expect(end).toBeGreaterThan(0);
+  const from = (await cards.first().getByRole('button', { name: /^Reorder/ }).boundingBox())!;
+  const x = from.x + from.width / 2;
+  const bottom = page.viewportSize()!.height;
+  await page.mouse.move(x, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, bottom / 2, { steps: 8 });
+  await page.mouse.move(x, bottom - 10, { steps: 8 });
+  await expect.poll(() => sheet.evaluate(el => el.scrollTop)).toBeGreaterThanOrEqual(end - 1);
+  await page.waitForTimeout(500);
+  expect(await sheet.evaluate(el => el.scrollTop)).toBeLessThanOrEqual(end + 1);
+  await page.mouse.up();
+  await expect(cards.last().getByRole('heading')).toHaveText('Long tones 1');
+});
+
+test('dragging a card to the edge scrolls the row to its end, not past it @mobile', async ({ page, api }) => {
+  test.skip(page.viewportSize()!.width < 640, 'a phone lists them (the test above)');
+  const brief = sampleBrief(sampleLog());
+  brief.items = Array.from({ length: 8 }, (_, i) => ({ ...brief.items[0], notionId: `item-${i}`, topic: `Long tones ${i + 1}` }));
+  api.on('GET /api/generate-brief', { body: brief });
+  await page.goto('/');
+  const row = session(page).getByRole('list', { name: 'Session items' });
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const grip = row.getByRole('button', { name: /^Reorder Long tones 1/ });
   await grip.scrollIntoViewIfNeeded();
@@ -245,7 +277,7 @@ test("the month's coach is used up: a plain plan, and when the coach is back", a
   await expect(cards(session(page))).toHaveCount(3);
 });
 
-test('each card has its own bar, as wide as the card, with even space around it @mobile', async ({ page, api }) => {
+test('each card has its own bar, as wide as the card (beside it on a phone), with even space around it @mobile', async ({ page, api }) => {
   tunePlan(api);
   await page.goto('/');
   const phone = page.viewportSize()!.width < 640;
@@ -258,6 +290,11 @@ test('each card has its own bar, as wide as the card, with even space around it 
   const start = await box(root.getByRole('button', { name: 'Start session' }));
   for (const card of await cards.all()) {
     const [bar, face] = [await box(card.locator('[data-bar]')), await box(card.getByRole('button', { name: /^Details for/ }))];
+    if (phone) {
+      expect(bar.height).toBeCloseTo(face.height, 0);
+      expect(face.x - (bar.x + bar.width)).toBeCloseTo(12, 0);
+      continue;
+    }
     expect(bar.x).toBeCloseTo(face.x, 0);
     expect(bar.width).toBeCloseTo(face.width, 0);
     expect(face.y - (bar.y + bar.height)).toBeCloseTo(20, 0);
