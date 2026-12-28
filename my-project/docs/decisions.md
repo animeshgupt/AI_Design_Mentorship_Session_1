@@ -824,3 +824,33 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: "Previous" and "Done — Next item" or "Done — Finish" (the version before)
 - Reason: the owner asked for the shorter words
 - Implication: the last item's button reads the same as the others. Leaving the session is still "Exit session", at the top
+
+**Decision: Streak is a calendar of this month with stickers** (2026-12-27)
+- Alternative: blue squares for the last 28 days (the version before)
+- Reason: the owner wants to see which tunes filled the month, and picked each detail from pictures
+- Implication: only the sticker shows practice; every past date looks the same and blue means today. One sticker a day, the tune with the most minutes, counting the drills that prepare it; a day without a tune gets a music note. It's worked out from the log and each item's tune when Today loads, so nothing new is stored, and deleted items still count. The month starts empty on the 1st, while the streak number carries on
+
+**Decision: The Streak sticker takes the date's place, with the date in a badge** (2026-12-27)
+- Alternative: a smaller white-edged sticker over the corner of a big date (the version before)
+- Reason: the owner sent a reference image and picked this from pictures
+- Implication: stickers have no white edge and lean both ways. The date sits in a small badge at the sticker's corner, solid blue for today. The weeks are filled out with the neighbouring months' days, faded and without stickers
+
+**Decision: Streak stickers move in three ways** (2026-12-27)
+- Alternative: a still calendar; also left out: sound, confetti, and animating the whole month on every visit
+- Reason: the owner tried a demo of the three and liked it
+- Implication: the day's first logged session drops today's sticker into place and rolls the streak up, once, when today's square is on screen. Tapping a sticker lifts it and opens a card with that day's items and minutes. Stickers push down under a finger and rise under a mouse. With reduced motion everything simply appears. `GET /api/session-log` also returns `dayItems` for the last month; nothing new is stored
+
+**Decision: The Quiz tile is a question you answer there** (2026-12-28)
+- Alternatives: the number of cards, the minutes and a Start button (before); a blue note character that asks and reacts (the owner had it removed)
+- Reason: the owner found it plain and asked for something fun, like Duolingo's widgets and the streak stickers
+- Implication: only short notation questions are asked on the tile; the fun is in the stickers and the key-like answers. The streak moved to the tile's corner, and Open went, since the Quiz tab does that
+
+**Decision: On a phone the session is a vertical list** (2026-12-28)
+- Alternative: one row that scrolls sideways, as on iPad and laptop (the version before)
+- Reason: the owner asked for it
+- Implication: the same cards, stacked, with the part's colour as a bar on the left to keep each one short. The recap after a session stacks too. Dragging in Edit goes up and down
+
+**Decision: Tunes has only search, no filters** (2026-12-28)
+- Alternative: search plus era buttons (the version before)
+- Reason: the owner asked for it
+- Implication: search still finds titles, artists and composers. "Add from YouTube" stays, since it isn't a filter. `era` stays in the catalog data

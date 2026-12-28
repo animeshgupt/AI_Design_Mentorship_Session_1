@@ -36,12 +36,12 @@ One page, `src/app/page.tsx`, renders `PracticeApp`, which switches between ever
 
 | Screen | Main files in `src/components/` |
 |---|---|
-| Today: goals, session plan, progress tiles | `PracticeApp`, `Goals`, `SessionTimeline`, `HomeWidgets` |
+| Today: goals, session plan, progress tiles | `PracticeApp`, `Goals`, `SessionTimeline`, `HomeWidgets`, `StreakWidget` |
 | Session: one item at a time, with the practice bar | `SessionPlayer`, `PracticeModule`, `Metronome`, `NoteReadout` |
 | Session, by kind of item: skill drill, teacher's work, tune, lick | `PatternCoach`, `AssignmentCoach`, `TunePlayer`, `LickCoach` |
 | Log screen after a session | `SessionFeedback` |
 | Library: Practice items, Foundations, Tunes | `PracticeItems`, `FoundationsView`, `TunesView` |
-| Quiz | `DailyQuiz`, `QuizViews`, `ReadingDrill` |
+| Quiz | `DailyQuiz`, `QuizTile` (on Today), `QuizViews`, `ReadingDrill` |
 | Coach: a side panel, open from any screen | `ChatOverlay`, `ChatInterface`, `CoachNotes` |
 
 `src/app/api/` has the routes, `src/lib/` the logic (most files open with a comment saying what they own), `data/` the built-in library, tune catalog and licks, `supabase/migrations/` the database.
@@ -95,7 +95,7 @@ The feel is calm and elegant, like opening crisp sheet music: black on white, ai
 - Tabs are Today, Library and Quiz: at the top on iPad and laptop, in a bottom bar on a phone, with the session bar above them on Today. The Coach opens on the right, and `--coach-w` makes room for it on wide screens.
 - Practice screens: words and playing controls on the left, notation on the right, and whatever changes the notation (keys, tabs) directly above it. Use the grid in `itemLayout.ts`. A tune keeps its video and controls on the left, its chart or sheet on the right.
 - One task and one blue button at a time, with little or no scrolling. Item count, Coach and Exit session sit in the top row, the practice bar at the bottom.
-- Several keys, or one tune's drills, are one card on Today, never a card each. Session cards sit in one row that scrolls sideways.
+- Several keys, or one tune's drills, are one card on Today, never a card each. Session cards sit in one row that scrolls sideways; on a phone they're a vertical list.
 - Names wrap rather than get cut off.
 
 **Building blocks**

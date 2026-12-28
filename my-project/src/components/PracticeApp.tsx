@@ -37,12 +37,13 @@ import SessionPlayer from '@/components/SessionPlayer';
 import TodayRecap from '@/components/TodayRecap';
 import {
   LastSessionWidget,
-  StreakWidget,
   WeekWidget,
   Widget,
   type HomeData,
 } from '@/components/HomeWidgets';
-import { DailyQuizTile, QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
+import { StreakWidget } from '@/components/StreakWidget';
+import { QUIZ_OPEN_EVENT, QuizPage } from '@/components/DailyQuiz';
+import { DailyQuizTile } from '@/components/QuizTile';
 import type { PracticeLogEntry } from '@/lib/notion';
 import type { PlanProposal } from '@/lib/planProposal';
 import { applyPlanChange } from '@/lib/planChange';
@@ -326,6 +327,8 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
           practicedDates: configured ? logJson.practicedDates ?? [] : [],
           dailyMinutes: configured ? logJson.dailyMinutes ?? {} : {},
           lastSession,
+          dayTunes: configured ? logJson.dayTunes ?? {} : {},
+          dayItems: configured ? logJson.dayItems ?? {} : {},
         });
         const practicedToday = configured ? lastSession.filter(r => r.practicedAt === today) : [];
         setTodayItems(practicedToday);
@@ -662,9 +665,9 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             <>
               <div className={cn(CARD_ROW, 'overflow-x-hidden')}>
                 {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className={cn(ROW_CARD, 'flex animate-pulse flex-col gap-5')}>
-                    <div className="h-2 rounded-full bg-muted" />
-                    <div className="h-32 rounded-inset bg-muted/60" />
+                  <div key={i} className={cn(ROW_CARD, 'flex animate-pulse flex-col gap-5 max-sm:flex-row max-sm:gap-3')}>
+                    <div className="h-2 rounded-full bg-muted max-sm:h-auto max-sm:w-2" />
+                    <div className="h-32 rounded-inset bg-muted/60 max-sm:flex-1" />
                   </div>
                 ))}
               </div>
