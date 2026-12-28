@@ -839,3 +839,13 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Alternative: a still calendar; also left out: sound, confetti, and animating the whole month on every visit
 - Reason: the owner tried a demo of the three and liked it
 - Implication: the day's first logged session drops today's sticker into place and rolls the streak up, once, when today's square is on screen. Tapping a sticker lifts it and opens a card with that day's items and minutes. Stickers push down under a finger and rise under a mouse. With reduced motion everything simply appears. `GET /api/session-log` also returns `dayItems` for the last month; nothing new is stored
+
+**Decision: On a phone the session is a vertical list** (2026-12-28)
+- Alternative: one row that scrolls sideways, as on iPad and laptop (the version before)
+- Reason: the owner asked for it
+- Implication: the same cards, stacked, with the part's colour as a bar on the left to keep each one short. The recap after a session stacks too. Dragging in Edit goes up and down
+
+**Decision: Tunes has only search, no filters** (2026-12-28)
+- Alternative: search plus era buttons (the version before)
+- Reason: the owner asked for it
+- Implication: search still finds titles, artists and composers. "Add from YouTube" stays, since it isn't a filter. `era` stays in the catalog data

@@ -61,7 +61,6 @@ export type TuneCatalog = { version: number; attribution: string; tunes: Tune[] 
 export const tuneCatalog = raw as TuneCatalog;
 export const tunes = tuneCatalog.tunes;
 
-export const ERA_LABEL: Record<Era, string> = { early: 'Early jazz', swing: 'Swing', 'bebop+': 'Bebop & later' };
 
 export function getTune(id: string): Tune | undefined {
   return tunes.find(t => t.id === id);

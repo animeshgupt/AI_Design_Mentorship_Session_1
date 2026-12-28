@@ -664,9 +664,9 @@ function PracticeAppInner({ person }: { person: Person & Player }) {
             <>
               <div className={cn(CARD_ROW, 'overflow-x-hidden')}>
                 {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className={cn(ROW_CARD, 'flex animate-pulse flex-col gap-5')}>
-                    <div className="h-2 rounded-full bg-muted" />
-                    <div className="h-32 rounded-inset bg-muted/60" />
+                  <div key={i} className={cn(ROW_CARD, 'flex animate-pulse flex-col gap-5 max-sm:flex-row max-sm:gap-3')}>
+                    <div className="h-2 rounded-full bg-muted max-sm:h-auto max-sm:w-2" />
+                    <div className="h-32 rounded-inset bg-muted/60 max-sm:flex-1" />
                   </div>
                 ))}
               </div>
