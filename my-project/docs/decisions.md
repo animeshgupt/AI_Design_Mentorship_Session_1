@@ -840,6 +840,11 @@ Opus 5.5 answers a forced `tool_choice` with a 400, so the Coach chat's breakdow
 - Reason: the owner tried a demo of the three and liked it
 - Implication: the day's first logged session drops today's sticker into place and rolls the streak up, once, when today's square is on screen. Tapping a sticker lifts it and opens a card with that day's items and minutes. Stickers push down under a finger and rise under a mouse. With reduced motion everything simply appears. `GET /api/session-log` also returns `dayItems` for the last month; nothing new is stored
 
+**Decision: The Quiz tile is a question you answer there** (2026-12-28)
+- Alternatives: the number of cards, the minutes and a Start button (before); a blue note character that asks and reacts (the owner had it removed)
+- Reason: the owner found it plain and asked for something fun, like Duolingo's widgets and the streak stickers
+- Implication: only short notation questions are asked on the tile; the fun is in the stickers and the key-like answers. The streak moved to the tile's corner, and Open went, since the Quiz tab does that
+
 **Decision: On a phone the session is a vertical list** (2026-12-28)
 - Alternative: one row that scrolls sideways, as on iPad and laptop (the version before)
 - Reason: the owner asked for it

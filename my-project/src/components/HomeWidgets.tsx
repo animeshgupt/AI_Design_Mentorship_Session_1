@@ -8,14 +8,15 @@ import { cn } from '@/lib/utils';
 import type { PracticeLogEntry } from '@/lib/notion';
 import { localDateKey } from '@/lib/dates';
 import type { DayItem, DayTune } from '@/lib/dayTunes';
-import { latestItems } from '@/lib/lastSession';
+import { sessionItems } from '@/lib/lastSession';
+import { DayDetails } from '@/components/DayDetails';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { usePracticeDays } from '@/components/usePracticeDays';
 import { player } from '@/lib/player';
 import { shownTitle } from '@/lib/notation';
 
-// From the home-overview ideation: 30–40 minutes a day, on the days a week you mean to practise.
-// The lesson day comes from your profile.
-const DAILY_TARGET = { min: 30, max: 40 };
+// Minutes to practise on a day, from the home-overview ideation. The lesson day comes from your profile.
+const DAILY_TARGET = 30;
 
 export type SessionRow = { topic: string; minutesPracticed: number; selfRating: number; practicedAt: string };
 
@@ -114,19 +115,17 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
     const key = toDateKey(d);
     return {
       key,
+      date: d,
       label: d.toLocaleDateString(undefined, { weekday: 'short' }),
       minutes: data.dailyMinutes[key] ?? 0,
       isLesson: d.getDay() === player().lessonDay,
       isToday: key === toDateKey(today),
-      isFuture: d > today,
     };
   });
 
-  const weekMinutes = days.reduce((s, d) => s + d.minutes, 0);
   // The lesson day is a day off, unless you mean to practise every day
   const daysPracticed = days.filter(d => d.minutes > 0 && (!d.isLesson || targetDays === 7)).length;
-  // Headroom above the tallest bar (or the target line) so value labels never clip.
-  const chartMax = Math.max(DAILY_TARGET.min * 1.5, ...days.map(d => d.minutes)) * 1.15;
+  const chartMax = Math.max(DAILY_TARGET * 1.25, ...days.map(d => d.minutes));
   const pct = (m: number) => `${(m / chartMax) * 100}%`;
 
   return (
@@ -140,90 +139,88 @@ export function WeekWidget({ data, className }: { data: HomeData; className?: st
         </span>
       }
     >
-      <p className="text-sm text-muted-foreground">
-        <span className="text-2xl font-semibold text-foreground tabular-nums">{weekMinutes}</span> of{' '}
-        {DAILY_TARGET.min * targetDays}–{DAILY_TARGET.max * targetDays} min
-      </p>
-
-      {/* The graph is the widget: minutes per day against the daily target line */}
-      <div className="relative">
-        <ul className="relative grid h-28 grid-cols-7 items-end gap-2 sm:gap-3" aria-label="Minutes practiced per day this week">
-          {/* Daily target line */}
-          <li
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 border-t border-dashed border-primary/50"
-            style={{ bottom: pct(DAILY_TARGET.min) }}
-          >
-            <span className="absolute -top-5 right-0 bg-card pl-1 text-xs text-muted-foreground">
-              {DAILY_TARGET.min} min
-            </span>
-          </li>
-
-          {days.map(d => (
-            <li key={d.key} className="relative flex h-full flex-col items-center justify-end">
-              <span className="sr-only">
-                {d.isLesson ? `${d.label}: lesson day` : `${d.label}: ${d.minutes} minutes`}
-              </span>
-              {d.isLesson ? (
-                <div
-                  aria-hidden
-                  title="Lesson day"
-                  className="flex h-full w-full max-w-12 flex-col items-center justify-end gap-1 rounded-md bg-[repeating-linear-gradient(135deg,var(--muted)_0_6px,transparent_6px_12px)] pb-2 text-muted-foreground"
-                >
-                  <GraduationCap className="size-4" />
-                </div>
+      {/* The graph is the widget: minutes per day against the daily target line. It takes all the
+          height the row gives it; the space above is for the tallest bar's number */}
+      <div className="group/week relative mt-3 min-h-32 flex-1">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-primary/50"
+          style={{ bottom: pct(DAILY_TARGET) }}
+        >
+          {/* Sunday's bar and its number go where the label is */}
+          {!days[6].minutes && (
+            <span className="absolute -top-5 right-0 z-1 bg-card pl-1 text-xs text-muted-foreground">{DAILY_TARGET} min</span>
+          )}
+        </div>
+        <ul className="absolute inset-0 grid grid-cols-7 gap-2 sm:gap-3" aria-label="Minutes practiced per day this week">
+          {days.map((d, i) => (
+            <li key={d.key} className="flex h-full min-h-0 justify-center">
+              {d.isLesson || d.minutes > 0 ? (
+                <Popover>
+                  <PopoverTrigger
+                    aria-label={d.isLesson ? `${d.label}: lesson day` : `${d.label}: ${d.minutes} minutes`}
+                    className={cn(
+                      'group flex h-full w-full max-w-12 touch-manipulation flex-col items-center justify-end rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      // The day you open stays, the others step back
+                      'transition-opacity group-has-data-popup-open/week:not-data-popup-open:opacity-35'
+                    )}
+                  >
+                    {d.isLesson ? (
+                      <span className="flex h-full w-full flex-col items-center justify-end bar-top bg-[repeating-linear-gradient(135deg,var(--muted)_0_6px,transparent_6px_12px)] pb-2 text-muted-foreground">
+                        <GraduationCap className="size-4 transition-transform duration-300 ease-spring group-hover:-translate-y-1 group-hover:-rotate-12 group-active:scale-85 group-data-popup-open:-translate-y-1 group-data-popup-open:-rotate-12" />
+                      </span>
+                    ) : (
+                      <>
+                        {/* A new number pops in, such as after you log a session */}
+                        <span key={d.minutes} className="z-1 mb-1 animate-pop bg-card px-0.5 text-xs leading-none font-medium tabular-nums" style={{ animationDelay: `${i * 50 + 250}ms`, animationFillMode: 'backwards' }}>
+                          {d.minutes}
+                        </span>
+                        <span className="flex w-full shrink animate-grow items-end transition-[height] duration-500 ease-spring" style={{ height: pct(d.minutes), animationDelay: `${i * 50}ms` }}>
+                          <span
+                            className={cn(
+                              'h-full w-full origin-bottom bar-top transition-transform duration-300 ease-spring group-hover:scale-x-110 group-active:scale-x-115 group-active:scale-y-92 group-data-popup-open:scale-x-110',
+                              d.minutes >= DAILY_TARGET ? 'bg-primary' : 'bg-primary/60'
+                            )}
+                          />
+                        </span>
+                      </>
+                    )}
+                  </PopoverTrigger>
+                  <DayDetails date={d.date} items={data.dayItems[d.key] ?? []} minutes={d.minutes} isLesson={d.isLesson} />
+                </Popover>
               ) : (
                 <>
-                  {d.minutes > 0 && (
-                    <span aria-hidden className="mb-1 text-xs font-medium tabular-nums">
-                      {d.minutes}
-                    </span>
-                  )}
-                  <div
-                    aria-hidden
-                    title={`${d.minutes} min`}
-                    className={cn(
-                      'w-full max-w-12 rounded-t-md transition-[height] duration-500 ease-out',
-                      d.minutes > 0
-                        ? d.minutes >= DAILY_TARGET.min
-                          ? 'bg-primary'
-                          : 'bg-primary/60'
-                        : 'h-1 rounded-md bg-muted'
-                    )}
-                    style={d.minutes > 0 ? { height: pct(d.minutes) } : undefined}
-                  />
+                  <span className="sr-only">{d.label}: 0 minutes</span>
+                  <span aria-hidden className="h-1 w-full max-w-12 self-end rounded-full bg-muted" />
                 </>
               )}
             </li>
           ))}
         </ul>
-
-        {/* Day labels */}
-        <div className="mt-2 grid grid-cols-7 gap-2 sm:gap-3" aria-hidden>
-          {days.map(d => (
-            <span
-              key={d.key}
-              className={cn(
-                'text-center text-xs',
-                d.isToday ? 'font-semibold text-foreground' : 'text-muted-foreground'
-              )}
-            >
-              {d.label}
-              {d.isToday && <span className="mx-auto mt-1 block size-1 rounded-full bg-primary" />}
-            </span>
-          ))}
-        </div>
       </div>
 
+      <div className="-mt-2 grid grid-cols-7 gap-2 sm:gap-3" aria-hidden>
+        {days.map(d => (
+          <span key={d.key} className={cn('text-center text-xs', d.isToday ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+            {d.label}
+            <span className={cn('mx-auto mt-1 block size-1 rounded-full', d.isToday && 'bg-primary')} />
+          </span>
+        ))}
+      </div>
     </Widget>
   );
 }
 
 // ─── Last session ─────────────────────────────────────────────────────────────
 
+// The tile is as tall as its row, and lists the items that fit. It asks for this many itself,
+// for when it stands alone (on a phone) or beside a shorter tile.
+const LAST_SESSION_MIN = 5;
+
 export function LastSessionWidget({ data, className }: { data: HomeData; className?: string }) {
   const rows = data.lastSession;
-  const total = rows.reduce((s, r) => s + r.minutesPracticed, 0);
+  const items = sessionItems(rows);
+  const least = Math.min(items.length, LAST_SESSION_MIN);
 
   return (
     <Widget
@@ -235,23 +232,17 @@ export function LastSessionWidget({ data, className }: { data: HomeData; classNa
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing logged yet.</p>
       ) : (
-        <>
-          <p className="text-2xl font-semibold tabular-nums leading-none">
-            {total}
-            <span className="ml-1 text-sm font-normal text-muted-foreground">min</span>
-          </p>
-          <ul className="flex flex-col gap-2">
-            {latestItems(rows).map(r => (
-              <li key={r.topic} className="flex items-center justify-between gap-3 text-sm">
+        <div className="relative flex-1 text-sm" style={{ minHeight: `calc(${least} * 1lh + ${least - 1} * 0.5rem + 1px)` }}>
+          {/* An item that doesn't fit wraps into a second column, which is cut off: no half rows */}
+          <ul className="absolute inset-0 flex flex-col flex-wrap content-start gap-2 overflow-clip">
+            {items.map(r => (
+              <li key={r.topic} className="flex h-lh w-full items-center justify-between gap-3">
                 <span className="min-w-0 truncate" title={shownTitle(r.topic)}>{shownTitle(r.topic)}</span>
-                <span className="flex shrink-0 items-center gap-3">
-                  <span className="text-xs text-muted-foreground tabular-nums">{r.minutesPracticed}m</span>
-                  <RatingPips rating={r.selfRating} />
-                </span>
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.minutesPracticed}m</span>
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
     </Widget>
   );

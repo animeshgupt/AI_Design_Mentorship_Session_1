@@ -911,6 +911,23 @@
 **Next step:**
 - The owner looks at it on localhost
 
+## 2026-12-27 — Less in the This week and Last session tiles
+
+- This week: no minutes total, a chart as tall as the card, bars that rise, react and open the day (`DayDetails.tsx`, shared with Streak)
+- Last session lists as many items as fit the card's height, with their minutes; the ratings and the session's total are gone
+
+**Next step:**
+- The owner looks at it before it goes live
+
+## 2026-12-28 — A livelier Quiz tile
+
+- The tile (`QuizTile.tsx`) asks one of today's questions and takes the answer; Next carries on on the Quiz tab, which counts that answer
+- Each answer adds a sticker to a row of five. A note character that asked and reacted was tried and taken out: the owner didn't want it
+- When the set is done: the score and Try again for the misses. `GET /api/quiz` also returns today's answers; nothing new is stored
+
+**Next step:**
+- The owner looks at it before it goes live
+
 ## 2026-12-28 — Vertical session list on phones, and Tunes with only search
 
 - On a phone, Today's session cards are one under the other; iPad and laptop keep the row

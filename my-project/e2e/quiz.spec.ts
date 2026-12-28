@@ -1,8 +1,8 @@
 // FLOWS.md › 6. Quiz: today's set of cards, results, and the streak.
 
 import { test, expect } from './support/test';
-import type { Locator } from '@playwright/test';
-import type { QuizCard } from '@/lib/quiz';
+import type { Locator, Page } from '@playwright/test';
+import { buildCard, type QuizCard } from '@/lib/quiz';
 
 /** Which of the deck's cards is on screen: the one whose answer options match. */
 async function shownCard(set: Locator, deck: QuizCard[]): Promise<QuizCard> {
@@ -12,52 +12,74 @@ async function shownCard(set: Locator, deck: QuizCard[]): Promise<QuizCard> {
   return card;
 }
 
-test('happy path: take today\'s set from the Today tile and see the results @mobile', async ({ page, api }) => {
-  await page.goto('/');
-  await page.getByRole('region', { name: 'Quiz' }).getByRole('button', { name: 'Start' }).click();
-  const set = page.getByRole('region', { name: "Today's set" });
-  await expect(set).toBeVisible();
+const tile = (page: Page) => page.getByRole('region', { name: 'Quiz', exact: true });
+const answers = (within: Locator) => within.getByRole('group', { name: 'Answers' }).getByRole('button');
 
-  // Answer each card: the first one wrong, the rest right. A miss comes back once at the end of
-  // the set, so the set is one card longer than the deck
+test('happy path: answer on the Today tile, go on with the set and see the results @mobile', async ({ page, api }) => {
+  await page.goto('/');
+  // The first question is on the tile itself. Miss it: the right answer shows and the miss is saved
+  const [first] = api.quizCards;
+  await expect(tile(page).getByRole('img', { name: '0 of 5 answered, 0 right' })).toBeVisible();
+  await answers(tile(page)).nth((first.answer + 1) % first.options.length).click();
+  await expect(tile(page).getByRole('status')).toContainText(`The answer is ${first.options[first.answer]}`);
+  await expect(tile(page).getByRole('img', { name: '1 of 5 answered, 0 right' })).toBeVisible();
+  await tile(page).getByRole('button', { name: 'Next' }).click();
+
+  // The rest of the set, all right. The miss comes back once at the end, so it's one card longer
+  const set = page.getByRole('region', { name: "Today's set" });
   const total = api.quizCards.length + 1;
-  for (let i = 0; i < total; i++) {
-    await expect(set.getByText(new RegExp(`^${i + 1} of \\d+$`))).toBeVisible();
+  for (let i = 1; i < total; i++) {
+    await expect(set.getByText(`${i + 1} of ${total}`, { exact: true })).toBeVisible();
     const card = await shownCard(set, api.quizCards);
-    const pick = i === 0 ? (card.answer + 1) % card.options.length : card.answer;
-    await set.getByRole('group', { name: 'Answers' }).getByRole('button').nth(pick).click();
-    await expect(set.getByRole('status')).toContainText(i === 0 ? 'Not quite' : 'Right.');
+    if (i < total - 1) expect(card.key).not.toBe(first.key);
+    await answers(set).nth(card.answer).click();
+    await expect(set.getByRole('status')).toContainText('Right.');
     await page.getByRole('button', { name: i === total - 1 ? /^See results/ : /^Next/ }).click();
   }
 
   await expect(page.getByText(`${api.quizCards.length - 1} right on the first try`)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'To go over' })).toBeVisible();
-  // Every answer and the finished day were saved
+  // Every card's first answer was saved once, and the finished day with the whole set's score
   expect(api.callsTo('POST /api/quiz').filter(c => c.body.key)).toHaveLength(api.quizCards.length);
-  expect(api.callsTo('POST /api/quiz').some(c => c.body.finished)).toBe(true);
+  await expect.poll(() => api.callsTo('POST /api/quiz').find(c => c.body.finished)?.body.finished).toEqual({ cards: 5, correct: 4 });
   await page.getByRole('button', { name: 'Done' }).click();
 });
 
-test('keyboard only: answer with the number keys', async ({ page, api }) => {
+test('the last question of the set, answered on the tile, goes straight to the results', async ({ page, api }) => {
+  const [last, ...rest] = api.quizCards;
+  api.quizAnswers = rest.map(card => ({ card, right: true }));
+  api.quizCards = [last];
   await page.goto('/');
-  await page.getByRole('region', { name: 'Quiz' }).getByRole('button', { name: 'Start' }).click();
+  await answers(tile(page)).nth(last.answer).click();
+  await expect(tile(page).getByRole('img', { name: '5 of 5 answered, 5 right' })).toBeVisible();
+  await tile(page).getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('All right. Nice work.')).toBeVisible();
+  await expect.poll(() => api.callsTo('POST /api/quiz').some(c => c.body.finished)).toBe(true);
+});
+
+test('a set with no question small enough for the tile offers Start; number keys answer', async ({ page, api }) => {
+  api.quizCards = ['seqp:read:ii-v-i-major:Eb', 'seqp:read:iii-vi-ii-v:Bb'].map(k => buildCard(k)!);
+  await page.goto('/');
+  await tile(page).getByRole('button', { name: 'Start' }).click();
   const set = page.getByRole('region', { name: "Today's set" });
-  await expect(set.getByText('1 of 5')).toBeVisible();
+  await expect(set.getByText('1 of 2')).toBeVisible();
   await page.keyboard.press(String(api.quizCards[0].answer + 1));
   await expect(set.getByRole('status')).toContainText('Right.');
   // Enter goes on to the next card, Escape closes the set
   await page.keyboard.press('Enter');
-  await expect(set.getByText('2 of 5')).toBeVisible();
+  await expect(set.getByText('2 of 2')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(set).toBeHidden();
 });
 
-test('done for today: the tile says so and offers no Start', async ({ page, api }) => {
+test('done for today: the tile shows the score and offers the miss again', async ({ page, api }) => {
+  api.quizAnswers = api.quizCards.map((card, i) => ({ card, right: i < 4 }));
   api.quizDone = true;
   await page.goto('/');
-  const tile = page.getByRole('region', { name: 'Quiz' });
-  await expect(tile.getByText('Done')).toBeVisible();
-  await expect(tile.getByRole('button', { name: 'Start' })).toHaveCount(0);
+  await expect(tile(page).getByText('of 5 right')).toBeVisible();
+  await expect(tile(page).getByRole('group', { name: 'Answers' })).toHaveCount(0);
+  await tile(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('region', { name: 'Review misses' }).getByText('1 of 1')).toBeVisible();
 });
 
 test('error: the tile shows why the quiz could not load', async ({ page, api }) => {

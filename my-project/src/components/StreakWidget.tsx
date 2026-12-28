@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Flame, Music } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DayDetails } from '@/components/DayDetails';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Widget, type HomeData } from '@/components/HomeWidgets';
 import { localDateKey } from '@/lib/dates';
 import type { DayItem, DayTune } from '@/lib/dayTunes';
-import { shownTitle } from '@/lib/notation';
 import { cn } from '@/lib/utils';
 
 /** Days in a row up to today, or up to yesterday while today isn't practiced yet. */
@@ -167,22 +167,7 @@ function PracticedDay({ date, isToday, tune, items, minutes, landing, onLanded }
           {day}
         </span>
       </PopoverTrigger>
-      <PopoverContent align="center" aria-label={name} className="flex w-68 flex-col gap-2 text-sm">
-        <p className="flex items-baseline justify-between gap-3 font-semibold">
-          {name}
-          <span className="text-xs font-normal text-muted-foreground tabular-nums">{minutes} min</span>
-        </p>
-        {items.length > 0 && (
-          <ul className="flex flex-col gap-1.5">
-            {items.map(i => (
-              <li key={i.topic} className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 wrap-break-word">{shownTitle(i.topic)}</span>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{i.minutes}m</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </PopoverContent>
+      <DayDetails date={date} items={items} minutes={minutes} />
     </Popover>
   );
 }
