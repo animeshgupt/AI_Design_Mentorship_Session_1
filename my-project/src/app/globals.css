@@ -105,7 +105,7 @@
   --radius-control: calc(var(--radius) * 0.75);
   --radius-inset: var(--radius);
   --radius-surface: calc(var(--radius) * 1.25);
-  --radius-bar: calc(var(--radius) * 0.25); /* chart bars: just off square */
+  --radius-bar: calc(var(--radius) * 0.4375); /* chart bars: 7px */
 }
 
 :root {
