@@ -99,12 +99,13 @@
      Nested corners step down one tier (surface → inset → control) so curves stay parallel.
      Segmented controls (the +/− steppers): the wrapper is rounded-control + overflow-hidden
      and the buttons inside are rounded-none, so the wrapper alone shapes the corners.
-     Exceptions: chart marks (rounded-sm / rounded-md / rounded-t-md), chat bubbles
+     Exceptions: chart marks (rounded-t-bar for bars, else rounded-sm / rounded-md), chat bubbles
      (rounded-2xl with a tail corner), and side panels pinned flush to the viewport edge
      on desktop (lg:rounded-none). */
   --radius-control: calc(var(--radius) * 0.75);
   --radius-inset: var(--radius);
   --radius-surface: calc(var(--radius) * 1.25);
+  --radius-bar: calc(var(--radius) * 0.25); /* chart bars: just off square */
 }
 
 :root {
