@@ -101,6 +101,7 @@ kept for the rest of the day, also after a refresh.
 | Error: network | Same message, not a blank tile | ✓ |
 | Empty | New user: Streak "No sessions yet", Last session "Nothing logged yet.", goal slots to add | ✓ |
 | Already practised today | Shows the recap, doesn't build a plan | ✓ |
+| This week | Days practiced out of the days you mean to, and a bar per day that rises on load, over a 30 minute line; the chart fills the card. Tapping a bar shows what was played that day and fades the other days; the lesson day says so | ✓ |
 | Streak | The streak in days, and this month as a calendar with today in blue. On a practiced day a sticker takes the date's place, with the date in a small badge: the cover of the tune with the most minutes, or a note when there was no tune. Tapping a sticker shows what was played that day. The first session logged today sticks today's sticker on while you watch | ✓ |
 | Last session | As many items as fit the card's height (at least five), with their minutes, last played first; none is cut in half; an item played in many keys is one row with its minutes added up. No ratings, no total | ✓ |
 

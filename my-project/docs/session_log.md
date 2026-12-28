@@ -911,8 +911,9 @@
 **Next step:**
 - The owner looks at it on localhost
 
-## 2026-12-27 — Less in the Last session tile
+## 2026-12-27 — Less in the This week and Last session tiles
 
+- This week: no minutes total, a chart as tall as the card, bars that rise, react and open the day (`DayDetails.tsx`, shared with Streak)
 - Last session lists as many items as fit the card's height, with their minutes; the ratings and the session's total are gone
 
 **Next step:**

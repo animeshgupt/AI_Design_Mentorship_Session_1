@@ -131,6 +131,33 @@ test('Last session lists the items that fit the card, with an item in many keys 
   expect(free).toBeLessThan(rowHeight); // no room left for one more
 });
 
+test('This week: the chart fills the card, and tapping a bar shows that day @mobile', async ({ page, api }) => {
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00')); // a Saturday
+  const row = (topic: string, minutesPracticed: number, day: number) => ({ topic, minutesPracticed, selfRating: 0, practicedAt: `2026-12-${day}` });
+  api.sessions = [row('Autumn Leaves', 26, 22), row('Major scales', 12, 22), row('Recordame', 18, 25)];
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'This week' });
+  await expect(tile.getByText('2/6 days')).toBeVisible();
+  await expect(tile.getByText(/of 180/)).toHaveCount(0);
+
+  // The chart starts right under the title and ends just above the bottom edge
+  const chart = tile.getByRole('list', { name: 'Minutes practiced per day this week' });
+  const [card, box] = [(await tile.boundingBox())!, (await chart.boundingBox())!];
+  expect(box.height).toBeGreaterThanOrEqual(128);
+  expect(box.y - card.y).toBeLessThan(90);
+  expect(card.y + card.height - box.y - box.height).toBeLessThan(70);
+
+  await tile.getByRole('button', { name: 'Tue: 38 minutes' }).click();
+  const day = page.getByRole('dialog', { name: 'December 22' });
+  await expect(day).toContainText('38 min');
+  await expect(day.getByRole('listitem')).toHaveText([/^Autumn Leaves\s*26m$/, /^Major scales\s*12m$/]);
+  await page.keyboard.press('Escape');
+  await expect(day).toHaveCount(0);
+
+  await tile.getByRole('button', { name: 'Thu: lesson day' }).click();
+  await expect(page.getByRole('dialog', { name: 'December 24' })).toContainText('Lesson day');
+});
+
 test('Streak is this month as a calendar, with a sticker on each practiced day', async ({ page, api }) => {
   await page.clock.setFixedTime(new Date('2026-12-27T12:00:00'));
   const played = (day: number) => ({ topic: 'x', minutesPracticed: 5, selfRating: 0, practicedAt: `2026-12-${day}` });
