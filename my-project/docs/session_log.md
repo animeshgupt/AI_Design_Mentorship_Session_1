@@ -910,3 +910,10 @@
 
 **Next step:**
 - The owner looks at it on localhost
+
+## 2026-12-27 — Names only in the Last session tile
+
+- Last session's items show no rating or minutes; the session's total stays at the top
+
+**Next step:**
+- Ani looks at it before it goes live

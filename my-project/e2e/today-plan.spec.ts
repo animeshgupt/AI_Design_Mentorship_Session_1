@@ -121,7 +121,7 @@ test('Last session lists the latest five items, with an item in many keys as one
   await page.goto('/');
   const tile = page.getByRole('region', { name: 'Last session' });
   await expect(tile.getByRole('listitem')).toHaveCount(5);
-  await expect(tile.getByRole('listitem').last()).toContainText('12m');
+  await expect(tile.getByRole('listitem').last()).toHaveText('1 b3 5 6 b7 · 12 keys');
   await expect(tile.getByText('Blues licks')).toHaveCount(0);
   await expect(tile.getByText('26')).toBeVisible();
 });

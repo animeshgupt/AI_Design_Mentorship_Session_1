@@ -241,13 +241,9 @@ export function LastSessionWidget({ data, className }: { data: HomeData; classNa
             <span className="ml-1 text-sm font-normal text-muted-foreground">min</span>
           </p>
           <ul className="flex flex-col gap-2">
-            {latestItems(rows).map(r => (
-              <li key={r.topic} className="flex items-center justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate" title={shownTitle(r.topic)}>{shownTitle(r.topic)}</span>
-                <span className="flex shrink-0 items-center gap-3">
-                  <span className="text-xs text-muted-foreground tabular-nums">{r.minutesPracticed}m</span>
-                  <RatingPips rating={r.selfRating} />
-                </span>
+            {latestItems(rows).map(topic => (
+              <li key={topic} className="truncate text-sm" title={shownTitle(topic)}>
+                {shownTitle(topic)}
               </li>
             ))}
           </ul>
