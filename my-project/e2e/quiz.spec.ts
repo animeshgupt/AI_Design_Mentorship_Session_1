@@ -77,7 +77,32 @@ test('the Quiz tab: a miss comes back at the end; keys answer, go on and close',
   await expect(page.getByRole('heading', { name: 'To go over' })).toBeVisible();
   await expect.poll(() => api.callsTo('POST /api/quiz').find(c => c.body.finished)?.body.finished).toEqual({ cards: 2, correct: 1 });
   await page.keyboard.press('Escape');
-  await expect(set).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Close quiz' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Quiz', exact: true })).toBeVisible();
+});
+
+test('the Quiz tab is as wide as the Library, and so is a round @mobile', async ({ page }) => {
+  const edges = async (l: Locator) => {
+    const b = (await l.boundingBox())!;
+    return { left: Math.round(b.x), right: Math.round(b.x + b.width) };
+  };
+  await page.goto('/?view=foundations');
+  const library = await edges(page.getByRole('heading', { name: 'Library', exact: true }));
+  await page.goto('/?view=quiz');
+  await expect(page.getByRole('heading', { name: /^5 cards/ })).toBeVisible();
+  expect(await edges(page.getByRole('heading', { name: 'Quiz', exact: true }))).toEqual(library);
+  await page.getByRole('region', { name: "Today's set" }).getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByText('1 of 5')).toBeVisible();
+  expect(await edges(page.getByRole('region', { name: "Today's set" }))).toEqual(library);
+});
+
+test('practice by type: pick how many cards, then Start on a type', async ({ page, api }) => {
+  await page.goto('/?view=quiz');
+  await page.getByRole('radio', { name: '10 cards' }).click();
+  await page.getByRole('region', { name: 'Ear' }).getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByText('1 of 5')).toBeVisible();
+  const asked = new URLSearchParams(api.callsTo('GET /api/quiz').at(-1)!.search);
+  expect([asked.get('section'), asked.get('count')]).toEqual(['ear', '10']);
 });
 
 test('done for today: the tile shows the score, and Try again starts the whole set over', async ({ page, api }) => {

@@ -269,6 +269,8 @@ next), with misses to go over at the end. Practice by type is only on the Quiz t
 | Listening | Play it, then tap one of 12 piano keys, one name each | ✓ |
 | Started earlier today | The tile carries on from there | ✓ |
 | Done for today | The tile shows the score and Try again | ✓ |
+| Quiz tab: layout | As wide as Today, on the same grid; a round is too, with the question and answers on the left and the notes or play button on the right when there's room | ✓ (width) |
+| Practice by type | Pick 5 or 10 cards, then Start on Notation, Ear, Sequences or Mixed | ✓ |
 | Quiz tab | A miss comes back at the end; number keys answer, Enter goes on, Escape closes | ✓ |
 | Error | The tile and the Quiz page both say why the quiz didn't load | ✓ |
 

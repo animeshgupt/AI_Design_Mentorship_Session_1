@@ -982,3 +982,12 @@
 
 **Next step:**
 - The owner practices with it
+
+## 2026-12-28 — The Quiz tab fills the page
+
+- The Quiz tab and its rounds are as wide as Today and Library, on the same grid. The daily set shows the stickers from the Quiz tile
+- Reading speed and Weak spots sit beside the daily set. Each type has its own Start; 5 or 10 cards is chosen once, above them
+- Coach is at the end of the top bar, with the account button before it
+
+**Next step:**
+- The owner looks at it on localhost

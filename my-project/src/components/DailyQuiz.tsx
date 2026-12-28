@@ -98,7 +98,6 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [error, setError] = useState('');
   const [run, setRun] = useState<Run | null>(null);
-  const [selected, setSelected] = useState<PracticeChoice | null>(null);
   const [count, setCount] = useState<5 | 10>(5);
   const [reading, setReading] = useState<ReadingRecord | null>(null);
   const [readingOpen, setReadingOpen] = useState(false);
@@ -143,13 +142,11 @@ export function QuizPage({ titleRef }: { titleRef?: React.Ref<HTMLHeadingElement
       <QuizHome
         overview={overview}
         error={error}
-        selected={selected}
         count={count}
-        onSelect={setSelected}
         onCount={setCount}
         onStartDaily={round => setRun({ mode: 'daily', round })}
-        onPractise={section => setRun({ mode: 'practice', section, count, round: 0 })}
-        onPractiseWeak={() => setRun({ mode: 'practice', section: 'weak', count: 5, round: 0 })}
+        onPractice={section => setRun({ mode: 'practice', section, count, round: 0 })}
+        onPracticeWeak={() => setRun({ mode: 'practice', section: 'weak', count: 5, round: 0 })}
         onReading={() => setReadingOpen(true)}
         reading={reading}
         titleRef={titleRef}
@@ -308,7 +305,7 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
   const progress = finished ? 1 : queue.length ? index / queue.length : 0;
 
   return (
-    <section aria-label={title} className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-2">
+    <section aria-label={title} className="flex flex-col gap-4 pt-2">
       {/* Close, title, progress */}
       <div className="flex flex-col gap-2">
         <div className="flex w-full items-center gap-3">
@@ -329,13 +326,13 @@ function QuizRunner({ run, onExit, onAgain, onReview }: { run: Run; onExit: () =
       </div>
 
       <Card className="overflow-x-hidden px-5 pb-24 sm:px-8">
-        <div className="w-full">
+        <div className="@container w-full">
           {state === 'loading' && <div className="h-64 animate-pulse rounded-surface bg-muted/60" />}
           {state === 'error' && <p className="text-sm text-destructive">{error}</p>}
           {state === 'empty' && (
             <div className="flex flex-col items-center gap-3 py-16 text-center">
               <GraduationCap className="size-10 text-muted-foreground" aria-hidden />
-              <p className="text-muted-foreground">{practice ? 'No cards for this yet.' : 'Nothing to quiz yet. Practise a goal this week and cards will appear.'}</p>
+              <p className="text-muted-foreground">{practice ? 'No cards for this yet.' : 'Nothing to quiz yet. Practice a goal this week and cards will appear.'}</p>
               <Button variant="outline" onClick={onExit}>
                 Back to Quiz
               </Button>
