@@ -65,7 +65,7 @@ export function DailyQuizTile({ className }: { className?: string }) {
       ) : (
         <div className="flex flex-1 flex-col justify-between gap-2.5">
           <p role="status" className={cn('text-base font-semibold', right && 'text-success', right === false && 'text-destructive')}>
-            {!card ? `${today.cards.length} ${today.cards.length === 1 ? 'question' : 'questions'}` : right === null ? card.prompt.replace(/ \(.*\)$/, '') : right ? `Yes! ${card.options[card.answer]}` : `Oops, it’s ${card.options[card.answer]}`}
+            {!card ? `${today.cards.length} ${today.cards.length === 1 ? 'question' : 'questions'}` : right === null ? card.prompt.replace(/ \(.*\)$/, '') : right ? `Correct: ${card.options[card.answer]}` : `The answer is ${card.options[card.answer]}`}
           </p>
           {card && <Question card={card} picked={picked} onPick={answer} />}
           <div className="flex h-9 items-center justify-between gap-2 pointer-coarse:h-11">

@@ -21,7 +21,7 @@ test('happy path: answer on the Today tile, go on with the set and see the resul
   const [first] = api.quizCards;
   await expect(tile(page).getByRole('img', { name: '0 of 5 answered, 0 right' })).toBeVisible();
   await answers(tile(page)).nth((first.answer + 1) % first.options.length).click();
-  await expect(tile(page).getByRole('status')).toContainText(`it’s ${first.options[first.answer]}`);
+  await expect(tile(page).getByRole('status')).toContainText(`The answer is ${first.options[first.answer]}`);
   await expect(tile(page).getByRole('img', { name: '1 of 5 answered, 0 right' })).toBeVisible();
   await tile(page).getByRole('button', { name: 'Next' }).click();
 
